@@ -1,0 +1,226 @@
+@plugin "tailwindcss-animate";
+
+/*
+ * Scan this library's own source for utility classes. `@source` resolves relative to
+ * THIS stylesheet, so the same directive works in both consumption modes:
+ *   - built:  node_modules/@dirstack/ui/dist/styles.css scans the sibling dist folder (.js)
+ *   - source: @dirstack/ui/src/styles.css scans the sibling src folder (.ts, .tsx)
+ * Either way the class names baked into the components (bg-background,
+ * text-muted-foreground, the popover animation utilities, etc.) get generated.
+ * The consuming app still owns the `@import "tailwindcss"` in its own entry.
+ */
+@source "./";
+
+/*
+ * Every color is a `light-dark()` pair, resolved by the element's `color-scheme`: unset
+ * follows the OS, `[data-theme="dark"|"light"]` forces one (see the base layer below).
+ * One declaration per token, no duplicated palette. The token set mirrors shadcn/ui
+ * (background … sidebar-ring, chart-1…5) so app themes port over unchanged; the
+ * success/warning/danger trios are this library's additions.
+ */
+@theme {
+  --system-font:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+    "Segoe UI Symbol", "Noto Color Emoji";
+
+  --color-background: light-dark(oklch(0.985 0.001 106.423), oklch(0.147 0.004 49.25));
+  --color-foreground: light-dark(oklch(0.205 0 0), oklch(0.985 0 0));
+  --color-card: light-dark(oklch(1 0 0), oklch(0.216 0.006 56.043));
+  --color-card-foreground: light-dark(oklch(0.205 0 0), oklch(0.985 0 0));
+  --color-popover: light-dark(oklch(1 0 0), oklch(0.216 0.006 56.043));
+  --color-popover-foreground: light-dark(oklch(0.205 0 0), oklch(0.985 0 0));
+  --color-primary: light-dark(oklch(0.205 0 0), oklch(0.97 0.001 106.424));
+  --color-primary-foreground: light-dark(oklch(0.985 0 0), oklch(0.205 0 0));
+  --color-secondary: light-dark(oklch(0.97 0.001 106.424), oklch(0.268 0.007 34.298));
+  --color-secondary-foreground: light-dark(oklch(0.371 0 0), oklch(0.985 0 0));
+  --color-muted: light-dark(oklch(0.97 0.001 106.424), oklch(0.268 0.007 34.298));
+  --color-muted-foreground: light-dark(oklch(0.556 0 0), oklch(0.708 0 0));
+  --color-accent: light-dark(oklch(0.97 0.001 106.424), oklch(0.268 0.007 34.298));
+  --color-accent-foreground: light-dark(oklch(0.371 0 0), oklch(0.985 0 0));
+  --color-destructive: light-dark(oklch(0.545 0.167 25.73), oklch(0.704 0.191 22.216));
+
+  /*
+   * Status tones, this library's addition to the shadcn set (`danger` mirrors `destructive`).
+   * Each is a trio: the solid (dots, filled chips, toasts),
+   * `-foreground` for text on the page canvas (>= 4.5:1 there — amber-600
+   * only reaches 3.19:1, hence amber-700), and `-subtle` for tinted fills.
+   */
+  --color-success: oklch(0.627 0.194 149.214);
+  --color-success-foreground: light-dark(oklch(0.527 0.154 150.069), oklch(0.792 0.209 151.711));
+  --color-success-subtle: light-dark(
+    oklch(0.527 0.154 150.069 / 5%),
+    oklch(0.871 0.15 154.449 / 10%)
+  );
+  --color-warning: oklch(0.769 0.188 70.08);
+  --color-warning-foreground: light-dark(oklch(0.555 0.163 48.998), oklch(0.828 0.189 84.429));
+  --color-warning-subtle: light-dark(
+    oklch(0.555 0.163 48.998 / 5%),
+    oklch(0.879 0.169 91.605 / 10%)
+  );
+  --color-danger: light-dark(oklch(0.545 0.167 25.73), oklch(0.704 0.191 22.216));
+  --color-danger-foreground: light-dark(oklch(0.505 0.213 27.518), oklch(0.704 0.191 22.216));
+  --color-danger-subtle: light-dark(
+    oklch(0.505 0.213 27.518 / 5%),
+    oklch(0.808 0.114 19.571 / 10%)
+  );
+
+  --color-border: light-dark(oklch(0.923 0.003 48.717), oklch(1 0 0 / 8%));
+  --color-input: light-dark(oklch(0.869 0.005 56.366), oklch(1 0 0 / 14%));
+  --color-ring: light-dark(oklch(0.869 0.005 56.366), oklch(1 0 0 / 18%));
+
+  /* Categorical chart palette: five hues far enough apart to read as different series. */
+  --color-chart-1: light-dark(oklch(0.52 0.11 245), oklch(0.68 0.13 245));
+  --color-chart-2: light-dark(oklch(0.6 0.14 160), oklch(0.72 0.15 160));
+  --color-chart-3: light-dark(oklch(0.7 0.15 70), oklch(0.8 0.16 75));
+  --color-chart-4: light-dark(oklch(0.55 0.15 300), oklch(0.7 0.15 300));
+  --color-chart-5: light-dark(oklch(0.58 0.17 25), oklch(0.7 0.17 25));
+
+  /* Sidebar surface, mirrored from the shadcn set so app themes can restyle it on its own. */
+  --color-sidebar: light-dark(oklch(0.985 0.001 106.423), oklch(0.147 0.004 49.25));
+  --color-sidebar-foreground: light-dark(oklch(0.205 0 0), oklch(0.985 0 0));
+  --color-sidebar-primary: light-dark(oklch(0.205 0 0), oklch(0.97 0.001 106.424));
+  --color-sidebar-primary-foreground: light-dark(oklch(0.985 0 0), oklch(0.205 0 0));
+  --color-sidebar-accent: light-dark(oklch(0.97 0.001 106.424), oklch(0.268 0.007 34.298));
+  --color-sidebar-accent-foreground: light-dark(oklch(0.371 0 0), oklch(0.985 0 0));
+  --color-sidebar-border: light-dark(oklch(0.923 0.003 48.717), oklch(1 0 0 / 8%));
+  --color-sidebar-ring: light-dark(oklch(0.869 0.005 56.366), oklch(1 0 0 / 18%));
+
+  --tracking-micro: -0.0125em;
+
+  /*
+   * The text of a default control: buttons, inputs, select triggers, menu items, tabs,
+   * toasts. Spelled as `text-control` so the number lives in one place.
+   */
+  --text-control: 0.8125rem;
+  --text-control--line-height: 1.25;
+
+  /*
+   * The height of a default control: an `md` Button, a segmented Tabs track, and the
+   * skeletons that stand in for either. Spelled as `h-control` / `min-h-control` so the
+   * number lives in one place.
+   */
+  --spacing-control: 34px;
+
+  --font-sans: "Inter Variable", var(--system-font);
+  --font-display: "Inter Variable", var(--system-font);
+  --font-mono: monospace;
+
+  /* The one motion curve: popups, tab pills, number spins, chart draws, step bars. */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --animate-fill-bar: fill-bar 0.5s var(--ease-out-expo);
+  --animate-slide-up-and-fade: slide-up-and-fade 0.5s var(--ease-out-expo);
+  --animate-slide-down-and-fade: slide-down-and-fade 0.5s var(--ease-out-expo);
+
+  @keyframes slide-up-and-fade {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes slide-down-and-fade {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes fill-bar {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+}
+
+/*
+ * Base helpers the components depend on to render correctly. Kept minimal on purpose; the
+ * consuming app still supplies the global reset, fonts, and `@import "tailwindcss"`.
+ */
+@layer base {
+  /* Theme switch: unset follows the OS, `data-theme` forces one. Drives every `light-dark()`. */
+  :root {
+    color-scheme: light dark;
+  }
+
+  [data-theme="light"] {
+    color-scheme: light;
+  }
+
+  [data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  /* Tailwind v4 defaults `border` to currentColor; the components expect the hairline token. */
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-border);
+  }
+
+  /* No grey flash from the OS on tap; the `:active` rule below is the feedback instead. */
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Taps fire at once, with no double-tap-to-zoom wait, on anything that acts like a control. */
+  a[href],
+  button,
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"] {
+    touch-action: manipulation;
+  }
+
+  /*
+   * Tap feedback. `hover:` is gated behind `@media (hover: hover)`, so on a touch screen a
+   * press would look inert; one rule dims every control the same amount, whatever its size.
+   */
+  @media (pointer: coarse) {
+    :is(
+        button,
+        [role="button"],
+        [role="tab"],
+        [role="menuitem"],
+        [role="option"],
+        a[href],
+        label[for]
+      ):active:not(:disabled, [aria-disabled="true"]) {
+      opacity: 0.6;
+    }
+  }
+
+  /* Dashed background used by the Dialog backdrop and the dashed empty state. */
+  .bg-dashed {
+    background-image: linear-gradient(
+      45deg,
+      var(--color-border) 12.5%,
+      transparent 12.5%,
+      transparent 50%,
+      var(--color-border) 50%,
+      var(--color-border) 62.5%,
+      transparent 62.5%,
+      transparent 100%
+    );
+    background-color: color-mix(in oklch, var(--color-foreground), transparent 90%);
+    background-size: 0.25rem 0.25rem;
+  }
+}
+
+/* Default every icon to 1em unless the call site sets an explicit size. */
+svg[aria-label*="Icon"]:not([class*="size-"]):not([class*="h-"]) {
+  @apply size-[1em]!;
+}

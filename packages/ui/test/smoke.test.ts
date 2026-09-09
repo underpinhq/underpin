@@ -1,0 +1,111 @@
+import { describe, expect, test } from "bun:test"
+
+/**
+ * Smoke test that the public entry points import cleanly from source and expose the expected
+ * shapes. It is not a rendering test (no DOM needed) — it exists so `bun test` has a real,
+ * green check that catches gross breakage (a bad export, a broken import graph) in CI.
+ */
+describe("@dirstack/ui exports", () => {
+  test("component subpaths export their components", async () => {
+    const { Button } = await import("../src/components/button")
+    const { Badge } = await import("../src/components/badge")
+    const { Input } = await import("../src/components/input")
+    const { Stack } = await import("../src/components/stack")
+    const { Skeleton } = await import("../src/components/skeleton")
+    const { Kbd } = await import("../src/components/kbd")
+
+    for (const component of [Button, Badge, Input, Stack, Skeleton, Kbd]) {
+      expect(typeof component).toBe("function")
+    }
+  })
+
+  test("promoted component subpaths export their components", async () => {
+    const { Card, CardHeader, CardPanel } = await import("../src/components/card")
+    const { SectionHeader } = await import("../src/components/section-header")
+    const { EmptyState } = await import("../src/components/empty-state")
+    const { Callout } = await import("../src/components/callout")
+    const { EntityAvatar } = await import("../src/components/entity-avatar")
+    const { Toaster } = await import("../src/components/toaster")
+
+    const components = [
+      Card,
+      CardHeader,
+      CardPanel,
+      SectionHeader,
+      EmptyState,
+      Callout,
+      EntityAvatar,
+      Toaster,
+    ]
+
+    for (const component of components) {
+      expect(typeof component).toBe("function")
+    }
+  })
+
+  test("tier 1 component subpaths export their components", async () => {
+    const { AnimatedNumber } = await import("../src/components/animated-number")
+    const { StatStrip, StatStripItem } = await import("../src/components/stat-strip")
+    const { Pagination } = await import("../src/components/pagination")
+    const { CopyInput } = await import("../src/components/copy-input")
+    const { NavButton, NavButtonSkeleton, NavIdentity } =
+      await import("../src/components/nav-button")
+    const { ResponsiveMenu } = await import("../src/components/responsive-menu")
+
+    const components = [
+      AnimatedNumber,
+      StatStrip,
+      StatStripItem,
+      Pagination,
+      CopyInput,
+      NavButton,
+      NavButtonSkeleton,
+      NavIdentity,
+      ResponsiveMenu,
+    ]
+
+    for (const component of components) {
+      expect(typeof component).toBe("function")
+    }
+  })
+
+  test("dashboard primitive subpaths export their components", async () => {
+    const { ThemeSelect, useTheme } = await import("../src/components/theme")
+    const { BarList } = await import("../src/components/bar-list")
+    const { BreakdownCard } = await import("../src/components/breakdown-card")
+    const { ViewTabs } = await import("../src/components/view-tabs")
+    const { TimeSeriesChart, niceMax } = await import("../src/components/time-series-chart")
+
+    const components = [
+      ThemeSelect,
+      useTheme,
+      BarList,
+      BarList.Row,
+      BarList.Skeleton,
+      BreakdownCard,
+      ViewTabs,
+      TimeSeriesChart,
+      niceMax,
+    ]
+
+    for (const component of components) {
+      expect(typeof component).toBe("function")
+    }
+  })
+
+  test("the package ships no public icon registry", async () => {
+    expect(import("../src/components/icons")).rejects.toThrow()
+  })
+
+  test("lib subpaths export their helpers", async () => {
+    const { cn, variants } = await import("../src/lib/variants")
+    const { interactiveVariants } = await import("../src/lib/interactive")
+    const { ANIMATION_DURATION, ANIMATION_EASING } = await import("../src/lib/animation")
+
+    expect(typeof cn).toBe("function")
+    expect(typeof variants).toBe("function")
+    expect(typeof interactiveVariants).toBe("function")
+    expect(typeof ANIMATION_DURATION).toBe("number")
+    expect(typeof ANIMATION_EASING).toBe("string")
+  })
+})

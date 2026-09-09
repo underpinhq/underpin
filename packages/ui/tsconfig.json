@@ -1,0 +1,10 @@
+{
+  "extends": "@analytics/tsconfig/react-library.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false
+  },
+  "include": ["src"],
+  "exclude": ["**/*.test.*"]
+}

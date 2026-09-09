@@ -1,0 +1,47 @@
+{
+  "name": "@dirstack/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./styles.css": "./src/styles.css",
+    "./variants": "./src/lib/variants.ts",
+    "./classes": "./src/lib/classes.ts",
+    "./interactive": "./src/lib/interactive.ts",
+    "./slot": "./src/lib/slot.ts",
+    "./tone": "./src/lib/tone.ts",
+    "./animation": "./src/lib/animation.ts",
+    "./*": "./src/components/*.tsx"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hugeicons/core-free-icons": "^4.3.2",
+    "@hugeicons/react": "^1.1.10",
+    "@number-flow/react": "^0.6.1",
+    "cn": "^0.2.4",
+    "recharts": "^3.10.1",
+    "sonner": "^2.0.8",
+    "tailwind-variants": "^3.2.2"
+  },
+  "devDependencies": {
+    "@analytics/tsconfig": "*",
+    "@base-ui/react": "^1.8.0",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.7",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-hook-form": "^7.87.0",
+    "typescript": "^7.0.2"
+  },
+  "peerDependencies": {
+    "@base-ui/react": ">=1",
+    "react": ">=19",
+    "react-dom": ">=19",
+    "react-hook-form": ">=7",
+    "tailwindcss": ">=4",
+    "tailwindcss-animate": ">=1"
+  }
+}
