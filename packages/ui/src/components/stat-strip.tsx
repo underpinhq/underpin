@@ -8,7 +8,7 @@ const stripVariants = variants({
   // Stacked in a tighter cut (see the item) until there is room for one row: two-up on a
   // phone, three-up on a tablet, then a flex row that fits however many stats there are.
   // A lone last tile spans the row on a phone.
-  base: "group/strip grid grid-cols-2 gap-y-1 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:gap-y-0",
+  base: "group/strip grid grid-cols-2 gap-y-2 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:gap-y-0",
 
   variants: {
     variant: {
@@ -16,9 +16,9 @@ const stripVariants = variants({
       plain: cardSurfaceClasses,
       // A bare row where the selected figure is the only filled cell, like the label bar on
       // a breakdown row; for strips that drive the panel beside them.
-      // 8px, so the divider has the same air on either side whichever way the strip is
+      // 12px, so the divider has the same air on either side whichever way the strip is
       // laid out.
-      track: "gap-x-2",
+      track: "gap-x-3",
     },
   },
 
@@ -79,24 +79,29 @@ function StatStripItem({
         // Hairline divider before every neighbour: between the columns while the strip is
         // stacked, then between the cells of the single row at lg. Hidden on whichever item
         // starts a row, which is every other one at two-up and every third at three-up.
-        "before:absolute before:inset-y-2 before:-left-px before:w-px before:bg-border",
+        "before:absolute before:inset-y-0 before:-left-px before:w-px before:bg-border",
         "first:before:hidden max-sm:[&:nth-child(odd)]:before:hidden sm:max-lg:[&:nth-child(3n+1)]:before:hidden",
         // The plain strip hides it around the selected fill and keeps its cells flush; the
         // track keeps it, centered in its 12px gap.
         "group-data-[variant=plain]/strip:data-selected:before:hidden group-data-[variant=plain]/strip:[[data-selected]+&]:before:hidden",
-        "group-data-[variant=track]/strip:before:-left-1",
+        "group-data-[variant=track]/strip:before:-left-1.5",
         "[&:is(button)]:hover:not-data-selected:bg-foreground/3",
         // Plain card: roomier cells, full-height dividers, selected item on a soft fill.
         "group-data-[variant=plain]/strip:rounded-none group-data-[variant=plain]/strip:px-5 group-data-[variant=plain]/strip:py-4 group-data-[variant=plain]/strip:before:inset-y-0 group-data-[variant=plain]/strip:before:left-0",
         "group-data-[variant=plain]/strip:data-selected:bg-muted",
-        // Track: the selected item is a solid fill, no border, no shadow; unselected figures recede.
+        // Track: the selected item is a solid fill, no border, no shadow. The value stays
+        // full-strength whichever way; the label is muted on unselected tiles and full on the
+        // selected one.
         "group-data-[variant=track]/strip:data-selected:bg-muted",
-        "group-data-[variant=track]/strip:not-data-selected:[&_[data-value]]:text-muted-foreground",
+        "group-data-[variant=track]/strip:data-selected:[&_[data-label]]:text-foreground",
         className,
       ),
       children: (
         <>
-          <p className="flex items-baseline justify-between gap-2 text-muted-foreground text-sm">
+          <p
+            data-label
+            className="flex items-baseline justify-between gap-2 text-muted-foreground text-sm"
+          >
             <span className="min-w-0 truncate">{label}</span>
             {trend && <span className="shrink-0">{trend}</span>}
           </p>
