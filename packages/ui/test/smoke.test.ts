@@ -44,7 +44,7 @@ describe("@dirstack/ui exports", () => {
   })
 
   test("tier 1 component subpaths export their components", async () => {
-    const { AnimatedNumber } = await import("../src/components/animated-number")
+    const { FormattedNumber } = await import("../src/components/formatted-number")
     const { StatStrip, StatStripItem } = await import("../src/components/stat-strip")
     const { Pagination } = await import("../src/components/pagination")
     const { CopyInput } = await import("../src/components/copy-input")
@@ -53,7 +53,7 @@ describe("@dirstack/ui exports", () => {
     const { ResponsiveMenu } = await import("../src/components/responsive-menu")
 
     const components = [
-      AnimatedNumber,
+      FormattedNumber,
       StatStrip,
       StatStripItem,
       Pagination,

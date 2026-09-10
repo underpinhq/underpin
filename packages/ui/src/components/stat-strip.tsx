@@ -1,9 +1,8 @@
 import { useRender } from "@base-ui/react/use-render"
-import type { Format } from "@number-flow/react"
 import { type ComponentProps, isValidElement, type ReactNode } from "react"
 import { cn, variants, type VariantProps } from "../lib/variants"
-import { AnimatedNumber } from "./animated-number"
 import { cardSurfaceClasses } from "./card"
+import { FormattedNumber, type NumberFormat } from "./formatted-number"
 
 const stripVariants = variants({
   // Stacked in a tighter cut (see the item) until there is room for one row: two-up on a
@@ -43,11 +42,10 @@ function StatStrip({ className, variant, ...props }: StatStripProps) {
 type StatStripItemProps = Omit<useRender.ComponentProps<"div">, "children"> & {
   label: string
   /**
-   * A number (or a string with a `format`) spins through `AnimatedNumber`; any other node,
-   * e.g. two `AnimatedNumber`s composing "1m 38s", renders as is.
+   * A number (or a string) is formatted with `format`; any other node renders as is.
    */
   value: ReactNode
-  format?: Format
+  format?: NumberFormat
   hint?: string
   /**
    * Rendered at the end of the label row, e.g. a change against a previous period.
@@ -103,18 +101,14 @@ function StatStripItem({
             {trend && <span className="shrink-0">{trend}</span>}
           </p>
 
-          {/* Fixed line heights (28px / 36px) equal NumberFlow's rendered box at text-lg / text-2xl,
-              so a string value ("—", "0:00") sits at exactly the same height as an animated one. */}
           <p
             data-value
-            // Clipped, but no ellipsis: NumberFlow lays each digit out in its own box, so
-            // the browser paints the "…" over the digits instead of after them.
-            className="mt-0.5 overflow-hidden whitespace-nowrap font-display font-semibold text-lg leading-7 tabular-nums sm:text-2xl sm:leading-9"
+            className="mt-0.5 truncate font-display font-semibold text-lg leading-7 tabular-nums sm:text-2xl sm:leading-9"
           >
             {isValidElement(value) || (typeof value !== "number" && typeof value !== "string") ? (
               value
             ) : (
-              <AnimatedNumber value={value} format={format} />
+              <FormattedNumber value={value} format={format} />
             )}
           </p>
 

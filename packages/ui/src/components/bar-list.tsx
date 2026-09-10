@@ -1,9 +1,8 @@
 import { useRender } from "@base-ui/react/use-render"
-import type { Format } from "@number-flow/react"
 import type { ComponentProps, CSSProperties, ReactNode } from "react"
 import { ArrowUpRightIcon } from "../lib/icons"
 import { cn } from "../lib/variants"
-import { AnimatedNumber } from "./animated-number"
+import { FormattedNumber, type NumberFormat } from "./formatted-number"
 import { Skeleton } from "./skeleton"
 
 /**
@@ -42,21 +41,16 @@ export type BarListRowProps = Omit<useRender.ComponentProps<"div">, "children"> 
    * bars hold still while the rows' labels and values change under them.
    */
   share?: number
-  format?: Format
+  format?: NumberFormat
   /**
    * An extra figure (revenue, conversion rate) in its own muted column before the value.
    */
   secondaryValue?: number | string
-  secondaryFormat?: Format
+  secondaryFormat?: NumberFormat
   /**
    * Rendered after the value inside its column, e.g. a share of the total revealed on hover.
    */
   suffix?: ReactNode
-  /**
-   * Spin the figures to new values (default). Off, they swap at once, which reads better
-   * when a row's position may hold a different thing after a change; the bar still glides.
-   */
-  animated?: boolean
   /**
    * External URL, shown as an arrow beside the label that opens in a new tab. Don't combine
    * with a `render` that makes the row itself a button or link — nested interactive content.
@@ -75,7 +69,6 @@ function BarListRow({
   secondaryValue,
   secondaryFormat,
   suffix,
-  animated = true,
   href,
   render,
   className,
@@ -135,12 +128,12 @@ function BarListRow({
 
           {secondaryValue !== undefined && (
             <span className="relative min-w-16 shrink-0 text-right text-muted-foreground tabular-nums">
-              <AnimatedNumber value={secondaryValue} format={secondaryFormat} animated={animated} />
+              <FormattedNumber value={secondaryValue} format={secondaryFormat} />
             </span>
           )}
 
           <span className="relative min-w-12 shrink-0 text-right font-medium text-muted-foreground tabular-nums">
-            <AnimatedNumber value={value} format={format} animated={animated} />
+            <FormattedNumber value={value} format={format} />
             {suffix}
           </span>
         </>
