@@ -10,7 +10,8 @@ import {
   Menu,
   MenuContent,
   MenuGroup,
-  MenuItem,
+  MenuRadioGroup,
+  MenuRadioItem,
   MenuSeparator,
   MenuShortcut,
   MenuTrigger,
@@ -44,6 +45,11 @@ export interface ResponsiveMenuProps {
   className?: string
 }
 
+/** Items are positional, so a radio value is the item's coordinates. */
+function key(group: number, item: number) {
+  return `${group}-${item}`
+}
+
 /**
  * One list of choices in the two shapes each viewport wants: a dropdown menu on desktop, the
  * phone-native bottom sheet under `sm`. A dropdown of many rows with shortcut badges is a
@@ -61,6 +67,10 @@ export function ResponsiveMenu({
   const [open, setOpen] = useState(false)
   const isPhone = useBelowSm()
 
+  const selected = groups.flatMap((g, i) =>
+    g.flatMap((item, j) => (item.selected ? key(i, j) : [])),
+  )
+
   if (isPhone) {
     return (
       <Dialog open={open} onOpenChange={setOpen}>
@@ -76,11 +86,12 @@ export function ResponsiveMenu({
                   <Button
                     key={itemIndex}
                     variant="ghost"
-                    className="w-full justify-start"
+                    className={cn("w-full justify-start", item.selected && "text-foreground")}
                     disabled={item.disabled}
-                    // The check is always rendered, invisible when unselected: it is the
-                    // button's only sibling of the label, which would otherwise centre itself.
-                    suffix={<CheckIcon className={cn(!item.selected && "invisible")} />}
+                    aria-current={item.selected || undefined}
+                    // The check leads, as on desktop, and is always rendered (invisible when
+                    // unselected) so every label starts on the same column.
+                    prefix={<CheckIcon className={cn(!item.selected && "invisible")} />}
                     onClick={() => {
                       setOpen(false)
                       item.onClick()
@@ -103,28 +114,29 @@ export function ResponsiveMenu({
       <MenuTrigger render={trigger}>{children}</MenuTrigger>
 
       <MenuContent align={align} className={cn("min-w-56", className)}>
-        {groups.map((group, index) => (
-          <Fragment key={index}>
-            {index > 0 && <MenuSeparator />}
+        {/* Radio items give the selected row real `menuitemradio` semantics, not just a glyph. */}
+        <MenuRadioGroup value={selected[0]}>
+          {groups.map((group, index) => (
+            <Fragment key={index}>
+              {index > 0 && <MenuSeparator />}
 
-            <MenuGroup>
-              {group.map((item, itemIndex) => (
-                <MenuItem key={itemIndex} disabled={item.disabled} onClick={item.onClick}>
-                  {item.label}
-
-                  {(item.selected || item.shortcut) && (
-                    <span className="ml-auto flex items-center gap-2">
-                      {item.selected && <CheckIcon className="size-4 shrink-0" />}
-                      {item.shortcut && (
-                        <MenuShortcut className="ml-0">{item.shortcut}</MenuShortcut>
-                      )}
-                    </span>
-                  )}
-                </MenuItem>
-              ))}
-            </MenuGroup>
-          </Fragment>
-        ))}
+              <MenuGroup>
+                {group.map((item, itemIndex) => (
+                  <MenuRadioItem
+                    key={itemIndex}
+                    value={key(index, itemIndex)}
+                    closeOnClick
+                    disabled={item.disabled}
+                    onClick={item.onClick}
+                  >
+                    {item.label}
+                    {item.shortcut && <MenuShortcut>{item.shortcut}</MenuShortcut>}
+                  </MenuRadioItem>
+                ))}
+              </MenuGroup>
+            </Fragment>
+          ))}
+        </MenuRadioGroup>
       </MenuContent>
     </Menu>
   )

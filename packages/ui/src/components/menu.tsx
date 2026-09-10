@@ -3,7 +3,7 @@
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
 import type { ComponentProps } from "react"
 import { controlTextClasses, eyebrowClasses, popoverAnimationClasses } from "../lib/classes"
-import { CheckIcon, CircleIcon } from "../lib/icons"
+import { CheckIcon } from "../lib/icons"
 import { cn } from "../lib/variants"
 import { Kbd } from "./kbd"
 
@@ -11,6 +11,18 @@ const Menu = MenuPrimitive.Root
 const MenuTrigger = MenuPrimitive.Trigger
 const MenuGroup = MenuPrimitive.Group
 const MenuRadioGroup = MenuPrimitive.RadioGroup
+
+/**
+ * One row of any menu. Items read in the secondary text colour so the checked row of a radio
+ * group (foreground + medium) is the darkest, heaviest line in the list; the check sits in a
+ * fixed leading gutter (`pl-8`), as in Select and native menus, so the trailing edge is free
+ * for a shortcut badge.
+ */
+const menuItemClasses = `relative flex cursor-pointer select-none items-center rounded-sm py-1.5 pointer-coarse:min-h-10 ${controlTextClasses} text-secondary-foreground outline-hidden focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50`
+
+/** The leading gutter slot for a checkbox/radio indicator. */
+const menuIndicatorClasses =
+  "absolute left-2 flex size-4 items-center justify-center [&>svg]:size-4"
 
 function MenuContent({
   className,
@@ -51,7 +63,8 @@ function MenuItem({
   return (
     <MenuPrimitive.Item
       className={cn(
-        `relative flex m-0 cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 pointer-coarse:min-h-10 ${controlTextClasses} outline-hidden focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&>svg]:size-4 [&>svg]:shrink-0`,
+        menuItemClasses,
+        "m-0 gap-2 px-2 [&>svg]:size-4 [&>svg]:shrink-0",
         inset && "pl-8",
         className,
       )}
@@ -68,14 +81,11 @@ function MenuCheckboxItem({
 }: MenuPrimitive.CheckboxItem.Props) {
   return (
     <MenuPrimitive.CheckboxItem
-      className={cn(
-        `relative flex cursor-pointer select-none items-center rounded-sm py-1.5 pl-8 pr-2 pointer-coarse:min-h-10 ${controlTextClasses} outline-hidden focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50`,
-        className,
-      )}
+      className={cn(menuItemClasses, "pl-8 pr-2", className)}
       checked={checked}
       {...props}
     >
-      <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
+      <span className={menuIndicatorClasses}>
         <MenuPrimitive.CheckboxItemIndicator>
           <CheckIcon />
         </MenuPrimitive.CheckboxItemIndicator>
@@ -89,14 +99,15 @@ function MenuRadioItem({ className, children, ...props }: MenuPrimitive.RadioIte
   return (
     <MenuPrimitive.RadioItem
       className={cn(
-        `relative flex cursor-pointer select-none items-center rounded-sm py-1.5 pl-8 pr-2 pointer-coarse:min-h-10 ${controlTextClasses} outline-hidden focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50`,
+        menuItemClasses,
+        "pl-8 pr-2 data-checked:font-medium data-checked:text-foreground",
         className,
       )}
       {...props}
     >
-      <span className="absolute left-2 flex size-3.5 items-center justify-center">
+      <span className={menuIndicatorClasses}>
         <MenuPrimitive.RadioItemIndicator>
-          <CircleIcon className="fill-current size-2" />
+          <CheckIcon />
         </MenuPrimitive.RadioItemIndicator>
       </span>
       {children}
