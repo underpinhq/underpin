@@ -21,12 +21,12 @@ const emptyStateVariants = variants({
         action: "mt-1",
       },
       inline: {
-        root: "py-5",
+        root: "px-4 py-5",
         title: "text-muted-foreground text-sm",
         action: "mt-2",
       },
       dashed: {
-        root: "bg-dashed flex h-32 items-center justify-center rounded-lg border",
+        root: "bg-dashed flex h-32 items-center justify-center rounded-lg border px-4",
         title: "rounded-md bg-background px-3 py-1.5 text-muted-foreground text-sm",
         action: "mt-2",
       },

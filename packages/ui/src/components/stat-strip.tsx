@@ -15,10 +15,11 @@ const stripVariants = variants({
     variant: {
       // A white card of figures, divided by full-height hairlines.
       plain: cardSurfaceClasses,
-      // A canvas-toned track where the selected figure sits on a raised card, like a
-      // segmented control; for strips that drive the panel beside them.
-      // 13px gap: a 1px divider then sits 6px from the card on either side, matching the 6px inset.
-      track: "rounded-xl bg-background p-1.5 lg:gap-x-[13px]",
+      // A bare row where the selected figure is the only filled cell, like the label bar on
+      // a breakdown row; for strips that drive the panel beside them.
+      // 8px, so the divider has the same air on either side whichever way the strip is
+      // laid out.
+      track: "gap-x-2",
     },
   },
 
@@ -76,24 +77,23 @@ function StatStripItem({
     props: {
       "data-selected": selected || undefined,
       className: cn(
-        // The border is always laid out and only colored when selected, so toggling
-        // never shifts the row.
-        "relative min-w-0 flex-1 rounded-lg border border-transparent px-3 py-2 text-start sm:px-4 sm:py-3",
-        // Hairline divider between neighbours. The plain strip hides it around the
-        // selected fill; the track keeps it, centered in the gap between cards.
-        "before:absolute before:inset-y-2 before:-left-px before:w-px before:bg-border first:before:hidden max-lg:before:hidden",
+        "relative min-w-0 flex-1 rounded-md px-3 py-2 text-start sm:px-4 sm:py-3",
+        // Hairline divider before every neighbour: between the columns while the strip is
+        // stacked, then between the cells of the single row at lg. Hidden on whichever item
+        // starts a row, which is every other one at two-up and every third at three-up.
+        "before:absolute before:inset-y-2 before:-left-px before:w-px before:bg-border",
+        "first:before:hidden max-sm:[&:nth-child(odd)]:before:hidden sm:max-lg:[&:nth-child(3n+1)]:before:hidden",
+        // The plain strip hides it around the selected fill and keeps its cells flush; the
+        // track keeps it, centered in its 12px gap.
         "group-data-[variant=plain]/strip:data-selected:before:hidden group-data-[variant=plain]/strip:[[data-selected]+&]:before:hidden",
-        // Offsets are measured from the padding box, so the 1px border is added to land
-        // exactly halfway across the 13px gap.
-        "group-data-[variant=track]/strip:before:-left-[8px]",
-        "[&:is(button)]:hover:bg-foreground/3",
+        "group-data-[variant=track]/strip:before:-left-1",
+        "[&:is(button)]:hover:not-data-selected:bg-foreground/3",
         // Plain card: roomier cells, full-height dividers, selected item on a soft fill.
         "group-data-[variant=plain]/strip:rounded-none group-data-[variant=plain]/strip:px-5 group-data-[variant=plain]/strip:py-4 group-data-[variant=plain]/strip:before:inset-y-0 group-data-[variant=plain]/strip:before:left-0",
         "group-data-[variant=plain]/strip:data-selected:bg-muted",
-        // Track: the selected item is a raised card; unselected figures recede.
-        "group-data-[variant=track]/strip:data-selected:border-border group-data-[variant=track]/strip:data-selected:bg-card group-data-[variant=track]/strip:data-selected:shadow-xs",
+        // Track: the selected item is a solid fill, no border, no shadow; unselected figures recede.
+        "group-data-[variant=track]/strip:data-selected:bg-muted",
         "group-data-[variant=track]/strip:not-data-selected:[&_[data-value]]:text-muted-foreground",
-        "group-data-[variant=track]/strip:[&:is(button)]:hover:not-data-selected:bg-card/60",
         className,
       ),
       children: (

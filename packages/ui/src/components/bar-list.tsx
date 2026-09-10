@@ -25,6 +25,10 @@ export type BarListRowProps = Omit<useRender.ComponentProps<"div">, "children"> 
    */
   label: ReactNode
   /**
+   * Plain-text row name for the link's aria label, when `label` isn't a string.
+   */
+  name?: string
+  /**
    * Leading visual (favicon, flag, icon tile), 16px.
    */
   icon?: ReactNode
@@ -62,6 +66,7 @@ export type BarListRowProps = Omit<useRender.ComponentProps<"div">, "children"> 
 
 function BarListRow({
   label,
+  name,
   icon,
   value,
   max,
@@ -115,8 +120,13 @@ function BarListRow({
                 href={href}
                 target="_blank"
                 rel="noreferrer"
-                aria-label={typeof label === "string" ? `Open ${label} website` : "Open website"}
-                className="relative flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground"
+                data-row-link
+                aria-label={`Open ${name ?? (typeof label === "string" ? label : "this row")} in a new tab`}
+                // Its own flex item, never inside the label: a truncating label would clip
+                // the arrow away. `z-10` keeps it clickable under a row-sized overlay button
+                // (click-to-filter); a coarse pointer gets a target grown around the glyph,
+                // with the negative margin keeping the row's layout.
+                className="relative z-10 flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground pointer-coarse:-mx-1 pointer-coarse:size-7"
               >
                 <ArrowUpRightIcon className="size-3.5" />
               </a>
