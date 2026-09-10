@@ -43,6 +43,12 @@ const entityAvatar = variants({
       // 56px: the logo field.
       lg: { root: "size-14" },
     },
+    /**
+     * Drop the inset around the image, for artwork that already fills its square (a favicon).
+     */
+    flush: {
+      true: { image: "p-0" },
+    },
   },
 })
 
@@ -71,10 +77,11 @@ export function EntityAvatar({
   name,
   fallback,
   size,
+  flush,
   className,
   ...props
 }: EntityAvatarProps) {
-  const styles = entityAvatar({ size })
+  const styles = entityAvatar({ size, flush })
 
   return (
     <Avatar className={styles.root({ className })} {...props}>
