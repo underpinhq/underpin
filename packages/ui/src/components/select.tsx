@@ -14,17 +14,12 @@ function SelectTrigger({
   children,
   className,
   hover = true,
-  focus = true,
   size,
   ...props
 }: SelectPrimitive.Trigger.Props & VariantProps<typeof inputVariants>) {
   return (
     <SelectPrimitive.Trigger
-      className={cn(
-        inputVariants({ hover, focus, size }),
-        "flex items-center justify-between",
-        className,
-      )}
+      className={cn(inputVariants({ hover, size }), "flex items-center justify-between", className)}
       {...props}
     >
       <span className="truncate">{children}</span>
@@ -92,7 +87,7 @@ function SelectContent({
       >
         <SelectPrimitive.Popup
           className={cn(
-            "relative z-50 isolate max-h-(--available-height) min-w-(--anchor-width) overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md backdrop-blur-xs",
+            "relative z-50 isolate max-h-(--available-height) min-w-(--anchor-width) overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md outline-none backdrop-blur-xs",
             !alignItemWithTrigger && popoverAnimationClasses,
             className,
           )}

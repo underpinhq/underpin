@@ -102,7 +102,7 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
 const dialogContentVariants = variants({
   // Only ever rendered from `sm` up: under it the dialog is a drawer instead (`sheetPopup`).
   base: [
-    "fixed left-1/2 z-50 grid w-[calc(100vw-2rem)] -translate-x-1/2 overflow-y-auto rounded-xl border bg-card shadow-sm",
+    "fixed left-1/2 z-50 grid w-[calc(100vw-2rem)] -translate-x-1/2 overflow-y-auto rounded-xl border bg-card shadow-sm outline-none",
     "data-open:animate-in data-closed:animate-out",
     "data-open:fade-in-0 data-closed:fade-out-0",
     "data-open:slide-in-from-bottom-4 data-closed:slide-out-to-bottom-4",

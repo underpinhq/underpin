@@ -12,6 +12,7 @@
     "./slot": "./src/lib/slot.ts",
     "./tone": "./src/lib/tone.ts",
     "./animation": "./src/lib/animation.ts",
+    "./focus-ring": "./src/lib/focus-ring.ts",
     "./*": "./src/components/*.tsx"
   },
   "scripts": {

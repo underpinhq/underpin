@@ -14,7 +14,7 @@ const tabsListVariants = variants({
     indicator:
       "absolute top-1/2 left-0 z-0 h-[var(--active-tab-height)] w-[var(--active-tab-width)] -translate-y-1/2 translate-x-[var(--active-tab-left)] rounded-md transition-[translate,width] duration-500 ease-out-expo",
     trigger: cn(
-      interactiveVariants({ focus: true }),
+      interactiveVariants(),
       "relative z-10 inline-flex items-center justify-center whitespace-nowrap rounded-md font-medium disabled:pointer-events-none disabled:opacity-50 hover:text-foreground data-active:text-foreground",
       // A finger's 40px target, centred on the tab and spilling into the row above and below
       // rather than growing the tab: a `min-height` here would stretch the pill, and with it

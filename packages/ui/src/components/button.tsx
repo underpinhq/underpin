@@ -45,7 +45,7 @@ const buttonPendingClasses = "group-data-pending/button:text-transparent"
 
 export type ButtonProps = Omit<useRender.ComponentProps<"button">, "size" | "prefix"> &
   VariantProps<typeof buttonVariants> &
-  Pick<VariantProps<typeof interactiveVariants>, "hover" | "focus"> & {
+  Pick<VariantProps<typeof interactiveVariants>, "hover"> & {
     /**
      * If set to `true`, the button will be rendered in the pending state.
      */
@@ -73,7 +73,6 @@ function Button({
   variant,
   size,
   hover = true,
-  focus = true,
   ...rest
 }: ButtonProps) {
   const props = mergeProps<"button">(
@@ -81,7 +80,7 @@ function Button({
       disabled: disabled || isPending,
       "aria-busy": isPending || undefined,
       className: cn(
-        interactiveVariants({ hover, focus, bordered: variant === "secondary" }),
+        interactiveVariants({ hover, bordered: variant === "secondary" }),
         buttonVariants({ variant, size, className }),
       ),
       children: (

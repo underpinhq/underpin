@@ -84,10 +84,8 @@ function BarListRow({
       className: cn(
         rowClasses,
         "group/bar relative rounded-md text-start text-sm",
-        // Rendered as a button or link, the row reads as a target: pointer, soft hover fill
-        // and the shared focus outline.
+        // Rendered as a button or link, the row reads as a target: pointer and a soft hover fill.
         "[&:is(button,a)]:cursor-pointer [&:is(button,a)]:hover:bg-foreground/3",
-        "focus-visible:outline-[3px] focus-visible:outline-border/50",
         className,
       ),
       style: { "--bar-share": share, ...style } as CSSProperties,

@@ -17,7 +17,6 @@ const inputVariants = variants({
 
   defaultVariants: {
     hover: false,
-    focus: true,
     bordered: true,
     size: "md",
   },
@@ -25,8 +24,13 @@ const inputVariants = variants({
 
 type InputProps = Omit<ComponentProps<"input">, "size"> & VariantProps<typeof inputVariants>
 
-function Input({ className, hover, focus, size, ...props }: InputProps) {
-  return <input className={cn(inputVariants({ hover, focus, size }), className)} {...props} />
+function Input({ className, hover, size, ...props }: InputProps) {
+  return (
+    <input
+      className={cn(inputVariants({ hover, size }), "focus:border-ring", className)}
+      {...props}
+    />
+  )
 }
 
 export { Input, inputVariants }

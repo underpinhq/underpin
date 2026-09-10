@@ -68,6 +68,8 @@
   --color-border: light-dark(oklch(0.923 0.003 48.717), oklch(1 0 0 / 8%));
   --color-input: light-dark(oklch(0.869 0.005 56.366), oklch(1 0 0 / 14%));
   --color-ring: light-dark(oklch(0.869 0.005 56.366), oklch(1 0 0 / 18%));
+  /* Keyboard focus ring. Blue, so it never blends into a button or a border. */
+  --color-focus: light-dark(oklch(0.58 0.2 255), oklch(0.72 0.16 255));
 
   /* Categorical chart palette: five hues far enough apart to read as different series. */
   --color-chart-1: light-dark(oklch(0.52 0.11 245), oklch(0.68 0.13 245));
@@ -173,6 +175,21 @@
   /* No grey flash from the OS on tap; the `:active` rule below is the feedback instead. */
   * {
     -webkit-tap-highlight-color: transparent;
+  }
+
+  /*
+   * The one focus ring. Keyboard-only: `:focus-visible` is the browser's call, and the
+   * `data-pointer` flag (set by `focus-ring.ts`) drops it between a pointer press and the next
+   * Tab, so script-moved focus and Escape/typing after a click never paint one. Drawn over the
+   * element's own border; popups and menu items opt out with `outline-none`.
+   */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -1px;
+  }
+
+  [data-pointer] :focus-visible {
+    outline: none;
   }
 
   /* Taps fire at once, with no double-tap-to-zoom wait, on anything that acts like a control. */

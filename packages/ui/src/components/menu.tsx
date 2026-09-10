@@ -42,7 +42,7 @@ function MenuContent({
       >
         <MenuPrimitive.Popup
           className={cn(
-            "min-w-40 flex flex-col rounded-md border bg-popover p-1 text-popover-foreground shadow-sm backdrop-blur-xs",
+            "min-w-40 flex flex-col rounded-md border bg-popover p-1 text-popover-foreground shadow-sm outline-none backdrop-blur-xs",
             popoverAnimationClasses,
             className,
           )}
