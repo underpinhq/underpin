@@ -1,7 +1,7 @@
 "use client"
 
 import { type ComponentProps, useEffect, useId, useRef, useState } from "react"
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
+import { Area, Bar, CartesianGrid, ComposedChart, XAxis, YAxis } from "recharts"
 import { ANIMATION_DURATION, ANIMATION_EASING, useReducedMotion } from "../lib/animation"
 import { cn } from "../lib/variants"
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "./chart"
@@ -13,9 +13,15 @@ export interface TimeSeriesPoint {
    * The same bucket in a compared period, drawn as a dashed, unfilled line.
    */
   previous?: number
+  /**
+   * An optional second series drawn as bars behind the line, on its own left-hand axis
+   * (a different unit, e.g. revenue against a traffic line). Shown when any point sets it.
+   */
+  bar?: number
 }
 
 const DEFAULT_COLOR = "var(--color-chart-1)"
+const BAR_COLOR = "var(--color-chart-2)"
 const AXIS_WIDTH = 40
 
 // Built once: constructing Intl formatters is the expensive part, formatting is cheap.
@@ -72,18 +78,22 @@ function ValueTick({
   y,
   payload,
   format,
+  anchor = "start",
 }: {
   x?: number
   y?: number
   payload?: { value: number }
   format: (value: number) => string
+  // "start" spills the right axis into the card's right padding; "end" does the same on
+  // the left for a secondary (bar) axis.
+  anchor?: "start" | "end"
 }) {
   return (
     <text
       x={x}
       y={y}
       dominantBaseline="central"
-      textAnchor="start"
+      textAnchor={anchor}
       className="fill-muted-foreground text-[0.6875rem] tracking-tighter"
     >
       {format(payload?.value ?? 0)}
@@ -165,6 +175,22 @@ export type TimeSeriesChartProps = Omit<ComponentProps<"div">, "children"> & {
    * them (`"linear"`) so each bucket reads as a corner.
    */
   curve?: "smooth" | "linear"
+  /**
+   * The bar series' name (tooltip and legend); shown when any point carries a `bar`.
+   */
+  barLabel?: string
+  /**
+   * Bar colour; one of the `--color-chart-*` tokens.
+   */
+  barColor?: string
+  /**
+   * Bar-axis tick, on the left; compact by default.
+   */
+  formatBarTick?: (value: number) => string
+  /**
+   * Bar tooltip value; grouped by default.
+   */
+  formatBarValue?: (value: number) => string
 }
 
 /**
@@ -183,12 +209,17 @@ export function TimeSeriesChart({
   domain,
   ticks,
   curve = "smooth",
+  barLabel = "",
+  barColor = BAR_COLOR,
+  formatBarTick = value => compactNumber.format(value),
+  formatBarValue = value => wholeNumber.format(value),
   className,
   ...props
 }: TimeSeriesChartProps) {
   const type = curve === "smooth" ? "monotone" : "linear"
   const gradientId = `fill-${useId().replace(/:/g, "")}`
   const compared = data.some(point => point.previous !== undefined)
+  const hasBars = data.some(point => point.bar !== undefined)
   const reducedMotion = useReducedMotion()
 
   // The plot's width decides how many date labels fit; measured, since the chart fills
@@ -208,6 +239,7 @@ export function TimeSeriesChart({
   const config = {
     value: { label, color },
     previous: { label: `${label} (previous)` },
+    ...(hasBars && { bar: { label: barLabel, color: barColor } }),
   } satisfies ChartConfig
 
   // A numeric time axis, so buckets sit at their true positions and the ticks picked from
@@ -226,6 +258,13 @@ export function TimeSeriesChart({
   const [low, top] = domain ?? [0, niceMax(max, 3) || 1]
   const yTicks = ticks ?? [0, 1, 2, 3].map(i => low + ((top - low) * i) / 3)
 
+  // The bar series rides its own left axis, on the same three-interval rounded top. Its top
+  // is scaled to twice the tallest bar so the bars fill about half the plot and read as a
+  // backdrop under the line, rather than towering over it.
+  const barMax = Math.max(...data.map(point => point.bar ?? 0), 0)
+  const barTop = niceMax(barMax * 2, 3) || 1
+  const barTicks = [0, 1, 2, 3].map(i => (barTop * i) / 3)
+
   return (
     <div ref={ref} className={cn("flex flex-col", className)} {...props}>
       {/* The plot runs to the SVG's edges (no side margins), so the active dot on the first
@@ -235,7 +274,7 @@ export function TimeSeriesChart({
         config={config}
         className="aspect-auto h-64 w-full [&_.recharts-surface]:overflow-visible"
       >
-        <AreaChart
+        <ComposedChart
           data={points}
           accessibilityLayer={false}
           margin={{ top: 8, right: 0, bottom: 0, left: 0 }}
@@ -248,6 +287,7 @@ export function TimeSeriesChart({
           </defs>
 
           <YAxis
+            yAxisId="value"
             orientation="right"
             ticks={yTicks}
             domain={[low, top]}
@@ -259,6 +299,21 @@ export function TimeSeriesChart({
             tick={<ValueTick format={formatTick} />}
           />
 
+          {hasBars && (
+            <YAxis
+              yAxisId="bar"
+              orientation="left"
+              ticks={barTicks}
+              domain={[0, barTop]}
+              width={AXIS_WIDTH}
+              axisLine={false}
+              tickLine={false}
+              tickSize={0}
+              tickMargin={8}
+              tick={<ValueTick format={formatBarTick} anchor="end" />}
+            />
+          )}
+
           <XAxis
             dataKey="time"
             type="number"
@@ -266,6 +321,9 @@ export function TimeSeriesChart({
             domain={[first, last]}
             ticks={xTicks}
             interval={0}
+            // Inset the ends when bars are on, so an edge bar clears the axis labels it would
+            // otherwise sit under (the value axis on the right, the bar axis on the left).
+            padding={hasBars ? { left: 16, right: 16 } : undefined}
             axisLine={false}
             tickLine={false}
             tickMargin={4}
@@ -273,7 +331,12 @@ export function TimeSeriesChart({
             tick={<EdgeTick labels={labels} first={first} last={last} />}
           />
 
-          <CartesianGrid vertical={false} strokeDasharray="3 3" className="stroke-border/75" />
+          <CartesianGrid
+            yAxisId="value"
+            vertical={false}
+            strokeDasharray="3 3"
+            className="stroke-border/75"
+          />
 
           <ChartTooltip
             isAnimationActive={false}
@@ -285,10 +348,12 @@ export function TimeSeriesChart({
               <ChartTooltipContent
                 {...contentProps}
                 content={undefined}
-                formatter={(value, name) => (
+                formatter={(value, name, item) => (
                   <>
                     <span className="flex-1 text-muted-foreground">{name}</span>
-                    <span className="font-medium tabular-nums">{formatValue(Number(value))}</span>
+                    <span className="font-medium tabular-nums">
+                      {(item?.dataKey === "bar" ? formatBarValue : formatValue)(Number(value))}
+                    </span>
                   </>
                 )}
                 labelFormatter={(_label, payload) => {
@@ -299,8 +364,24 @@ export function TimeSeriesChart({
             )}
           />
 
+          {hasBars && (
+            <Bar
+              yAxisId="bar"
+              dataKey="bar"
+              name={barLabel}
+              fill={barColor}
+              fillOpacity={0.9}
+              radius={[2, 2, 0, 0]}
+              maxBarSize={24}
+              isAnimationActive={!reducedMotion}
+              animationDuration={ANIMATION_DURATION}
+              animationEasing={ANIMATION_EASING}
+            />
+          )}
+
           {compared && (
             <Area
+              yAxisId="value"
               dataKey="previous"
               name={config.previous.label}
               type={type}
@@ -317,6 +398,7 @@ export function TimeSeriesChart({
           )}
 
           <Area
+            yAxisId="value"
             dataKey="value"
             name={label}
             type={type}
@@ -328,7 +410,7 @@ export function TimeSeriesChart({
             animationDuration={ANIMATION_DURATION}
             animationEasing={ANIMATION_EASING}
           />
-        </AreaChart>
+        </ComposedChart>
       </ChartContainer>
     </div>
   )
