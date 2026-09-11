@@ -1,0 +1,62 @@
+import { describe, expect, test } from "bun:test"
+import { formatKeys, getShortcutList, registerShortcuts } from "./shortcuts"
+
+describe("formatKeys", () => {
+  test("renders modifiers as Apple symbols on a mac, spelled out elsewhere", () => {
+    expect(formatKeys("mod+k", true)).toEqual(["⌘", "K"])
+    expect(formatKeys("mod+k", false)).toEqual(["Ctrl", "K"])
+  })
+
+  test("orders the modifiers, whatever order they were written in", () => {
+    expect(formatKeys("shift+mod+alt+ctrl+d", true)).toEqual(["⌃", "⌥", "⇧", "⌘", "D"])
+    expect(formatKeys("shift+mod+alt+ctrl+d", false)).toEqual(["Ctrl", "Alt", "⇧", "Ctrl", "D"])
+  })
+
+  test("names the keys that have a glyph of their own", () => {
+    expect(formatKeys("left", true)).toEqual(["←"])
+    expect(formatKeys("escape", true)).toEqual(["Esc"])
+    expect(formatKeys("enter", true)).toEqual(["↵"])
+  })
+
+  test("drops the shift from a shifted symbol, but not from a letter", () => {
+    expect(formatKeys("shift+?", true)).toEqual(["?"])
+    expect(formatKeys("shift+d", true)).toEqual(["⇧", "D"])
+  })
+})
+
+describe("registry", () => {
+  test("groups in registration order, dedupes, and cleans up on unregister", () => {
+    const removeDates = registerShortcuts([
+      { group: "Date range", keys: "d", label: "Today" },
+      { group: "Date range", keys: "w", label: "This week" },
+    ])
+
+    const removeNav = registerShortcuts([
+      { group: "Navigation", keys: "s", label: "Sites" },
+      // Same group, keys and label as a mounted one: one row, not two
+      { group: "Date range", keys: "d", label: "Today" },
+    ])
+
+    expect(getShortcutList()).toEqual([
+      {
+        group: "Date range",
+        shortcuts: [
+          { keys: "d", label: "Today" },
+          { keys: "w", label: "This week" },
+        ],
+      },
+      { group: "Navigation", shortcuts: [{ keys: "s", label: "Sites" }] },
+    ])
+
+    removeDates()
+
+    // The duplicate the second caller registered keeps the row alive, and its group with it
+    expect(getShortcutList()).toEqual([
+      { group: "Navigation", shortcuts: [{ keys: "s", label: "Sites" }] },
+      { group: "Date range", shortcuts: [{ keys: "d", label: "Today" }] },
+    ])
+
+    removeNav()
+    expect(getShortcutList()).toEqual([])
+  })
+})

@@ -13,6 +13,7 @@
     "./tone": "./src/lib/tone.ts",
     "./animation": "./src/lib/animation.ts",
     "./focus-ring": "./src/lib/focus-ring.ts",
+    "./shortcuts": "./src/lib/shortcuts.tsx",
     "./*": "./src/components/*.tsx"
   },
   "scripts": {
@@ -22,6 +23,7 @@
     "@hugeicons/core-free-icons": "^4.3.2",
     "@hugeicons/react": "^1.1.10",
     "cn": "^0.2.4",
+    "react-hotkeys-hook": "^5.3.3",
     "recharts": "^3.10.1",
     "sonner": "^2.0.8",
     "tailwind-variants": "^3.2.2"
