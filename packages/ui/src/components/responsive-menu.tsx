@@ -3,6 +3,7 @@
 import { Fragment, useState, type ReactElement, type ReactNode } from "react"
 import { CheckIcon } from "../lib/icons"
 import { useBelowSm } from "../lib/media"
+import { ShortcutKeys } from "../lib/shortcuts"
 import { cn } from "../lib/variants"
 import { Button } from "./button"
 import { Dialog, DialogContent, DialogHeader, DialogTrigger } from "./dialog"
@@ -13,7 +14,6 @@ import {
   MenuRadioGroup,
   MenuRadioItem,
   MenuSeparator,
-  MenuShortcut,
   MenuTrigger,
 } from "./menu"
 
@@ -22,7 +22,10 @@ export interface ResponsiveMenuItem {
   onClick: () => void
   selected?: boolean
 
-  /** Single key hint, desktop menu only */
+  /**
+   * The shortcut that picks this item, as a key string (`d`, `shift+p`); shown as a badge on
+   * the desktop menu only, spelled the way the reference dialog spells it.
+   */
   shortcut?: string
   disabled?: boolean
 }
@@ -113,7 +116,13 @@ export function ResponsiveMenu({
     <Menu modal={false}>
       <MenuTrigger render={trigger}>{children}</MenuTrigger>
 
-      <MenuContent align={align} className={cn("min-w-56", className)}>
+      {/* As wide as the trigger it hangs off (Base UI measures the anchor for us), and wider
+          only if a row needs it: a fixed width leaves dead space to the right of every label,
+          and a wide gulf between a label and its shortcut. */}
+      <MenuContent
+        align={align}
+        className={cn("min-w-[max(10rem,var(--anchor-width))]", className)}
+      >
         {/* Radio items give the selected row real `menuitemradio` semantics, not just a glyph. */}
         <MenuRadioGroup value={selected[0]}>
           {groups.map((group, index) => (
@@ -130,7 +139,12 @@ export function ResponsiveMenu({
                     onClick={item.onClick}
                   >
                     {item.label}
-                    {item.shortcut && <MenuShortcut>{item.shortcut}</MenuShortcut>}
+                    {item.shortcut && (
+                      <ShortcutKeys
+                        keys={item.shortcut}
+                        className="ml-auto pointer-coarse:hidden"
+                      />
+                    )}
                   </MenuRadioItem>
                 ))}
               </MenuGroup>

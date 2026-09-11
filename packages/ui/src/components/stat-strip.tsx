@@ -6,9 +6,9 @@ import { FormattedNumber, type NumberFormat } from "./formatted-number"
 
 const stripVariants = variants({
   // Stacked in a tighter cut (see the item) until there is room for one row: two-up on a
-  // phone, three-up on a tablet, then a flex row that fits however many stats there are.
+  // phone, three-up from a tablet, then a flex row that fits however many stats there are.
   // A lone last tile spans the row on a phone.
-  base: "group/strip grid grid-cols-2 gap-y-2 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:gap-y-0",
+  base: "group/strip grid grid-cols-2 gap-y-2 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-3",
 
   variants: {
     variant: {
@@ -20,24 +20,44 @@ const stripVariants = variants({
       // laid out.
       track: "gap-x-3",
     },
+
+    // Where the stacked grid gives way to one row. A cell of that row is the full width over
+    // the number of stats, so how early it can happen is the caller's to know: three stats
+    // are comfortable on a laptop, six are not. `wide` is measured for six with a change
+    // beside each label — they hold "Pageviews ↑213%" from 1360px up and clip it at `xl`.
+    row: {
+      lg: "lg:flex lg:flex-wrap lg:gap-y-0",
+      wide: "min-[1360px]:flex min-[1360px]:flex-wrap min-[1360px]:gap-y-0",
+    },
   },
 
   defaultVariants: {
     variant: "plain",
+    row: "lg",
   },
 })
 
 type StatStripProps = ComponentProps<"div"> & VariantProps<typeof stripVariants>
 
-function StatStrip({ className, variant, ...props }: StatStripProps) {
+function StatStrip({ className, variant, row, ...props }: StatStripProps) {
   return (
     <div
       data-variant={variant ?? "plain"}
-      className={cn(stripVariants({ variant, className }))}
+      data-row={row ?? "lg"}
+      className={cn(stripVariants({ variant, row, className }))}
       {...props}
     />
   )
 }
+
+// Sized against its own cell (`cqw`, the item being a container) rather than the viewport: one
+// screen hands a cell of a six-across row a third of what it hands one of a three-up grid, and
+// a figure picked off the viewport has to assume the narrowest of them. Measured: ~24px in a
+// two-up phone grid and in a tight six-across row, up to the 32px cap in a three-up grid, with
+// the 18px floor binding only below a ~100px cell. 18% is about the most a cell can spend on
+// the figure and still seat a compared figure beside it.
+const valueClasses =
+  "mt-0.5 truncate font-display font-semibold text-[clamp(1.125rem,18cqw,2rem)] leading-[1.5]"
 
 type StatStripItemProps = Omit<useRender.ComponentProps<"div">, "children"> & {
   label: string
@@ -75,12 +95,15 @@ function StatStripItem({
     props: {
       "data-selected": selected || undefined,
       className: cn(
-        "relative min-w-0 flex-1 rounded-md px-3 py-2 text-start sm:px-4 sm:py-3",
+        // A container, so the figure can be sized against the cell it lands in
+        "@container relative min-w-0 flex-1 rounded-md px-3 py-2 text-start sm:px-4 sm:py-3",
         // Hairline divider before every neighbour: between the columns while the strip is
         // stacked, then between the cells of the single row at lg. Hidden on whichever item
         // starts a row, which is every other one at two-up and every third at three-up.
         "before:absolute before:inset-y-0 before:-left-px before:w-px before:bg-border",
-        "first:before:hidden max-sm:[&:nth-child(odd)]:before:hidden sm:max-lg:[&:nth-child(3n+1)]:before:hidden",
+        "first:before:hidden max-sm:[&:nth-child(odd)]:before:hidden",
+        "group-data-[row=lg]/strip:sm:max-lg:[&:nth-child(3n+1)]:before:hidden",
+        "group-data-[row=wide]/strip:sm:max-[1360px]:[&:nth-child(3n+1)]:before:hidden",
         // The plain strip hides it around the selected fill and keeps its cells flush; the
         // track keeps it, centered in its 12px gap.
         "group-data-[variant=plain]/strip:data-selected:before:hidden group-data-[variant=plain]/strip:[[data-selected]+&]:before:hidden",
@@ -106,13 +129,7 @@ function StatStripItem({
             {trend && <span className="shrink-0">{trend}</span>}
           </p>
 
-          <p
-            data-value
-            // Fluid rather than two fixed steps: the old 18px up to a tablet, the old 24px
-            // on a small laptop, then larger on a wide screen, where 24px read small against
-            // the width of the strip. Capped at 32px.
-            className="mt-0.5 truncate font-display font-semibold text-[clamp(1.125rem,2.2vw,2rem)] leading-[1.5] tabular-nums"
-          >
+          <p data-value className={valueClasses}>
             {isValidElement(value) || (typeof value !== "number" && typeof value !== "string") ? (
               value
             ) : (

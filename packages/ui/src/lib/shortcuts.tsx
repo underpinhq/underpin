@@ -219,13 +219,18 @@ export function formatKeys(keys: string, mac = isMac): string[] {
   ]
 }
 
-/** The badge for one key string. Symbols read as one cluster; a spelled-out modifier needs air. */
+/** The badge for one key string, a box per part, in the font the platform draws modifiers in. */
 export function ShortcutKeys({ keys, className }: { keys: string; className?: string }) {
   const parts = formatKeys(keys)
+  // Glyphs read as one cluster on `Kbd`'s own hairline gap ("⇧X"); a modifier spelled out in
+  // words, which is every modifier off a Mac, runs into its key at that gap and needs air.
+  const spelled = parts.some(part => part.length > 1)
 
   return (
-    <Kbd className={cn("shrink-0", className)}>
-      {parts.some(part => part.length > 1) ? parts.join(" ") : parts.join("")}
+    <Kbd className={cn("shrink-0", spelled && "gap-[0.35em]", className)}>
+      {parts.map(part => (
+        <span key={part}>{part}</span>
+      ))}
     </Kbd>
   )
 }

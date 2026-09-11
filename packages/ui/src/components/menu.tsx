@@ -100,7 +100,9 @@ function MenuRadioItem({ className, children, ...props }: MenuPrimitive.RadioIte
     <MenuPrimitive.RadioItem
       className={cn(
         menuItemClasses,
-        "pl-8 pr-2 data-checked:font-medium data-checked:text-foreground",
+        // The gap is the floor between a label and a trailing shortcut, which `ml-auto` on
+        // the shortcut would otherwise let touch on the widest row of a content-sized menu.
+        "gap-6 pl-8 pr-2 data-checked:font-medium data-checked:text-foreground",
         className,
       )}
       {...props}

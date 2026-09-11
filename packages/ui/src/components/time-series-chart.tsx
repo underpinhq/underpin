@@ -136,7 +136,7 @@ function ValueTick({
       y={y}
       dominantBaseline="central"
       textAnchor={anchor}
-      className="fill-muted-foreground text-[0.6875rem] tracking-tighter"
+      className="fill-muted-foreground text-[0.6875rem] tracking-tighter tabular-nums"
     >
       {format(payload?.value ?? 0)}
     </text>
