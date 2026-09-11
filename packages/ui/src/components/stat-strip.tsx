@@ -108,7 +108,10 @@ function StatStripItem({
 
           <p
             data-value
-            className="mt-0.5 truncate font-display font-semibold text-lg leading-7 tabular-nums sm:text-2xl sm:leading-9"
+            // Fluid rather than two fixed steps: the old 18px up to a tablet, the old 24px
+            // on a small laptop, then larger on a wide screen, where 24px read small against
+            // the width of the strip. Capped at 32px.
+            className="mt-0.5 truncate font-display font-semibold text-[clamp(1.125rem,2.2vw,2rem)] leading-[1.5] tabular-nums"
           >
             {isValidElement(value) || (typeof value !== "number" && typeof value !== "string") ? (
               value
