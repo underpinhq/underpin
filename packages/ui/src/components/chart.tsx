@@ -4,7 +4,9 @@ import type { ComponentProps, ComponentType, CSSProperties, ReactNode } from "re
 import { createContext, useContext, useId, useMemo } from "react"
 import { ResponsiveContainer, Tooltip } from "recharts"
 import type { TooltipContentProps } from "recharts"
+import { tooltipSurfaceClasses } from "../lib/classes"
 import { cn } from "../lib/variants"
+import { TooltipFigures } from "./tooltip"
 
 export type ChartConfig = {
   [k in string]: {
@@ -115,6 +117,7 @@ function ChartTooltipContent({
   labelFormatter,
   labelClassName,
   formatter,
+  itemSorter,
   color,
   nameKey,
   labelKey,
@@ -152,81 +155,57 @@ function ChartTooltipContent({
   }
 
   const nestLabel = payload.length === 1 && indicator !== "dot"
+  // recharts applies `itemSorter` inside its own default tooltip only: hand `Tooltip` a
+  // `content` of your own and the prop rides along in props, unused, while the rows come out
+  // in whatever order the series registered — which differs between a cold load, a
+  // client-side navigation and a series toggled on at runtime. Only the function form is
+  // honoured here; recharts also takes a key name, which nothing in this package passes.
+  const items =
+    typeof itemSorter === "function"
+      ? [...payload].sort((a, b) => Number(itemSorter(a) ?? 0) - Number(itemSorter(b) ?? 0))
+      : payload
 
   return (
-    <div
-      className={cn(
-        "grid min-w-[8rem] items-start gap-1.5 rounded-md border bg-popover px-2.5 py-1.5 text-popover-foreground text-xs shadow-md",
-        className,
-      )}
-    >
-      {!nestLabel ? tooltipLabel : null}
-      <div className="grid gap-1.5">
-        {payload.map((item, index) => {
+    <div className={cn("min-w-32 px-3 py-2", tooltipSurfaceClasses, className)}>
+      {/* The same composition a row's tooltip uses, from the same component: a heading over
+          labelled figures. A chart point and a breakdown row are the same kind of report, and
+          two tooltips side by side that differ in their spacing read as an accident. */}
+      <TooltipFigures
+        title={nestLabel ? undefined : tooltipLabel}
+        figures={items.map((item, index) => {
           const key = `${nameKey || item.name || item.dataKey || "value"}`
           const itemConfig = getPayloadConfigFromPayload(config, item, key)
           const indicatorColor = color || item.payload.fill || item.color
-
-          return (
-            <div
-              key={`${item.dataKey ?? item.name ?? index}`}
-              className={cn(
-                "flex w-full flex-wrap items-stretch gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5 [&>svg]:text-muted-foreground",
-                indicator === "dot" && "items-center",
-              )}
-            >
-              {formatter && item?.value !== undefined && item.name ? (
-                formatter(item.value, item.name, item, index, item.payload)
-              ) : (
-                <>
-                  {itemConfig?.icon ? (
-                    <itemConfig.icon />
-                  ) : (
-                    !hideIndicator && (
-                      <div
-                        className={cn(
-                          "shrink-0 rounded-[2px] border-(--color-border) bg-(--color-bg)",
-                          {
-                            "h-2.5 w-2.5": indicator === "dot",
-                            "w-1": indicator === "line",
-                            "w-0 border-[1.5px] border-dashed bg-transparent":
-                              indicator === "dashed",
-                            "my-0.5": nestLabel && indicator === "dashed",
-                          },
-                        )}
-                        style={
-                          {
-                            "--color-bg": indicatorColor,
-                            "--color-border": indicatorColor,
-                          } as CSSProperties
-                        }
-                      />
-                    )
-                  )}
-                  <div
-                    className={cn(
-                      "flex flex-1 justify-between gap-4 leading-none",
-                      nestLabel ? "items-end" : "items-center",
-                    )}
-                  >
-                    <div className="grid gap-1.5">
-                      {nestLabel ? tooltipLabel : null}
-                      <span className="text-muted-foreground">
-                        {itemConfig?.label || item.name}
-                      </span>
-                    </div>
-                    {item.value != null && (
-                      <span className="font-display font-medium tabular-nums">
-                        {item.value.toLocaleString()}
-                      </span>
-                    )}
-                  </div>
-                </>
-              )}
-            </div>
-          )
+          // A `formatter` supplies the figure alone; the series' own name labels it, so the
+          // two land in the grid's two columns rather than the formatter laying out a row.
+          return {
+            label: (
+              <span className="flex items-center gap-1.5">
+                {itemConfig?.icon ? (
+                  <itemConfig.icon />
+                ) : (
+                  !hideIndicator && (
+                    <span
+                      className={cn("shrink-0 rounded-[2px] bg-(--color-bg)", {
+                        "size-2.5": indicator === "dot",
+                        "h-2.5 w-1": indicator === "line",
+                        "h-2.5 w-0 border-(--color-bg) border-[1.5px] border-dashed bg-transparent":
+                          indicator === "dashed",
+                      })}
+                      style={{ "--color-bg": indicatorColor } as CSSProperties}
+                    />
+                  )
+                )}
+                {itemConfig?.label ?? item.name}
+              </span>
+            ),
+            value:
+              formatter && item?.value !== undefined && item.name
+                ? formatter(item.value, item.name, item, index, item.payload)
+                : item.value?.toLocaleString(),
+          }
         })}
-      </div>
+      />
     </div>
   )
 }

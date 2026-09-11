@@ -24,6 +24,15 @@ export const popoverAnimationClasses = [
 ]
 
 /**
+ * The panel every tooltip on the site is drawn on, Base UI's and the chart's alike: the
+ * foreground colour as a surface, so it inverts with the theme (a light panel on dark).
+ * `tooltipLabelClasses` mutes a label against it — the muted-foreground token is tuned for
+ * the page, not for this surface.
+ */
+export const tooltipSurfaceClasses = "rounded-md bg-foreground text-xs text-background"
+export const tooltipLabelClasses = "text-background/70"
+
+/**
  * Small muted label over a group of items: sidebar sections, menu groups. One place so every
  * eyebrow in the app shares its size and weight.
  */

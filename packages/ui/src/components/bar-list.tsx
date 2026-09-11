@@ -1,4 +1,3 @@
-import { useRender } from "@base-ui/react/use-render"
 import type { ComponentProps, CSSProperties, ReactNode } from "react"
 import { ArrowUpRightIcon } from "../lib/icons"
 import { cn } from "../lib/variants"
@@ -7,18 +6,49 @@ import { Skeleton } from "./skeleton"
 
 /**
  * Ranked breakdown list: each row is a label sitting on a soft bar whose width is the row's
- * share of the largest value, measured across the label column, with the value right-aligned
- * beside it. Rows are plain divs by default — a row that links out carries its `href` on the
- * arrow beside the label. Pass `render={<button type="button" />}` (or a link) to make the
- * whole row a click target, e.g. click-to-filter.
+ * share of the largest value, measured across the whole row, with the figures right-aligned
+ * beside it. It is a real `<table>` on auto layout, so every figure column is exactly as wide
+ * as its own widest cell — its column name included — rather than every column sharing one
+ * width cut to fit the longest name. Compose it as `BarList` → `BarList.Header` +
+ * `BarList.Body` (or `BarList.Skeleton`), so the names and the figures share the columns.
+ *
+ * A row that links out carries its `href` on the arrow beside the label; a row-sized click
+ * target (click-to-filter) goes in the row's `overlay`, since a `<tr>` can be neither.
  */
-function BarListRoot({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("flex flex-col gap-1", className)} {...props} />
+function BarListRoot({ className, ...props }: ComponentProps<"table">) {
+  return (
+    <table
+      // `border-spacing-y` is the gap between the bars; it also pads the table's own top and
+      // bottom edge, which the negative margin takes back off.
+      className={cn("-my-1 w-full border-separate border-spacing-y-1", className)}
+      {...props}
+    />
+  )
 }
 
-const rowClasses = "flex h-7.5 w-full items-center gap-3 pr-2.5"
+/**
+ * The label column takes every pixel the figure columns leave (`w-full`) and may shrink below
+ * its own text (`max-w-0`), so a long name truncates instead of widening the table.
+ */
+const labelCellClasses = "w-full max-w-0 pl-2.5"
 
-export type BarListRowProps = Omit<useRender.ComponentProps<"div">, "children"> & {
+/**
+ * The gutter before a figure column. Content-sized columns sit as close as their own digits
+ * allow, so the gutter is what keeps four of them from reading as one number.
+ */
+const figureGutter = "pl-4"
+
+/**
+ * A figure column is sized by its contents alone — a "Time" column of "0:39" stays as narrow
+ * as that. `relative` lifts the figure over the bar, which is painted from the label cell;
+ * that also puts it above a row-sized `overlay`, which is why the overlay carries a z-index.
+ */
+const figureCellClasses = cn(figureGutter, "relative text-right whitespace-nowrap tabular-nums")
+
+/** The rightmost column carries the row's padding at the end of the row. */
+const lastCellClasses = "pr-2.5"
+
+export type BarListRowProps = Omit<ComponentProps<"tr">, "children"> & {
   /**
    * Row text; string labels truncate.
    */
@@ -43,19 +73,30 @@ export type BarListRowProps = Omit<useRender.ComponentProps<"div">, "children"> 
   share?: number
   format?: NumberFormat
   /**
-   * An extra figure (revenue, conversion rate) in its own muted column before the value.
+   * The figure that leads the row (revenue, a conversion rate), in the column right after the
+   * label — the same place on a card and in the full list beside it.
    */
   secondaryValue?: number | string
   secondaryFormat?: NumberFormat
+  /** Styles the secondary figure, e.g. tinting money apart from the counts around it. */
+  secondaryClassName?: string
   /**
-   * Rendered after the value inside its column, e.g. a share of the total revealed on hover.
+   * Further muted figures in their own columns between the secondary one and the value — for
+   * a wide list (a dialog) that has room for figures the card holds back.
    */
-  suffix?: ReactNode
+  extras?: { value: ReactNode; className?: string }[]
   /**
-   * External URL, shown as an arrow beside the label that opens in a new tab. Don't combine
-   * with a `render` that makes the row itself a button or link — nested interactive content.
+   * External URL, shown as an arrow beside the label that opens in a new tab.
    */
   href?: string
+  /**
+   * An element laid over the whole row — a click-to-filter button, say. It renders inside the
+   * label cell but the row positions it, so `absolute inset-0` covers every column. Give it a
+   * `z-index`: the figure cells are positioned and come after it, so at `z-auto` they would
+   * paint over it and swallow every click outside the label. Keep it under the `href` arrow's
+   * `z-10` and the arrow stays clickable above it.
+   */
+  overlay?: ReactNode
 }
 
 function BarListRow({
@@ -68,77 +109,124 @@ function BarListRow({
   format,
   secondaryValue,
   secondaryFormat,
-  suffix,
+  secondaryClassName,
+  extras,
   href,
-  render,
+  overlay,
   className,
   style,
   ...props
 }: BarListRowProps) {
   const share = shareOverride ?? (max > 0 ? Math.max(value / max, 0) : 0)
 
-  return useRender({
-    render,
-    defaultTagName: "div",
-    props: {
-      className: cn(
-        rowClasses,
-        "group/bar relative rounded-md text-start text-sm",
-        // Rendered as a button or link, the row reads as a target: pointer and a soft hover fill.
-        "[&:is(button,a)]:cursor-pointer [&:is(button,a)]:hover:bg-foreground/3",
-        className,
-      ),
-      style: { "--bar-share": share, ...style } as CSSProperties,
-      children: (
-        <>
-          {/* The bar spans the whole row, so a 100% share runs edge to edge behind label and
-              value alike; the text sits above it. */}
-          <div
-            aria-hidden
-            className="absolute inset-y-0 left-0 w-[calc(var(--bar-share)*100%)] min-w-1.5 origin-left animate-fill-bar rounded-md bg-muted transition-[width] duration-500 ease-out-expo"
-          />
+  return (
+    // The row, not the label cell, is what the bar and the overlay are laid out against, so
+    // both span every column. Keep the label cell unpositioned for that to hold.
+    <tr
+      className={cn("group/bar relative h-7.5 text-start text-sm", className)}
+      style={{ "--bar-share": share, ...style } as CSSProperties}
+      {...props}
+    >
+      <td className={labelCellClasses}>
+        {/* The bar spans the whole row, so a 100% share runs edge to edge behind label and
+            value alike; the text sits above it. */}
+        <div
+          aria-hidden
+          className="absolute inset-y-0 left-0 w-[calc(var(--bar-share)*100%)] min-w-1.5 origin-left animate-fill-bar rounded-md bg-muted transition-[width] duration-500 ease-out-expo"
+        />
 
-          <div className="relative flex h-full min-w-0 flex-1 items-center gap-2 pl-2.5">
-            {icon && (
-              <span className="relative flex size-4 shrink-0 items-center justify-center">
-                {icon}
-              </span>
-            )}
-            <span className="relative min-w-0 truncate">{label}</span>
+        <div className="relative flex items-center gap-2">
+          {icon && <span className="flex size-4 shrink-0 items-center justify-center">{icon}</span>}
+          <span className="min-w-0 truncate">{label}</span>
 
-            {href && (
-              <a
-                href={href}
-                target="_blank"
-                rel="noreferrer"
-                data-row-link
-                aria-label={`Open ${name ?? (typeof label === "string" ? label : "this row")} in a new tab`}
-                // Its own flex item, never inside the label: a truncating label would clip
-                // the arrow away. `z-10` keeps it clickable under a row-sized overlay button
-                // (click-to-filter); a coarse pointer gets a target grown around the glyph,
-                // with the negative margin keeping the row's layout.
-                className="relative z-10 flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground pointer-coarse:-mx-1 pointer-coarse:size-7"
-              >
-                <ArrowUpRightIcon className="size-3.5" />
-              </a>
-            )}
-          </div>
-
-          {secondaryValue !== undefined && (
-            <span className="relative min-w-16 shrink-0 text-right text-muted-foreground tabular-nums">
-              <FormattedNumber value={secondaryValue} format={secondaryFormat} />
-            </span>
+          {href && (
+            <a
+              href={href}
+              target="_blank"
+              rel="noreferrer"
+              data-row-link
+              aria-label={`Open ${name ?? (typeof label === "string" ? label : "this row")} in a new tab`}
+              // Its own flex item, never inside the label: a truncating label would clip
+              // the arrow away. `z-10` keeps it clickable under a row-sized `overlay`
+              // (click-to-filter); a coarse pointer gets a target grown around the glyph,
+              // with the negative margin keeping the row's layout.
+              className="relative z-10 flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground pointer-coarse:-mx-1 pointer-coarse:size-7"
+            >
+              <ArrowUpRightIcon className="size-3.5" />
+            </a>
           )}
+        </div>
 
-          <span className="relative min-w-12 shrink-0 text-right font-medium text-muted-foreground tabular-nums">
-            <FormattedNumber value={value} format={format} />
-            {suffix}
-          </span>
-        </>
-      ),
-      ...props,
-    },
-  })
+        {overlay}
+      </td>
+
+      {secondaryValue !== undefined && (
+        <td className={cn(figureCellClasses, "text-muted-foreground", secondaryClassName)}>
+          <FormattedNumber value={secondaryValue} format={secondaryFormat} />
+        </td>
+      )}
+
+      {extras?.map((extra, index) => (
+        <td key={index} className={cn(figureCellClasses, "text-muted-foreground", extra.className)}>
+          {extra.value}
+        </td>
+      ))}
+
+      <td className={cn(figureCellClasses, lastCellClasses, "font-medium text-muted-foreground")}>
+        <FormattedNumber value={value} format={format} />
+      </td>
+    </tr>
+  )
+}
+
+export type BarListBodyProps = ComponentProps<"tbody">
+
+/**
+ * Holds the `BarList.Row`s, next to the `BarList.Header` that names their columns.
+ */
+function BarListBody(props: BarListBodyProps) {
+  return <tbody {...props} />
+}
+
+export type BarListHeaderProps = Omit<ComponentProps<"thead">, "children"> & {
+  /**
+   * Names the rows' `extras` columns, in the same order.
+   */
+  extras?: { label: ReactNode; className?: string }[]
+  /**
+   * Names the secondary column; leave it out when no row fills that column.
+   */
+  secondary?: ReactNode
+  value: ReactNode
+}
+
+/**
+ * Column names over a `BarList`, in the rows' own columns — the table lines them up, and each
+ * name is free to be as wide as it needs. Keep it inside the same `BarList` as whatever swaps
+ * the rows for their skeleton, and the card keeps one height across loading and loaded; drop
+ * the whole table for an empty or error state, or the names stand over nothing.
+ */
+function BarListHeader({ extras, secondary, value, className, ...props }: BarListHeaderProps) {
+  const cellClasses = cn(figureGutter, "pb-1.5 text-right font-normal whitespace-nowrap")
+
+  return (
+    <thead className={cn("text-muted-foreground text-xs", className)} {...props}>
+      <tr>
+        {/* The label column goes unnamed — the card's title and tab already say what the
+            rows are — so its corner is a plain cell holding the column open, not a header
+            of nothing. `aria-hidden` marks the empty cell as decoration, as the skeleton's
+            filler cells do. */}
+        <td aria-hidden className={labelCellClasses} />
+        {secondary !== undefined && <th className={cellClasses}>{secondary}</th>}
+        {extras?.map((extra, index) => (
+          <th key={index} className={cn(cellClasses, extra.className)}>
+            {extra.label}
+          </th>
+        ))}
+        <th className={cn(cellClasses, lastCellClasses)}>{value}</th>
+      </tr>
+    </thead>
+  )
 }
 
 /**
@@ -147,34 +235,55 @@ function BarListRow({
  */
 const skeletonShares = ["70%", "55%", "45%", "35%", "30%"] as const
 
-export type BarListSkeletonProps = ComponentProps<"div"> & {
+export type BarListSkeletonProps = ComponentProps<"tbody"> & {
   /**
    * Rows to draw, matching the list that replaces it.
    */
   rows?: number
+  /**
+   * Columns the list has, the label one included, so the one figure the skeleton draws lands
+   * under the same name the data's will.
+   */
+  columns?: number
 }
 
 /**
  * Loading stand-in at the exact row height of `BarList.Row`, so swapping in data causes no
  * layout shift; `Skeleton` is already the bars' colour.
  */
-function BarListSkeleton({ rows = 5, className, ...props }: BarListSkeletonProps) {
+function BarListSkeleton({ rows = 5, columns = 2, className, ...props }: BarListSkeletonProps) {
   return (
-    <BarListRoot aria-hidden className={className} {...props}>
+    <tbody aria-hidden className={className} {...props}>
       {Array.from({ length: rows }, (_, index) => (
-        <div key={index} className={cn(rowClasses, "relative")}>
-          <Skeleton
-            className="absolute inset-y-0 left-0"
-            style={{ width: skeletonShares[index % skeletonShares.length] }}
-          />
-          <div className="min-w-0 flex-1" />
-          <Skeleton className="relative h-3.5 w-8 shrink-0" />
-        </div>
+        <tr key={index} className="relative h-7.5">
+          <td className={labelCellClasses}>
+            <Skeleton
+              className="absolute inset-y-0 left-0"
+              style={{ width: skeletonShares[index % skeletonShares.length] }}
+            />
+          </td>
+          {/* Placeholders for the columns between the label and the last figure. They carry no
+              padding of their own, so a column its header hides on a narrow screen collapses
+              to nothing here too. */}
+          {Array.from({ length: Math.max(columns - 2, 0) }, (_, column) => (
+            <td key={column} aria-hidden />
+          ))}
+          {columns > 1 && (
+            <td className={cn(figureCellClasses, lastCellClasses)}>
+              <Skeleton className="ml-auto h-3.5 w-8" />
+            </td>
+          )}
+        </tr>
       ))}
-    </BarListRoot>
+    </tbody>
   )
 }
 
-const BarList = Object.assign(BarListRoot, { Row: BarListRow, Skeleton: BarListSkeleton })
+const BarList = Object.assign(BarListRoot, {
+  Row: BarListRow,
+  Body: BarListBody,
+  Header: BarListHeader,
+  Skeleton: BarListSkeleton,
+})
 
 export { BarList }

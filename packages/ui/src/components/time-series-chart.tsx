@@ -388,21 +388,18 @@ export function TimeSeriesChart({
           <ChartTooltip
             isAnimationActive={false}
             cursor={{ className: "stroke-border" }}
-            // The current period reads first, whatever the draw order
-            itemSorter={item => (item.dataKey === "value" ? 0 : 1)}
+            // The current period reads first and the bar series last, whatever the draw
+            // order: the same top-to-bottom order a breakdown row's tooltip lists, where
+            // money closes the list.
+            itemSorter={item => (item.dataKey === "value" ? 0 : item.dataKey === "bar" ? 2 : 1)}
             // recharts hands its own `content` down; it collides with the div attribute
             content={contentProps => (
               <ChartTooltipContent
                 {...contentProps}
                 content={undefined}
-                formatter={(value, name, item) => (
-                  <>
-                    <span className="flex-1 text-muted-foreground">{name}</span>
-                    <span className="font-medium tabular-nums">
-                      {(item?.dataKey === "bar" ? formatBarValue : formatValue)(Number(value))}
-                    </span>
-                  </>
-                )}
+                formatter={(value, _name, item) =>
+                  (item?.dataKey === "bar" ? formatBarValue : formatValue)(Number(value))
+                }
                 labelFormatter={(_label, payload) => {
                   const date = payload?.[0]?.payload?.date
                   return date instanceof Date ? formatTooltipDate(date) : ""
