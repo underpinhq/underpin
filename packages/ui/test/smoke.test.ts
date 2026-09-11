@@ -19,6 +19,14 @@ describe("@dirstack/ui exports", () => {
     }
   })
 
+  test("autocomplete exports its parts", async () => {
+    const parts = await import("../src/components/autocomplete")
+
+    for (const part of Object.values(parts)) {
+      expect(typeof part).toBe("function")
+    }
+  })
+
   test("promoted component subpaths export their components", async () => {
     const { Card, CardHeader, CardPanel } = await import("../src/components/card")
     const { SectionHeader } = await import("../src/components/section-header")
