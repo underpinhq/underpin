@@ -154,8 +154,10 @@ function BarListRow({
               // Its own flex item, never inside the label: a truncating label would clip
               // the arrow away. `z-10` keeps it clickable under a row-sized `overlay`
               // (click-to-filter); a coarse pointer gets a target grown around the glyph,
-              // with the negative margin keeping the row's layout.
-              className="relative z-10 flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground pointer-coarse:-mx-1 pointer-coarse:size-7"
+              // with the negative margin keeping the row's layout. The -3px takes back the
+              // inset its click target leaves around a 14px glyph, so the arrow sits the same
+              // 8px off the label as the icon does on the other side.
+              className="relative z-10 -ml-[3px] flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground pointer-coarse:-mx-1 pointer-coarse:size-7"
             >
               <ArrowUpRightIcon className="size-3.5" />
             </a>
