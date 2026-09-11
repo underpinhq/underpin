@@ -231,7 +231,8 @@ function BarListHeader({
   // element is held inside its scroll container's padding, so at `top-0` the names would pin
   // 1rem down with the rows passing above them; the negative top gives that padding back, so
   // they ride up with the list and stick flush to its top edge.
-  const stickyClasses = sticky && "sticky -top-4 z-10 bg-card"
+  // `z-20`, over the rows' `z-10` arrows — same z, later in the DOM, and they paint over it.
+  const stickyClasses = sticky && "sticky -top-4 z-20 bg-card"
   const cellClasses = cn(
     figureGutter,
     "py-1.5 text-right font-normal whitespace-nowrap",
