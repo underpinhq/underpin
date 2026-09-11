@@ -50,54 +50,45 @@ function roundStep(raw: number, ladder: number[], integer: boolean): number {
   )
 }
 
-interface Scale {
-  top: number
-  ticks: number[]
-}
+/**
+ * Intervals between horizontal grid lines. Fixed rather than scaled to the data, so the
+ * bar axis — drawn on the same lines, over its own unit — keeps one scale as the metric on the
+ * value axis changes; otherwise the same revenue bars resize on every switch of the stat strip.
+ * Four intervals also divide a `[0, 100]` rate into round quarters.
+ */
+const GRID_INTERVALS = 4
 
-/** The candidate with the fewest lines. */
-function sparsest(scales: Scale[]): number[] {
-  return scales.reduce((a, b) => (a.ticks.length <= b.ticks.length ? a : b)).ticks
-}
-
-function ticksOf(step: number, count: number): number[] {
+/** `count + 1` lines at `step` apart, from zero. */
+function ticksOf(step: number, count = GRID_INTERVALS): number[] {
   // toPrecision kills the float dust a 0.1 step leaves behind (0.30000000000000004)
   return Array.from({ length: count + 1 }, (_, i) => Number((step * i).toPrecision(12)))
 }
 
 /**
- * Grid lines from 0 up past `max`, all on round numbers: the densest of `counts` that the data
- * still fills three quarters of, so a quiet chart gets a short axis ("0, 1, 2") instead of four
- * lines of padding, and an empty one is a plain 0–1. A plain step (1, 2, 5) beats a denser
- * axis on a finer one, and ticks that would render the same label are ruled out — a currency
- * axis over a few cents otherwise reads "$0.01, $0.01".
+ * Grid lines from 0 up past `max`, all on round numbers. A plain step (1, 2, 5) wins unless the
+ * data would fill less than three quarters of the scale it makes, and steps whose ticks render
+ * the same label are ruled out — a currency axis over a few cents otherwise reads "$0.01,
+ * $0.01". An empty series is a plain 0–4.
  */
 export function niceTicks(
   max: number,
-  {
-    counts = [1, 2, 3],
-    integer = false,
-    format,
-  }: { counts?: number[]; integer?: boolean; format?: (value: number) => string } = {},
+  { integer = false, format }: { integer?: boolean; format?: (value: number) => string } = {},
 ): number[] {
-  if (!(max > 0)) return [0, 1]
+  if (!(max > 0)) return ticksOf(1)
 
-  const dense = [...counts].sort((a, b) => b - a)
-  const scales = [PLAIN_STEPS, FINE_STEPS].flatMap(ladder =>
-    dense.map(count => {
-      const step = roundStep(max / count, ladder, integer)
-      return { top: step * count, ticks: ticksOf(step, count) }
-    }),
-  )
-
-  const readable = scales.filter(
+  function scaleOn(ladder: number[]) {
+    const step = roundStep(max / GRID_INTERVALS, ladder, integer)
+    return { top: step * GRID_INTERVALS, ticks: ticksOf(step) }
+  }
+  const plain = scaleOn(PLAIN_STEPS)
+  const readable = [plain, scaleOn(FINE_STEPS)].filter(
     scale => !format || new Set(scale.ticks.map(format)).size === scale.ticks.length,
   )
-  // No scale can tell its labels apart (a sub-cent money axis, a sub-second duration): the
-  // fewest lines repeat themselves least, whatever they do to the fill.
-  if (!readable.length) return sparsest(scales)
+  // Where neither step can tell its labels apart (a sub-cent money axis, a sub-second
+  // duration), the plain one stands: it repeats itself least.
+  const fallback = readable[0] ?? plain
 
-  return readable.find(scale => max >= scale.top * 0.75)?.ticks ?? sparsest(readable)
+  return readable.find(scale => max >= scale.top * 0.75)?.ticks ?? fallback.ticks
 }
 
 /**
@@ -218,11 +209,6 @@ export type TimeSeriesChartProps = Omit<ComponentProps<"div">, "children"> & {
    */
   domain?: [number, number]
   /**
-   * Explicit grid lines; by default round values over the data (or four equal intervals
-   * across an explicit `domain`).
-   */
-  ticks?: number[]
-  /**
    * Line shape: a smooth curve through the points by default, or straight segments between
    * them (`"linear"`) so each bucket reads as a corner.
    */
@@ -259,7 +245,6 @@ export function TimeSeriesChart({
   formatDate = date => shortDate.format(date),
   formatTooltipDate = date => longDate.format(date),
   domain,
-  ticks,
   curve = "smooth",
   barLabel = "",
   barColor = BAR_COLOR,
@@ -304,27 +289,24 @@ export function TimeSeriesChart({
   const byTime = new Map(points.map(point => [point.time, point.date]))
   const labels = new Map(xTicks.map(tick => [tick, formatDate(byTime.get(tick) ?? new Date(tick))]))
 
-  // Grid, axis labels and the area's baseline: as many round lines as the data earns, at most
-  // four. A fixed domain keeps its full scale and splits into four.
+  // Grid, axis labels and the area's baseline: round lines over the data, or an explicit
+  // domain split into equal intervals.
   const values = data.flatMap(point => [
     point.value,
     ...(point.previous === undefined ? [] : [point.previous]),
   ])
   const max = Math.max(...values, 0)
-  const yTicks =
-    ticks ??
-    (domain
-      ? [0, 1, 2, 3].map(i => domain[0] + ((domain[1] - domain[0]) * i) / 3)
-      : niceTicks(max, { integer: values.every(Number.isInteger), format: formatTick }))
+  const yTicks = domain
+    ? ticksOf((domain[1] - domain[0]) / GRID_INTERVALS).map(value => domain[0] + value)
+    : niceTicks(max, { integer: values.every(Number.isInteger), format: formatTick })
   const [low, top] = domain ?? [0, yTicks[yTicks.length - 1] ?? 1]
 
-  // The bar series rides its own left axis, on as many intervals as the value axis so both sets
-  // of labels sit on the same grid lines. Its top is scaled to twice the tallest bar so the bars
-  // fill about half the plot and read as a backdrop under the line, rather than towering over it.
+  // The bar series rides its own left axis, over the same fixed intervals so both sets of labels
+  // sit on the same grid lines. Its top is scaled to twice the tallest bar so the bars fill about
+  // half the plot and read as a backdrop under the line, rather than towering over it.
   const bars = data.map(point => point.bar ?? 0)
   const barMax = Math.max(...bars, 0)
   const barTicks = niceTicks(barMax * 2, {
-    counts: [Math.max(1, yTicks.length - 1)],
     integer: bars.every(Number.isInteger),
     format: formatBarTick,
   })
