@@ -15,7 +15,7 @@ export interface TimeSeriesPoint {
   previous?: number
   /**
    * An optional second series drawn as bars behind the line, on its own left-hand axis
-   * (a different unit, e.g. revenue against a traffic line). Shown when any point sets it.
+   * (a different unit, e.g. revenue against a traffic line). Shown when any point is above zero.
    */
   bar?: number
 }
@@ -34,19 +34,70 @@ const longDate = new Intl.DateTimeFormat(undefined, {
   year: "numeric",
 })
 
-/**
- * Round `max` up to a clean top-of-axis value that splits into `intervals` equal, readable
- * steps, so grid lines land on round numbers. The step ladder is fine enough that the top
- * never overshoots the data by more than about a fifth, which keeps the area filling the plot.
- */
-export function niceMax(max: number, intervals: number): number {
-  if (max <= 0) return 0
-  const raw = max / intervals
+/** Plainest tick steps, tried first: one of these times a power of ten. */
+const PLAIN_STEPS = [1, 2, 5, 10]
+
+/** Finer steps, for the ranges no plain step fits without leaving the plot half empty. */
+const FINE_STEPS = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]
+
+/** The smallest step on `ladder` that fits `raw`; a whole-number series never gets a fractional one. */
+function roundStep(raw: number, ladder: number[], integer: boolean): number {
   const power = 10 ** Math.floor(Math.log10(raw))
-  const step =
-    [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map(unit => unit * power).find(unit => unit >= raw) ??
-    raw
-  return step * intervals
+  return (
+    ladder
+      .map(unit => unit * power)
+      .find(unit => unit >= raw && (!integer || Number.isInteger(unit))) ?? raw
+  )
+}
+
+interface Scale {
+  top: number
+  ticks: number[]
+}
+
+/** The candidate with the fewest lines. */
+function sparsest(scales: Scale[]): number[] {
+  return scales.reduce((a, b) => (a.ticks.length <= b.ticks.length ? a : b)).ticks
+}
+
+function ticksOf(step: number, count: number): number[] {
+  // toPrecision kills the float dust a 0.1 step leaves behind (0.30000000000000004)
+  return Array.from({ length: count + 1 }, (_, i) => Number((step * i).toPrecision(12)))
+}
+
+/**
+ * Grid lines from 0 up past `max`, all on round numbers: the densest of `counts` that the data
+ * still fills three quarters of, so a quiet chart gets a short axis ("0, 1, 2") instead of four
+ * lines of padding, and an empty one is a plain 0–1. A plain step (1, 2, 5) beats a denser
+ * axis on a finer one, and ticks that would render the same label are ruled out — a currency
+ * axis over a few cents otherwise reads "$0.01, $0.01".
+ */
+export function niceTicks(
+  max: number,
+  {
+    counts = [1, 2, 3],
+    integer = false,
+    format,
+  }: { counts?: number[]; integer?: boolean; format?: (value: number) => string } = {},
+): number[] {
+  if (!(max > 0)) return [0, 1]
+
+  const dense = [...counts].sort((a, b) => b - a)
+  const scales = [PLAIN_STEPS, FINE_STEPS].flatMap(ladder =>
+    dense.map(count => {
+      const step = roundStep(max / count, ladder, integer)
+      return { top: step * count, ticks: ticksOf(step, count) }
+    }),
+  )
+
+  const readable = scales.filter(
+    scale => !format || new Set(scale.ticks.map(format)).size === scale.ticks.length,
+  )
+  // No scale can tell its labels apart (a sub-cent money axis, a sub-second duration): the
+  // fewest lines repeat themselves least, whatever they do to the fill.
+  if (!readable.length) return sparsest(scales)
+
+  return readable.find(scale => max >= scale.top * 0.75)?.ticks ?? sparsest(readable)
 }
 
 /**
@@ -167,7 +218,8 @@ export type TimeSeriesChartProps = Omit<ComponentProps<"div">, "children"> & {
    */
   domain?: [number, number]
   /**
-   * Explicit grid lines; by default four equal intervals across the domain.
+   * Explicit grid lines; by default round values over the data (or four equal intervals
+   * across an explicit `domain`).
    */
   ticks?: number[]
   /**
@@ -194,9 +246,9 @@ export type TimeSeriesChartProps = Omit<ComponentProps<"div">, "children"> & {
 }
 
 /**
- * The single time series: a smooth gradient area with a right-hand value axis on four
- * round grid lines and evenly spaced date ticks along the bottom. A compared period draws
- * as a dashed line in the same hue.
+ * The single time series: a smooth gradient area with a right-hand value axis on round grid
+ * lines and evenly spaced date ticks along the bottom. A compared period draws as a dashed
+ * line in the same hue.
  */
 export function TimeSeriesChart({
   data,
@@ -219,7 +271,7 @@ export function TimeSeriesChart({
   const type = curve === "smooth" ? "monotone" : "linear"
   const gradientId = `fill-${useId().replace(/:/g, "")}`
   const compared = data.some(point => point.previous !== undefined)
-  const hasBars = data.some(point => point.bar !== undefined)
+  const hasBars = data.some(point => (point.bar ?? 0) > 0)
   const reducedMotion = useReducedMotion()
 
   // The plot's width decides how many date labels fit; measured, since the chart fills
@@ -252,18 +304,31 @@ export function TimeSeriesChart({
   const byTime = new Map(points.map(point => [point.time, point.date]))
   const labels = new Map(xTicks.map(tick => [tick, formatDate(byTime.get(tick) ?? new Date(tick))]))
 
-  // Four lines for grid, axis labels and the area's baseline, on a rounded top so they land on
-  // round numbers. An all-zero series still gets a visible scale.
-  const max = Math.max(...data.flatMap(point => [point.value, point.previous ?? 0]), 0)
-  const [low, top] = domain ?? [0, niceMax(max, 3) || 1]
-  const yTicks = ticks ?? [0, 1, 2, 3].map(i => low + ((top - low) * i) / 3)
+  // Grid, axis labels and the area's baseline: as many round lines as the data earns, at most
+  // four. A fixed domain keeps its full scale and splits into four.
+  const values = data.flatMap(point => [
+    point.value,
+    ...(point.previous === undefined ? [] : [point.previous]),
+  ])
+  const max = Math.max(...values, 0)
+  const yTicks =
+    ticks ??
+    (domain
+      ? [0, 1, 2, 3].map(i => domain[0] + ((domain[1] - domain[0]) * i) / 3)
+      : niceTicks(max, { integer: values.every(Number.isInteger), format: formatTick }))
+  const [low, top] = domain ?? [0, yTicks[yTicks.length - 1] ?? 1]
 
-  // The bar series rides its own left axis, on the same three-interval rounded top. Its top
-  // is scaled to twice the tallest bar so the bars fill about half the plot and read as a
-  // backdrop under the line, rather than towering over it.
-  const barMax = Math.max(...data.map(point => point.bar ?? 0), 0)
-  const barTop = niceMax(barMax * 2, 3) || 1
-  const barTicks = [0, 1, 2, 3].map(i => (barTop * i) / 3)
+  // The bar series rides its own left axis, on as many intervals as the value axis so both sets
+  // of labels sit on the same grid lines. Its top is scaled to twice the tallest bar so the bars
+  // fill about half the plot and read as a backdrop under the line, rather than towering over it.
+  const bars = data.map(point => point.bar ?? 0)
+  const barMax = Math.max(...bars, 0)
+  const barTicks = niceTicks(barMax * 2, {
+    counts: [Math.max(1, yTicks.length - 1)],
+    integer: bars.every(Number.isInteger),
+    format: formatBarTick,
+  })
+  const barTop = barTicks[barTicks.length - 1] ?? 1
 
   return (
     <div ref={ref} className={cn("flex flex-col", className)} {...props}>
