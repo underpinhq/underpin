@@ -19,8 +19,13 @@ function BarListRoot({ className, ...props }: ComponentProps<"table">) {
   return (
     <table
       // `border-spacing-y` is the gap between the bars; it also pads the table's own top and
-      // bottom edge, which the negative margin takes back off.
-      className={cn("-my-1 w-full border-separate border-spacing-y-1", className)}
+      // bottom edge, which the negative margin takes back off. A header row pads itself on
+      // both sides (air over the names once they stick), so the table hangs that much higher
+      // again and the list starts where it would without one.
+      className={cn(
+        "-my-1 w-full border-separate border-spacing-y-1 has-[thead]:-mt-2.5",
+        className,
+      )}
       {...props}
     />
   )
@@ -198,6 +203,12 @@ export type BarListHeaderProps = Omit<ComponentProps<"thead">, "children"> & {
    */
   secondary?: ReactNode
   value: ReactNode
+  /**
+   * Pin the names to the top of the nearest scroll container, for a list long enough to scroll
+   * (the full list in a dialog) — the figures stay named however far down you are. Assumes the
+   * scroll container pads `4`, which the names scroll up through before they stick.
+   */
+  sticky?: boolean
 }
 
 /**
@@ -206,8 +217,26 @@ export type BarListHeaderProps = Omit<ComponentProps<"thead">, "children"> & {
  * the rows for their skeleton, and the card keeps one height across loading and loaded; drop
  * the whole table for an empty or error state, or the names stand over nothing.
  */
-function BarListHeader({ extras, secondary, value, className, ...props }: BarListHeaderProps) {
-  const cellClasses = cn(figureGutter, "pb-1.5 text-right font-normal whitespace-nowrap")
+function BarListHeader({
+  extras,
+  secondary,
+  value,
+  sticky,
+  className,
+  ...props
+}: BarListHeaderProps) {
+  // Sticky rides the cells, not the `<thead>`: a table section only sticks in newer browsers,
+  // and each cell has to carry the background itself — `border-separate` leaves gaps a
+  // section-level background never paints, which the rows would show through. A sticky
+  // element is held inside its scroll container's padding, so at `top-0` the names would pin
+  // 1rem down with the rows passing above them; the negative top gives that padding back, so
+  // they ride up with the list and stick flush to its top edge.
+  const stickyClasses = sticky && "sticky -top-4 z-10 bg-card"
+  const cellClasses = cn(
+    figureGutter,
+    "py-1.5 text-right font-normal whitespace-nowrap",
+    stickyClasses,
+  )
 
   return (
     <thead className={cn("text-muted-foreground text-xs", className)} {...props}>
@@ -216,7 +245,7 @@ function BarListHeader({ extras, secondary, value, className, ...props }: BarLis
             rows are — so its corner is a plain cell holding the column open, not a header
             of nothing. `aria-hidden` marks the empty cell as decoration, as the skeleton's
             filler cells do. */}
-        <td aria-hidden className={labelCellClasses} />
+        <td aria-hidden className={cn(labelCellClasses, stickyClasses)} />
         {secondary !== undefined && <th className={cellClasses}>{secondary}</th>}
         {extras?.map((extra, index) => (
           <th key={index} className={cn(cellClasses, extra.className)}>
