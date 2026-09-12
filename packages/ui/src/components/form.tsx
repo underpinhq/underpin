@@ -110,7 +110,11 @@ function FormDescription({ className, ...props }: ComponentProps<"p">) {
 
 function FormMessage({ className, children, ...props }: ComponentProps<"p">) {
   const { error, formMessageId } = useFormField()
-  const body = error ? String(error?.message) : children
+  // `error?.message`, not `error`: react-hook-form allows an error with no message
+  // (`setError("name", { type: "manual" })`, or a Zod refinement that yields only a type),
+  // and String(undefined) is the truthy string "undefined" — which then rendered in red
+  // under the field.
+  const body = error?.message ? String(error.message) : children
 
   if (!body) {
     return null

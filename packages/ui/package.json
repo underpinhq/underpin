@@ -29,7 +29,6 @@
     "tailwind-variants": "^3.2.2"
   },
   "devDependencies": {
-    "@analytics/tsconfig": "*",
     "@base-ui/react": "^1.8.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",

@@ -24,7 +24,11 @@ function useClipboard({ timeout = 2000 }: { timeout?: number } = {}) {
     (value: string) => {
       clearTimeout(timer.current)
 
-      navigator.clipboard.writeText(value).then(
+      // Optional chaining, not a bare call: `navigator.clipboard` is undefined outside a
+      // secure context (LAN dev over plain http, an old WebView, a sandboxed iframe), and
+      // dereferencing it throws synchronously out of the click handler and into the nearest
+      // error boundary. A copy that quietly does nothing is the right failure here.
+      navigator.clipboard?.writeText(value).then(
         () => {
           setCopied(true)
           timer.current = setTimeout(() => setCopied(false), timeout)

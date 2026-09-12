@@ -1,9 +1,20 @@
 {
-  "extends": "@analytics/tsconfig/react-library.json",
+  "$schema": "https://json.schemastore.org/tsconfig",
   "compilerOptions": {
+    "esModuleInterop": true,
+    "incremental": false,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleDetection": "force",
+    "moduleResolution": "Bundler",
     "noEmit": true,
-    "declaration": false,
-    "declarationMap": false
+    "noUncheckedIndexedAccess": true,
+    "resolveJsonModule": true,
+    "strictNullChecks": true,
+    "strict": true
   },
   "include": ["src"],
   "exclude": ["**/*.test.*"]

@@ -20,7 +20,7 @@ const buttonVariants = variants({
       soft: "bg-muted text-secondary-foreground hover:bg-muted/75 hover:text-foreground hover:outline-none",
       ghost:
         "text-secondary-foreground hover:bg-foreground/5 hover:text-foreground hover:outline-none",
-      danger: "bg-danger text-white hover:bg-danger/90",
+      danger: "bg-danger text-danger-on hover:bg-danger/90",
     },
     size: {
       sm: "px-2 py-1 gap-[0.66ch]",
@@ -108,10 +108,21 @@ function Button({
 
   // `data-pending` drives the label and suffix fade; it sits outside `mergeProps`, whose
   // button props type has no room for a custom data attribute.
+  //
+  // `type` defaults to "button", not HTML's "submit": a Button inside a <form> that never
+  // meant to submit it (a dialog's X, a search field's clear) otherwise does. Callers that
+  // want a submit still say so — `props` spreads last and wins. Only applied when the
+  // element really is a <button>, since `type` means something else on an <a> or a <label>.
+  const isButton = !render
+
   return useRender({
     defaultTagName: "button",
     render,
-    props: { "data-pending": isPending || undefined, ...props },
+    props: {
+      "data-pending": isPending || undefined,
+      ...(isButton && { type: "button" }),
+      ...props,
+    },
   })
 }
 

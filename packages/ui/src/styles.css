@@ -42,11 +42,15 @@
 
   /*
    * Status tones, this library's addition to the shadcn set (`danger` mirrors `destructive`).
-   * Each is a trio: the solid (dots, filled chips, toasts),
+   * Each is a quartet: the solid (dots, filled chips, toasts),
    * `-foreground` for text on the page canvas (>= 4.5:1 there — amber-600
-   * only reaches 3.19:1, hence amber-700), and `-subtle` for tinted fills.
+   * only reaches 3.19:1, hence amber-700), `-subtle` for tinted fills, and `-on` for text
+   * *on* the solid. `-on` exists because a fixed white does not survive both themes: it
+   * reaches 5.39:1 on light-mode danger but only 2.89:1 on dark-mode danger (which lightens
+   * to L 0.704) and 3.22:1 on success. The values below are >= 5.3:1 in every combination.
    */
   --color-success: oklch(0.627 0.194 149.214);
+  --color-success-on: oklch(0.205 0 0);
   --color-success-foreground: light-dark(oklch(0.527 0.154 150.069), oklch(0.792 0.209 151.711));
   --color-success-subtle: light-dark(
     oklch(0.527 0.154 150.069 / 5%),
@@ -59,6 +63,7 @@
     oklch(0.879 0.169 91.605 / 10%)
   );
   --color-danger: light-dark(oklch(0.545 0.167 25.73), oklch(0.704 0.191 22.216));
+  --color-danger-on: light-dark(oklch(1 0 0), oklch(0.205 0 0));
   --color-danger-foreground: light-dark(oklch(0.505 0.213 27.518), oklch(0.704 0.191 22.216));
   --color-danger-subtle: light-dark(
     oklch(0.505 0.213 27.518 / 5%),

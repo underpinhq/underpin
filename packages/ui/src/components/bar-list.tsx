@@ -122,7 +122,11 @@ function BarListRow({
   style,
   ...props
 }: BarListRowProps) {
-  const share = shareOverride ?? (max > 0 ? Math.max(value / max, 0) : 0)
+  // Clamped at both ends. The low end guards a negative value and the divide by zero; the
+  // high end guards a `share` override above 1, or a `max` computed from a filtered subset
+  // while `value` comes from the full set — the bar is absolutely positioned, so it would
+  // run past the row's right edge and under the value column.
+  const share = Math.min(Math.max(shareOverride ?? (max > 0 ? value / max : 0), 0), 1)
 
   return (
     // The row, not the label cell, is what the bar and the overlay are laid out against, so
