@@ -3,7 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "exports": {
     "./styles.css": "./src/styles.css",
     "./variants": "./src/lib/variants.ts",
@@ -44,5 +46,6 @@
     "react-hook-form": ">=7",
     "tailwindcss": ">=4",
     "tailwindcss-animate": ">=1"
-  }
+  },
+  "_sideEffects": "The stylesheet is a real side effect: `false` let a bundler tree-shake away a consumer's `import \"@dirstack/ui/styles.css\"` and ship an unstyled app."
 }

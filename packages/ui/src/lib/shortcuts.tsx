@@ -136,8 +136,8 @@ export function useShortcuts(shortcuts: Shortcut[]) {
 
       const target = event.target instanceof Element ? event.target : null
 
-      // ponytail: anything typed inside an open modal belongs to that modal, the shortcuts the
-      // modal registered itself included. Move to scopes if one of those ever needs to fire.
+      // Anything typed inside an open modal belongs to that modal, the shortcuts the modal
+      // registered itself included. Move to scopes if one of those ever needs to fire.
       if (target?.closest('[role="dialog"]')) return
 
       const typing = isFormTarget(target)
@@ -190,15 +190,39 @@ const KEY_LABELS: Record<string, string> = {
   space: "Space",
 }
 
-type NavigatorPlatform = Navigator & { userAgentData?: { platform?: string } }
+/**
+ * Deliberately the same rule react-hotkeys-hook applies internally to decide whether `mod`
+ * means Meta or Control. It does not export it, and it only ever runs on a keystroke, so it
+ * cannot be reused — but it is the authority on what `mod` actually matches. Detecting the
+ * platform some other way (navigator.platform, userAgentData) risks a badge that says ⌘ while
+ * the matcher is waiting for Ctrl, and the label would be lying about the shortcut.
+ */
+export function isMacUserAgent(userAgent: string): boolean {
+  return /mac/i.test(userAgent) && !/iphone|ipad|ipod/i.test(userAgent)
+}
 
-/** Read once; there is no platform on the server, so it renders the spelled-out labels there. */
-const isMac =
-  typeof navigator !== "undefined" &&
-  /mac/i.test((navigator as NavigatorPlatform).userAgentData?.platform || navigator.platform)
+/** Read at call time, not at import: on the server there is no navigator at all. */
+function readIsMac() {
+  return typeof navigator !== "undefined" && isMacUserAgent(navigator.userAgent)
+}
+
+// The platform never changes within a document, so the store never notifies.
+function noSubscribe() {
+  return () => {}
+}
+
+/**
+ * Whether to spell shortcuts the Apple way. A hook rather than a module constant because this
+ * package renders under SSR: read at import time, the server produced "Ctrl" and the client
+ * hydrated "⌘", which is a hydration mismatch on every shortcut badge. Returning false as the
+ * server snapshot makes the first client render agree, then React re-renders with the truth.
+ */
+export function useIsMac() {
+  return useSyncExternalStore(noSubscribe, readIsMac, () => false)
+}
 
 /** A key string as badge parts: the modifiers in Apple order, then the key. Platform injectable for tests. */
-export function formatKeys(keys: string, mac = isMac): string[] {
+export function formatKeys(keys: string, mac = readIsMac()): string[] {
   const parts = toHotkey(keys)
     .split("+")
     .map(part => part.trim())
@@ -221,7 +245,7 @@ export function formatKeys(keys: string, mac = isMac): string[] {
 
 /** The badge for one key string, a box per part, in the font the platform draws modifiers in. */
 export function ShortcutKeys({ keys, className }: { keys: string; className?: string }) {
-  const parts = formatKeys(keys)
+  const parts = formatKeys(keys, useIsMac())
   // Glyphs read as one cluster on `Kbd`'s own hairline gap ("⇧X"); a modifier spelled out in
   // words, which is every modifier off a Mac, runs into its key at that gap and needs air.
   const spelled = parts.some(part => part.length > 1)

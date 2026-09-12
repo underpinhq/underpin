@@ -25,7 +25,8 @@ export type IconComponent = ComponentType<IconProps>
  * Internal, non-exported icon helper. The package deliberately ships no public icon registry
  * (icon choice is product-specific and lives in each consuming app); this file only carries the
  * handful of structural glyphs the package's own components render. It lives in `lib/` rather
- * than `components/` so the `"./*": "./dist/components/*"` wildcard export never exposes it.
+ * than `components/` so the `"./*"` wildcard export, which maps into `components/`, never
+ * exposes it.
  *
  * Wraps a Hugeicons definition as a plain icon component, so call sites render `<CheckIcon />`.
  * Sizes to `1em` so a `size-*` class or the surrounding font size drives it.

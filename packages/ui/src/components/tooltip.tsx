@@ -43,7 +43,7 @@ export function TooltipFigures({
 const TooltipProvider = TooltipPrimitive.Provider
 const TooltipRoot = TooltipPrimitive.Root
 const TooltipTrigger = TooltipPrimitive.Trigger
-const TooltipPortal = TooltipPrimitive.Portal
+
 const TooltipArrow = TooltipPrimitive.Arrow
 
 /**
@@ -118,22 +118,22 @@ function Tooltip({
     <TooltipRoot open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange} {...rest}>
       <TooltipTrigger render={children} />
 
-      <TooltipPortal>
-        <TooltipContent side={side} align={align} variant={variant}>
-          {tooltip}
-          {variant !== "rich" && (
-            <TooltipArrow
-              className={cn(
-                "z-50 size-2.5 rotate-45 rounded-xs bg-foreground fill-foreground",
-                "data-[side=top]:bottom-0 data-[side=top]:translate-y-[calc(50%-2px)]",
-                "data-[side=bottom]:top-0 data-[side=bottom]:-translate-y-[calc(50%-2px)]",
-                "data-[side=left]:right-0 data-[side=left]:translate-x-[calc(50%-2px)]",
-                "data-[side=right]:left-0 data-[side=right]:-translate-x-[calc(50%-2px)]",
-              )}
-            />
-          )}
-        </TooltipContent>
-      </TooltipPortal>
+      {/* No TooltipPortal here: TooltipContent opens its own. Nesting them appended a second,
+          empty div to <body> for every mounted tooltip. */}
+      <TooltipContent side={side} align={align} variant={variant}>
+        {tooltip}
+        {variant !== "rich" && (
+          <TooltipArrow
+            className={cn(
+              "z-50 size-2.5 rotate-45 rounded-xs bg-foreground fill-foreground",
+              "data-[side=top]:bottom-0 data-[side=top]:translate-y-[calc(50%-2px)]",
+              "data-[side=bottom]:top-0 data-[side=bottom]:-translate-y-[calc(50%-2px)]",
+              "data-[side=left]:right-0 data-[side=left]:translate-x-[calc(50%-2px)]",
+              "data-[side=right]:left-0 data-[side=right]:-translate-x-[calc(50%-2px)]",
+            )}
+          />
+        )}
+      </TooltipContent>
     </TooltipRoot>
   )
 }

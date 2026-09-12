@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { formatKeys, getShortcutList, registerShortcuts } from "./shortcuts"
+import { formatKeys, getShortcutList, isMacUserAgent, registerShortcuts } from "./shortcuts"
 
 describe("formatKeys", () => {
   test("renders modifiers as Apple symbols on a mac, spelled out elsewhere", () => {
@@ -58,5 +58,32 @@ describe("registry", () => {
 
     removeNav()
     expect(getShortcutList()).toEqual([])
+  })
+})
+
+describe("isMacUserAgent", () => {
+  // Kept in step with react-hotkeys-hook's own `mod` resolution on purpose: if these two
+  // disagree, the badge advertises a key the matcher is not listening for.
+  test("a mac is a mac", () => {
+    expect(
+      isMacUserAgent(
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0 Safari/537.36",
+      ),
+    ).toBe(true)
+  })
+
+  test("iOS is not, even though its user agent says Mac OS", () => {
+    for (const ua of [
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15",
+      "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15",
+      "Mozilla/5.0 (iPod touch; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15",
+    ]) {
+      expect(isMacUserAgent(ua)).toBe(false)
+    }
+  })
+
+  test("windows and linux are not", () => {
+    expect(isMacUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/138.0")).toBe(false)
+    expect(isMacUserAgent("Mozilla/5.0 (X11; Linux x86_64) Chrome/138.0")).toBe(false)
   })
 })

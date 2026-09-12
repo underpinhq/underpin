@@ -244,8 +244,3 @@
     background-size: 0.25rem 0.25rem;
   }
 }
-
-/* Default every icon to 1em unless the call site sets an explicit size. */
-svg[aria-label*="Icon"]:not([class*="size-"]):not([class*="h-"]) {
-  @apply size-[1em]!;
-}
