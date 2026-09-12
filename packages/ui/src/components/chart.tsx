@@ -104,6 +104,10 @@ type ChartTooltipContentProps = Partial<TooltipContentProps> &
     indicator?: "line" | "dot" | "dashed"
     nameKey?: string
     labelKey?: string
+    /**
+     * Extra content under the figures, on its own hairline-separated row (a point's notes).
+     */
+    footer?: ReactNode
   }
 
 function ChartTooltipContent({
@@ -121,6 +125,7 @@ function ChartTooltipContent({
   color,
   nameKey,
   labelKey,
+  footer,
 }: ChartTooltipContentProps) {
   const { config } = useChart()
 
@@ -206,6 +211,12 @@ function ChartTooltipContent({
           }
         })}
       />
+
+      {/* `empty:hidden` so a footer that renders nothing (a point with no notes and no hint)
+          leaves no stray rule behind: the element is truthy, its output isn't. */}
+      {footer && (
+        <div className="mt-2 border-t border-background/15 pt-2 empty:hidden">{footer}</div>
+      )}
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { niceTicks } from "../src/components/time-series-chart"
+import { bucketNotes, niceTicks } from "../src/components/time-series-chart"
 
 /** A money axis over a series carried in minor units, as the dashboard formats it */
 function money(value: number) {
@@ -72,5 +72,91 @@ describe("niceTicks", () => {
   test("where every step repeats a label, the plain one stands", () => {
     // Sub-second, so each tick floors to "0s" whatever the step; nothing to choose between them
     expect(niceTicks(0.4, { format: seconds })).toEqual([0, 0.1, 0.2, 0.3, 0.4])
+  })
+})
+
+/** A note, written as a local instant so the buckets and the note share a timezone */
+function note(text: string, ...instant: [number, number, number, number?, number?]) {
+  const [year, month, day, hour = 0, minute = 0] = instant
+  return { date: new Date(year, month, day, hour, minute), text }
+}
+
+/** `count` bucket instants `stepMs` apart, from a local start */
+function buckets(start: Date, count: number, stepMs: number) {
+  return Array.from({ length: count }, (_, i) => start.getTime() + i * stepMs)
+}
+
+const DAY = 24 * 60 * 60 * 1000
+const HOUR = 60 * 60 * 1000
+
+/** Sep 7–13 2026, a Monday to a Sunday */
+const days = buckets(new Date(2026, 8, 7), 7, DAY)
+/** Four Mondays from Sep 7 2026 */
+const weeks = buckets(new Date(2026, 8, 7), 4, 7 * DAY)
+/** Sep 7 2026, hour by hour */
+const hours = buckets(new Date(2026, 8, 7), 24, HOUR)
+
+describe("bucketNotes", () => {
+  test("a note on a bucket's own instant lands on it", () => {
+    const launched = note("Launched", 2026, 8, 9)
+    expect(bucketNotes(days, [launched])).toEqual(new Map([[days[2], [launched]]]))
+  })
+
+  test("a note mid-week folds into its week's bucket", () => {
+    const thursday = note("Press hit", 2026, 8, 10, 15)
+    expect(bucketNotes(weeks, [thursday])).toEqual(new Map([[weeks[0], [thursday]]]))
+  })
+
+  test("a note on the following Monday starts the next week's bucket", () => {
+    const monday = note("Sale", 2026, 8, 14)
+    expect(bucketNotes(weeks, [monday])).toEqual(new Map([[weeks[1], [monday]]]))
+  })
+
+  test("on an hourly chart a note keeps to the hour it falls in", () => {
+    const midnight = note("Deploy", 2026, 8, 7, 0)
+    const afternoon = note("Outage", 2026, 8, 7, 13, 40)
+    expect(bucketNotes(hours, [midnight, afternoon])).toEqual(
+      new Map([
+        [hours[0], [midnight]],
+        [hours[13], [afternoon]],
+      ]),
+    )
+  })
+
+  test("a note before the first bucket is dropped", () => {
+    expect(bucketNotes(days, [note("Earlier", 2026, 8, 6, 23, 59)])).toEqual(new Map())
+  })
+
+  test("the last bucket is as wide as the one before it", () => {
+    const inside = note("Inside", 2026, 8, 13, 23)
+    const past = note("Past the end", 2026, 8, 14)
+    expect(bucketNotes(days, [inside, past])).toEqual(new Map([[days[6], [inside]]]))
+  })
+
+  test("a given end sets the last bucket's width, so a 31-day month keeps its 31st", () => {
+    // Apr 1 and May 1: the gap before the last bucket is 30 days, May has 31
+    const months = [new Date(2026, 3, 1).getTime(), new Date(2026, 4, 1).getTime()]
+    const last = note("Month end", 2026, 4, 31, 12)
+    const june = note("Next month", 2026, 5, 1)
+    const end = new Date(2026, 5, 1).getTime()
+    expect(bucketNotes(months, [last, june])).toEqual(new Map())
+    expect(bucketNotes(months, [last, june], end)).toEqual(new Map([[months[1], [last]]]))
+  })
+
+  test("two notes on one bucket come back in input order", () => {
+    const first = note("Deploy", 2026, 8, 9, 8)
+    const second = note("Rollback", 2026, 8, 9, 18)
+    expect(bucketNotes(days, [second, first])).toEqual(new Map([[days[2], [second, first]]]))
+  })
+
+  test("a single-bucket series takes only a note on its exact instant", () => {
+    const exact = note("Launched", 2026, 8, 7)
+    const later = note("Later that day", 2026, 8, 7, 6)
+    const only = [exact.date.getTime()]
+    expect(bucketNotes(only, [exact, later])).toEqual(new Map([[only[0], [exact]]]))
+  })
+
+  test("an empty series holds no notes", () => {
+    expect(bucketNotes([], [note("Launched", 2026, 8, 7)])).toEqual(new Map())
   })
 })

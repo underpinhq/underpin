@@ -1,8 +1,9 @@
 "use client"
 
-import { type ComponentProps, useEffect, useId, useRef, useState } from "react"
-import { Area, Bar, CartesianGrid, ComposedChart, XAxis, YAxis } from "recharts"
+import { type ComponentProps, type CSSProperties, useEffect, useId, useRef, useState } from "react"
+import { Area, Bar, CartesianGrid, ComposedChart, ReferenceDot, XAxis, YAxis } from "recharts"
 import { ANIMATION_DURATION, ANIMATION_EASING, useReducedMotion } from "../lib/animation"
+import { tooltipLabelClasses } from "../lib/classes"
 import { cn } from "../lib/variants"
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "./chart"
 
@@ -20,8 +21,17 @@ export interface TimeSeriesPoint {
   bar?: number
 }
 
+export interface TimeSeriesNote {
+  date: Date
+  text: string
+  /** Who wrote it; the tooltip's small line over the text ("Piotr · Sep 10") */
+  author?: string
+}
+
 const DEFAULT_COLOR = "var(--color-chart-1)"
 const BAR_COLOR = "var(--color-chart-2)"
+// Neither the line's hue nor the bars': a note is a third thing on the chart
+const NOTE_COLOR = "var(--color-chart-3)"
 const AXIS_WIDTH = 40
 
 // Built once: constructing Intl formatters is the expensive part, formatting is cheap.
@@ -178,6 +188,128 @@ function EdgeTick({
   )
 }
 
+/**
+ * Notes grouped onto the bucket that holds them: a note belongs to the last bucket starting at
+ * or before it, so a week bucket folds in its seven days and an hourly chart shows a midnight
+ * note on its 00:00 bucket. Anything past the trailing bucket's `end` is outside the range and
+ * dropped, as is anything before the first bucket. Without an `end` the trailing bucket is taken
+ * to be as wide as the one before it (wrong for months, hence the parameter); a lone bucket
+ * then has no width to infer from, so only a note on its exact instant lands.
+ */
+export function bucketNotes(
+  times: number[],
+  notes: TimeSeriesNote[],
+  endOfLast?: number,
+): Map<number, TimeSeriesNote[]> {
+  const bucketed = new Map<number, TimeSeriesNote[]>()
+  const count = times.length
+  const first = times[0]
+  const last = times[count - 1]
+  if (first === undefined || last === undefined) return bucketed
+
+  const before = times[count - 2]
+  const end = endOfLast ?? (before === undefined ? last : last + (last - before))
+
+  for (const note of notes) {
+    const time = note.date.getTime()
+    if (time < first || (end === last ? time !== last : time >= end)) continue
+
+    // The last bucket starting at or before the note; `times` is ascending.
+    let low = 0
+    let high = count - 1
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2)
+      if ((times[middle] ?? Number.POSITIVE_INFINITY) <= time) low = middle
+      else high = middle - 1
+    }
+
+    const start = times[low] ?? first
+    const existing = bucketed.get(start)
+    if (existing) existing.push(note)
+    else bucketed.set(start, [note])
+  }
+
+  return bucketed
+}
+
+/** Notes listed in one tooltip before the rest are summed up. */
+const TOOLTIP_NOTES = 2
+
+/** The small line over a note's text: whichever of author and day apply, or nothing at all */
+function Eyebrow({ parts }: { parts: (string | false | undefined)[] }) {
+  const shown = parts.filter(Boolean)
+  if (!shown.length) return null
+  return <div className={cn(tooltipLabelClasses, "text-[0.6875rem]")}>{shown.join(" · ")}</div>
+}
+
+const DAY_MS = 86_400_000
+
+/**
+ * The hovered bucket's notes under its figures, each with the marker's colour down its left
+ * edge and a small line naming the author and the day. The day is left off only where the
+ * tooltip's own heading already says it: a bucket no wider than a day, holding a note on that
+ * very instant. Then what a click does, where the chart takes one; with neither notes nor a
+ * click to explain it renders nothing at all.
+ */
+function NotesFooter({
+  notes,
+  bucket,
+  end,
+  hint,
+  color,
+  formatDate,
+}: {
+  notes?: TimeSeriesNote[]
+  /** The bucket's instant and exclusive end */
+  bucket?: number
+  end?: number
+  hint?: string
+  color: string
+  formatDate: (date: Date) => string
+}) {
+  const shown = notes?.slice(0, TOOLTIP_NOTES) ?? []
+  const rest = (notes?.length ?? 0) - shown.length
+  const dayBucket = bucket !== undefined && end !== undefined && end - bucket <= DAY_MS
+
+  if (!shown.length) {
+    return hint ? <div className={cn(tooltipLabelClasses, "max-w-52")}>{hint}</div> : null
+  }
+
+  return (
+    <div className="grid max-w-52 gap-1.5">
+      {shown.map((note, index) => (
+        <div
+          key={index}
+          className="border-l-2 border-(--color-note) pl-2"
+          style={{ "--color-note": color } as CSSProperties}
+        >
+          <Eyebrow
+            parts={[
+              note.author,
+              !(dayBucket && note.date.getTime() === bucket) && formatDate(note.date),
+            ]}
+          />
+          <div className="line-clamp-2 break-words font-medium">{note.text}</div>
+        </div>
+      ))}
+
+      {rest > 0 && (
+        <div className={tooltipLabelClasses}>
+          and {rest} more {rest === 1 ? "note" : "notes"}
+        </div>
+      )}
+
+      {hint && (
+        // 8px either side of the rule, like the one the tooltip draws over this footer:
+        // the grid's 6px gap plus 2px, then the same padding below
+        <div className={cn(tooltipLabelClasses, "mt-0.5 border-t border-background/15 pt-2")}>
+          {hint}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export type TimeSeriesChartProps = Omit<ComponentProps<"div">, "children"> & {
   data: TimeSeriesPoint[]
   /**
@@ -200,6 +332,11 @@ export type TimeSeriesChartProps = Omit<ComponentProps<"div">, "children"> & {
    * Date-axis tick: short by default ("Sep 6").
    */
   formatDate?: (date: Date) => string
+  /**
+   * A note's day in the tooltip: short by default ("Sep 6"). Separate from `formatDate`, which
+   * follows the bucket size and drops the day on a monthly axis.
+   */
+  formatNoteDate?: (date: Date) => string
   /**
    * Tooltip heading: long by default ("September 6, 2026").
    */
@@ -229,12 +366,33 @@ export type TimeSeriesChartProps = Omit<ComponentProps<"div">, "children"> & {
    * Bar tooltip value; grouped by default.
    */
   formatBarValue?: (value: number) => string
+  /**
+   * Notes pinned to dates; drawn as markers on the baseline of the bucket that holds them and
+   * listed in that bucket's tooltip.
+   */
+  notes?: TimeSeriesNote[]
+  /**
+   * Marker and tooltip colour for notes; one of the `--color-chart-*` tokens.
+   */
+  noteColor?: string
+  /**
+   * The exclusive end of the bucket starting at `date`. Only the trailing bucket needs it —
+   * every other bucket ends where the next begins — and only because a month bucket's width
+   * can't be read off the series; without it the last bucket is as wide as the one before.
+   */
+  bucketEnd?: (date: Date) => Date
+  /**
+   * Called with the clicked bucket's date and exclusive end. The cursor turns into a pointer
+   * when set.
+   */
+  onPointClick?: (date: Date, end: Date) => void
 }
 
 /**
  * The single time series: a smooth gradient area with a right-hand value axis on round grid
  * lines and evenly spaced date ticks along the bottom. A compared period draws as a dashed
- * line in the same hue.
+ * line in the same hue. Notes pinned to dates mark their bucket on the baseline and list
+ * themselves in its tooltip.
  */
 export function TimeSeriesChart({
   data,
@@ -243,6 +401,7 @@ export function TimeSeriesChart({
   formatTick = value => compactNumber.format(value),
   formatValue = value => wholeNumber.format(value),
   formatDate = date => shortDate.format(date),
+  formatNoteDate = date => shortDate.format(date),
   formatTooltipDate = date => longDate.format(date),
   domain,
   curve = "smooth",
@@ -250,6 +409,10 @@ export function TimeSeriesChart({
   barColor = BAR_COLOR,
   formatBarTick = value => compactNumber.format(value),
   formatBarValue = value => wholeNumber.format(value),
+  notes = [],
+  noteColor = NOTE_COLOR,
+  bucketEnd,
+  onPointClick,
   className,
   ...props
 }: TimeSeriesChartProps) {
@@ -281,8 +444,18 @@ export function TimeSeriesChart({
 
   // A numeric time axis, so buckets sit at their true positions and the ticks picked from
   // them come out evenly spaced whatever the bucket size.
-  const points = data.map(point => ({ ...point, time: point.date.getTime() }))
-  const times = points.map(point => point.time)
+  const times = data.map(point => point.date.getTime())
+  const lastDate = data[data.length - 1]?.date
+  const endOfLast = bucketEnd && lastDate ? bucketEnd(lastDate).getTime() : undefined
+  // The tooltip reads a bucket's notes straight off the hovered point's payload.
+  const bucketed = bucketNotes(times, notes, endOfLast)
+  const points = data.map((point, index) => {
+    const time = times[index] ?? 0
+    // The bucket's end: the next bucket, or for the last one what `bucketEnd` says (else as
+    // wide as the one before)
+    const end = times[index + 1] ?? endOfLast ?? time + (time - (times[index - 1] ?? time))
+    return { ...point, time, end, notes: bucketed.get(time) ?? [] }
+  })
   const first = times[0] ?? 0
   const last = times[times.length - 1] ?? first
   const xTicks = pickTicks(times, Math.min(tickCount, points.length))
@@ -313,7 +486,11 @@ export function TimeSeriesChart({
   const barTop = barTicks[barTicks.length - 1] ?? 1
 
   return (
-    <div ref={ref} className={cn("flex flex-col", className)} {...props}>
+    <div
+      ref={ref}
+      className={cn("flex flex-col", onPointClick && "cursor-pointer", className)}
+      {...props}
+    >
       {/* The plot runs to the SVG's edges (no side margins), so the active dot on the first
           point and the widest right-axis label would be clipped by the SVG box; let it
           overflow into the card's padding instead. */}
@@ -325,6 +502,26 @@ export function TimeSeriesChart({
           data={points}
           accessibilityLayer={false}
           margin={{ top: 8, right: 0, bottom: 0, left: 0 }}
+          onClick={
+            onPointClick &&
+            (state => {
+              // Null when the click landed in an axis gutter, or on a tap with no preceding
+              // move: `Number(null)` is 0, which would open the first bucket instead
+              if (state.activeTooltipIndex == null) return
+              // With a Tooltip mounted recharts hands the active index down as a string
+              const index = Number(state.activeTooltipIndex)
+              const point = points[index]
+              if (!Number.isInteger(index) || !point) return
+              const next = points[index + 1]?.date
+              // The trailing bucket's end when it can be told; else as wide as the one before
+              const end =
+                next ??
+                new Date(
+                  endOfLast ?? point.time + (point.time - (points[index - 1]?.time ?? point.time)),
+                )
+              onPointClick(point.date, end)
+            })
+          }
         >
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -404,6 +601,16 @@ export function TimeSeriesChart({
                   const date = payload?.[0]?.payload?.date
                   return date instanceof Date ? formatTooltipDate(date) : ""
                 }}
+                footer={
+                  <NotesFooter
+                    notes={contentProps.payload?.[0]?.payload?.notes}
+                    bucket={contentProps.payload?.[0]?.payload?.time}
+                    end={contentProps.payload?.[0]?.payload?.end}
+                    hint={onPointClick ? "Click to add a note" : undefined}
+                    color={noteColor}
+                    formatDate={formatNoteDate}
+                  />
+                }
               />
             )}
           />
@@ -454,6 +661,31 @@ export function TimeSeriesChart({
             animationDuration={ANIMATION_DURATION}
             animationEasing={ANIMATION_EASING}
           />
+
+          {/* Last, so the markers sit over the area they mark the baseline of. A diamond in
+              its own colour, the shape Plausible settled on: a dot the size of the line would
+              read as a data point, and one small enough not to would read as nothing. */}
+          {[...bucketed.keys()].map(time => (
+            <ReferenceDot
+              key={time}
+              x={time}
+              y={low}
+              yAxisId="value"
+              ifOverflow="visible"
+              shape={({ cx, cy }) => (
+                <rect
+                  x={-4.5}
+                  y={-4.5}
+                  width={9}
+                  height={9}
+                  transform={`translate(${cx} ${cy}) rotate(45)`}
+                  fill={noteColor}
+                  stroke="var(--color-card)"
+                  strokeWidth={1.5}
+                />
+              )}
+            />
+          ))}
         </ComposedChart>
       </ChartContainer>
     </div>
