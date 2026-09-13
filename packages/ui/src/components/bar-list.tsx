@@ -14,28 +14,37 @@ import { Skeleton } from "./skeleton"
  *
  * A row that links out carries its `href` on the arrow beside the label; a row-sized click
  * target (click-to-filter) goes in the row's `overlay`, since a `<tr>` can be neither.
+ *
+ * The bar and the overlay span the row but hang off the label cell, not the `<tr>`: Safari
+ * never made a positioned table row a containing block (WebKit 240961), so anything absolute
+ * inside one lands on the nearest positioned ancestor outside the table — the card — and every
+ * row's bar ran the card's full height and painted over the rows above it. A cell is honoured
+ * everywhere, and the wrapper is a container so `100cqw` is the table's width, which is what
+ * a share of the row measures against.
  */
 function BarListRoot({ className, ...props }: ComponentProps<"table">) {
   return (
-    <table
-      // `border-spacing-y` is the gap between the bars; it also pads the table's own top and
-      // bottom edge, which the negative margin takes back off. A header row pads itself on
-      // both sides (air over the names once they stick), so the table hangs that much higher
-      // again and the list starts where it would without one.
-      className={cn(
-        "-my-1 w-full border-separate border-spacing-y-1 has-[thead]:-mt-2.5",
-        className,
-      )}
-      {...props}
-    />
+    // `border-spacing-y` is the gap between the bars; it also pads the table's own top and
+    // bottom edge, which the negative margin takes back off. A header row pads itself on both
+    // sides (air over the names once they stick), so the table hangs that much higher again
+    // and the list starts where it would without one. The margins ride the wrapper: a
+    // container is its own formatting context, so a margin on the table would not collapse
+    // through it.
+    <div className={cn("@container -my-1 has-[thead]:-mt-2.5", className)}>
+      <table className="w-full border-separate border-spacing-y-1" {...props} />
+    </div>
   )
 }
 
 /**
  * The label column takes every pixel the figure columns leave (`w-full`) and may shrink below
- * its own text (`max-w-0`), so a long name truncates instead of widening the table.
+ * its own text (`max-w-0`), so a long name truncates instead of widening the table. It is the
+ * positioned box the bar and the overlay are laid out against (see `BarListRoot`).
  */
-const labelCellClasses = "w-full max-w-0 pl-2.5"
+const labelCellClasses = "relative w-full max-w-0 pl-2.5"
+
+/** Laid out from the label cell's left edge across the whole row, whatever the column count. */
+export const rowSpanClasses = "absolute inset-y-0 left-0 w-[100cqw]"
 
 /**
  * The gutter before a figure column. Content-sized columns sit as close as their own digits
@@ -45,7 +54,7 @@ const figureGutter = "pl-4"
 
 /**
  * A figure column is sized by its contents alone — a "Time" column of "0:39" stays as narrow
- * as that. `relative` lifts the figure over the bar, which is painted from the label cell;
+ * as that. `relative` lifts the figure over the bar, which reaches across from the label cell;
  * that also puts it above a row-sized `overlay`, which is why the overlay carries a z-index.
  */
 const figureCellClasses = cn(figureGutter, "relative text-right whitespace-nowrap tabular-nums")
@@ -96,7 +105,7 @@ export type BarListRowProps = Omit<ComponentProps<"tr">, "children"> & {
   href?: string
   /**
    * An element laid over the whole row — a click-to-filter button, say. It renders inside the
-   * label cell but the row positions it, so `absolute inset-0` covers every column. Give it a
+   * label cell, which positions it; give it `rowSpanClasses` to cover every column. Give it a
    * `z-index`: the figure cells are positioned and come after it, so at `z-auto` they would
    * paint over it and swallow every click outside the label. Keep it under the `href` arrow's
    * `z-10` and the arrow stays clickable above it.
@@ -129,10 +138,8 @@ function BarListRow({
   const share = Math.min(Math.max(shareOverride ?? (max > 0 ? value / max : 0), 0), 1)
 
   return (
-    // The row, not the label cell, is what the bar and the overlay are laid out against, so
-    // both span every column. Keep the label cell unpositioned for that to hold.
     <tr
-      className={cn("group/bar relative h-7.5 text-start text-sm", className)}
+      className={cn("group/bar h-7.5 text-start text-sm", className)}
       style={{ "--bar-share": share, ...style } as CSSProperties}
       {...props}
     >
@@ -141,7 +148,7 @@ function BarListRow({
             value alike; the text sits above it. */}
         <div
           aria-hidden
-          className="absolute inset-y-0 left-0 w-[calc(var(--bar-share)*100%)] min-w-1.5 origin-left animate-fill-bar rounded-md bg-muted transition-[width] duration-500 ease-out-expo"
+          className="absolute inset-y-0 left-0 w-[calc(var(--bar-share)*100cqw)] min-w-1.5 origin-left animate-fill-bar rounded-md bg-muted transition-[width] duration-500 ease-out-expo"
         />
 
         <div className="relative flex items-center gap-2">
@@ -269,7 +276,7 @@ function BarListHeader({
  * Label bars step down like a ranked list would, so the swap to data reads as a fill-in
  * rather than a reflow.
  */
-const skeletonShares = ["70%", "55%", "45%", "35%", "30%"] as const
+const skeletonShares = ["70cqw", "55cqw", "45cqw", "35cqw", "30cqw"] as const
 
 export type BarListSkeletonProps = ComponentProps<"tbody"> & {
   /**
@@ -291,7 +298,7 @@ function BarListSkeleton({ rows = 5, columns = 2, className, ...props }: BarList
   return (
     <tbody aria-hidden className={className} {...props}>
       {Array.from({ length: rows }, (_, index) => (
-        <tr key={index} className="relative h-7.5">
+        <tr key={index} className="h-7.5">
           <td className={labelCellClasses}>
             <Skeleton
               className="absolute inset-y-0 left-0"
