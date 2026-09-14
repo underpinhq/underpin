@@ -101,6 +101,30 @@ describe("@dirstack/ui exports", () => {
     }
   })
 
+  test("calendar subpaths export their components", async () => {
+    const { Calendar } = await import("../src/components/calendar")
+    const { DatePicker } = await import("../src/components/date-picker")
+    const { dayToDate, dateToDay } = await import("../src/lib/day")
+
+    for (const exported of [Calendar, DatePicker, dayToDate, dateToDay]) {
+      expect(typeof exported).toBe("function")
+    }
+  })
+
+  test("a calendar day survives the round trip in any timezone", async () => {
+    const { dayToDate, dateToDay } = await import("../src/lib/day")
+
+    // The trap these two exist for: `new Date("2026-01-01")` is parsed as UTC midnight, which
+    // is the 31st of December anywhere west of Greenwich. Reading the local calendar fields
+    // keeps the day the string named.
+    for (const day of ["2026-01-01", "2026-09-14", "2026-12-31", "2028-02-29"]) {
+      expect(dateToDay(dayToDate(day)!)).toBe(day)
+    }
+
+    expect(dayToDate(undefined)).toBeUndefined()
+    expect(dayToDate("")).toBeUndefined()
+  })
+
   test("the package ships no public icon registry", async () => {
     expect(import("../src/components/icons")).rejects.toThrow()
   })
