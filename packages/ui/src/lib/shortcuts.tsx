@@ -97,8 +97,17 @@ export function useShortcutList(): ShortcutGroup[] {
  * `useKey`: match the character the key produced, not its physical position, so `d` is the key
  * labelled D on an AZERTY keyboard too. Form tags are filtered per shortcut below, and
  * `preventDefault` is ours: the library would run it before knowing whether anything matched.
+ *
+ * `capture`: an open Base UI popup (a menu, a select) calls `stopPropagation` on every printable
+ * key to feed its own typeahead, so a listener on the document would never see the keys a
+ * dropdown covers. Capturing runs the page's shortcuts first, and a match stops the key there.
  */
-const HOTKEY_OPTIONS = { useKey: true, enableOnFormTags: true, enableOnContentEditable: true }
+const HOTKEY_OPTIONS = {
+  useKey: true,
+  enableOnFormTags: true,
+  enableOnContentEditable: true,
+  eventListenerOptions: { capture: true },
+}
 
 const FORM_TAGS = ["INPUT", "TEXTAREA", "SELECT"]
 
@@ -148,7 +157,10 @@ export function useShortcuts(shortcuts: Shortcut[]) {
 
       if (matched.length === 0) return
 
+      // The key belongs to the shortcut, not to whatever it was typed over: an open dropdown
+      // should not also run its typeahead on it.
       event.preventDefault()
+      event.stopPropagation()
       for (const shortcut of matched) shortcut.handler(event)
     },
     HOTKEY_OPTIONS,
