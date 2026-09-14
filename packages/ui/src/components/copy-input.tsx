@@ -11,10 +11,19 @@ type CopyInputProps = Omit<ComponentProps<typeof Input>, "value" | "readOnly"> &
  * Read-only input with a copy-to-clipboard button pinned to its right edge. Props go to the
  * input itself so `ref`, `aria-label` and font classes land on the field.
  */
-export function CopyInput({ value, className, ...props }: CopyInputProps) {
+export function CopyInput({ value, className, onFocus, ...props }: CopyInputProps) {
   return (
     <div className="relative w-full">
-      <Input readOnly value={value} className={cn("pr-10", className)} {...props} />
+      <Input
+        readOnly
+        value={value}
+        className={cn("pr-10", className)}
+        onFocus={e => {
+          e.currentTarget.select()
+          onFocus?.(e)
+        }}
+        {...props}
+      />
 
       <CopyButton
         value={value}
