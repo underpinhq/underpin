@@ -39,10 +39,13 @@ export const tooltipLabelClasses = "text-background/70"
 export const eyebrowClasses = "text-[0.6875rem]/tight font-medium text-muted-foreground"
 
 /**
- * Muted supporting copy under a heading, label, or control. Matches the description
- * size the settings rows already use, so a form reads the same in either layout.
+ * Muted supporting copy under a heading, label, or control: one step under the 14px label it
+ * sits beneath, at the control size the rest of the chrome uses, on an 18px line so a wrapped
+ * sentence stays compact. The `length:` hint is what keeps it a font size through the
+ * class-merge engines (see `controlTextClasses`).
  */
-export const descriptionClasses = "text-pretty text-muted-foreground text-sm"
+export const descriptionClasses =
+  "text-pretty text-(length:--text-control) leading-4.5 text-muted-foreground"
 
 /**
  * The default control font size + line height (buttons, inputs, selects, menu items, tabs,
