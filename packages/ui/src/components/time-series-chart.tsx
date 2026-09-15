@@ -3,7 +3,7 @@
 import { type ComponentProps, type CSSProperties, useEffect, useId, useRef, useState } from "react"
 import { Area, Bar, CartesianGrid, ComposedChart, ReferenceDot, XAxis, YAxis } from "recharts"
 import { ANIMATION_DURATION, ANIMATION_EASING, useReducedMotion } from "../lib/animation"
-import { tooltipLabelClasses } from "../lib/classes"
+import { tooltipLabelClasses, tooltipRuleClasses } from "../lib/classes"
 import { cn } from "../lib/variants"
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "./chart"
 
@@ -302,7 +302,9 @@ function NotesFooter({
       {hint && (
         // 8px either side of the rule, like the one the tooltip draws over this footer:
         // the grid's 6px gap plus 2px, then the same padding below
-        <div className={cn(tooltipLabelClasses, "mt-0.5 border-t border-border pt-2")}>{hint}</div>
+        <div className={cn(tooltipLabelClasses, "mt-0.5 border-t pt-2", tooltipRuleClasses)}>
+          {hint}
+        </div>
       )}
     </div>
   )

@@ -38,13 +38,17 @@ export function FormSection({
     defaultTagName: "section",
     props: {
       id,
-      className: cn("flex flex-col divide-y px-4 sm:px-5 md:px-6", className),
+      // The container its rows lay themselves out against (see DetailRow's `form` density).
+      className: cn("@container flex flex-col divide-y px-4 sm:px-5 md:px-6", className),
       children: (
         <>
           {(title || actions) && (
             <SectionHeader
               size="panel"
-              className="py-4"
+              // Two columns from the same container width the rows split at: the description
+              // wraps inside its own column and the action stays at the end of the title line,
+              // rather than dropping under a long description on a wide panel.
+              className="py-4 @xl:flex-nowrap [&>:last-child]:@xl:shrink-0"
               title={title}
               description={description}
               actions={actions}

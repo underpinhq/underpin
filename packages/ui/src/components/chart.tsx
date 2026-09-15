@@ -4,7 +4,7 @@ import type { ComponentProps, ComponentType, CSSProperties, ReactNode } from "re
 import { createContext, useContext, useId, useMemo } from "react"
 import { ResponsiveContainer, Tooltip } from "recharts"
 import type { TooltipContentProps } from "recharts"
-import { tooltipSurfaceClasses } from "../lib/classes"
+import { tooltipRuleClasses, tooltipSurfaceClasses } from "../lib/classes"
 import { cn } from "../lib/variants"
 import { TooltipFigures } from "./tooltip"
 
@@ -214,7 +214,9 @@ function ChartTooltipContent({
 
       {/* `empty:hidden` so a footer that renders nothing (a point with no notes and no hint)
           leaves no stray rule behind: the element is truthy, its output isn't. */}
-      {footer && <div className="mt-2 border-t border-border pt-2 empty:hidden">{footer}</div>}
+      {footer && (
+        <div className={cn("mt-2 border-t pt-2 empty:hidden", tooltipRuleClasses)}>{footer}</div>
+      )}
     </div>
   )
 }

@@ -2,7 +2,7 @@
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { Drawer } from "@base-ui/react/drawer"
-import { type ComponentProps, createContext, type ReactNode, use } from "react"
+import { type ComponentProps, createContext, type ReactNode, use, useState } from "react"
 import { XIcon } from "../lib/icons"
 import { useBelowSm } from "../lib/media"
 import { variants, cn, type VariantProps } from "../lib/variants"
@@ -48,13 +48,14 @@ function DialogTrigger(props: DialogPrimitive.Trigger.Props) {
 const DialogCloseContext = createContext(false)
 
 /** The one X: a ghost button in the header row when there is a header, else pinned to the corner. */
-function DialogX({ className }: { className?: string }) {
+function DialogX({ className, ...props }: ComponentProps<"button">) {
   const { Close } = useParts()
 
   return (
     <Close
       render={<Button variant="ghost" size="sm" aria-label="Close" prefix={<XIcon />} />}
       className={cn("pointer-coarse:size-10", className)}
+      {...props}
     />
   )
 }
@@ -76,6 +77,10 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
 
   return (
     <Backdrop
+      // Base UI renders no backdrop for a dialog opened from inside another one. Each dialog
+      // draws its own, so a stack reads as a stack: the one underneath sits behind a dim of
+      // its own rather than staying as crisp as the dialog on top of it.
+      forceRender
       className={cn(
         "fixed inset-0 z-50 bg-dashed backdrop-blur-xs",
         sheet
@@ -103,6 +108,10 @@ const dialogContentVariants = variants({
   // Only ever rendered from `sm` up: under it the dialog is a drawer instead (`sheetPopup`).
   base: [
     "fixed left-1/2 z-50 grid w-[calc(100vw-2rem)] -translate-x-1/2 overflow-y-auto rounded-xl border bg-card shadow-sm outline-none",
+    // The corner X is the fallback for a dialog with no header; a header hosts its own. Matched
+    // on the content rather than as the header's sibling, so a header wrapped in a `contents`
+    // form still retires it instead of leaving two X's stacked in the corner.
+    "has-[[data-slot=dialog-header]]:[&>[data-slot=dialog-corner-close]]:hidden",
     "data-open:animate-in data-closed:animate-out",
     "data-open:fade-in-0 data-closed:fade-out-0",
     "data-open:slide-in-from-bottom-4 data-closed:slide-out-to-bottom-4",
@@ -123,11 +132,12 @@ const dialogContentVariants = variants({
 
     /**
      * Pin the dialog near the top of the viewport instead of centering it, so its height can
-     * change without the whole thing jumping. A dialog stacked on top of another one
-     * (`[[role=dialog]~&]`) sits a little lower still, so both remain visible.
+     * change without the whole thing jumping. A dialog opened from inside another one carries
+     * Base UI's `data-nested` and sits a little lower, so the stack is visible as a stack —
+     * each portal is its own subtree, so no sibling selector can see the one underneath.
      */
     fixed: {
-      true: "top-[10vh] max-h-[calc(90vh-2rem)] [[role=dialog]~&]:top-[15vh] [[role=dialog]~&]:max-h-[calc(85vh-2rem)]",
+      true: "top-[10vh] max-h-[calc(90vh-2rem)] data-nested:top-[calc(10vh+2.5rem)] data-nested:max-h-[calc(90vh-4.5rem)]",
       false: "top-1/2 max-h-[calc(100vh-2rem)] -translate-y-1/2",
     },
 
@@ -176,7 +186,11 @@ const sheetPopup = [
 
 const sheetContentVariants = variants({
   // `relative` anchors the corner X, as `fixed` does on the dialog's own popup
-  base: "relative grid min-h-0 flex-1 touch-auto overflow-y-auto overscroll-contain",
+  base: [
+    "relative grid min-h-0 flex-1 touch-auto overflow-y-auto overscroll-contain",
+    // As on the dialog: a header brings its own X, so the corner fallback stands down.
+    "has-[[data-slot=dialog-header]]:[&>[data-slot=dialog-corner-close]]:hidden",
+  ],
 
   variants: {
     /** As on the dialog, plus room past the home indicator; the grabber covers the top edge */
@@ -208,7 +222,10 @@ function DialogContent({
 
       {/* Corner fallback for a dialog without a `DialogHeader`, which hosts the X itself */}
       {!hideClose && (
-        <DialogX className="absolute top-3 right-3 z-20 pointer-coarse:top-1.5 pointer-coarse:right-1.5 [[data-slot=dialog-header]~&]:hidden" />
+        <DialogX
+          data-slot="dialog-corner-close"
+          className="absolute top-3 right-3 z-20 pointer-coarse:top-1.5 pointer-coarse:right-1.5"
+        />
       )}
     </>
   )
@@ -248,6 +265,24 @@ function DialogContent({
       </DialogPrimitive.Popup>
     </DialogPrimitive.Portal>
   )
+}
+
+/**
+ * What a dialog is showing, kept alive through its close animation. A dialog driven by
+ * `open={!!row}` loses `row` the instant it closes, so its body unmounts and the popup fades
+ * out as an empty box with a stray footer. Render what this returns instead of the state
+ * itself, and the last row stays on screen until the animation ends.
+ */
+export function useDialogValue<T>(value: T | null | undefined): T | null {
+  // Adjusting state while rendering, which React supports for exactly this — deriving from a
+  // value that changed — and which a ref written during render would only fake.
+  const [last, setLast] = useState<T | null>(value ?? null)
+
+  if (value != null && value !== last) {
+    setLast(value)
+  }
+
+  return value ?? last
 }
 
 const dialogHeaderVariants = variants({

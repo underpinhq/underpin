@@ -18,10 +18,15 @@ export function SearchInput({ value, onValueChange, className, ...props }: Searc
     <div className={cn("relative", className)}>
       <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
 
+      {/* Nothing typed into a search box belongs in a vault, and the clear button already
+          owns the right edge a password manager would put its own button on. */}
       <Input
         value={value}
         className="px-9"
         onChange={event => onValueChange(event.target.value)}
+        data-1p-ignore
+        data-lpignore="true"
+        data-bwignore
         {...props}
       />
 

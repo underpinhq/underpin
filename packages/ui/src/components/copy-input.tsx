@@ -14,6 +14,8 @@ type CopyInputProps = Omit<ComponentProps<typeof Input>, "value" | "readOnly"> &
 export function CopyInput({ value, className, onFocus, ...props }: CopyInputProps) {
   return (
     <div className="relative w-full">
+      {/* A field that exists to be copied is never a credential to fill, and a password
+          manager's inline button would sit under the copy button. */}
       <Input
         readOnly
         value={value}
@@ -22,6 +24,9 @@ export function CopyInput({ value, className, onFocus, ...props }: CopyInputProp
           e.currentTarget.select()
           onFocus?.(e)
         }}
+        data-1p-ignore
+        data-lpignore="true"
+        data-bwignore
         {...props}
       />
 

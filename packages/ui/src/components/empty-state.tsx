@@ -21,7 +21,9 @@ const emptyStateVariants = variants({
         action: "mt-1",
       },
       inline: {
-        root: "px-4 py-5",
+        // No horizontal padding: an inline state always sits inside a panel, card or dialog
+        // that already pads its own content, and a second inset reads as an indent.
+        root: "py-5",
         title: "text-muted-foreground text-sm",
         action: "mt-2",
       },

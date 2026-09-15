@@ -71,7 +71,7 @@ export function ShortcutsDialog({ open, onOpenChange }: ShortcutsDialogProps) {
 
         <div className="gap-x-10 px-6 py-5 sm:columns-2">
           {matches.length === 0 ? (
-            <EmptyState variant="inline" className="px-0" title="No shortcuts match" />
+            <EmptyState variant="inline" title="No shortcuts match" />
           ) : (
             matches.map(group => (
               <div key={group.group} className="mb-5 break-inside-avoid last:mb-0">

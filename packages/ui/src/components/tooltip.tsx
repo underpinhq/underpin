@@ -55,12 +55,24 @@ const tooltipVariantClasses: Record<TooltipVariant, string> = {
   rich: "pointer-events-none block max-w-72 px-3 py-2 text-start",
 }
 
+/**
+ * The pointer from the popup to its anchor: a square of the same fill turned on its corner,
+ * half of it outside the popup's edge. Base UI places it along the anchor and says which side
+ * the popup is on.
+ */
+function TooltipArrow() {
+  return (
+    <TooltipPrimitive.Arrow className="size-2 rotate-45 bg-foreground data-[side=bottom]:-top-1 data-[side=left]:-right-1 data-[side=right]:-left-1 data-[side=top]:-bottom-1" />
+  )
+}
+
 function TooltipContent({
   className,
-  sideOffset = 4,
+  sideOffset = 6,
   side,
   align,
   variant = "default",
+  children,
   ...props
 }: TooltipPrimitive.Popup.Props &
   Pick<TooltipPrimitive.Positioner.Props, "sideOffset" | "side" | "align"> & {
@@ -76,14 +88,17 @@ function TooltipContent({
       >
         <TooltipPrimitive.Popup
           className={cn(
-            "z-50 text-pretty will-change-[transform,opacity]",
+            "relative z-50 text-pretty will-change-[transform,opacity]",
             tooltipSurfaceClasses,
             tooltipVariantClasses[variant],
             popoverAnimationClasses,
             className,
           )}
           {...props}
-        />
+        >
+          {children}
+          <TooltipArrow />
+        </TooltipPrimitive.Popup>
       </TooltipPrimitive.Positioner>
     </TooltipPrimitive.Portal>
   )
@@ -112,7 +127,15 @@ function Tooltip({
   }
 
   return (
-    <TooltipRoot open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange} {...rest}>
+    // A tooltip explains or reports; nothing in it is clicked, so it closes the moment the pointer
+    // leaves the trigger rather than lingering while the pointer crosses the popup itself.
+    <TooltipRoot
+      open={open}
+      defaultOpen={defaultOpen}
+      onOpenChange={onOpenChange}
+      disableHoverablePopup
+      {...rest}
+    >
       <TooltipTrigger render={children} />
 
       {/* No TooltipPortal here: TooltipContent opens its own. Nesting them appended a second,

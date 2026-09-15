@@ -32,13 +32,16 @@ export const popupSurfaceClasses =
   "rounded-md border bg-popover text-popover-foreground shadow-md backdrop-blur-xs"
 
 /**
- * The panel every tooltip on the site is drawn on, Base UI's and the chart's alike: the shared
- * popup surface plus smaller type, so it reads as a small card in the page's own theme (light
- * on light, dark on dark) and a key cap or a badge inside it keeps its usual colours.
- * `tooltipLabelClasses` mutes a label against it.
+ * The surface every tooltip on the site is drawn on, Base UI's and the chart's alike: inverted
+ * (solid foreground, background-coloured text, no border), so a tooltip reads as a note over the
+ * page rather than as another card on it. A key cap inside it becomes a faint square of the
+ * text colour, as Linear draws one; `tooltipLabelClasses` mutes a label against it.
  */
-export const tooltipSurfaceClasses = `${popupSurfaceClasses} text-xs`
-export const tooltipLabelClasses = "text-muted-foreground"
+export const tooltipSurfaceClasses =
+  "rounded-md bg-foreground text-background text-xs shadow-md [&_kbd]:border-transparent [&_kbd]:bg-background/15 [&_kbd]:text-background/80"
+export const tooltipLabelClasses = "text-background/60"
+/** A rule inside a tooltip: the surface's own text, faint, since `border-border` is drawn for the page. */
+export const tooltipRuleClasses = "border-background/15"
 
 /**
  * Small muted label over a group of items: sidebar sections, menu groups. One place so every
