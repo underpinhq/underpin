@@ -44,12 +44,9 @@ const TooltipProvider = TooltipPrimitive.Provider
 const TooltipRoot = TooltipPrimitive.Root
 const TooltipTrigger = TooltipPrimitive.Trigger
 
-const TooltipArrow = TooltipPrimitive.Arrow
-
 /**
  * `default` is one short centred line beside its anchor. `rich` is a small panel: wider,
- * left-aligned and roomier, for a stack of labelled figures rather than a sentence — it
- * drops the arrow, which has nothing to point at once the popup is the size of a card.
+ * left-aligned and roomier, for a stack of labelled figures rather than a sentence.
  */
 type TooltipVariant = "default" | "rich"
 
@@ -122,17 +119,6 @@ function Tooltip({
           empty div to <body> for every mounted tooltip. */}
       <TooltipContent side={side} align={align} variant={variant}>
         {tooltip}
-        {variant !== "rich" && (
-          <TooltipArrow
-            className={cn(
-              "z-50 size-2.5 rotate-45 rounded-xs bg-foreground fill-foreground",
-              "data-[side=top]:bottom-0 data-[side=top]:translate-y-[calc(50%-2px)]",
-              "data-[side=bottom]:top-0 data-[side=bottom]:-translate-y-[calc(50%-2px)]",
-              "data-[side=left]:right-0 data-[side=left]:translate-x-[calc(50%-2px)]",
-              "data-[side=right]:left-0 data-[side=right]:-translate-x-[calc(50%-2px)]",
-            )}
-          />
-        )}
       </TooltipContent>
     </TooltipRoot>
   )

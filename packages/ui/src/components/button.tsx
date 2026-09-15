@@ -23,7 +23,7 @@ const buttonVariants = variants({
       danger: "bg-danger text-danger-on hover:bg-danger/90",
     },
     size: {
-      sm: "px-2 py-1 gap-[0.66ch]",
+      sm: "px-2.5 py-1.5 gap-[0.66ch]",
       // The default control height. A floor rather than a fixed height, so a row that leads
       // with something taller than the label (the sidebar's 20px avatar) still grows.
       md: "min-h-control px-3 py-2 gap-[0.75ch]",

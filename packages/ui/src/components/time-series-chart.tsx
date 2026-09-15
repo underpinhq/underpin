@@ -302,9 +302,7 @@ function NotesFooter({
       {hint && (
         // 8px either side of the rule, like the one the tooltip draws over this footer:
         // the grid's 6px gap plus 2px, then the same padding below
-        <div className={cn(tooltipLabelClasses, "mt-0.5 border-t border-background/15 pt-2")}>
-          {hint}
-        </div>
+        <div className={cn(tooltipLabelClasses, "mt-0.5 border-t border-border pt-2")}>{hint}</div>
       )}
     </div>
   )

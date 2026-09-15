@@ -214,9 +214,7 @@ function ChartTooltipContent({
 
       {/* `empty:hidden` so a footer that renders nothing (a point with no notes and no hint)
           leaves no stray rule behind: the element is truthy, its output isn't. */}
-      {footer && (
-        <div className="mt-2 border-t border-background/15 pt-2 empty:hidden">{footer}</div>
-      )}
+      {footer && <div className="mt-2 border-t border-border pt-2 empty:hidden">{footer}</div>}
     </div>
   )
 }
