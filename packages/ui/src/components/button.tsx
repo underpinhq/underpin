@@ -8,6 +8,7 @@ import { slot } from "../lib/slot"
 import { variants, cn, type VariantProps } from "../lib/variants"
 
 const buttonVariants = variants({
+  extend: interactiveVariants,
   base: [
     `group/button inline-flex items-center justify-center font-medium ${controlTextClasses} text-start rounded-md overflow-clip select-none hover:z-10`,
     "disabled:opacity-60 disabled:pointer-events-none aria-disabled:opacity-60 aria-disabled:pointer-events-none",
@@ -16,10 +17,9 @@ const buttonVariants = variants({
   variants: {
     variant: {
       primary: "text-background bg-foreground hover:opacity-90",
-      secondary: "bg-card text-secondary-foreground",
-      soft: "bg-muted text-secondary-foreground hover:bg-muted/75 hover:text-foreground hover:outline-none",
-      ghost:
-        "text-secondary-foreground hover:bg-foreground/5 hover:text-foreground hover:outline-none",
+      secondary: "bg-card text-secondary-foreground hover:bg-muted hover:text-foreground",
+      soft: "bg-muted text-secondary-foreground hover:bg-muted/75 hover:text-foreground",
+      ghost: "text-secondary-foreground hover:bg-foreground/5 hover:text-foreground",
       danger: "bg-danger text-danger-on hover:bg-danger/90",
     },
     size: {
@@ -34,6 +34,7 @@ const buttonVariants = variants({
   defaultVariants: {
     variant: "primary",
     size: "md",
+    hover: true,
   },
 })
 
@@ -44,8 +45,7 @@ const buttonAffixClasses =
 const buttonPendingClasses = "group-data-pending/button:text-transparent"
 
 export type ButtonProps = Omit<useRender.ComponentProps<"button">, "size" | "prefix"> &
-  VariantProps<typeof buttonVariants> &
-  Pick<VariantProps<typeof interactiveVariants>, "hover"> & {
+  VariantProps<typeof buttonVariants> & {
     /**
      * If set to `true`, the button will be rendered in the pending state.
      */
@@ -73,16 +73,20 @@ function Button({
   variant,
   size,
   hover = true,
+  bordered,
   ...rest
 }: ButtonProps) {
   const props = mergeProps<"button">(
     {
       disabled: disabled || isPending,
       "aria-busy": isPending || undefined,
-      className: cn(
-        interactiveVariants({ hover, bordered: variant === "secondary" }),
-        buttonVariants({ variant, size, className }),
-      ),
+      className: buttonVariants({
+        variant,
+        size,
+        hover,
+        bordered: bordered ?? variant === "secondary",
+        className,
+      }),
       children: (
         <>
           {slot(prefix && isPending ? <LoaderIcon className="animate-spin" /> : prefix, {

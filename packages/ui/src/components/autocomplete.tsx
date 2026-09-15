@@ -19,7 +19,7 @@ function AutocompleteInput({
 }: AutocompletePrimitive.Input.Props & VariantProps<typeof inputVariants>) {
   return (
     <AutocompletePrimitive.Input
-      className={cn(inputVariants({ hover, size }), "focus:border-ring", className)}
+      className={cn(inputVariants({ hover, size }), className)}
       {...props}
     />
   )

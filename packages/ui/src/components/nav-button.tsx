@@ -23,6 +23,7 @@ function NavButtonShell({
     <Button
       size="md"
       variant="ghost"
+      bordered={variant === "bordered"}
       prefix={leading}
       className={navItem({ variant, className })}
       {...props}

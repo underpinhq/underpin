@@ -9,7 +9,7 @@ function Textarea({ className, hover, size, ...props }: TextareaProps) {
     <textarea
       className={cn(
         inputVariants({ hover, size }),
-        "focus:border-ring leading-normal resize-none field-sizing-content",
+        "leading-normal resize-none field-sizing-content",
         className,
       )}
       {...props}
