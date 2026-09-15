@@ -1,7 +1,7 @@
 "use client"
 
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
-import { popoverAnimationClasses } from "../lib/classes"
+import { popoverAnimationClasses, popupSurfaceClasses } from "../lib/classes"
 import { cn } from "../lib/variants"
 
 const Popover = PopoverPrimitive.Root
@@ -32,7 +32,8 @@ function PopoverContent({
       >
         <PopoverPrimitive.Popup
           className={cn(
-            "min-w-72 w-(--anchor-width) rounded-md border bg-popover p-4 text-popover-foreground shadow-md backdrop-blur-xs outline-hidden",
+            popupSurfaceClasses,
+            "min-w-72 w-(--anchor-width) p-4 outline-hidden",
             popoverAnimationClasses,
             className,
           )}

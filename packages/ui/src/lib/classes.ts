@@ -24,13 +24,20 @@ export const popoverAnimationClasses = [
 ]
 
 /**
- * The panel every tooltip on the site is drawn on, Base UI's and the chart's alike: the popover
- * surface, so it reads as a small card in the page's own theme (light on light, dark on dark)
- * and a key cap or a badge inside it keeps its usual colours. `tooltipLabelClasses` mutes a
- * label against it.
+ * The panel every floating list and popover is drawn on: border, popover fill, medium shadow,
+ * backdrop blur, rounded corners. Menu, Combobox, Select, Autocomplete and Popover share it so
+ * they read as the same card. Tooltip is this string plus smaller type.
  */
-export const tooltipSurfaceClasses =
-  "rounded-md border bg-popover text-xs text-popover-foreground shadow-md"
+export const popupSurfaceClasses =
+  "rounded-md border bg-popover text-popover-foreground shadow-md backdrop-blur-xs"
+
+/**
+ * The panel every tooltip on the site is drawn on, Base UI's and the chart's alike: the shared
+ * popup surface plus smaller type, so it reads as a small card in the page's own theme (light
+ * on light, dark on dark) and a key cap or a badge inside it keeps its usual colours.
+ * `tooltipLabelClasses` mutes a label against it.
+ */
+export const tooltipSurfaceClasses = `${popupSurfaceClasses} text-xs`
 export const tooltipLabelClasses = "text-muted-foreground"
 
 /**
@@ -59,3 +66,22 @@ export const descriptionClasses =
  */
 export const controlTextClasses =
   "text-(length:--text-control) leading-(--text-control--line-height)"
+
+/**
+ * One row in any floating list. Vertical padding, control text, secondary foreground,
+ * disabled state, and the highlight. The highlight covers both `focus` (Menu, Select) and
+ * `data-highlighted` (Combobox, Autocomplete) because Base UI drives those primitives
+ * differently; carrying both selectors keeps every list lighting up the same way. Horizontal
+ * padding stays on the component: `px-2`, or `pl-8` for a check gutter — `cn` does not treat
+ * those as the same group, so a shared `px-2` would sit beside the gutter and fight it. Menu
+ * and Select add `pointer-coarse:min-h-10` for a finger-sized target; Combobox lists are long
+ * enough that the same floor stretches them.
+ */
+export const popupItemClasses = `flex cursor-pointer select-none items-center rounded-sm py-1.5 ${controlTextClasses} text-secondary-foreground outline-none focus:bg-accent focus:text-accent-foreground data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50`
+
+/**
+ * Group heading and divider around the rows of a floating list. The list itself pads with
+ * `p-1` so a separator's `-mx-1` reaches the panel edge.
+ */
+export const popupGroupLabelClasses = `px-2 pt-1.5 pb-1 ${eyebrowClasses}`
+export const popupSeparatorClasses = "-mx-1 my-1 h-px bg-border"

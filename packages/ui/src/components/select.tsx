@@ -1,7 +1,13 @@
 "use client"
 
 import { Select as SelectPrimitive } from "@base-ui/react/select"
-import { controlTextClasses, popoverAnimationClasses } from "../lib/classes"
+import {
+  popoverAnimationClasses,
+  popupGroupLabelClasses,
+  popupItemClasses,
+  popupSeparatorClasses,
+  popupSurfaceClasses,
+} from "../lib/classes"
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon, ChevronsUpDownIcon } from "../lib/icons"
 import { variants, cn, type VariantProps } from "../lib/variants"
 import { inputVariants } from "./input"
@@ -87,7 +93,8 @@ function SelectContent({
       >
         <SelectPrimitive.Popup
           className={cn(
-            "relative z-50 isolate max-h-(--available-height) min-w-(--anchor-width) overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md outline-none backdrop-blur-xs",
+            popupSurfaceClasses,
+            "relative z-50 isolate max-h-(--available-height) min-w-(--anchor-width) overflow-hidden outline-none",
             !alignItemWithTrigger && popoverAnimationClasses,
             className,
           )}
@@ -106,12 +113,7 @@ function SelectContent({
 }
 
 function SelectLabel({ className, ...props }: SelectPrimitive.GroupLabel.Props) {
-  return (
-    <SelectPrimitive.GroupLabel
-      className={cn("px-2 py-1.5 text-sm font-medium", className)}
-      {...props}
-    />
-  )
+  return <SelectPrimitive.GroupLabel className={cn(popupGroupLabelClasses, className)} {...props} />
 }
 
 function SelectItem({ className, children, label, ...props }: SelectPrimitive.Item.Props) {
@@ -119,7 +121,8 @@ function SelectItem({ className, children, label, ...props }: SelectPrimitive.It
     <SelectPrimitive.Item
       label={label ?? (typeof children === "string" ? children : undefined)}
       className={cn(
-        `relative flex w-full cursor-pointer select-none items-center rounded-sm py-1.5 pl-8 pr-2 pointer-coarse:min-h-10 ${controlTextClasses} text-secondary-foreground outline-none focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 data-selected:font-medium data-selected:text-foreground`,
+        popupItemClasses,
+        "relative w-full pl-8 pr-2 pointer-coarse:min-h-10 data-selected:font-medium data-selected:text-foreground",
         className,
       )}
       {...props}
@@ -135,9 +138,7 @@ function SelectItem({ className, children, label, ...props }: SelectPrimitive.It
 }
 
 function SelectSeparator({ className, ...props }: SelectPrimitive.Separator.Props) {
-  return (
-    <SelectPrimitive.Separator className={cn("-mx-1 my-1 h-px bg-border", className)} {...props} />
-  )
+  return <SelectPrimitive.Separator className={cn(popupSeparatorClasses, className)} {...props} />
 }
 
 export {

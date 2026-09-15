@@ -2,7 +2,14 @@
 
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox"
 import type { ReactNode } from "react"
-import { controlTextClasses, eyebrowClasses, popoverAnimationClasses } from "../lib/classes"
+import {
+  controlTextClasses,
+  popoverAnimationClasses,
+  popupGroupLabelClasses,
+  popupItemClasses,
+  popupSeparatorClasses,
+  popupSurfaceClasses,
+} from "../lib/classes"
 import { cn, type VariantProps } from "../lib/variants"
 import { inputVariants } from "./input"
 
@@ -17,6 +24,7 @@ import { inputVariants } from "./input"
  * `ComboboxInput` directly.
  */
 const Combobox = ComboboxPrimitive.Root
+const ComboboxGroup = ComboboxPrimitive.Group
 
 /**
  * The text field. Styled as the package's Input, so a combobox sitting next to a plain field in
@@ -32,7 +40,15 @@ function ComboboxInput({
 }: Omit<ComboboxPrimitive.Input.Props, "size"> & VariantProps<typeof inputVariants>) {
   return (
     <ComboboxPrimitive.Input
-      className={cn(inputVariants({ hover, size }), "focus:border-ring", className)}
+      className={cn(
+        inputVariants({ hover, size }),
+        "focus:border-ring",
+        // Input's coarse `text-base` is the 16px floor that stops iOS zooming the page on
+        // focus. A combobox field sits above control-sized rows, so that floor makes the
+        // placeholder larger than the list it filters.
+        "pointer-coarse:text-(length:--text-control)",
+        className,
+      )}
       {...props}
     />
   )
@@ -63,7 +79,8 @@ function ComboboxContent({
       >
         <ComboboxPrimitive.Popup
           className={cn(
-            "relative z-50 isolate max-h-(--available-height) min-w-(--anchor-width) overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md outline-none backdrop-blur-xs",
+            popupSurfaceClasses,
+            "relative z-50 isolate max-h-(--available-height) min-w-(--anchor-width) overflow-hidden outline-none",
             popoverAnimationClasses,
             className,
           )}
@@ -114,10 +131,7 @@ function ComboboxItem({
 }) {
   return (
     <ComboboxPrimitive.Item
-      className={cn(
-        `flex w-full cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 pointer-coarse:min-h-10 ${controlTextClasses} text-secondary-foreground outline-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-accent data-highlighted:text-accent-foreground`,
-        className,
-      )}
+      className={cn(popupItemClasses, "w-full gap-2 px-2", className)}
       {...props}
     >
       {prefix != null && (
@@ -133,28 +147,14 @@ function ComboboxItem({
   )
 }
 
-function ComboboxGroup({ className, ...props }: ComboboxPrimitive.Group.Props) {
-  return (
-    <ComboboxPrimitive.Group className={cn("py-1 first:pt-0 last:pb-0", className)} {...props} />
-  )
-}
-
 function ComboboxGroupLabel({ className, ...props }: ComboboxPrimitive.GroupLabel.Props) {
   return (
-    <ComboboxPrimitive.GroupLabel
-      className={cn("px-2 pt-1.5 pb-1", eyebrowClasses, className)}
-      {...props}
-    />
+    <ComboboxPrimitive.GroupLabel className={cn(popupGroupLabelClasses, className)} {...props} />
   )
 }
 
 function ComboboxSeparator({ className, ...props }: ComboboxPrimitive.Separator.Props) {
-  return (
-    <ComboboxPrimitive.Separator
-      className={cn("-mx-1 my-1 h-px bg-border", className)}
-      {...props}
-    />
-  )
+  return <ComboboxPrimitive.Separator className={cn(popupSeparatorClasses, className)} {...props} />
 }
 
 /** Stands in for the list while nothing matches the query; renders nothing when something does. */

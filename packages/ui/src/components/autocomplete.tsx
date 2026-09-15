@@ -1,7 +1,12 @@
 "use client"
 
 import { Autocomplete as AutocompletePrimitive } from "@base-ui/react/autocomplete"
-import { controlTextClasses, popoverAnimationClasses } from "../lib/classes"
+import {
+  controlTextClasses,
+  popoverAnimationClasses,
+  popupItemClasses,
+  popupSurfaceClasses,
+} from "../lib/classes"
 import { cn, type VariantProps } from "../lib/variants"
 import { inputVariants } from "./input"
 
@@ -50,7 +55,8 @@ function AutocompleteContent({
       >
         <AutocompletePrimitive.Popup
           className={cn(
-            "relative z-50 isolate max-h-(--available-height) w-(--anchor-width) overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md outline-none backdrop-blur-xs",
+            popupSurfaceClasses,
+            "relative z-50 isolate max-h-(--available-height) w-(--anchor-width) overflow-hidden outline-none",
             popoverAnimationClasses,
             className,
           )}
@@ -79,10 +85,7 @@ function AutocompleteList({ className, ...props }: AutocompletePrimitive.List.Pr
 function AutocompleteItem({ className, children, ...props }: AutocompletePrimitive.Item.Props) {
   return (
     <AutocompletePrimitive.Item
-      className={cn(
-        `flex w-full cursor-pointer select-none items-center rounded-sm px-2 py-1.5 pointer-coarse:min-h-10 ${controlTextClasses} text-secondary-foreground outline-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-accent data-highlighted:text-accent-foreground`,
-        className,
-      )}
+      className={cn(popupItemClasses, "w-full px-2", className)}
       {...props}
     >
       {/* Truncation belongs on a child: `text-overflow` has no effect on a flex container,
