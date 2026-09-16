@@ -4,12 +4,19 @@ import { Switch as SwitchPrimitive } from "@base-ui/react/switch"
 import { interactiveVariants } from "../lib/interactive"
 import { cn } from "../lib/variants"
 
+/**
+ * Base UI renders the switch as a `<span role="switch">`, so a disabled one carries
+ * `data-disabled` and never matches `:disabled`: the state and hover rules key off the data
+ * attribute, and the shared pointer cursor is set here for the same reason.
+ */
 function Switch({ className, ...props }: SwitchPrimitive.Root.Props) {
   return (
     <SwitchPrimitive.Root
       className={cn(
-        interactiveVariants(),
-        "inline-flex h-5 w-9 shrink-0 items-center rounded-full p-px data-checked:bg-primary data-unchecked:bg-input hover:not-disabled:brightness-95 disabled:cursor-not-allowed disabled:opacity-50",
+        interactiveVariants({ hover: false }),
+        "inline-flex h-5 w-9 shrink-0 items-center rounded-full p-px data-checked:bg-primary data-unchecked:bg-input",
+        "not-data-disabled:cursor-pointer hover:not-data-disabled:brightness-95",
+        "data-disabled:cursor-not-allowed data-disabled:opacity-50",
         className,
       )}
       {...props}
