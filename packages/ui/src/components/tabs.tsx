@@ -1,12 +1,15 @@
 "use client"
 
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"
-import { createContext, useContext } from "react"
+import { createContext, use } from "react"
 import { controlTextClasses } from "../lib/classes"
 import { interactiveVariants } from "../lib/interactive"
 import { cn, variants, type VariantProps } from "../lib/variants"
 
 const Tabs = TabsPrimitive.Root
+
+// The parts below merge `className` outside the variants call, unlike everywhere else: Base UI
+// types it as a function of the part's own state too, which `variants` cannot take.
 
 const tabsListVariants = variants({
   slots: {
@@ -82,7 +85,7 @@ const TabsVariantContext = createContext<{ variant: TabsVariant; size: TabsSize 
  * glides in sync with the number spins and chart draws it sits beside.
  */
 function TabsIndicator({ className, ...props }: TabsPrimitive.Indicator.Props) {
-  const { variant, size } = useContext(TabsVariantContext)
+  const { variant, size } = use(TabsVariantContext)
 
   return (
     <TabsPrimitive.Indicator
@@ -115,7 +118,7 @@ function TabsList({
 }
 
 function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
-  const { variant, size } = useContext(TabsVariantContext)
+  const { variant, size } = use(TabsVariantContext)
 
   return (
     <TabsPrimitive.Tab

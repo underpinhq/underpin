@@ -7,12 +7,12 @@ import { describe, expect, test } from "bun:test"
  */
 describe("@dirstack/ui exports", () => {
   test("component subpaths export their components", async () => {
-    const { Button } = await import("../src/components/button")
-    const { Badge } = await import("../src/components/badge")
-    const { Input } = await import("../src/components/input")
-    const { Stack } = await import("../src/components/stack")
-    const { Skeleton } = await import("../src/components/skeleton")
-    const { Kbd } = await import("../src/components/kbd")
+    const { Button } = await import("./components/button")
+    const { Badge } = await import("./components/badge")
+    const { Input } = await import("./components/input")
+    const { Stack } = await import("./components/stack")
+    const { Skeleton } = await import("./components/skeleton")
+    const { Kbd } = await import("./components/kbd")
 
     for (const component of [Button, Badge, Input, Stack, Skeleton, Kbd]) {
       expect(typeof component).toBe("function")
@@ -20,7 +20,7 @@ describe("@dirstack/ui exports", () => {
   })
 
   test("autocomplete exports its parts", async () => {
-    const parts = await import("../src/components/autocomplete")
+    const parts = await import("./components/autocomplete")
 
     for (const part of Object.values(parts)) {
       expect(typeof part).toBe("function")
@@ -28,12 +28,12 @@ describe("@dirstack/ui exports", () => {
   })
 
   test("promoted component subpaths export their components", async () => {
-    const { Card, CardHeader, CardPanel } = await import("../src/components/card")
-    const { SectionHeader } = await import("../src/components/section-header")
-    const { EmptyState } = await import("../src/components/empty-state")
-    const { Callout } = await import("../src/components/callout")
-    const { EntityAvatar } = await import("../src/components/entity-avatar")
-    const { Toaster } = await import("../src/components/toaster")
+    const { Card, CardHeader, CardPanel } = await import("./components/card")
+    const { SectionHeader } = await import("./components/section-header")
+    const { EmptyState } = await import("./components/empty-state")
+    const { Callout } = await import("./components/callout")
+    const { EntityAvatar } = await import("./components/entity-avatar")
+    const { Toaster } = await import("./components/toaster")
 
     const components = [
       Card,
@@ -52,13 +52,12 @@ describe("@dirstack/ui exports", () => {
   })
 
   test("tier 1 component subpaths export their components", async () => {
-    const { FormattedNumber } = await import("../src/components/formatted-number")
-    const { StatStrip, StatStripItem } = await import("../src/components/stat-strip")
-    const { Pagination } = await import("../src/components/pagination")
-    const { CopyInput } = await import("../src/components/copy-input")
-    const { NavButton, NavButtonSkeleton, NavIdentity } =
-      await import("../src/components/nav-button")
-    const { ResponsiveMenu } = await import("../src/components/responsive-menu")
+    const { FormattedNumber } = await import("./components/formatted-number")
+    const { StatStrip, StatStripItem } = await import("./components/stat-strip")
+    const { Pagination } = await import("./components/pagination")
+    const { CopyInput } = await import("./components/copy-input")
+    const { NavButton, NavButtonSkeleton, NavIdentity } = await import("./components/nav-button")
+    const { ResponsiveMenu } = await import("./components/responsive-menu")
 
     const components = [
       FormattedNumber,
@@ -78,11 +77,11 @@ describe("@dirstack/ui exports", () => {
   })
 
   test("dashboard primitive subpaths export their components", async () => {
-    const { ThemeSelect, useTheme } = await import("../src/components/theme")
-    const { BarList } = await import("../src/components/bar-list")
-    const { BreakdownCard } = await import("../src/components/breakdown-card")
-    const { ViewTabs } = await import("../src/components/view-tabs")
-    const { TimeSeriesChart, niceTicks } = await import("../src/components/time-series-chart")
+    const { ThemeSelect, useTheme } = await import("./components/theme")
+    const { BarList } = await import("./components/bar-list")
+    const { BreakdownCard } = await import("./components/breakdown-card")
+    const { ViewTabs } = await import("./components/view-tabs")
+    const { TimeSeriesChart, niceTicks } = await import("./components/time-series-chart")
 
     const components = [
       ThemeSelect,
@@ -102,9 +101,9 @@ describe("@dirstack/ui exports", () => {
   })
 
   test("calendar subpaths export their components", async () => {
-    const { Calendar } = await import("../src/components/calendar")
-    const { DatePicker } = await import("../src/components/date-picker")
-    const { dayToDate, dateToDay } = await import("../src/lib/day")
+    const { Calendar } = await import("./components/calendar")
+    const { DatePicker } = await import("./components/date-picker")
+    const { dayToDate, dateToDay } = await import("./lib/day")
 
     for (const exported of [Calendar, DatePicker, dayToDate, dateToDay]) {
       expect(typeof exported).toBe("function")
@@ -112,7 +111,7 @@ describe("@dirstack/ui exports", () => {
   })
 
   test("a calendar day survives the round trip in any timezone", async () => {
-    const { dayToDate, dateToDay } = await import("../src/lib/day")
+    const { dayToDate, dateToDay } = await import("./lib/day")
 
     // The trap these two exist for: `new Date("2026-01-01")` is parsed as UTC midnight, which
     // is the 31st of December anywhere west of Greenwich. Reading the local calendar fields
@@ -126,13 +125,13 @@ describe("@dirstack/ui exports", () => {
   })
 
   test("the package ships no public icon registry", async () => {
-    expect(import("../src/components/icons")).rejects.toThrow()
+    expect(import("./components/icons")).rejects.toThrow()
   })
 
   test("lib subpaths export their helpers", async () => {
-    const { cn, variants } = await import("../src/lib/variants")
-    const { interactiveVariants } = await import("../src/lib/interactive")
-    const { ANIMATION_DURATION, ANIMATION_EASING } = await import("../src/lib/animation")
+    const { cn, variants } = await import("./lib/variants")
+    const { interactiveVariants } = await import("./lib/interactive")
+    const { ANIMATION_DURATION, ANIMATION_EASING } = await import("./lib/animation")
 
     expect(typeof cn).toBe("function")
     expect(typeof variants).toBe("function")

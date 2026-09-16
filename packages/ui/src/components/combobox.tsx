@@ -40,15 +40,18 @@ function ComboboxInput({
 }: Omit<ComboboxPrimitive.Input.Props, "size"> & VariantProps<typeof inputVariants>) {
   return (
     <ComboboxPrimitive.Input
-      className={cn(
-        inputVariants({ hover, size }),
-        "focus:border-ring",
-        // Input's coarse `text-base` is the 16px floor that stops iOS zooming the page on
-        // focus. A combobox field sits above control-sized rows, so that floor makes the
-        // placeholder larger than the list it filters.
-        "pointer-coarse:text-(length:--text-control)",
-        className,
-      )}
+      className={inputVariants({
+        hover,
+        size,
+        className: cn(
+          "focus:border-ring",
+          // Input's coarse `text-base` is the 16px floor that stops iOS zooming the page on
+          // focus. A combobox field sits above control-sized rows, so that floor makes the
+          // placeholder larger than the list it filters.
+          "pointer-coarse:text-(length:--text-control)",
+          className,
+        ),
+      })}
       {...props}
     />
   )

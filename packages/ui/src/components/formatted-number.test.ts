@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { FormattedNumber } from "../src/components/formatted-number"
+import { FormattedNumber } from "./formatted-number"
 
 describe("FormattedNumber", () => {
   test("formats with locale, format, prefix and suffix", () => {

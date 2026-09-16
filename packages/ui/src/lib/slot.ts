@@ -13,7 +13,7 @@ export function slot(element: ReactNode, props: Record<string, unknown>): ReactN
     return element
   }
 
-  const el = element as ReactElement<Record<string, unknown>>
+  const target = element as ReactElement<Record<string, unknown>>
 
-  return cloneElement(el, mergeProps(props, el.props))
+  return cloneElement(target, mergeProps(props, target.props))
 }

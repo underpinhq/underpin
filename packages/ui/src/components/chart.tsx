@@ -1,22 +1,20 @@
 "use client"
 
 import type { ComponentProps, ComponentType, CSSProperties, ReactNode } from "react"
-import { createContext, useContext, useId, useMemo } from "react"
+import { createContext, use, useId, useMemo } from "react"
 import { ResponsiveContainer, Tooltip } from "recharts"
 import type { TooltipContentProps } from "recharts"
 import { tooltipRuleClasses, tooltipSurfaceClasses } from "../lib/classes"
 import { cn } from "../lib/variants"
 import { TooltipFigures } from "./tooltip"
 
-export type ChartConfig = {
-  [k in string]: {
-    label?: ReactNode
-    icon?: ComponentType
-  } & (
+export type ChartConfig = Record<
+  string,
+  { label?: ReactNode; icon?: ComponentType } & (
     | { color?: string; theme?: never }
     | { color?: never; theme: { light: string; dark: string } }
   )
-}
+>
 
 interface ChartContextProps {
   config: ChartConfig
@@ -25,7 +23,7 @@ interface ChartContextProps {
 const ChartContext = createContext<ChartContextProps | null>(null)
 
 function useChart() {
-  const context = useContext(ChartContext)
+  const context = use(ChartContext)
 
   if (!context) {
     throw new Error("useChart must be used within a <ChartContainer />")
@@ -48,7 +46,7 @@ function ChartContainer({
   const chartId = `chart-${id || uniqueId.replace(/:/g, "")}`
 
   return (
-    <ChartContext.Provider value={{ config }}>
+    <ChartContext value={{ config }}>
       <div
         data-chart={chartId}
         className={cn(
@@ -60,7 +58,7 @@ function ChartContainer({
         <ChartStyle id={chartId} config={config} />
         <ResponsiveContainer>{children}</ResponsiveContainer>
       </div>
-    </ChartContext.Provider>
+    </ChartContext>
   )
 }
 
@@ -92,6 +90,32 @@ ${colorConfig
       }}
     />
   )
+}
+
+/** The entry of `config` a tooltip row belongs to, read off the row's key or its own payload. */
+function getPayloadConfigFromPayload(config: ChartConfig, payload: unknown, key: string) {
+  if (typeof payload !== "object" || payload === null) {
+    return undefined
+  }
+
+  const payloadPayload =
+    "payload" in payload && typeof payload.payload === "object" && payload.payload !== null
+      ? payload.payload
+      : undefined
+
+  let configLabelKey: string = key
+
+  if (key in payload && typeof payload[key as keyof typeof payload] === "string") {
+    configLabelKey = payload[key as keyof typeof payload] as string
+  } else if (
+    payloadPayload &&
+    key in payloadPayload &&
+    typeof payloadPayload[key as keyof typeof payloadPayload] === "string"
+  ) {
+    configLabelKey = payloadPayload[key as keyof typeof payloadPayload] as string
+  }
+
+  return configLabelKey in config ? config[configLabelKey] : config[key as keyof typeof config]
 }
 
 const ChartTooltip = Tooltip
@@ -219,32 +243,6 @@ function ChartTooltipContent({
       )}
     </div>
   )
-}
-
-// Helper to extract item config from a payload.
-function getPayloadConfigFromPayload(config: ChartConfig, payload: unknown, key: string) {
-  if (typeof payload !== "object" || payload === null) {
-    return undefined
-  }
-
-  const payloadPayload =
-    "payload" in payload && typeof payload.payload === "object" && payload.payload !== null
-      ? payload.payload
-      : undefined
-
-  let configLabelKey: string = key
-
-  if (key in payload && typeof payload[key as keyof typeof payload] === "string") {
-    configLabelKey = payload[key as keyof typeof payload] as string
-  } else if (
-    payloadPayload &&
-    key in payloadPayload &&
-    typeof payloadPayload[key as keyof typeof payloadPayload] === "string"
-  ) {
-    configLabelKey = payloadPayload[key as keyof typeof payloadPayload] as string
-  }
-
-  return configLabelKey in config ? config[configLabelKey] : config[key as keyof typeof config]
 }
 
 export { ChartContainer, ChartTooltip, ChartTooltipContent }

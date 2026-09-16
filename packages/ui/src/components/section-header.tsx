@@ -1,7 +1,7 @@
 import { useRender } from "@base-ui/react/use-render"
 import { type ComponentProps, createContext, type ReactNode, use } from "react"
 import { descriptionClasses } from "../lib/classes"
-import { variants, cn, type VariantProps } from "../lib/variants"
+import { cn, variants, type VariantProps } from "../lib/variants"
 import { Heading, type HeadingProps } from "./heading"
 import { Stack } from "./stack"
 
@@ -96,7 +96,7 @@ function SectionHeader({
     render,
     defaultTagName: "div",
     props: {
-      className: cn(sectionHeaderVariants({ alignment, size, wrap, className })),
+      className: sectionHeaderVariants({ alignment, size, wrap, className }),
       children: (
         <>
           {(title || description || leading || actions) && (

@@ -1,5 +1,5 @@
 import { useRender } from "@base-ui/react/use-render"
-import { variants, cn, type VariantProps } from "../lib/variants"
+import { variants, type VariantProps } from "../lib/variants"
 
 const stackVariants = variants({
   base: "flex",
@@ -34,7 +34,7 @@ function Stack({ className, render, size, direction, wrap, ...props }: StackProp
   return useRender({
     render,
     defaultTagName: "div",
-    props: { className: cn(stackVariants({ size, direction, wrap, className })), ...props },
+    props: { className: stackVariants({ size, direction, wrap, className }), ...props },
   })
 }
 

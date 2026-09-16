@@ -22,6 +22,8 @@ function AutocompleteInput({
   size,
   ...props
 }: AutocompletePrimitive.Input.Props & VariantProps<typeof inputVariants>) {
+  // Merged outside the variants call, unlike everywhere else: Base UI types this part's
+  // `className` as a function of its own state too, which `variants` cannot take.
   return (
     <AutocompletePrimitive.Input
       className={cn(inputVariants({ hover, size }), className)}

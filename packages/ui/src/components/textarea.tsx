@@ -7,11 +7,11 @@ type TextareaProps = Omit<ComponentProps<"textarea">, "size"> & VariantProps<typ
 function Textarea({ className, hover, size, ...props }: TextareaProps) {
   return (
     <textarea
-      className={cn(
-        inputVariants({ hover, size }),
-        "leading-normal resize-none field-sizing-content",
-        className,
-      )}
+      className={inputVariants({
+        hover,
+        size,
+        className: cn("leading-normal resize-none field-sizing-content", className),
+      })}
       {...props}
     />
   )

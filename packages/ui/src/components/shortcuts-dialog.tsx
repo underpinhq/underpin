@@ -34,7 +34,7 @@ export function ShortcutsDialog({ open, onOpenChange }: ShortcutsDialogProps) {
     }))
     .filter(group => group.shortcuts.length > 0)
 
-  // The search is scoped to one visit: whatever was typed goes when the dialog is dismissed
+  // The search is scoped to one visit: whatever was typed goes when the dialog is dismissed.
   function handleOpenChange(next: boolean) {
     if (!next) setSearch("")
     onOpenChange(next)

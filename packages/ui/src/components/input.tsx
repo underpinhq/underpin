@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react"
 import { controlTextClasses } from "../lib/classes"
 import { interactiveVariants } from "../lib/interactive"
-import { variants, cn, type VariantProps } from "../lib/variants"
+import { variants, type VariantProps } from "../lib/variants"
 
 const inputVariants = variants({
   extend: interactiveVariants,
@@ -25,7 +25,7 @@ const inputVariants = variants({
 type InputProps = Omit<ComponentProps<"input">, "size"> & VariantProps<typeof inputVariants>
 
 function Input({ className, hover, size, ...props }: InputProps) {
-  return <input className={cn(inputVariants({ hover, size }), className)} {...props} />
+  return <input className={inputVariants({ hover, size, className })} {...props} />
 }
 
 export { Input, inputVariants }

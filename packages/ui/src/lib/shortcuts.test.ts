@@ -33,7 +33,7 @@ describe("registry", () => {
 
     const removeNav = registerShortcuts([
       { group: "Navigation", keys: "s", label: "Sites" },
-      // Same group, keys and label as a mounted one: one row, not two
+      // Same group, keys and label as a mounted one: one row, not two.
       { group: "Date range", keys: "d", label: "Today" },
     ])
 
@@ -50,7 +50,7 @@ describe("registry", () => {
 
     removeDates()
 
-    // The duplicate the second caller registered keeps the row alive, and its group with it
+    // The duplicate the second caller registered keeps the row alive, and its group with it.
     expect(getShortcutList()).toEqual([
       { group: "Navigation", shortcuts: [{ keys: "s", label: "Sites" }] },
       { group: "Date range", shortcuts: [{ keys: "d", label: "Today" }] },

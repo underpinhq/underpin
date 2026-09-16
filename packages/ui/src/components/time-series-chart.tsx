@@ -24,13 +24,13 @@ export interface TimeSeriesPoint {
 export interface TimeSeriesNote {
   date: Date
   text: string
-  /** Who wrote it; the tooltip's small line over the text ("Piotr · Sep 10") */
+  /** Who wrote it; the tooltip's small line over the text ("Piotr · Sep 10"). */
   author?: string
 }
 
 const DEFAULT_COLOR = "var(--color-chart-1)"
 const BAR_COLOR = "var(--color-chart-2)"
-// Neither the line's hue nor the bars': a note is a third thing on the chart
+// Neither the line's hue nor the bars': a note is a third thing on the chart.
 const NOTE_COLOR = "var(--color-chart-3)"
 const AXIS_WIDTH = 40
 
@@ -70,7 +70,7 @@ const GRID_INTERVALS = 4
 
 /** `count + 1` lines at `step` apart, from zero. */
 function ticksOf(step: number, count = GRID_INTERVALS): number[] {
-  // toPrecision kills the float dust a 0.1 step leaves behind (0.30000000000000004)
+  // toPrecision kills the float dust a 0.1 step leaves behind (0.30000000000000004).
   return Array.from({ length: count + 1 }, (_, i) => Number((step * i).toPrecision(12)))
 }
 
@@ -114,10 +114,10 @@ const TICK_PITCH = 80
  * tail bucket is dropped when it doesn't fall on the step rather than crowding the last gap.
  */
 function pickTicks(times: number[], count: number): number[] {
-  const n = times.length
-  if (n <= count) return times
-  const step = Math.ceil((n - 1) / (count - 1))
-  return times.filter((_, i) => i % step === 0)
+  const total = times.length
+  if (total <= count) return times
+  const step = Math.ceil((total - 1) / (count - 1))
+  return times.filter((_, index) => index % step === 0)
 }
 
 /**
@@ -235,7 +235,7 @@ export function bucketNotes(
 /** Notes listed in one tooltip before the rest are summed up. */
 const TOOLTIP_NOTES = 2
 
-/** The small line over a note's text: whichever of author and day apply, or nothing at all */
+/** The small line over a note's text: whichever of author and day apply, or nothing at all. */
 function Eyebrow({ parts }: { parts: (string | false | undefined)[] }) {
   const shown = parts.filter(Boolean)
   if (!shown.length) return null
@@ -260,7 +260,7 @@ function NotesFooter({
   formatDate,
 }: {
   notes?: TimeSeriesNote[]
-  /** The bucket's instant and exclusive end */
+  /** The bucket's instant and exclusive end. */
   bucket?: number
   end?: number
   hint?: string
@@ -301,7 +301,7 @@ function NotesFooter({
 
       {hint && (
         // 8px either side of the rule, like the one the tooltip draws over this footer:
-        // the grid's 6px gap plus 2px, then the same padding below
+        // the grid's 6px gap plus 2px, then the same padding below.
         <div className={cn(tooltipLabelClasses, "mt-0.5 border-t pt-2", tooltipRuleClasses)}>
           {hint}
         </div>
@@ -429,7 +429,7 @@ export function TimeSeriesChart({
   useEffect(() => {
     const element = ref.current
     if (!element) return
-    // Seed from layout so the first paint already has the right tick count
+    // Seed from layout so the first paint already has the right tick count.
     setWidth(element.clientWidth)
     const observer = new ResizeObserver(([entry]) => setWidth(entry?.contentRect.width ?? 0))
     observer.observe(element)
@@ -452,7 +452,7 @@ export function TimeSeriesChart({
   const points = data.map((point, index) => {
     const time = times[index] ?? 0
     // The bucket's end: the next bucket, or for the last one what `bucketEnd` says (else as
-    // wide as the one before)
+    // wide as the one before).
     const end = times[index + 1] ?? endOfLast ?? time + (time - (times[index - 1] ?? time))
     return { ...point, time, end, notes: bucketed.get(time) ?? [] }
   })
@@ -506,14 +506,14 @@ export function TimeSeriesChart({
             onPointClick &&
             (state => {
               // Null when the click landed in an axis gutter, or on a tap with no preceding
-              // move: `Number(null)` is 0, which would open the first bucket instead
+              // move: `Number(null)` is 0, which would open the first bucket instead.
               if (state.activeTooltipIndex == null) return
-              // With a Tooltip mounted recharts hands the active index down as a string
+              // With a Tooltip mounted recharts hands the active index down as a string.
               const index = Number(state.activeTooltipIndex)
               const point = points[index]
               if (!Number.isInteger(index) || !point) return
               const next = points[index + 1]?.date
-              // The trailing bucket's end when it can be told; else as wide as the one before
+              // The trailing bucket's end when it can be told; else as wide as the one before.
               const end =
                 next ??
                 new Date(
@@ -589,7 +589,7 @@ export function TimeSeriesChart({
             // order: the same top-to-bottom order a breakdown row's tooltip lists, where
             // money closes the list.
             itemSorter={item => (item.dataKey === "value" ? 0 : item.dataKey === "bar" ? 2 : 1)}
-            // recharts hands its own `content` down; it collides with the div attribute
+            // recharts hands its own `content` down; it collides with the div attribute.
             content={contentProps => (
               <ChartTooltipContent
                 {...contentProps}

@@ -2,7 +2,7 @@ import { mergeProps } from "@base-ui/react"
 import { useRender } from "@base-ui/react/use-render"
 import type { ReactNode } from "react"
 import { slot } from "../lib/slot"
-import { cn, variants, type VariantProps } from "../lib/variants"
+import { variants, type VariantProps } from "../lib/variants"
 
 const badgeVariants = variants({
   base: "inline-flex items-center rounded-sm font-display font-medium leading-tight border border-transparent whitespace-nowrap",
@@ -37,14 +37,10 @@ const badgeVariants = variants({
 
 type BadgeProps = Omit<useRender.ComponentProps<"span">, "prefix"> &
   VariantProps<typeof badgeVariants> & {
-    /**
-     * The slot to be rendered before the label.
-     */
+    /** The slot to be rendered before the label. */
     prefix?: ReactNode
 
-    /**
-     * The slot to be rendered after the label.
-     */
+    /** The slot to be rendered after the label. */
     suffix?: ReactNode
   }
 
@@ -62,7 +58,7 @@ function Badge({
 }: BadgeProps) {
   const props = mergeProps<"span">(
     {
-      className: cn(badgeVariants({ variant, size, className })),
+      className: badgeVariants({ variant, size, className }),
       children: (
         <>
           {slot(prefix, { className: badgeAffixClasses })}

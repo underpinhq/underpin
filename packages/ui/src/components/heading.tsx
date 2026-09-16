@@ -1,6 +1,6 @@
 import { useRender } from "@base-ui/react/use-render"
 import type { ElementType, JSX } from "react"
-import { variants, cn, type VariantProps } from "../lib/variants"
+import { variants, type VariantProps } from "../lib/variants"
 
 const headingVariants = variants({
   base: "font-display font-medium",
@@ -33,7 +33,7 @@ function Heading({ className, as, render, size, ...props }: HeadingProps) {
   return useRender({
     render,
     defaultTagName: (as ?? size ?? "h2") as keyof JSX.IntrinsicElements,
-    props: { className: cn(headingVariants({ size, className })), ...props },
+    props: { className: headingVariants({ size, className }), ...props },
   })
 }
 

@@ -9,7 +9,7 @@ import {
   popupSurfaceClasses,
 } from "../lib/classes"
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon, ChevronsUpDownIcon } from "../lib/icons"
-import { variants, cn, type VariantProps } from "../lib/variants"
+import { cn, variants, type VariantProps } from "../lib/variants"
 import { inputVariants } from "./input"
 
 const Select = SelectPrimitive.Root
@@ -25,7 +25,11 @@ function SelectTrigger({
 }: SelectPrimitive.Trigger.Props & VariantProps<typeof inputVariants>) {
   return (
     <SelectPrimitive.Trigger
-      className={cn(inputVariants({ hover, size }), "flex items-center justify-between", className)}
+      className={inputVariants({
+        hover,
+        size,
+        className: cn("flex items-center justify-between", className),
+      })}
       {...props}
     >
       <span className="truncate">{children}</span>

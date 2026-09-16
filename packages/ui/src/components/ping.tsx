@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react"
 import type { Tone } from "../lib/tone"
-import { variants, cn, type VariantProps } from "../lib/variants"
+import { variants, type VariantProps } from "../lib/variants"
 
 const pingVariants = variants({
   base: "relative flex shrink-0 rounded-full",
@@ -45,7 +45,7 @@ type PingProps = ComponentProps<"span"> &
  */
 export function Ping({ className, tone, size, outline, animate = true, ...props }: PingProps) {
   return (
-    <span className={cn(pingVariants({ tone, size, outline, className }))} {...props}>
+    <span className={pingVariants({ tone, size, outline, className })} {...props}>
       {animate && (
         <>
           <span className="pointer-events-none absolute -inset-1/2 animate-ping rounded-full bg-current opacity-30 blur-[1px] [animation-duration:2s] motion-reduce:animate-none" />

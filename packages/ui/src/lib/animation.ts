@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react"
+import { useMediaQuery } from "./media"
 
 /**
  * Timing for the JS-driven chart draws, matching the CSS transitions.
@@ -11,21 +11,10 @@ export const ANIMATION_EASING = "cubic-bezier(0.16,1,0.3,1)" as const
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)"
 
-function subscribe(onChange: () => void) {
-  const query = matchMedia(REDUCED_MOTION)
-  query.addEventListener("change", onChange)
-  return () => query.removeEventListener("change", onChange)
-}
-
 /**
  * Whether the user asked the OS for less motion. CSS animations honour the media query on
- * their own; this is for the JS-driven ones (recharts' draws). False on the server and
- * through hydration, so the first client render matches the markup.
+ * their own; this is for the JS-driven ones (recharts' draws).
  */
 export function useReducedMotion() {
-  return useSyncExternalStore(
-    subscribe,
-    () => matchMedia(REDUCED_MOTION).matches,
-    () => false,
-  )
+  return useMediaQuery(REDUCED_MOTION)
 }

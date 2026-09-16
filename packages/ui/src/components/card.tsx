@@ -1,6 +1,6 @@
 import { useRender } from "@base-ui/react/use-render"
 import type { ComponentProps } from "react"
-import { variants, cn, type VariantProps } from "../lib/variants"
+import { variants, type VariantProps } from "../lib/variants"
 import { SectionHeader } from "./section-header"
 
 /**
@@ -55,7 +55,7 @@ function Card({ render, className, divided, ...props }: CardProps) {
   return useRender({
     render,
     defaultTagName: "div",
-    props: { className: cn(cardVariants({ divided, className })), ...props },
+    props: { className: cardVariants({ divided, className }), ...props },
   })
 }
 
@@ -67,7 +67,7 @@ function CardPanel({ className, render, size, ...props }: CardPanelProps) {
     render,
     defaultTagName: "div",
     props: {
-      className: cn(cardPanelVariants({ size, className })),
+      className: cardPanelVariants({ size, className }),
       ...props,
     },
   })

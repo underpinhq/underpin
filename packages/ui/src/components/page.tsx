@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react"
-import { cn, variants, type VariantProps } from "../lib/variants"
+import { variants, type VariantProps } from "../lib/variants"
 
 const pageVariants = variants({
   // One rhythm for every workspace page: the header, then each block, 24px apart.
@@ -21,5 +21,5 @@ type PageProps = ComponentProps<"div"> & VariantProps<typeof pageVariants>
  * content, so no page sets its own top margins or gaps.
  */
 export function Page({ className, width, ...props }: PageProps) {
-  return <div className={cn(pageVariants({ width, className }))} {...props} />
+  return <div className={pageVariants({ width, className })} {...props} />
 }

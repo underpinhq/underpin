@@ -20,9 +20,9 @@ export function CopyInput({ value, className, onFocus, ...props }: CopyInputProp
         readOnly
         value={value}
         className={cn("pr-10", className)}
-        onFocus={e => {
-          e.currentTarget.select()
-          onFocus?.(e)
+        onFocus={event => {
+          event.currentTarget.select()
+          onFocus?.(event)
         }}
         data-1p-ignore
         data-lpignore="true"

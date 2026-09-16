@@ -24,7 +24,8 @@ const stripVariants = variants({
     // Where the stacked grid gives way to one row. A cell of that row is the full width over
     // the number of stats, so how early it can happen is the caller's to know: three stats
     // are comfortable on a laptop, six are not. `wide` is measured for six with a change
-    // beside each label — they hold "Pageviews ↑213%" from 1360px up and clip it at `xl`.
+    // beside each label: a label of about twelve characters plus a percentage holds from
+    // 1360px up and clips at `xl`.
     row: {
       lg: "lg:flex lg:flex-wrap lg:gap-y-0",
       wide: "min-[1360px]:flex min-[1360px]:flex-wrap min-[1360px]:gap-y-0",
@@ -44,7 +45,7 @@ function StatStrip({ className, variant, row, ...props }: StatStripProps) {
     <div
       data-variant={variant ?? "plain"}
       data-row={row ?? "lg"}
-      className={cn(stripVariants({ variant, row, className }))}
+      className={stripVariants({ variant, row, className })}
       {...props}
     />
   )
@@ -95,7 +96,7 @@ function StatStripItem({
     props: {
       "data-selected": selected || undefined,
       className: cn(
-        // A container, so the figure can be sized against the cell it lands in
+        // A container, so the figure can be sized against the cell it lands in.
         "@container relative min-w-0 flex-1 rounded-md px-3 py-2 text-start sm:px-4 sm:py-3",
         // Hairline divider before every neighbour: between the columns while the strip is
         // stacked, then between the cells of the single row at lg. Hidden on whichever item

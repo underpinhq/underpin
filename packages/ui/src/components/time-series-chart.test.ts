@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
-import { bucketNotes, niceTicks } from "../src/components/time-series-chart"
+import { bucketNotes, niceTicks } from "./time-series-chart"
 
-/** A money axis over a series carried in minor units, as the dashboard formats it */
+/** A money axis over a series carried in minor units, as the dashboard formats it. */
 function money(value: number) {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -11,7 +11,7 @@ function money(value: number) {
   }).format(value / 100)
 }
 
-/** A duration axis, which reads whole seconds whatever the value carries */
+/** A duration axis, which reads whole seconds whatever the value carries. */
 function seconds(value: number) {
   return `${Math.floor(value)}s`
 }
@@ -42,13 +42,13 @@ describe("niceTicks", () => {
   })
 
   test("a finer step is taken where a plain one leaves the plot a quarter empty", () => {
-    // A step of 125 would top out at 500, leaving a tenth of the plot empty
+    // A step of 125 would top out at 500, leaving a tenth of the plot empty.
     expect(niceTicks(440, { integer: true })).toEqual([0, 120, 240, 360, 480])
     expect(niceTicks(22_000, { integer: true })).toEqual([0, 6000, 12_000, 18_000, 24_000])
   })
 
   test("a whole-number series never gets a fractional step", () => {
-    // The 1.5 step that fits 5 best is out; the whole 2 stands, empty top quarter and all
+    // The 1.5 step that fits 5 best is out; the whole 2 stands, empty top quarter and all.
     expect(niceTicks(5)).toEqual([0, 1.5, 3, 4.5, 6])
     expect(niceTicks(5, { integer: true })).toEqual([0, 2, 4, 6, 8])
   })
@@ -58,7 +58,7 @@ describe("niceTicks", () => {
   })
 
   test("no two ticks render the same label", () => {
-    // Unlabelled, a four-cent series would take the 1.2 step its dollar labels collapse onto
+    // Unlabelled, a four-cent series would take the 1.2 step its dollar labels collapse onto.
     expect(niceTicks(4, { integer: true, format: money })).toEqual([0, 1, 2, 3, 4])
     expect(niceTicks(4, { integer: true, format: money }).map(money)).toEqual([
       "$0",
@@ -70,18 +70,19 @@ describe("niceTicks", () => {
   })
 
   test("where every step repeats a label, the plain one stands", () => {
-    // Sub-second, so each tick floors to "0s" whatever the step; nothing to choose between them
+    // Sub-second, so each tick floors to "0s" whatever the step; nothing to choose between
+    // them.
     expect(niceTicks(0.4, { format: seconds })).toEqual([0, 0.1, 0.2, 0.3, 0.4])
   })
 })
 
-/** A note, written as a local instant so the buckets and the note share a timezone */
+/** A note, written as a local instant so the buckets and the note share a timezone. */
 function note(text: string, ...instant: [number, number, number, number?, number?]) {
   const [year, month, day, hour = 0, minute = 0] = instant
   return { date: new Date(year, month, day, hour, minute), text }
 }
 
-/** `count` bucket instants `stepMs` apart, from a local start */
+/** `count` bucket instants `stepMs` apart, from a local start. */
 function buckets(start: Date, count: number, stepMs: number) {
   return Array.from({ length: count }, (_, i) => start.getTime() + i * stepMs)
 }
@@ -89,11 +90,11 @@ function buckets(start: Date, count: number, stepMs: number) {
 const DAY = 24 * 60 * 60 * 1000
 const HOUR = 60 * 60 * 1000
 
-/** Sep 7–13 2026, a Monday to a Sunday */
+/** Sep 7–13 2026, a Monday to a Sunday. */
 const days = buckets(new Date(2026, 8, 7), 7, DAY)
-/** Four Mondays from Sep 7 2026 */
+/** Four Mondays from Sep 7 2026. */
 const weeks = buckets(new Date(2026, 8, 7), 4, 7 * DAY)
-/** Sep 7 2026, hour by hour */
+/** Sep 7 2026, hour by hour. */
 const hours = buckets(new Date(2026, 8, 7), 24, HOUR)
 
 describe("bucketNotes", () => {
@@ -134,7 +135,7 @@ describe("bucketNotes", () => {
   })
 
   test("a given end sets the last bucket's width, so a 31-day month keeps its 31st", () => {
-    // Apr 1 and May 1: the gap before the last bucket is 30 days, May has 31
+    // Apr 1 and May 1: the gap before the last bucket is 30 days, May has 31.
     const months = [new Date(2026, 3, 1).getTime(), new Date(2026, 4, 1).getTime()]
     const last = note("Month end", 2026, 4, 31, 12)
     const june = note("Next month", 2026, 5, 1)

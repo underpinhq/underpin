@@ -5,7 +5,7 @@ import { controlTextClasses } from "../lib/classes"
 import { LoaderIcon } from "../lib/icons"
 import { interactiveVariants } from "../lib/interactive"
 import { slot } from "../lib/slot"
-import { variants, cn, type VariantProps } from "../lib/variants"
+import { cn, variants, type VariantProps } from "../lib/variants"
 
 const buttonVariants = variants({
   extend: interactiveVariants,
@@ -51,14 +51,10 @@ export type ButtonProps = Omit<useRender.ComponentProps<"button">, "size" | "pre
      */
     isPending?: boolean
 
-    /**
-     * The slot to be rendered before the label.
-     */
+    /** The slot to be rendered before the label. */
     prefix?: ReactNode
 
-    /**
-     * The slot to be rendered after the label.
-     */
+    /** The slot to be rendered after the label. */
     suffix?: ReactNode
   }
 

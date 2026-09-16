@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react"
-import { variants, cn, type VariantProps } from "../lib/variants"
+import { variants, type VariantProps } from "../lib/variants"
 
 const kbdVariants = variants({
   // `font-system`: a key cap is the one place the platform's font beats the brand's, since the
@@ -31,7 +31,7 @@ type KbdProps = ComponentProps<"kbd"> &
 
 export function Kbd({ children, className, variant, meta, shift, alt, ctrl, ...props }: KbdProps) {
   return (
-    <kbd className={cn(kbdVariants({ variant, className }))} {...props}>
+    <kbd className={kbdVariants({ variant, className })} {...props}>
       {shift && <span>⇧</span>}
       {meta && <span>⌘</span>}
       {alt && <span>⌥</span>}

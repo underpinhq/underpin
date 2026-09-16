@@ -5,7 +5,7 @@ import { Drawer } from "@base-ui/react/drawer"
 import { type ComponentProps, createContext, type ReactNode, use, useState } from "react"
 import { XIcon } from "../lib/icons"
 import { useBelowSm } from "../lib/media"
-import { variants, cn, type VariantProps } from "../lib/variants"
+import { cn, variants, type VariantProps } from "../lib/variants"
 import { Button } from "./button"
 import {
   SectionHeader,
@@ -185,7 +185,7 @@ const sheetPopup = [
 ]
 
 const sheetContentVariants = variants({
-  // `relative` anchors the corner X, as `fixed` does on the dialog's own popup
+  // `relative` anchors the corner X, as `fixed` does on the dialog's own popup.
   base: [
     "relative grid min-h-0 flex-1 touch-auto overflow-y-auto overscroll-contain",
     // As on the dialog: a header brings its own X, so the corner fallback stands down.
@@ -193,7 +193,7 @@ const sheetContentVariants = variants({
   ],
 
   variants: {
-    /** As on the dialog, plus room past the home indicator; the grabber covers the top edge */
+    /** As on the dialog, plus room past the home indicator; the grabber covers the top edge. */
     flush: {
       true: "gap-0 p-0 pb-[env(safe-area-inset-bottom)]",
       false: "gap-6 p-6 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))]",
@@ -220,7 +220,7 @@ function DialogContent({
     <>
       <DialogCloseContext value={!!hideClose}>{children}</DialogCloseContext>
 
-      {/* Corner fallback for a dialog without a `DialogHeader`, which hosts the X itself */}
+      {/* Corner fallback for a dialog without a `DialogHeader`, which hosts the X itself. */}
       {!hideClose && (
         <DialogX
           data-slot="dialog-corner-close"
@@ -230,7 +230,7 @@ function DialogContent({
     </>
   )
 
-  // A sheet spans the phone's width, so `size` has nothing to constrain and is dropped
+  // A sheet spans the phone's width, so `size` has nothing to constrain and is dropped.
   if (sheet) {
     return (
       <Drawer.Portal>
@@ -241,7 +241,7 @@ function DialogContent({
             className={cn(sheetPopup)}
             {...(props as ComponentProps<typeof Drawer.Popup>)}
           >
-            {/* The grabber: says the sheet pulls down, and is the one part always in reach */}
+            {/* The grabber: says the sheet pulls down, and is the one part always in reach. */}
             <div className="mx-auto my-2.5 h-1 w-9 shrink-0 rounded-full bg-border" />
 
             <Drawer.Content className={sheetContentVariants({ flush, className })}>
@@ -286,7 +286,7 @@ export function useDialogValue<T>(value: T | null | undefined): T | null {
 }
 
 const dialogHeaderVariants = variants({
-  // `relative` anchors the X, which leaves the row under `sm` where the card header stacks
+  // `relative` anchors the X, which leaves the row under `sm` where the card header stacks.
   base: "relative",
 
   variants: {
@@ -329,7 +329,8 @@ function DialogHeader({
       {...props}
     >
       <SectionHeaderBody>
-        {/* A step smaller in the bottom sheet, where the title is a row label, not a page heading */}
+        {/* A step smaller in the bottom sheet, where the title is a row label, not a page
+            heading. */}
         <DialogTitle render={<SectionHeaderTitle className="max-sm:text-base" />}>
           {title}
         </DialogTitle>

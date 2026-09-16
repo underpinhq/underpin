@@ -32,7 +32,8 @@ export interface ShortcutGroup {
   shortcuts: { keys: string; label: string }[]
 }
 
-/* Registry ------------------------------------------------------------------------------------ */
+// The registry the reference dialog is built from: every mounted shortcut's metadata, in
+// registration order, behind a `useSyncExternalStore` snapshot.
 
 type Registration = Pick<Shortcut, "group" | "keys" | "label">
 
@@ -91,7 +92,7 @@ export function useShortcutList(): ShortcutGroup[] {
   )
 }
 
-/* Dispatch ------------------------------------------------------------------------------------ */
+// Matching a keystroke to a handler.
 
 /**
  * `useKey`: match the character the key produced, not its physical position, so `d` is the key
@@ -130,7 +131,7 @@ function toHotkey(keys: string) {
 export function useShortcuts(shortcuts: Shortcut[]) {
   const active = shortcuts.filter(shortcut => shortcut.enabled !== false)
 
-  // The latest handlers, read by the dispatch callback without re-registering anything
+  // The latest handlers, read by the dispatch callback without re-registering anything.
   const activeRef = useRef(active)
   useEffect(() => {
     activeRef.current = active
@@ -146,7 +147,8 @@ export function useShortcuts(shortcuts: Shortcut[]) {
       const target = event.target instanceof Element ? event.target : null
 
       // Anything typed inside an open modal belongs to that modal, the shortcuts the modal
-      // registered itself included. Move to scopes if one of those ever needs to fire.
+      // registered itself included. That is the ceiling on one flat registry: per-modal
+      // scopes (react-hotkeys-hook's HotkeysProvider) are what lifts it.
       if (target?.closest('[role="dialog"]')) return
 
       const typing = isFormTarget(target)
@@ -166,8 +168,11 @@ export function useShortcuts(shortcuts: Shortcut[]) {
     HOTKEY_OPTIONS,
   )
 
-  // Only the metadata reaches the dialog, so re-register when that changes, not on every render
-  const signature = active.map(s => `${s.group}\t${s.keys}\t${s.label}`).join("\n")
+  // Only the metadata reaches the dialog, so re-register when that changes, not on every
+  // render.
+  const signature = active
+    .map(shortcut => `${shortcut.group}\t${shortcut.keys}\t${shortcut.label}`)
+    .join("\n")
 
   useEffect(() => {
     return registerShortcuts(
@@ -181,7 +186,7 @@ export function useShortcut(shortcut: Shortcut) {
   useShortcuts([shortcut])
 }
 
-/* Presentation -------------------------------------------------------------------------------- */
+// Spelling a key string out as badge parts.
 
 /** In Apple order (control, option, shift, command): [mac glyph, label elsewhere]. */
 const MODIFIERS: Record<string, [string, string]> = {
@@ -241,7 +246,7 @@ export function formatKeys(keys: string, mac = readIsMac()): string[] {
   const key = parts.find(part => !(part in MODIFIERS)) ?? ""
   let modifiers = parts.filter(part => part in MODIFIERS)
 
-  // `shift+?` is typed as one key; the shift is only there so the library can match it
+  // `shift+?` is typed as one key; the shift is only there so the library can match it.
   if (modifiers.length === 1 && modifiers[0] === "shift" && /^[^a-z0-9]$/.test(key)) modifiers = []
 
   const label =

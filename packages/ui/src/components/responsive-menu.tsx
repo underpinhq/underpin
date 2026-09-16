@@ -31,26 +31,26 @@ export interface ResponsiveMenuItem {
 }
 
 export interface ResponsiveMenuProps {
-  /** The trigger element, e.g. a secondary Button; rendered via Base UI `render` in both modes */
+  /** The trigger element, e.g. a secondary Button; rendered via Base UI `render` in both modes. */
   trigger: ReactElement
 
-  /** The trigger's label (children of the trigger) */
+  /** The trigger's label (children of the trigger). */
   children?: ReactNode
 
-  /** Sheet title under `sm`; the desktop menu has none */
+  /** Sheet title under `sm`; the desktop menu has none. */
   title: ReactNode
 
-  /** Items in groups; groups are divided by a separator (menu) or a hairline (sheet) */
+  /** Items in groups; groups are divided by a separator (menu) or a hairline (sheet). */
   groups: ResponsiveMenuItem[][]
   align?: "start" | "center" | "end"
 
-  /** `MenuContent` className on desktop */
+  /** `MenuContent` className on desktop. */
   className?: string
 }
 
 /** Items are positional, so a radio value is the item's coordinates. */
-function key(group: number, item: number) {
-  return `${group}-${item}`
+function key(groupIndex: number, itemIndex: number) {
+  return `${groupIndex}-${itemIndex}`
 }
 
 /**
@@ -70,8 +70,8 @@ export function ResponsiveMenu({
   const [open, setOpen] = useState(false)
   const isPhone = useBelowSm()
 
-  const selected = groups.flatMap((g, i) =>
-    g.flatMap((item, j) => (item.selected ? key(i, j) : [])),
+  const selected = groups.flatMap((group, groupIndex) =>
+    group.flatMap((item, itemIndex) => (item.selected ? key(groupIndex, itemIndex) : [])),
   )
 
   if (isPhone) {

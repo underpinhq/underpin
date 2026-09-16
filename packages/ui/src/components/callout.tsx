@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from "react"
 import { slot } from "../lib/slot"
-import { variants, cn, type VariantProps } from "../lib/variants"
+import { cn, variants, type VariantProps } from "../lib/variants"
 import { Stack } from "./stack"
 
 const calloutVariants = variants({
@@ -33,14 +33,10 @@ const calloutRoles = {
 
 type CalloutProps = Omit<ComponentProps<typeof Stack>, "prefix" | "suffix"> &
   VariantProps<typeof calloutVariants> & {
-    /**
-     * The slot to be rendered before the content.
-     */
+    /** The slot to be rendered before the content. */
     prefix?: ReactNode
 
-    /**
-     * The slot to be rendered after the content.
-     */
+    /** The slot to be rendered after the content. */
     suffix?: ReactNode
   }
 
@@ -50,7 +46,7 @@ function Callout({ children, className, variant, prefix, suffix, ...props }: Cal
       size="sm"
       wrap={false}
       role={calloutRoles[variant ?? "soft"]}
-      className={cn(calloutVariants({ variant }), className)}
+      className={calloutVariants({ variant, className })}
       {...props}
     >
       {slot(prefix, { className: "mt-0.5 self-start shrink-0 size-4.5" })}

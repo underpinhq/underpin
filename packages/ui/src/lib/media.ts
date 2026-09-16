@@ -6,21 +6,55 @@ import { useSyncExternalStore } from "react"
  */
 const BELOW_SM = "(max-width: 39.9375rem)"
 
-function subscribe(onChange: () => void) {
-  const query = matchMedia(BELOW_SM)
-  query.addEventListener("change", onChange)
-  return () => query.removeEventListener("change", onChange)
+interface MediaQueryStore {
+  subscribe: (onChange: () => void) => () => void
+  getSnapshot: () => boolean
+}
+
+// One store per query string, so every component watching the same query shares a listener
+// and `useSyncExternalStore` gets the referentially stable callbacks it compares on.
+const stores = new Map<string, MediaQueryStore>()
+
+// `matchMedia` is only ever touched inside these callbacks, which is what keeps the module
+// importable on the server.
+function storeFor(query: string): MediaQueryStore {
+  const existing = stores.get(query)
+  if (existing) return existing
+
+  const store: MediaQueryStore = {
+    subscribe(onChange) {
+      const list = matchMedia(query)
+      list.addEventListener("change", onChange)
+      return () => list.removeEventListener("change", onChange)
+    },
+    getSnapshot() {
+      return matchMedia(query).matches
+    },
+  }
+  stores.set(query, store)
+
+  return store
+}
+
+function serverSnapshot() {
+  return false
 }
 
 /**
- * Whether the viewport is under `sm`. False on the server and through hydration, so the first
- * client render matches the markup; a component that swaps on it remounts when the breakpoint
- * is crossed, which only ever happens on a resize.
+ * Whether a media query matches, re-rendering when that changes. False on the server and
+ * through hydration, so the first client render matches the markup; React then re-renders
+ * with the truth. Pass a module constant: the store is keyed on the string.
+ */
+export function useMediaQuery(query: string): boolean {
+  const { subscribe, getSnapshot } = storeFor(query)
+
+  return useSyncExternalStore(subscribe, getSnapshot, serverSnapshot)
+}
+
+/**
+ * Whether the viewport is under `sm`. A component that swaps on it remounts when the
+ * breakpoint is crossed, which only ever happens on a resize.
  */
 export function useBelowSm() {
-  return useSyncExternalStore(
-    subscribe,
-    () => matchMedia(BELOW_SM).matches,
-    () => false,
-  )
+  return useMediaQuery(BELOW_SM)
 }
