@@ -33,6 +33,10 @@ export interface DatePickerProps {
 
   /** Labels the trigger for screen readers, for a field with no visible `<label>`. */
   "aria-label"?: string
+  "aria-describedby"?: string
+  "aria-invalid"?: boolean
+  "aria-required"?: boolean
+  onBlur?: () => void
 }
 
 /**

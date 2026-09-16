@@ -22,10 +22,41 @@ const inputVariants = variants({
   },
 })
 
-type InputProps = Omit<ComponentProps<"input">, "size"> & VariantProps<typeof inputVariants>
+/**
+ * Attributes that keep password managers off a field. 1Password, LastPass and Bitwarden all
+ * decorate a field they read as a credential (an inline button over the text, and an offer to
+ * save what was typed once the form submits), and nearly every field in a product is a name, a
+ * domain, a note or a third party's secret, none of which belong in a vault. So a field blocks
+ * them unless it says otherwise: only a sign-in or register field passes
+ * `allowPasswordManager`, since a manager filling those is the point of having one.
+ */
+export const NO_PASSWORD_MANAGER = {
+  "data-1p-ignore": true,
+  "data-lpignore": "true",
+  "data-bwignore": true,
+} as const
 
-function Input({ className, hover, size, ...props }: InputProps) {
-  return <input className={inputVariants({ hover, size, className })} {...props} />
+export interface PasswordManagerProps {
+  /** Lets password managers fill the field. Only a credential field sets it. */
+  allowPasswordManager?: boolean
+}
+
+export function passwordManagerAttributes(allowPasswordManager = false) {
+  return allowPasswordManager ? undefined : NO_PASSWORD_MANAGER
+}
+
+type InputProps = Omit<ComponentProps<"input">, "size"> &
+  VariantProps<typeof inputVariants> &
+  PasswordManagerProps
+
+function Input({ className, hover, size, allowPasswordManager, ...props }: InputProps) {
+  return (
+    <input
+      className={inputVariants({ hover, size, className })}
+      {...passwordManagerAttributes(allowPasswordManager)}
+      {...props}
+    />
+  )
 }
 
 export { Input, inputVariants }

@@ -8,7 +8,7 @@ import {
   popupSurfaceClasses,
 } from "../lib/classes"
 import { cn, type VariantProps } from "../lib/variants"
-import { inputVariants } from "./input"
+import { inputVariants, passwordManagerAttributes, type PasswordManagerProps } from "./input"
 
 const Autocomplete = AutocompletePrimitive.Root
 
@@ -20,13 +20,15 @@ function AutocompleteInput({
   className,
   hover,
   size,
+  allowPasswordManager,
   ...props
-}: AutocompletePrimitive.Input.Props & VariantProps<typeof inputVariants>) {
+}: AutocompletePrimitive.Input.Props & VariantProps<typeof inputVariants> & PasswordManagerProps) {
   // Merged outside the variants call, unlike everywhere else: Base UI types this part's
   // `className` as a function of its own state too, which `variants` cannot take.
   return (
     <AutocompletePrimitive.Input
       className={cn(inputVariants({ hover, size }), className)}
+      {...passwordManagerAttributes(allowPasswordManager)}
       {...props}
     />
   )

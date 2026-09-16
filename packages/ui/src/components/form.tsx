@@ -1,143 +1,433 @@
 "use client"
 
-import { useRender } from "@base-ui/react/use-render"
-import { type ComponentProps, createContext, use, useId } from "react"
+import { mergeProps } from "@base-ui/react/merge-props"
+import { createFormHookContexts } from "@tanstack/react-form"
 import {
-  Controller,
-  type ControllerProps,
-  type FieldPath,
-  type FieldValues,
-  FormProvider,
-  useFormContext,
-} from "react-hook-form"
-import { controlTextClasses, descriptionClasses } from "../lib/classes"
+  cloneElement,
+  type ComponentProps,
+  type ComponentType,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+  useId,
+} from "react"
+import { descriptionClasses } from "../lib/classes"
 import { cn } from "../lib/variants"
+import { Button } from "./button"
+import { Callout, CalloutText } from "./callout"
+import { DatePicker, type DatePickerProps } from "./date-picker"
+import { DetailRow } from "./detail-row"
+import { Input } from "./input"
 import { Label } from "./label"
-import { Stack } from "./stack"
+import { NumberInput } from "./number-input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select"
+import { Switch } from "./switch"
+import { Textarea } from "./textarea"
 
-const Form = FormProvider
+/**
+ * Form primitives over TanStack Form. An app wires them up once with `createFormHook`:
+ *
+ *     const { useAppForm } = createFormHook({ fieldContext, formContext, fieldComponents, formComponents })
+ *
+ * and then writes `<form.AppField name="email">{field => <field.TextField label="Email" />}</form.AppField>`
+ * inside a `<Form form={form}>`. The field components read the field they belong to from context,
+ * so a call site names the field once, on `AppField`.
+ */
 
-interface FormFieldContextValue<
-  TFieldValues extends FieldValues = FieldValues,
-  TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
-> {
-  name: TName
-}
+export const { fieldContext, formContext, useFieldContext, useFormContext } =
+  createFormHookContexts()
 
-const FormFieldContext = createContext<FormFieldContextValue | null>(null)
+/**
+ * `stack` puts the label above a full-width control, for dialogs and single-column pages;
+ * `rows` puts the label and its description beside the control, for a `divide-y` settings body.
+ */
+export type FieldLayout = "stack" | "rows"
 
-function FormField<
-  TFieldValues extends FieldValues = FieldValues,
-  TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
-  TTransformedValues = TFieldValues,
->({ ...props }: ControllerProps<TFieldValues, TName, TTransformedValues>) {
-  return (
-    <FormFieldContext value={{ name: props.name }}>
-      <Controller {...props} />
-    </FormFieldContext>
-  )
-}
-
-function useFormField() {
-  const fieldContext = use(FormFieldContext)
-  const itemContext = use(FormItemContext)
-  const { getFieldState, formState } = useFormContext()
-
-  if (!fieldContext) {
-    throw new Error("useFormField should be used within <FormField>")
-  }
-
-  if (!itemContext) {
-    throw new Error("useFormField should be used within <FormItem>")
-  }
-
-  const fieldState = getFieldState(fieldContext.name, formState)
-  const { id } = itemContext
-
-  return {
-    id,
-    name: fieldContext.name,
-    formItemId: `${id}-form-item`,
-    formDescriptionId: `${id}-form-item-description`,
-    formMessageId: `${id}-form-item-message`,
-    ...fieldState,
-  }
-}
-
-interface FormItemContextValue {
+/** What a control needs to be the field's: its id, the aria links to the copy under it, and blur. */
+export interface FieldControlProps {
   id: string
+  name: string
+  "aria-describedby"?: string
+  "aria-invalid"?: true
+  "aria-required"?: true
+  onBlur: () => void
 }
 
-const FormItemContext = createContext<FormItemContextValue | null>(null)
+/** A validator's error as text. Standard Schema issues are objects; a plain validator returns a string. */
+function errorMessage(error: unknown) {
+  if (typeof error === "string") return error
+  if (error && typeof error === "object" && "message" in error) return String(error.message)
+  return
+}
 
-function FormItem({ direction = "column", ...props }: ComponentProps<typeof Stack>) {
+export interface FieldProps {
+  label: ReactNode
+  description?: ReactNode
+  isRequired?: boolean
+  layout?: FieldLayout
+  /** Classes for the whole field; a width set here constrains the control, which fills it. */
+  className?: string
+  /** Extra classes for the label, e.g. `sr-only` where the row around the control already names it. */
+  labelClassName?: string
+  /** Extra classes for the value column in `rows` layout, e.g. `sm:items-end`. */
+  valueClassName?: string
+  /**
+   * The control: an element the field's id and aria attributes are merged onto, or a function
+   * handed them to put on the element that should carry them.
+   */
+  children: ReactElement<FieldControlProps> | ((control: FieldControlProps) => ReactNode)
+}
+
+/**
+ * One labelled field in whichever frame the form asked for: label, control, description, and
+ * the first validation error, with the label's `htmlFor` and the control's `aria-describedby`
+ * and `aria-invalid` wired the same way in both layouts.
+ */
+export function Field({
+  label,
+  description,
+  isRequired,
+  layout = "stack",
+  className,
+  labelClassName,
+  valueClassName,
+  children,
+}: FieldProps) {
+  const field = useFieldContext()
   const id = useId()
+  const descriptionId = `${id}-description`
+  const messageId = `${id}-message`
+  // Only a touched field shows its error, so one a switch has just revealed starts clean; a
+  // submit touches every field, which is when the whole form's errors appear.
+  const message = field.state.meta.isTouched
+    ? field.state.meta.errors.map(errorMessage).find(Boolean)
+    : undefined
 
-  return (
-    <FormItemContext value={{ id }}>
-      <Stack direction={direction} {...props} />
-    </FormItemContext>
-  )
-}
-
-function FormLabel({ ...props }: ComponentProps<typeof Label>) {
-  const { formItemId } = useFormField()
-
-  return <Label htmlFor={formItemId} {...props} />
-}
-
-function FormControl({ children, render, ...props }: useRender.ComponentProps<"div">) {
-  const { error, formItemId, formDescriptionId, formMessageId } = useFormField()
-
-  // Renders *as* its single child (the form field), merging id/aria onto it —
-  // the Base UI equivalent of Radix's `<Slot>`.
-  return useRender({
-    render: render ?? (children as useRender.RenderProp),
-    props: {
-      id: formItemId,
-      "aria-describedby": !error ? formDescriptionId : `${formDescriptionId} ${formMessageId}`,
-      "aria-invalid": !!error,
-      ...props,
-    },
-  })
-}
-
-function FormDescription({ className, ...props }: ComponentProps<"p">) {
-  const { formDescriptionId } = useFormField()
-
-  return <p id={formDescriptionId} className={cn(descriptionClasses, className)} {...props} />
-}
-
-function FormMessage({ className, children, ...props }: ComponentProps<"p">) {
-  const { error, formMessageId } = useFormField()
-  // `error?.message`, not `error`: react-hook-form allows an error with no message
-  // (`setError("name", { type: "manual" })`, or a Zod refinement that yields only a type),
-  // and String(undefined) is the truthy string "undefined" — which then rendered in red
-  // under the field.
-  const body = error?.message ? String(error.message) : children
-
-  if (!body) {
-    return null
+  const describedBy = [description && descriptionId, message && messageId].filter(Boolean)
+  const controlProps: FieldControlProps = {
+    id,
+    name: field.name,
+    "aria-describedby": describedBy.length ? describedBy.join(" ") : undefined,
+    "aria-invalid": message ? true : undefined,
+    "aria-required": isRequired || undefined,
+    onBlur: field.handleBlur,
   }
 
-  return (
-    <p
-      id={formMessageId}
-      className={cn(`${controlTextClasses} font-medium text-danger`, className)}
-      {...props}
-    >
-      {body}
+  const control =
+    typeof children === "function"
+      ? children(controlProps)
+      : isValidElement(children) && cloneElement(children, mergeProps(controlProps, children.props))
+
+  const labelNode = (
+    <Label htmlFor={id} isRequired={isRequired} className={labelClassName}>
+      {label}
+    </Label>
+  )
+  const messageNode = message && (
+    <p id={messageId} role="alert" className="text-xs font-medium text-danger-foreground">
+      {message}
     </p>
   )
+
+  if (layout === "rows") {
+    return (
+      <DetailRow
+        density="form"
+        label={labelNode}
+        description={description && <p id={descriptionId}>{description}</p>}
+        className={className}
+        valueClassName={valueClassName}
+      >
+        {control}
+        {messageNode}
+      </DetailRow>
+    )
+  }
+
+  return (
+    <div className={cn("flex flex-col gap-1.5", className)}>
+      {labelNode}
+      {control}
+      {description && (
+        <p id={descriptionId} className={descriptionClasses}>
+          {description}
+        </p>
+      )}
+      {messageNode}
+    </div>
+  )
 }
 
-export {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-  useFormField,
+type FrameProps = Omit<FieldProps, "children">
+
+type TextFieldProps = FrameProps &
+  Omit<ComponentProps<typeof Input>, "value" | "onChange" | "id" | "name" | "className">
+
+/** A `Field` around an `Input` bound to a string field. */
+export function TextField({
+  label,
+  description,
+  isRequired,
+  layout,
+  className,
+  labelClassName,
+  valueClassName,
+  ...props
+}: TextFieldProps) {
+  const field = useFieldContext<string>()
+
+  return (
+    <Field
+      {...{ label, description, isRequired, layout, className, labelClassName, valueClassName }}
+    >
+      <Input
+        {...props}
+        value={field.state.value}
+        onChange={event => field.handleChange(event.target.value)}
+      />
+    </Field>
+  )
 }
+
+type TextareaFieldProps = FrameProps &
+  Omit<ComponentProps<typeof Textarea>, "value" | "onChange" | "id" | "name" | "className">
+
+/** A `Field` around a `Textarea` bound to a string field. */
+export function TextareaField({
+  label,
+  description,
+  isRequired,
+  layout,
+  className,
+  labelClassName,
+  valueClassName,
+  ...props
+}: TextareaFieldProps) {
+  const field = useFieldContext<string>()
+
+  return (
+    <Field
+      {...{ label, description, isRequired, layout, className, labelClassName, valueClassName }}
+    >
+      <Textarea
+        {...props}
+        value={field.state.value}
+        onChange={event => field.handleChange(event.target.value)}
+      />
+    </Field>
+  )
+}
+
+type NumberFieldProps = FrameProps &
+  Omit<ComponentProps<typeof NumberInput>, "value" | "onValueChange" | "id" | "name" | "className">
+
+/** A `Field` around a `NumberInput` bound to a number field; `nullable` for one that may be null. */
+export function NumberField({
+  label,
+  description,
+  isRequired,
+  layout,
+  className,
+  labelClassName,
+  valueClassName,
+  ...props
+}: NumberFieldProps) {
+  const field = useFieldContext<number | null | undefined>()
+
+  return (
+    <Field
+      {...{ label, description, isRequired, layout, className, labelClassName, valueClassName }}
+    >
+      <NumberInput
+        {...props}
+        value={field.state.value}
+        onValueChange={value => field.handleChange(value)}
+      />
+    </Field>
+  )
+}
+
+interface SelectFieldProps extends FrameProps {
+  /** Value to label. The trigger shows the label of the selected value. */
+  items: Record<string, string>
+  placeholder?: string
+}
+
+/** A `Field` around a `Select` bound to a string field, one item per entry of `items`. */
+export function SelectField({ items, placeholder, ...frame }: SelectFieldProps) {
+  const field = useFieldContext<string>()
+
+  return (
+    <Field {...frame}>
+      {({ onBlur, ...control }) => (
+        <Select
+          items={items}
+          value={field.state.value}
+          // Base UI reports a cleared selection as null; a select with no empty item never clears.
+          onValueChange={value => value !== null && field.handleChange(value)}
+          onOpenChange={open => !open && onBlur()}
+        >
+          <SelectTrigger {...control}>
+            <SelectValue placeholder={placeholder} />
+          </SelectTrigger>
+          <SelectContent>
+            {Object.entries(items).map(([value, label]) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+    </Field>
+  )
+}
+
+type DateFieldProps = FrameProps & Pick<DatePickerProps, "min" | "max" | "placeholder" | "disabled">
+
+/** A `Field` around a `DatePicker` bound to a "YYYY-MM-DD" string field. */
+export function DateField({ min, max, placeholder, disabled, ...frame }: DateFieldProps) {
+  const field = useFieldContext<string>()
+
+  return (
+    <Field {...frame}>
+      {({ name: _name, ...control }) => (
+        <DatePicker
+          {...control}
+          value={field.state.value}
+          min={min}
+          max={max}
+          placeholder={placeholder}
+          disabled={disabled}
+          onChange={value => field.handleChange(value)}
+        />
+      )}
+    </Field>
+  )
+}
+
+interface SwitchFieldProps {
+  label: ReactNode
+  description?: ReactNode
+  className?: string
+  /** What the switch turns on, e.g. the password field itself. Rendered only while it is on. */
+  children?: ReactNode
+}
+
+/**
+ * A switch with its label and one line of consequence beside it, bound to a boolean field.
+ * Its own frame rather than `Field`: a switch sits at the end of its label's line in every
+ * layout, and Base UI renders it as a `<span role="switch">`, which `<label for>` cannot address.
+ */
+export function SwitchField({ label, description, className, children }: SwitchFieldProps) {
+  const field = useFieldContext<boolean>()
+  const id = useId()
+  const descriptionId = `${id}-description`
+
+  return (
+    <div className={cn("flex flex-col gap-3", className)}>
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span id={id} className="font-medium text-sm">
+            {label}
+          </span>
+          {description && (
+            <span id={descriptionId} className={descriptionClasses}>
+              {description}
+            </span>
+          )}
+        </div>
+
+        <Switch
+          checked={field.state.value}
+          aria-labelledby={id}
+          aria-describedby={description ? descriptionId : undefined}
+          className="mt-0.5 shrink-0"
+          onCheckedChange={checked => field.handleChange(checked)}
+          onBlur={field.handleBlur}
+        />
+      </div>
+
+      {field.state.value && children}
+    </div>
+  )
+}
+
+/** The part of a `useAppForm` result the `Form` element needs: the provider and the submit. */
+export interface SubmittableForm {
+  AppForm: ComponentType<{ children?: ReactNode }>
+  validate: (cause: "submit") => unknown
+  handleSubmit: () => Promise<void>
+}
+
+interface FormProps extends Omit<ComponentProps<"form">, "onSubmit"> {
+  form: SubmittableForm
+}
+
+/**
+ * The `<form>` element of a TanStack form: provides the form to the components inside it,
+ * validates the whole form and hands submit to `handleSubmit`, then moves focus to the first
+ * invalid control. Browser validation is off, since the form's own validators own the messages.
+ *
+ * The explicit `validate` matters: `handleSubmit` runs the form-level validators (where a
+ * schema lives) only once every field is valid, so while one error stands a field revealed
+ * since the last submit would never get its own.
+ */
+export function Form({ form: { AppForm, validate, handleSubmit }, ...props }: FormProps) {
+  return (
+    <AppForm>
+      <form
+        noValidate
+        {...props}
+        onSubmit={event => {
+          event.preventDefault()
+          event.stopPropagation()
+          const element = event.currentTarget
+          void Promise.resolve(validate("submit"))
+            .then(() => handleSubmit())
+            .then(() => element.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
+        }}
+      />
+    </AppForm>
+  )
+}
+
+/** A submit button that shows the form's pending state. */
+export function SubmitButton({ isPending, ...props }: ComponentProps<typeof Button>) {
+  const form = useFormContext()
+
+  return (
+    <form.Subscribe selector={state => state.isSubmitting}>
+      {isSubmitting => <Button type="submit" isPending={isPending || isSubmitting} {...props} />}
+    </form.Subscribe>
+  )
+}
+
+/** The error the last submit left on the form as a whole, if any. Field errors show on their fields. */
+export function FormError({ className }: { className?: string }) {
+  const form = useFormContext()
+
+  return (
+    <form.Subscribe selector={state => errorMessage(state.errorMap.onSubmit)}>
+      {message =>
+        message ? (
+          <Callout variant="danger" className={className}>
+            <CalloutText>{message}</CalloutText>
+          </Callout>
+        ) : null
+      }
+    </form.Subscribe>
+  )
+}
+
+/** The sets `createFormHook` takes, so an app registers every primitive in one line. */
+export const fieldComponents = {
+  Field,
+  TextField,
+  TextareaField,
+  NumberField,
+  SelectField,
+  DateField,
+  SwitchField,
+}
+export const formComponents = { SubmitButton, FormError }

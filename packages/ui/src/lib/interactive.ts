@@ -7,10 +7,12 @@ import { variants } from "./variants"
  * when `bordered`. Components layer their own fill and text colors on top with `cn`.
  *
  * Focus is not a variant: every focusable element gets the one keyboard ring from
- * `styles.css` (`:focus-visible`), so there is nothing to opt into here.
+ * `styles.css` (`:focus-visible`), so there is nothing to opt into here. An invalid control
+ * (`aria-invalid`, set by a form field with an error) tints its border, softly at rest and
+ * fully while focused, so the field the message belongs to reads at a glance.
  */
 export const interactiveVariants = variants({
-  base: "border border-transparent transition-[color,background-color,border-color,opacity,filter] duration-75 ease-out",
+  base: "border border-transparent transition-[color,background-color,border-color,opacity,filter] duration-75 ease-out aria-invalid:border-danger/25 aria-invalid:focus:border-danger",
 
   variants: {
     hover: {

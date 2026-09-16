@@ -1,10 +1,12 @@
 import type { ComponentProps } from "react"
 import { cn, type VariantProps } from "../lib/variants"
-import { inputVariants } from "./input"
+import { inputVariants, passwordManagerAttributes, type PasswordManagerProps } from "./input"
 
-type TextareaProps = Omit<ComponentProps<"textarea">, "size"> & VariantProps<typeof inputVariants>
+type TextareaProps = Omit<ComponentProps<"textarea">, "size"> &
+  VariantProps<typeof inputVariants> &
+  PasswordManagerProps
 
-function Textarea({ className, hover, size, ...props }: TextareaProps) {
+function Textarea({ className, hover, size, allowPasswordManager, ...props }: TextareaProps) {
   return (
     <textarea
       className={inputVariants({
@@ -12,6 +14,7 @@ function Textarea({ className, hover, size, ...props }: TextareaProps) {
         size,
         className: cn("leading-normal resize-none field-sizing-content", className),
       })}
+      {...passwordManagerAttributes(allowPasswordManager)}
       {...props}
     />
   )
