@@ -159,7 +159,7 @@ function ChartTooltipContent({
     }
 
     const [item] = payload
-    const key = `${labelKey || item?.dataKey || item?.name || "value"}`
+    const key = String(labelKey || item?.dataKey || item?.name || "value")
     const itemConfig = getPayloadConfigFromPayload(config, item, key)
     const value =
       !labelKey && typeof label === "string"
@@ -202,7 +202,7 @@ function ChartTooltipContent({
       <TooltipFigures
         title={nestLabel ? undefined : tooltipLabel}
         figures={items.map((item, index) => {
-          const key = `${nameKey || item.name || item.dataKey || "value"}`
+          const key = String(nameKey || item.name || item.dataKey || "value")
           const itemConfig = getPayloadConfigFromPayload(config, item, key)
           const indicatorColor = color || item.payload.fill || item.color
           // A `formatter` supplies the figure alone; the series' own name labels it, so the
