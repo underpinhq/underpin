@@ -1,6 +1,7 @@
 "use client"
 
 import { type ComponentProps, useSyncExternalStore } from "react"
+import { ComputerIcon, MoonIcon, SunIcon } from "../lib/icons"
 import { Tabs, TabsList, TabsTrigger } from "./tabs"
 
 export type Theme = "system" | "light" | "dark"
@@ -114,16 +115,28 @@ export function useTheme(): [Theme, (theme: Theme) => void] {
   return [theme, setTheme]
 }
 
+const THEME_OPTIONS = [
+  { value: "system", label: "System", icon: ComputerIcon },
+  { value: "light", label: "Light", icon: SunIcon },
+  { value: "dark", label: "Dark", icon: MoonIcon },
+] as const
+
 type ThemeSelectProps = Omit<
   ComponentProps<typeof Tabs>,
   "value" | "defaultValue" | "onValueChange"
->
+> & {
+  /**
+   * The small track with one icon per theme, for a menu row where the labelled control
+   * would not fit.
+   */
+  compact?: boolean
+}
 
 /**
  * Segmented System / Light / Dark control bound to `useTheme`, for a settings page or an
  * account menu.
  */
-export function ThemeSelect({ className, ...props }: ThemeSelectProps) {
+export function ThemeSelect({ compact, className, ...props }: ThemeSelectProps) {
   const [theme, setTheme] = useTheme()
 
   return (
@@ -133,10 +146,12 @@ export function ThemeSelect({ className, ...props }: ThemeSelectProps) {
       className={className}
       {...props}
     >
-      <TabsList variant="segmented" aria-label="Theme">
-        <TabsTrigger value="system">System</TabsTrigger>
-        <TabsTrigger value="light">Light</TabsTrigger>
-        <TabsTrigger value="dark">Dark</TabsTrigger>
+      <TabsList variant="segmented" size={compact ? "sm" : "md"} aria-label="Theme">
+        {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
+          <TabsTrigger key={value} value={value} aria-label={compact ? label : undefined}>
+            {compact ? <Icon className="size-3.5" /> : label}
+          </TabsTrigger>
+        ))}
       </TabsList>
     </Tabs>
   )

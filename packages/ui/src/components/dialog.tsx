@@ -2,7 +2,14 @@
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { Drawer } from "@base-ui/react/drawer"
-import { type ComponentProps, createContext, type ReactNode, use, useState } from "react"
+import {
+  type ComponentProps,
+  createContext,
+  type ReactElement,
+  type ReactNode,
+  use,
+  useState,
+} from "react"
 import { XIcon } from "../lib/icons"
 import { useBelowSm } from "../lib/media"
 import { cn, variants, type VariantProps } from "../lib/variants"
@@ -70,6 +77,19 @@ function DialogDescription(props: DialogPrimitive.Description.Props) {
   return <Description {...props} />
 }
 
+/**
+ * How a drawer's backdrop comes and goes: a transition, not a keyframe animation. The drawer
+ * stays mounted for its own longer close, and a `fade-out` animation would end early and hand
+ * the backdrop back at full strength for the rest of it. This also lets the backdrop thin out
+ * under the finger, and leave on the curve the swipe's own momentum sets.
+ */
+const drawerBackdropClasses = [
+  "opacity-[calc(1-var(--drawer-swipe-progress,0))]",
+  "transition-opacity duration-[450ms] ease-[cubic-bezier(0.32,0.72,0,1)] data-swiping:duration-0",
+  "data-starting-style:opacity-0 data-ending-style:opacity-0",
+  "data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)]",
+]
+
 /** The dashed, blurred backdrop behind the dialog. Rendered by `DialogContent`. */
 function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) {
   const sheet = use(SheetContext)
@@ -84,19 +104,8 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
       className={cn(
         "fixed inset-0 z-50 bg-dashed backdrop-blur-xs",
         sheet
-          ? [
-              // A transition, not a keyframe animation: the sheet stays mounted for its own
-              // longer close, and a `fade-out` animation would end early and hand the backdrop
-              // back at full strength for the rest of it. This also lets the backdrop thin out
-              // under the finger, and leave on the curve the swipe's own momentum sets.
-              "opacity-[calc(1-var(--drawer-swipe-progress,0))]",
-              "transition-opacity duration-[450ms] ease-[cubic-bezier(0.32,0.72,0,1)] data-swiping:duration-0",
-              "data-starting-style:opacity-0 data-ending-style:opacity-0",
-              "data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)]",
-            ]
-          : [
-              "data-open:animate-in data-closed:animate-out data-open:fade-in-0 data-closed:fade-out-0",
-            ],
+          ? drawerBackdropClasses
+          : "data-open:animate-in data-closed:animate-out data-open:fade-in-0 data-closed:fade-out-0",
         className,
       )}
       {...props}
@@ -385,6 +394,71 @@ function DialogClose({ ...props }: ComponentProps<typeof Button>) {
   return <Close render={<Button variant="secondary" {...props} />} />
 }
 
+/**
+ * The side panel: pinned to the left edge at full height, following the finger left and then
+ * either springing back or riding the swipe's own momentum out, as the sheet does downward.
+ */
+const sidePopup = [
+  "flex h-full w-70 touch-none flex-col border-r bg-background outline-none",
+  "[transform:translateX(var(--drawer-swipe-movement-x))]",
+  "transition-transform duration-[450ms] ease-[cubic-bezier(0.32,0.72,0,1)]",
+  "data-swiping:select-none data-swiping:duration-0",
+  "data-starting-style:[transform:translateX(-100%)] data-ending-style:[transform:translateX(-100%)]",
+  "data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)]",
+]
+
+type SideDrawerProps = Omit<Drawer.Root.Props, "children"> & {
+  /**
+   * The element that opens the panel, and closes it while it is open. It stays outside the
+   * panel, so a shell whose bar owns the toggle keeps one button for both states.
+   */
+  trigger: ReactElement
+
+  /**
+   * Where the panel and its scrim start, measured from the top of the viewport: a CSS length
+   * for a shell with a sticky bar that stays above them. They span the full height by default.
+   */
+  offset?: string
+
+  /** Classes for the panel itself. */
+  className?: string
+  children: ReactNode
+}
+
+/**
+ * A panel sliding in from the left edge over a scrim: the phone's navigation drawer. Escape,
+ * a tap on the scrim, a swipe to the left and a press on the trigger all close it.
+ */
+function SideDrawer({ trigger, offset, className, children, ...props }: SideDrawerProps) {
+  // The scrim and the panel hang below whatever the shell keeps above them, so the bar holding
+  // the trigger is never dimmed and stays in reach.
+  const inset = { top: offset }
+
+  return (
+    <Drawer.Root swipeDirection="left" {...props}>
+      <Drawer.Trigger render={trigger} />
+
+      <Drawer.Portal>
+        <Drawer.Backdrop
+          style={inset}
+          className={cn(
+            "fixed inset-0 z-50 bg-foreground/40 backdrop-blur-xs",
+            drawerBackdropClasses,
+          )}
+        />
+
+        <Drawer.Viewport style={inset} className="fixed inset-0 z-50 flex">
+          <Drawer.Popup className={cn(sidePopup, className)}>
+            <Drawer.Content className="flex min-h-0 flex-1 touch-auto flex-col overflow-y-auto overscroll-contain">
+              {children}
+            </Drawer.Content>
+          </Drawer.Popup>
+        </Drawer.Viewport>
+      </Drawer.Portal>
+    </Drawer.Root>
+  )
+}
+
 export {
   Dialog,
   DialogClose,
@@ -394,4 +468,5 @@ export {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  SideDrawer,
 }

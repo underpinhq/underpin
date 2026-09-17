@@ -9,10 +9,13 @@ import {
   CancelCircleIcon,
   CheckmarkCircle02Icon,
   CircleIcon as CircleDef,
+  ComputerIcon as ComputerDef,
   Copy01Icon,
   HelpCircleIcon,
   Loading03Icon,
+  Moon02Icon,
   Search01Icon,
+  Sun03Icon,
   Tick02Icon,
   UnfoldMoreIcon,
 } from "@hugeicons/core-free-icons"
@@ -54,7 +57,10 @@ export const CircleCheckIcon = icon(CheckmarkCircle02Icon, "CircleCheckIcon")
 export const CircleHelpIcon = icon(HelpCircleIcon, "CircleHelpIcon")
 export const CircleIcon = icon(CircleDef, "CircleIcon")
 export const CircleXIcon = icon(CancelCircleIcon, "CircleXIcon")
+export const ComputerIcon = icon(ComputerDef, "ComputerIcon")
 export const CopyIcon = icon(Copy01Icon, "CopyIcon")
 export const LoaderIcon = icon(Loading03Icon, "LoaderIcon")
+export const MoonIcon = icon(Moon02Icon, "MoonIcon")
 export const SearchIcon = icon(Search01Icon, "SearchIcon")
+export const SunIcon = icon(Sun03Icon, "SunIcon")
 export const XIcon = icon(Cancel01Icon, "XIcon")
