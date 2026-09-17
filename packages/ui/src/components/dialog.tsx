@@ -90,7 +90,7 @@ const drawerBackdropClasses = [
   "data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)]",
 ]
 
-/** The dashed, blurred backdrop behind the dialog. Rendered by `DialogContent`. */
+/** The dimmed, blurred backdrop behind the dialog. Rendered by `DialogContent`. */
 function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) {
   const sheet = use(SheetContext)
   const { Backdrop } = useParts()
@@ -102,7 +102,7 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
       // its own rather than staying as crisp as the dialog on top of it.
       forceRender
       className={cn(
-        "fixed inset-0 z-50 bg-dashed backdrop-blur-xs",
+        "fixed inset-0 z-50 bg-foreground/40 backdrop-blur-xs",
         sheet
           ? drawerBackdropClasses
           : "data-open:animate-in data-closed:animate-out data-open:fade-in-0 data-closed:fade-out-0",

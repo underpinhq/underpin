@@ -27,11 +27,6 @@ const emptyStateVariants = variants({
         title: "text-muted-foreground text-sm",
         action: "mt-2",
       },
-      dashed: {
-        root: "bg-dashed flex h-32 items-center justify-center rounded-lg border px-4",
-        title: "rounded-md bg-background px-3 py-1.5 text-muted-foreground text-sm",
-        action: "mt-2",
-      },
     },
   },
 
@@ -50,8 +45,7 @@ type EmptyStateProps = Omit<ComponentProps<"div">, "title"> &
 
 /**
  * The one empty state. `block` fills a card or list with a centered icon, title and
- * description; `inline` is a single muted line inside a form section; `dashed` is a
- * short dashed panel that stands in for a missing chart.
+ * description; `inline` is a single muted line inside a form section.
  */
 export function EmptyState({
   icon,
