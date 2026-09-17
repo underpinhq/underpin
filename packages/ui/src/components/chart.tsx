@@ -232,7 +232,7 @@ function ChartTooltipContent({
                         "h-2.5 w-1": swatch === "line",
                         "h-2.5 w-0 border-(--color-bg) border-[1.5px] border-dashed bg-transparent":
                           swatch === "dashed",
-                        "size-2.5 border-(--color-bg) border border-dashed bg-(--color-bg)/20":
+                        "size-2.5 border-(--color-bg) border border-dashed bg-transparent":
                           swatch === "outline",
                       })}
                       style={{ "--color-bg": indicatorColor } as CSSProperties}

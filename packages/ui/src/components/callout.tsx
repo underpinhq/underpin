@@ -1,17 +1,17 @@
-import type { ComponentProps, ReactNode } from "react"
+import { type ComponentProps, type ReactNode, useId } from "react"
 import { slot } from "../lib/slot"
 import { cn, variants, type VariantProps } from "../lib/variants"
 import { Stack } from "./stack"
 
 const calloutVariants = variants({
-  base: "w-full rounded-lg border px-3.5 py-2.5",
+  base: "w-full gap-x-2.5 rounded-[10px] border px-3.5 py-3 text-foreground",
 
   variants: {
     variant: {
-      soft: "bg-muted text-secondary-foreground",
-      warning: "bg-warning-subtle border-warning/20 text-warning-foreground/90",
-      success: "bg-success-subtle border-success/20 text-success-foreground/90",
-      danger: "bg-danger-subtle border-danger/20 text-danger-foreground/90",
+      soft: "bg-muted",
+      warning: "border-warning-foreground/30 bg-warning-subtle",
+      success: "border-success-foreground/30 bg-success-subtle",
+      danger: "border-danger-foreground/30 bg-danger-subtle",
     },
   },
 
@@ -19,6 +19,26 @@ const calloutVariants = variants({
     variant: "soft",
   },
 })
+
+/** The glyph carries the tone on its own, so the words beside it stay in the page's ink. */
+const calloutIconVariants = variants({
+  base: "mt-px size-4 shrink-0 self-start",
+
+  variants: {
+    variant: {
+      soft: "text-muted-foreground",
+      warning: "text-warning-foreground",
+      success: "text-success-foreground",
+      danger: "text-danger-foreground",
+    },
+  },
+
+  defaultVariants: {
+    variant: "soft",
+  },
+})
+
+type CalloutVariant = "soft" | "warning" | "success" | "danger"
 
 /**
  * How assistive tech should treat each tone: the two failure tones interrupt, a success
@@ -31,33 +51,120 @@ const calloutRoles = {
   danger: "alert",
 } as const
 
+const calloutDisc = <circle cx="12" cy="12" r="10" />
+
+/**
+ * The tone glyph: a solid disc or triangle with its mark cut out of it, so the mark shows
+ * whatever the callout is filled with rather than a colour that would have to be kept in
+ * step with the fill. Drawn on a 24px grid and rendered at 16px.
+ */
+const calloutGlyphs: Record<CalloutVariant, { body: ReactNode; mark: ReactNode }> = {
+  soft: {
+    body: calloutDisc,
+    mark: (
+      <>
+        <circle cx="12" cy="7.9" r="1.2" fill="black" />
+        <rect x="10.9" y="10.7" width="2.2" height="6.5" rx="1.1" fill="black" />
+      </>
+    ),
+  },
+  warning: {
+    body: (
+      <path
+        d="M12 4.2 21 19.2H3L12 4.2Z"
+        stroke="currentColor"
+        strokeWidth="2.6"
+        strokeLinejoin="round"
+      />
+    ),
+    mark: (
+      <>
+        <rect x="10.9" y="9.8" width="2.2" height="4.9" rx="1.1" fill="black" />
+        <circle cx="12" cy="16.9" r="1.2" fill="black" />
+      </>
+    ),
+  },
+  success: {
+    body: calloutDisc,
+    mark: (
+      <path
+        d="M7.7 12.5l2.9 2.9 5.8-6.3"
+        fill="none"
+        stroke="black"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    ),
+  },
+  danger: {
+    body: calloutDisc,
+    mark: (
+      <>
+        <rect x="10.9" y="6.6" width="2.2" height="7.6" rx="1.1" fill="black" />
+        <circle cx="12" cy="16.9" r="1.2" fill="black" />
+      </>
+    ),
+  },
+}
+
+interface CalloutGlyphProps extends ComponentProps<"svg"> {
+  variant: CalloutVariant
+}
+
+function CalloutGlyph({ variant, ...props }: CalloutGlyphProps) {
+  const maskId = useId()
+  const { body, mark } = calloutGlyphs[variant]
+
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>
+      {/* A mask paints in luminance rather than in colour: white keeps the body, black cuts
+          the mark out of it. Neither value is a palette choice. */}
+      <mask id={maskId}>
+        <rect width="24" height="24" fill="white" />
+        {mark}
+      </mask>
+      <g mask={`url(#${maskId})`}>{body}</g>
+    </svg>
+  )
+}
+
 type CalloutProps = Omit<ComponentProps<typeof Stack>, "prefix" | "suffix"> &
   VariantProps<typeof calloutVariants> & {
-    /** The slot to be rendered before the content. */
+    /** The slot to be rendered before the content. Defaults to the tone's own glyph. */
     prefix?: ReactNode
 
-    /** The slot to be rendered after the content. */
+    /** The slot to be rendered after the content, such as a single trailing link. */
     suffix?: ReactNode
   }
 
 function Callout({ children, className, variant, prefix, suffix, ...props }: CalloutProps) {
+  const tone = variant ?? "soft"
+
   return (
     <Stack
       size="sm"
       wrap={false}
-      role={calloutRoles[variant ?? "soft"]}
+      role={calloutRoles[tone]}
       className={calloutVariants({ variant, className })}
       {...props}
     >
-      {slot(prefix, { className: "mt-0.5 self-start shrink-0 size-4.5" })}
+      {slot(prefix ?? <CalloutGlyph variant={tone} />, {
+        className: calloutIconVariants({ variant }),
+      })}
       {children}
-      {slot(suffix, { className: "mt-0.5 self-start shrink-0 size-4.5" })}
+      {slot(suffix, { className: "shrink-0 self-center" })}
     </Stack>
   )
 }
 
 function CalloutText({ className, ...props }: ComponentProps<"p">) {
-  return <p className={cn("font-medium text-pretty text-sm/relaxed", className)} {...props} />
+  return (
+    <p
+      className={cn("text-pretty text-(length:--text-control) font-medium leading-4.5", className)}
+      {...props}
+    />
+  )
 }
 
 export { Callout, CalloutText }

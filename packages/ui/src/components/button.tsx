@@ -22,12 +22,12 @@ const buttonVariants = variants({
       ghost: "text-secondary-foreground hover:bg-muted hover:text-foreground",
       danger: "bg-danger text-danger-on hover:bg-danger/90",
     },
+    // A fixed height and no vertical padding, so a button lines up with the inputs and
+    // triggers beside it whatever it holds. `md` is the control height; `sm` fits inside a
+    // 30px row.
     size: {
-      sm: "px-2.5 py-1.5 gap-[0.66ch]",
-      // The default control height. A floor rather than a fixed height, so a row that leads
-      // with something taller than the label (the sidebar's 20px avatar) still grows.
-      md: "min-h-control px-3 py-2 gap-[0.75ch]",
-      lg: "px-3.5 py-2.5 gap-[1ch] rounded-lg sm:text-sm/tight",
+      sm: "h-7 px-2 gap-1.5",
+      md: "h-control px-3 gap-1.5",
     },
   },
 
@@ -38,8 +38,11 @@ const buttonVariants = variants({
   },
 })
 
-const buttonAffixClasses =
-  "shrink-0 first:-ml-[0.21425em] last:-mr-[0.21425em] [svg]:my-[0.077em] [svg]:size-[1.1em]"
+// A 14px icon, drawn 2px closer to the edge than the text is.
+const buttonAffixClasses = "shrink-0 first:-ml-0.5 last:-mr-0.5 [svg]:size-3.5"
+// Nothing but an icon: a square of the button's height, the icon centred in it.
+const buttonSquareClasses = "px-0 aspect-square"
+const buttonSquareAffixClasses = "shrink-0 [svg]:size-3.5"
 
 /** Hidden while the button is pending, so only the spinner reads as content. */
 const buttonPendingClasses = "group-data-pending/button:text-transparent"
@@ -72,6 +75,8 @@ function Button({
   bordered,
   ...rest
 }: ButtonProps) {
+  const square = Children.count(children) === 0
+  const affixClasses = square ? buttonSquareAffixClasses : buttonAffixClasses
   const props = mergeProps<"button">(
     {
       disabled: disabled || isPending,
@@ -81,12 +86,12 @@ function Button({
         size,
         hover,
         bordered: bordered ?? variant === "secondary",
-        className,
+        className: cn(square && buttonSquareClasses, className),
       }),
       children: (
         <>
           {slot(prefix && isPending ? <LoaderIcon className="animate-spin" /> : prefix, {
-            className: buttonAffixClasses,
+            className: affixClasses,
           })}
 
           {Children.count(children) > 0 &&
@@ -97,7 +102,7 @@ function Button({
               ),
             })}
 
-          {slot(suffix, { className: cn(buttonAffixClasses, buttonPendingClasses) })}
+          {slot(suffix, { className: cn(affixClasses, buttonPendingClasses) })}
 
           {!prefix && !!isPending && <LoaderIcon className="absolute size-[1.25em] animate-spin" />}
         </>

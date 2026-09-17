@@ -55,17 +55,6 @@ const tooltipVariantClasses: Record<TooltipVariant, string> = {
   rich: "pointer-events-none block max-w-72 px-3 py-2 text-start",
 }
 
-/**
- * The pointer from the popup to its anchor: a square of the same fill turned on its corner,
- * half of it outside the popup's edge. Base UI places it along the anchor and says which side
- * the popup is on.
- */
-function TooltipArrow() {
-  return (
-    <TooltipPrimitive.Arrow className="size-2 rotate-45 bg-foreground data-[side=bottom]:-top-1 data-[side=left]:-right-1 data-[side=right]:-left-1 data-[side=top]:-bottom-1" />
-  )
-}
-
 function TooltipContent({
   className,
   sideOffset = 6,
@@ -97,7 +86,6 @@ function TooltipContent({
           {...props}
         >
           {children}
-          <TooltipArrow />
         </TooltipPrimitive.Popup>
       </TooltipPrimitive.Positioner>
     </TooltipPrimitive.Portal>

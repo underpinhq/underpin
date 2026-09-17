@@ -6,7 +6,7 @@ const emptyStateVariants = variants({
   slots: {
     root: "",
     icon: "flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground [&_svg]:size-5",
-    content: "space-y-1",
+    content: "space-y-2",
     title: "text-balance",
     description: descriptionClasses,
     action: "",
@@ -17,7 +17,7 @@ const emptyStateVariants = variants({
       block: {
         root: "flex flex-col items-center gap-3 px-6 py-12 text-center",
         title: "font-medium text-sm",
-        description: "mx-auto max-w-sm",
+        description: "mx-auto max-w-80",
         action: "mt-1",
       },
       inline: {
@@ -25,7 +25,7 @@ const emptyStateVariants = variants({
         // that already pads its own content, and a second inset reads as an indent.
         root: "py-5",
         title: "text-muted-foreground text-sm",
-        action: "mt-2",
+        action: "mt-3",
       },
     },
   },

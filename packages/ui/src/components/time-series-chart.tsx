@@ -254,7 +254,11 @@ const TOOLTIP_NOTES = 2
 function Eyebrow({ parts }: { parts: (string | false | undefined)[] }) {
   const shown = parts.filter(Boolean)
   if (!shown.length) return null
-  return <div className={cn(tooltipLabelClasses, "text-[0.6875rem]")}>{shown.join(" · ")}</div>
+  return (
+    <div className={cn(tooltipLabelClasses, "max-w-60 truncate text-[0.6875rem]")}>
+      {shown.join(" · ")}
+    </div>
+  )
 }
 
 const DAY_MS = 86_400_000
@@ -287,11 +291,11 @@ function NotesFooter({
   const dayBucket = bucket !== undefined && end !== undefined && end - bucket <= DAY_MS
 
   if (!shown.length) {
-    return hint ? <div className={cn(tooltipLabelClasses, "max-w-52")}>{hint}</div> : null
+    return hint ? <div className={tooltipLabelClasses}>{hint}</div> : null
   }
 
   return (
-    <div className="grid max-w-52 gap-1.5">
+    <div className="grid gap-1.5">
       {shown.map((note, index) => (
         <div
           key={index}
@@ -304,7 +308,9 @@ function NotesFooter({
               !(dayBucket && note.date.getTime() === bucket) && formatDate(note.date),
             ]}
           />
-          <div className="line-clamp-2 break-words font-medium">{note.text}</div>
+          {/* One line, whatever its length: a note runs to a paragraph, and a tooltip that
+              grew to hold one would cover the chart it reports on. */}
+          <div className="max-w-60 truncate font-medium">{note.text}</div>
         </div>
       ))}
 
@@ -458,11 +464,10 @@ export function TimeSeriesChart({
 }: TimeSeriesChartProps) {
   const type = curve === "smooth" ? "monotone" : "linear"
   const asBars = shape === "bar"
-  // The compared period's tooltip swatch: its bar is hatched, which a swatch cannot show.
+  // The compared period's tooltip swatch: a dashed outline in the series' own hue, since a
+  // swatch can show neither a hatched bar nor a dashed line.
   const previousColor = `color-mix(in oklab, ${barColor} 45%, transparent)`
-  const ids = useId().replace(/:/g, "")
-  const gradientId = `fill-${ids}`
-  const hatchId = `hatch-${ids}`
+  const hatchId = `hatch-${useId().replace(/:/g, "")}`
   const compared = data.some(point => point.previous !== undefined)
   const hasBars = asBars || data.some(point => (point.bar ?? 0) > 0)
   const hasOutline = data.some(point => (point.outline ?? 0) > 0)
@@ -484,7 +489,11 @@ export function TimeSeriesChart({
   const tickCount = Math.max(2, Math.floor((width - AXIS_WIDTH) / TICK_PITCH))
   const config = {
     value: { label, color },
-    previous: { label: `${label} (previous)`, ...(asBars && { color: previousColor }) },
+    previous: {
+      label: `${label} (previous)`,
+      color: asBars ? previousColor : color,
+      indicator: "outline" as const,
+    },
     ...(hasBars && { bar: { label: asBars ? label : barLabel, color: barColor } }),
     ...(hasOutline && {
       outline: { label: outlineLabel, color: barColor, indicator: "outline" as const },
@@ -583,10 +592,6 @@ export function TimeSeriesChart({
           }
         >
           <defs>
-            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor={color} stopOpacity={0.25} />
-              <stop offset="95%" stopColor={color} stopOpacity={0.01} />
-            </linearGradient>
             {/* The compared period's bars: diagonal hatching in the bars' colour, which
                 reads as "the earlier one" beside a solid bar without a legend. */}
             <pattern
@@ -659,8 +664,8 @@ export function TimeSeriesChart({
           <CartesianGrid
             yAxisId={asBars ? "bar" : "value"}
             vertical={false}
-            strokeDasharray="3 3"
-            className="stroke-border/75"
+            strokeDasharray="2 3"
+            className="stroke-border"
           />
 
           <ChartTooltip
@@ -686,6 +691,17 @@ export function TimeSeriesChart({
               <ChartTooltipContent
                 {...contentProps}
                 content={undefined}
+                // A bucket that took no money and lost none has no bar or outline row to
+                // report, as the stat strip leaves a zero revenue cell blank. A bar chart's own
+                // series stays whatever its value.
+                payload={contentProps.payload?.filter(
+                  item =>
+                    (item.dataKey !== "outline" && (item.dataKey !== "bar" || asBars)) ||
+                    Number(item.value) > 0,
+                )}
+                // A fixed width, so the tooltip does not resize as the hovered bucket's notes
+                // change: the notes truncate to it instead.
+                className="w-72"
                 formatter={(value, _name, item) =>
                   (item?.dataKey === "bar" ||
                     item?.dataKey === "outline" ||
@@ -780,7 +796,10 @@ export function TimeSeriesChart({
               type={type}
               stroke={color}
               strokeWidth={2}
-              fill={`url(#${gradientId})`}
+              // The series' own hue at the weight of a `-subtle` token: a flat wash under the
+              // line, light enough for a grid line to read through it.
+              fill={color}
+              fillOpacity={0.08}
               dot={false}
               isAnimationActive={!reducedMotion}
               animationDuration={ANIMATION_DURATION}
@@ -796,8 +815,9 @@ export function TimeSeriesChart({
               type={type}
               stroke={color}
               strokeWidth={1.5}
-              strokeDasharray="4 4"
-              strokeOpacity={0.5}
+              strokeDasharray="4 3"
+              // The weight of a `-muted` token: the same hue, plainly behind the solid line.
+              strokeOpacity={0.45}
               fill="none"
               dot={false}
               isAnimationActive={!reducedMotion}

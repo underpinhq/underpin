@@ -53,11 +53,15 @@ export const rowSpanClasses = "absolute inset-y-0 left-0 w-[100cqw]"
 const figureGutter = "pl-4"
 
 /**
- * A figure column is sized by its contents alone — a "Time" column of "0:39" stays as narrow
- * as that. `relative` lifts the figure over the bar, which reaches across from the label cell;
- * that also puts it above a row-sized `overlay`, which is why the overlay carries a z-index.
+ * A figure column is at least 64px, so the columns of two cards side by side line up, and
+ * grows with its contents past that. `relative` lifts the figure over the bar, which reaches
+ * across from the label cell; that also puts it above a row-sized `overlay`, which is why the
+ * overlay carries a z-index.
  */
-const figureCellClasses = cn(figureGutter, "relative text-right whitespace-nowrap tabular-nums")
+const figureCellClasses = cn(
+  figureGutter,
+  "relative min-w-16 text-right whitespace-nowrap tabular-nums",
+)
 
 /** The rightmost column carries the row's padding at the end of the row. */
 const lastCellClasses = "pr-2.5"
@@ -219,7 +223,7 @@ export type BarListHeaderProps = Omit<ComponentProps<"thead">, "children"> & {
   /**
    * Pin the names to the top of the nearest scroll container, for a list long enough to scroll
    * (the full list in a dialog) — the figures stay named however far down you are. Assumes the
-   * scroll container pads `4`, which the names scroll up through before they stick.
+   * scroll container pads `2`, which the names scroll up through before they stick.
    */
   sticky?: boolean
 }
@@ -242,10 +246,10 @@ function BarListHeader({
   // and each cell has to carry the background itself — `border-separate` leaves gaps a
   // section-level background never paints, which the rows would show through. A sticky
   // element is held inside its scroll container's padding, so at `top-0` the names would pin
-  // 1rem down with the rows passing above them; the negative top gives that padding back, so
-  // they ride up with the list and stick flush to its top edge.
+  // that padding down from the edge with the rows passing above them; the negative top gives
+  // the padding back, so they ride up with the list and stick flush to its top edge.
   // `z-20`, over the rows' `z-10` arrows — same z, later in the DOM, and they paint over it.
-  const stickyClasses = sticky && "sticky -top-4 z-20 bg-card"
+  const stickyClasses = sticky && "sticky -top-2 z-20 bg-card"
   const cellClasses = cn(
     figureGutter,
     "py-1.5 text-right font-normal whitespace-nowrap",

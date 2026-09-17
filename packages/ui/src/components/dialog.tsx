@@ -60,8 +60,8 @@ function DialogX({ className, ...props }: ComponentProps<"button">) {
 
   return (
     <Close
-      render={<Button variant="ghost" size="sm" aria-label="Close" prefix={<XIcon />} />}
-      className={cn("pointer-coarse:size-10", className)}
+      render={<Button variant="ghost" aria-label="Close" prefix={<XIcon />} />}
+      className={className}
       {...props}
     />
   )
@@ -377,11 +377,12 @@ const dialogFooterVariants = variants({
 
   variants: {
     /**
-     * Give the footer its own hairline and padding, for a `flush` dialog where the body
-     * scrolls behind it.
+     * Give the footer its own band, for a `flush` dialog where the body scrolls behind it: a
+     * hairline, the canvas fill that sets it apart from the white body, and room past the home
+     * indicator on a bottom sheet.
      */
     bordered: {
-      true: "border-t px-6 py-4",
+      true: "border-t bg-background px-6 py-4 max-sm:pb-7",
     },
   },
 })
