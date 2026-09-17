@@ -8,7 +8,8 @@ const stripVariants = variants({
   // Stacked in a tighter cut (see the item) until there is room for one row: two-up on a
   // phone, three-up from a tablet, then a flex row that fits however many stats there are.
   // A lone last tile spans the row on a phone.
-  base: "group/strip grid grid-cols-2 gap-y-2 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-3",
+  // A container, so a figure can be sized against the whole strip rather than its own cell.
+  base: "@container group/strip grid grid-cols-2 gap-y-2 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-3",
 
   variants: {
     variant: {
@@ -51,14 +52,18 @@ function StatStrip({ className, variant, row, ...props }: StatStripProps) {
   )
 }
 
-// Sized against its own cell (`cqw`, the item being a container) rather than the viewport: one
-// screen hands a cell of a six-across row a third of what it hands one of a three-up grid, and
-// a figure picked off the viewport has to assume the narrowest of them. Measured: ~24px in a
-// two-up phone grid and in a tight six-across row, up to the 32px cap in a three-up grid, with
-// the 18px floor binding only below a ~100px cell. 18% is about the most a cell can spend on
-// the figure and still seat a compared figure beside it.
-const valueClasses =
-  "mt-0.5 truncate font-display font-semibold text-[clamp(1.125rem,18cqw,2rem)] leading-[1.5]"
+// Sized against the strip (`cqw`, the strip being the container) rather than its own cell, so a
+// figure comes out the same size whether the strip holds four stats or six. The share follows
+// the layout instead of the count: half the strip per cell while the grid is two-up, a third
+// three-up, and a sixth once the cells sit in one row, six being the most a row carries.
+// Measured: ~26px on a phone, the 32px cap from a tablet up, with the 18px floor never binding
+// above a ~220px strip.
+const valueClasses = cn(
+  "mt-0.5 truncate font-display font-semibold text-[clamp(1.125rem,8cqw,2rem)] leading-[1.5]",
+  "sm:text-[clamp(1.125rem,5cqw,2rem)]",
+  "group-data-[row=lg]/strip:lg:text-[clamp(1.125rem,3cqw,2rem)]",
+  "group-data-[row=wide]/strip:min-[1360px]:text-[clamp(1.125rem,3cqw,2rem)]",
+)
 
 type StatStripItemProps = Omit<useRender.ComponentProps<"div">, "children"> & {
   label: string
@@ -96,8 +101,7 @@ function StatStripItem({
     props: {
       "data-selected": selected || undefined,
       className: cn(
-        // A container, so the figure can be sized against the cell it lands in.
-        "@container relative min-w-0 flex-1 rounded-md px-3 py-2 text-start sm:px-4 sm:py-3",
+        "relative min-w-0 flex-1 rounded-md px-3 py-2 text-start sm:px-4 sm:py-3",
         // Hairline divider before every neighbour: between the columns while the strip is
         // stacked, then between the cells of the single row at lg. Hidden on whichever item
         // starts a row, which is every other one at two-up and every third at three-up.
