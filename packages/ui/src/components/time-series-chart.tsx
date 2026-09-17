@@ -715,8 +715,7 @@ export function TimeSeriesChart({
             <Bar
               yAxisId="bar"
               dataKey="previous"
-              // Its own stack, declared first: recharts lays stacks out in declaration order
-              // and unstacked bars after them, and last period belongs left of this one.
+              // Its own stack, declared first, so last period sits left of this one.
               stackId="previous"
               name={config.previous.label}
               fill={`url(#${hatchId})`}
@@ -728,9 +727,12 @@ export function TimeSeriesChart({
             />
           )}
 
-          {/* One element as overlay and as chart, so a switch morphs the bars. */}
+          {/* One element as overlay and as chart, so a switch morphs the bars. Keyed on the
+              comparison: recharts lays stacks out in mount order, and a compared period that
+              mounts later would land right of bars already on screen. */}
           {hasBars && (
             <Bar
+              key={compared ? "bar-compared" : "bar"}
               yAxisId="bar"
               dataKey="bar"
               stackId="bar"
@@ -747,6 +749,7 @@ export function TimeSeriesChart({
 
           {hasOutline && (
             <Bar
+              key={compared ? "outline-compared" : "outline"}
               yAxisId="bar"
               dataKey="outline"
               stackId="bar"
