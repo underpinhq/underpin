@@ -1,7 +1,17 @@
 "use client"
 
 import { type ComponentProps, type CSSProperties, useEffect, useId, useRef, useState } from "react"
-import { Area, Bar, CartesianGrid, ComposedChart, ReferenceDot, XAxis, YAxis } from "recharts"
+import {
+  Area,
+  Bar,
+  type BarShapeProps,
+  CartesianGrid,
+  ComposedChart,
+  Rectangle,
+  ReferenceDot,
+  XAxis,
+  YAxis,
+} from "recharts"
 import { ANIMATION_DURATION, ANIMATION_EASING, useReducedMotion } from "../lib/animation"
 import { tooltipLabelClasses, tooltipRuleClasses } from "../lib/classes"
 import { cn } from "../lib/variants"
@@ -19,6 +29,11 @@ export interface TimeSeriesPoint {
    * (a different unit, e.g. revenue against a traffic line). Shown when any point is above zero.
    */
   bar?: number
+  /**
+   * A segment stacked on `bar`, drawn as a dashed outline: the part the bar lost (a refund
+   * over net revenue). Drawn, and listed in the tooltip, once any point is above zero.
+   */
+  outline?: number
 }
 
 export interface TimeSeriesNote {
@@ -351,9 +366,18 @@ export type TimeSeriesChartProps = Omit<ComponentProps<"div">, "children"> & {
    */
   curve?: "smooth" | "linear"
   /**
+   * The line through `value` (default), or the `bar` series alone (`"bar"`) at full scale on
+   * the left axis: a sum per bucket, such as money, rather than a level. As the chart, a
+   * compared period (`previous`, in the bar's unit) is a hatched bar beside each one. The bar
+   * element is the same either way, so switching morphs the bars instead of redrawing them.
+   */
+  shape?: "line" | "bar"
+  /**
    * The bar series' name (tooltip and legend); shown when any point carries a `bar`.
    */
   barLabel?: string
+  /** The outline series' name (tooltip); shown when any point carries an `outline`. */
+  outlineLabel?: string
   /**
    * Bar colour; one of the `--color-chart-*` tokens.
    */
@@ -388,6 +412,20 @@ export type TimeSeriesChartProps = Omit<ComponentProps<"div">, "children"> & {
   onPointClick?: (date: Date, end: Date) => void
 }
 
+/** The outline segment, inset by half its stroke so the dashes sit inside the bar's width. */
+function outlineShape(props: BarShapeProps) {
+  return <Rectangle {...props} x={props.x + 0.5} width={props.width - 1} radius={[2, 2, 0, 0]} />
+}
+
+/** A bar with rounded top corners, except where the `key` series stacks on it and rounds instead. */
+function roundedUnless(key: keyof TimeSeriesPoint) {
+  return (props: BarShapeProps) => {
+    const payload = props.payload as TimeSeriesPoint | undefined
+    const stacked = ((payload?.[key] as number | undefined) ?? 0) > 0
+    return <Rectangle {...props} radius={stacked ? undefined : [2, 2, 0, 0]} />
+  }
+}
+
 /**
  * The single time series: a smooth gradient area with a right-hand value axis on round grid
  * lines and evenly spaced date ticks along the bottom. A compared period draws as a dashed
@@ -405,7 +443,9 @@ export function TimeSeriesChart({
   formatTooltipDate = date => longDate.format(date),
   domain,
   curve = "smooth",
+  shape = "line",
   barLabel = "",
+  outlineLabel = "",
   barColor = BAR_COLOR,
   formatBarTick = value => compactNumber.format(value),
   formatBarValue = value => wholeNumber.format(value),
@@ -417,9 +457,15 @@ export function TimeSeriesChart({
   ...props
 }: TimeSeriesChartProps) {
   const type = curve === "smooth" ? "monotone" : "linear"
-  const gradientId = `fill-${useId().replace(/:/g, "")}`
+  const asBars = shape === "bar"
+  // The compared period's tooltip swatch: its bar is hatched, which a swatch cannot show.
+  const previousColor = `color-mix(in oklab, ${barColor} 45%, transparent)`
+  const ids = useId().replace(/:/g, "")
+  const gradientId = `fill-${ids}`
+  const hatchId = `hatch-${ids}`
   const compared = data.some(point => point.previous !== undefined)
-  const hasBars = data.some(point => (point.bar ?? 0) > 0)
+  const hasBars = asBars || data.some(point => (point.bar ?? 0) > 0)
+  const hasOutline = data.some(point => (point.outline ?? 0) > 0)
   const reducedMotion = useReducedMotion()
 
   // The plot's width decides how many date labels fit; measured, since the chart fills
@@ -438,8 +484,11 @@ export function TimeSeriesChart({
   const tickCount = Math.max(2, Math.floor((width - AXIS_WIDTH) / TICK_PITCH))
   const config = {
     value: { label, color },
-    previous: { label: `${label} (previous)` },
-    ...(hasBars && { bar: { label: barLabel, color: barColor } }),
+    previous: { label: `${label} (previous)`, ...(asBars && { color: previousColor }) },
+    ...(hasBars && { bar: { label: asBars ? label : barLabel, color: barColor } }),
+    ...(hasOutline && {
+      outline: { label: outlineLabel, color: barColor, indicator: "outline" as const },
+    }),
   } satisfies ChartConfig
 
   // A numeric time axis, so buckets sit at their true positions and the ticks picked from
@@ -463,11 +512,13 @@ export function TimeSeriesChart({
   const labels = new Map(xTicks.map(tick => [tick, formatDate(byTime.get(tick) ?? new Date(tick))]))
 
   // Grid, axis labels and the area's baseline: round lines over the data, or an explicit
-  // domain split into equal intervals.
-  const values = data.flatMap(point => [
-    point.value,
-    ...(point.previous === undefined ? [] : [point.previous]),
-  ])
+  // domain split into equal intervals. Hidden behind the bars, so nothing to fit then.
+  const values = asBars
+    ? [0]
+    : data.flatMap(point => [
+        point.value,
+        ...(point.previous === undefined ? [] : [point.previous]),
+      ])
   const max = Math.max(...values, 0)
   const yTicks = domain
     ? ticksOf((domain[1] - domain[0]) / GRID_INTERVALS).map(value => domain[0] + value)
@@ -475,11 +526,15 @@ export function TimeSeriesChart({
   const [low, top] = domain ?? [0, yTicks[yTicks.length - 1] ?? 1]
 
   // The bar series rides its own left axis, over the same fixed intervals so both sets of labels
-  // sit on the same grid lines. Its top is scaled to twice the tallest bar so the bars fill about
-  // half the plot and read as a backdrop under the line, rather than towering over it.
-  const bars = data.map(point => point.bar ?? 0)
+  // sit on the same grid lines. As an overlay its top is scaled to twice the tallest bar so the
+  // bars fill about half the plot and read as a backdrop under the line, rather than towering
+  // over it; as the main series it is the chart's scale.
+  const bars = data.flatMap(point => [
+    (point.bar ?? 0) + (point.outline ?? 0),
+    ...(asBars && point.previous !== undefined ? [point.previous] : []),
+  ])
   const barMax = Math.max(...bars, 0)
-  const barTicks = niceTicks(barMax * 2, {
+  const barTicks = niceTicks(asBars ? barMax : barMax * 2, {
     integer: bars.every(Number.isInteger),
     format: formatBarTick,
   })
@@ -502,6 +557,10 @@ export function TimeSeriesChart({
           data={points}
           accessibilityLayer={false}
           margin={{ top: 8, right: 0, bottom: 0, left: 0 }}
+          // A compared pair sits close (2px) and well inside its bucket, so the pairs read as
+          // pairs and never as an even run of bars.
+          barGap={2}
+          barCategoryGap={asBars && compared ? "20%" : undefined}
           onClick={
             onPointClick &&
             (state => {
@@ -528,11 +587,33 @@ export function TimeSeriesChart({
               <stop offset="5%" stopColor={color} stopOpacity={0.25} />
               <stop offset="95%" stopColor={color} stopOpacity={0.01} />
             </linearGradient>
+            {/* The compared period's bars: diagonal hatching in the bars' colour, which
+                reads as "the earlier one" beside a solid bar without a legend. */}
+            <pattern
+              id={hatchId}
+              width="5"
+              height="5"
+              patternUnits="userSpaceOnUse"
+              patternTransform="rotate(45)"
+            >
+              <rect width="5" height="5" fill={barColor} fillOpacity={0.12} />
+              <line
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="5"
+                stroke={barColor}
+                strokeWidth="1.5"
+                strokeOpacity={0.55}
+              />
+            </pattern>
           </defs>
 
+          {/* The line's axis; hidden behind the bars, where the left axis is the one read. */}
           <YAxis
             yAxisId="value"
             orientation="right"
+            hide={asBars}
             ticks={yTicks}
             domain={[low, top]}
             width={AXIS_WIDTH}
@@ -567,7 +648,7 @@ export function TimeSeriesChart({
             interval={0}
             // Inset the ends when bars are on, so an edge bar clears the axis labels it would
             // otherwise sit under (the value axis on the right, the bar axis on the left).
-            padding={hasBars ? { left: 16, right: 16 } : undefined}
+            padding={hasBars ? { left: asBars ? 28 : 16, right: asBars ? 28 : 16 } : undefined}
             axisLine={false}
             tickLine={false}
             tickMargin={4}
@@ -576,7 +657,7 @@ export function TimeSeriesChart({
           />
 
           <CartesianGrid
-            yAxisId="value"
+            yAxisId={asBars ? "bar" : "value"}
             vertical={false}
             strokeDasharray="3 3"
             className="stroke-border/75"
@@ -585,17 +666,32 @@ export function TimeSeriesChart({
           <ChartTooltip
             isAnimationActive={false}
             cursor={{ className: "stroke-border" }}
-            // The current period reads first and the bar series last, whatever the draw
-            // order: the same top-to-bottom order a breakdown row's tooltip lists, where
-            // money closes the list.
-            itemSorter={item => (item.dataKey === "value" ? 0 : item.dataKey === "bar" ? 2 : 1)}
+            // The chart's own series first, its compared period under it, the outline last,
+            // whatever the draw order.
+            itemSorter={item =>
+              item.dataKey === "value"
+                ? 0
+                : item.dataKey === "bar"
+                  ? asBars
+                    ? 1
+                    : 2
+                  : item.dataKey === "previous"
+                    ? asBars
+                      ? 2
+                      : 1
+                    : 3
+            }
             // recharts hands its own `content` down; it collides with the div attribute.
             content={contentProps => (
               <ChartTooltipContent
                 {...contentProps}
                 content={undefined}
                 formatter={(value, _name, item) =>
-                  (item?.dataKey === "bar" ? formatBarValue : formatValue)(Number(value))
+                  (item?.dataKey === "bar" ||
+                    item?.dataKey === "outline" ||
+                    (item?.dataKey === "previous" && asBars)
+                    ? formatBarValue
+                    : formatValue)(Number(value))
                 }
                 labelFormatter={(_label, payload) => {
                   const date = payload?.[0]?.payload?.date
@@ -615,13 +711,15 @@ export function TimeSeriesChart({
             )}
           />
 
-          {hasBars && (
+          {compared && asBars && (
             <Bar
               yAxisId="bar"
-              dataKey="bar"
-              name={barLabel}
-              fill={barColor}
-              fillOpacity={0.9}
+              dataKey="previous"
+              // Its own stack, declared first: recharts lays stacks out in declaration order
+              // and unstacked bars after them, and last period belongs left of this one.
+              stackId="previous"
+              name={config.previous.label}
+              fill={`url(#${hatchId})`}
               radius={[2, 2, 0, 0]}
               maxBarSize={24}
               isAnimationActive={!reducedMotion}
@@ -630,7 +728,59 @@ export function TimeSeriesChart({
             />
           )}
 
-          {compared && (
+          {/* One element as overlay and as chart, so a switch morphs the bars. */}
+          {hasBars && (
+            <Bar
+              yAxisId="bar"
+              dataKey="bar"
+              stackId="bar"
+              name={asBars ? label : barLabel}
+              fill={barColor}
+              fillOpacity={0.9}
+              shape={roundedUnless("outline")}
+              maxBarSize={24}
+              isAnimationActive={!reducedMotion}
+              animationDuration={ANIMATION_DURATION}
+              animationEasing={ANIMATION_EASING}
+            />
+          )}
+
+          {hasOutline && (
+            <Bar
+              yAxisId="bar"
+              dataKey="outline"
+              stackId="bar"
+              name={outlineLabel}
+              fill={barColor}
+              fillOpacity={0.15}
+              stroke={barColor}
+              strokeDasharray="3 2"
+              strokeOpacity={0.7}
+              shape={outlineShape}
+              maxBarSize={24}
+              isAnimationActive={!reducedMotion}
+              animationDuration={ANIMATION_DURATION}
+              animationEasing={ANIMATION_EASING}
+            />
+          )}
+
+          {!asBars && (
+            <Area
+              yAxisId="value"
+              dataKey="value"
+              name={label}
+              type={type}
+              stroke={color}
+              strokeWidth={2}
+              fill={`url(#${gradientId})`}
+              dot={false}
+              isAnimationActive={!reducedMotion}
+              animationDuration={ANIMATION_DURATION}
+              animationEasing={ANIMATION_EASING}
+            />
+          )}
+
+          {compared && !asBars && (
             <Area
               yAxisId="value"
               dataKey="previous"
@@ -648,20 +798,6 @@ export function TimeSeriesChart({
             />
           )}
 
-          <Area
-            yAxisId="value"
-            dataKey="value"
-            name={label}
-            type={type}
-            stroke={color}
-            strokeWidth={2}
-            fill={`url(#${gradientId})`}
-            dot={false}
-            isAnimationActive={!reducedMotion}
-            animationDuration={ANIMATION_DURATION}
-            animationEasing={ANIMATION_EASING}
-          />
-
           {/* Last, so the markers sit over the area they mark the baseline of. A diamond in
               its own colour, the shape Plausible settled on: a dot the size of the line would
               read as a data point, and one small enough not to would read as nothing. */}
@@ -669,8 +805,9 @@ export function TimeSeriesChart({
             <ReferenceDot
               key={time}
               x={time}
-              y={low}
-              yAxisId="value"
+              // On the axis that is shown: a hidden axis draws no reference marks.
+              y={asBars ? 0 : low}
+              yAxisId={asBars ? "bar" : "value"}
               ifOverflow="visible"
               shape={({ cx, cy }) => (
                 <rect

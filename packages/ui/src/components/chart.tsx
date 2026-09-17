@@ -8,9 +8,16 @@ import { tooltipRuleClasses, tooltipSurfaceClasses } from "../lib/classes"
 import { cn } from "../lib/variants"
 import { TooltipFigures } from "./tooltip"
 
+export type ChartIndicator = "line" | "dot" | "dashed" | "outline"
+
 export type ChartConfig = Record<
   string,
-  { label?: ReactNode; icon?: ComponentType } & (
+  {
+    label?: ReactNode
+    icon?: ComponentType
+    /** This series' swatch, over the tooltip's own `indicator`. */
+    indicator?: ChartIndicator
+  } & (
     | { color?: string; theme?: never }
     | { color?: never; theme: { light: string; dark: string } }
   )
@@ -125,7 +132,7 @@ type ChartTooltipContentProps = Partial<TooltipContentProps> &
   ComponentProps<"div"> & {
     hideLabel?: boolean
     hideIndicator?: boolean
-    indicator?: "line" | "dot" | "dashed"
+    indicator?: ChartIndicator
     nameKey?: string
     labelKey?: string
     /**
@@ -203,8 +210,13 @@ function ChartTooltipContent({
         title={nestLabel ? undefined : tooltipLabel}
         figures={items.map((item, index) => {
           const key = String(nameKey || item.name || item.dataKey || "value")
-          const itemConfig = getPayloadConfigFromPayload(config, item, key)
-          const indicatorColor = color || item.payload.fill || item.color
+          // A series named for display (`name="Revenue"`) is still configured under its key.
+          const itemConfig =
+            getPayloadConfigFromPayload(config, item, key) ?? config[String(item.dataKey)]
+          // The series' declared colour first: a fill can be a pattern url, which no swatch
+          // can show, and the config then says what the swatch should be.
+          const indicatorColor = color || itemConfig?.color || item.payload.fill || item.color
+          const swatch = itemConfig?.indicator ?? indicator
           // A `formatter` supplies the figure alone; the series' own name labels it, so the
           // two land in the grid's two columns rather than the formatter laying out a row.
           return {
@@ -216,10 +228,12 @@ function ChartTooltipContent({
                   !hideIndicator && (
                     <span
                       className={cn("shrink-0 rounded-[2px] bg-(--color-bg)", {
-                        "size-2.5": indicator === "dot",
-                        "h-2.5 w-1": indicator === "line",
+                        "size-2.5": swatch === "dot",
+                        "h-2.5 w-1": swatch === "line",
                         "h-2.5 w-0 border-(--color-bg) border-[1.5px] border-dashed bg-transparent":
-                          indicator === "dashed",
+                          swatch === "dashed",
+                        "size-2.5 border-(--color-bg) border border-dashed bg-(--color-bg)/20":
+                          swatch === "outline",
                       })}
                       style={{ "--color-bg": indicatorColor } as CSSProperties}
                     />
