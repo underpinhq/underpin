@@ -4,16 +4,17 @@ import { variants, type VariantProps } from "../lib/variants"
 import { SectionHeader } from "./section-header"
 
 /**
- * The one raised surface in the app: a white panel on the canvas, hairline border, 12px radius
- * and no shadow, clipping whatever sits in its corners. Every card, list card and stat strip
- * is this recipe; change it here and it changes everywhere.
+ * The one raised surface in the app: a white panel on the canvas, 12px radius, clipping
+ * whatever sits in its corners. Its edge is the matted ring, never a border, and it casts no
+ * shadow. Every card, list card and stat strip is this recipe; change it here and it changes
+ * everywhere.
  */
-export const cardSurfaceClasses = "overflow-clip rounded-xl border bg-card"
+export const cardSurfaceClasses = "overflow-clip rounded-xl bg-card shadow-ring"
 
 const cardVariants = variants({
   base: [
     cardSurfaceClasses,
-    "relative flex flex-col hover:[&[href]]:z-10 hover:[&[href]]:border-ring",
+    "relative flex flex-col hover:[&[href]]:z-10 hover:[&[href]]:shadow-ring-hover",
   ],
 
   variants: {

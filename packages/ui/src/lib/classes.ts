@@ -24,12 +24,13 @@ export const popoverAnimationClasses = [
 ]
 
 /**
- * The panel every floating list and popover is drawn on: border, popover fill, medium shadow,
- * backdrop blur, rounded corners. Menu, Combobox, Select, Autocomplete and Popover share it so
- * they read as the same card. Tooltip is this string plus smaller type.
+ * The panel every floating list and popover is drawn on: popover fill, backdrop blur, rounded
+ * corners, and the matted ring with the popup shadow under it in place of a border. Menu,
+ * Combobox, Select, Autocomplete and Popover share it so they read as the same card. Tooltip is
+ * this string plus smaller type.
  */
 export const popupSurfaceClasses =
-  "rounded-md border bg-popover text-popover-foreground shadow-md backdrop-blur-xs"
+  "rounded-md bg-popover text-popover-foreground shadow-ring-popup backdrop-blur-xs"
 
 /**
  * The surface every tooltip on the site is drawn on, Base UI's and the chart's alike: inverted
@@ -38,7 +39,7 @@ export const popupSurfaceClasses =
  * text colour, as Linear draws one; `tooltipLabelClasses` mutes a label against it.
  */
 export const tooltipSurfaceClasses =
-  "rounded-md bg-foreground text-background text-xs shadow-md [&_kbd]:border-transparent [&_kbd]:bg-background/15 [&_kbd]:text-background/80"
+  "rounded-md bg-foreground text-background text-xs shadow-ring-popup [&_kbd]:border-transparent [&_kbd]:bg-background/15 [&_kbd]:text-background/80"
 export const tooltipLabelClasses = "text-background/60"
 /** A rule inside a tooltip: the surface's own text, faint, since `border-border` is drawn for the page. */
 export const tooltipRuleClasses = "border-background/15"

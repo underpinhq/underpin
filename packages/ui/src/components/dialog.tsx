@@ -90,7 +90,7 @@ const drawerBackdropClasses = [
   "data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)]",
 ]
 
-/** The dimmed, blurred backdrop behind the dialog. Rendered by `DialogContent`. */
+/** The ink-and-blur backdrop behind the dialog. Rendered by `DialogContent`. */
 function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) {
   const sheet = use(SheetContext)
   const { Backdrop } = useParts()
@@ -102,7 +102,10 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
       // its own rather than staying as crisp as the dialog on top of it.
       forceRender
       className={cn(
-        "fixed inset-0 z-50 bg-foreground/40 backdrop-blur-xs",
+        // The blur is static: only the ink's opacity animates, so the page behind never
+        // sharpens and re-blurs mid-transition. `dialog-overlay` is what the reduced
+        // transparency rule in `styles.css` turns the blur off through.
+        "dialog-overlay fixed inset-0 z-50 bg-scrim supports-[backdrop-filter]:backdrop-blur-xs",
         sheet
           ? drawerBackdropClasses
           : "data-open:animate-in data-closed:animate-out data-open:fade-in-0 data-closed:fade-out-0",
@@ -116,7 +119,7 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
 const dialogContentVariants = variants({
   // Only ever rendered from `sm` up: under it the dialog is a drawer instead (`sheetPopup`).
   base: [
-    "fixed left-1/2 z-50 grid w-[calc(100vw-2rem)] -translate-x-1/2 overflow-y-auto rounded-xl border bg-card shadow-sm outline-none",
+    "fixed left-1/2 z-50 grid w-[calc(100vw-2rem)] -translate-x-1/2 overflow-y-auto rounded-xl bg-card shadow-ring-popup outline-none",
     // The corner X is the fallback for a dialog with no header; a header hosts its own. Matched
     // on the content rather than as the header's sibling, so a header wrapped in a `contents`
     // form still retires it instead of leaving two X's stacked in the corner.
@@ -185,7 +188,7 @@ type DialogContentProps = Omit<DialogPrimitive.Popup.Props, "className"> &
  * up once it is scrolled to the top, so a swipe on a scrolled list scrolls it.
  */
 const sheetPopup = [
-  "flex max-h-[calc(100dvh-3rem)] w-full touch-none flex-col overflow-hidden rounded-t-2xl border border-b-0 bg-card shadow-sm outline-none",
+  "flex max-h-[calc(100dvh-3rem)] w-full touch-none flex-col overflow-hidden rounded-t-2xl bg-card shadow-ring-popup outline-none",
   "[transform:translateY(var(--drawer-swipe-movement-y))]",
   "transition-transform duration-[450ms] ease-[cubic-bezier(0.32,0.72,0,1)]",
   "data-swiping:select-none data-swiping:duration-0",

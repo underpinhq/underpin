@@ -54,7 +54,7 @@
    */
   --color-success: oklch(0.627 0.194 149.214);
   --color-success-on: oklch(0.205 0 0);
-  --color-success-foreground: light-dark(oklch(0.527 0.154 150.069), oklch(0.792 0.209 151.711));
+  --color-success-foreground: light-dark(oklch(0.527 0.154 150.069), oklch(0.78 0.15 152));
   --color-success-subtle: light-dark(
     oklch(0.527 0.154 150.069 / 5%),
     oklch(0.871 0.15 154.449 / 10%)
@@ -78,6 +78,22 @@
   --color-ring: light-dark(oklch(0.868 0.005 80), oklch(1 0 0 / 18%));
   /* Keyboard focus ring. Blue, so it never blends into a button or a border. */
   --color-focus: light-dark(oklch(0.58 0.2 255), oklch(0.72 0.16 255));
+  /* The ink behind a dialog or a sheet, with the page blurred under it. */
+  --color-scrim: light-dark(oklch(0.21 0.006 80 / 40%), oklch(0.21 0.006 80 / 60%));
+
+  /*
+   * The matted ring: the edge of every resting surface (card, dialog, sheet, menu, popover,
+   * tooltip, toast), a 1px ink line with a 3px faint mat outside it, in place of a border.
+   * `-hover` strengthens both layers for a clickable card; `-popup` adds the popup shadow
+   * under the two rings, as one utility so a class merge cannot drop half of the pair.
+   * The two layers are colour tokens rather than whole shadows because `light-dark()` takes
+   * colours only (see the base layer).
+   */
+  --shadow-ring: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring-mat);
+  --shadow-ring-hover: 0 0 0 1px var(--ring-edge-hover), 0 0 0 3px var(--ring-mat-hover);
+  --shadow-ring-popup:
+    0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring-mat), 0 4px 6px -1px rgb(0 0 0 / 10%),
+    0 2px 4px -2px rgb(0 0 0 / 10%);
 
   /*
    * The tenant accent: primary chart series (`-subtle` as its area fill, `-muted` as the
@@ -188,6 +204,14 @@
     color-scheme: dark;
   }
 
+  /* The two layers of the matted ring, as colours so each side of `light-dark()` is legal. */
+  :root {
+    --ring-edge: light-dark(oklch(0.35 0.006 80 / 10%), oklch(1 0 0 / 14%));
+    --ring-mat: light-dark(oklch(0.35 0.006 80 / 4%), oklch(1 0 0 / 5%));
+    --ring-edge-hover: light-dark(oklch(0.35 0.006 80 / 18%), oklch(1 0 0 / 22%));
+    --ring-mat-hover: light-dark(oklch(0.35 0.006 80 / 6%), oklch(1 0 0 / 8%));
+  }
+
   /* Tailwind v4 defaults `border` to currentColor; the components expect the hairline token. */
   *,
   ::before,
@@ -240,6 +264,16 @@
         label[for]
       ):active:not(:disabled, [aria-disabled="true"]) {
       opacity: 0.6;
+    }
+  }
+
+  /*
+   * The scrim's blur is decoration, and a reader who asks for less transparency asks for the
+   * page behind it to stop moving. The ink stays, so the dialog keeps its separation.
+   */
+  @media (prefers-reduced-transparency: reduce) {
+    .dialog-overlay {
+      backdrop-filter: none;
     }
   }
 }
