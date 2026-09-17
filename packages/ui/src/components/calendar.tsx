@@ -12,7 +12,7 @@ import { cn } from "../lib/variants"
 
 /** The month back/forward arrow, on both the single and the two-month layout. */
 const navButton =
-  "row-start-1 inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-secondary-foreground transition-colors hover:bg-foreground/10 hover:text-foreground aria-disabled:pointer-events-none aria-disabled:opacity-40"
+  "row-start-1 inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-secondary-foreground transition-colors hover:bg-muted hover:text-foreground aria-disabled:pointer-events-none aria-disabled:opacity-40"
 
 /**
  * The month navigation arrows, drawn from this package's own glyph set rather than
@@ -54,7 +54,7 @@ function DayButton({ day: _day, modifiers, className, ...props }: DayButtonProps
         "disabled:pointer-events-none disabled:text-muted-foreground/40",
         filled
           ? "bg-foreground font-medium text-background"
-          : "text-secondary-foreground hover:bg-foreground/10 hover:text-foreground",
+          : "text-secondary-foreground hover:bg-muted hover:text-foreground",
         // Every day of a range is set in medium, so the span reads as one block at a glance.
         modifiers.range_middle && "font-medium text-foreground",
         modifiers.outside && !filled && "text-muted-foreground/60",

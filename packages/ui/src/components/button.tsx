@@ -19,7 +19,7 @@ const buttonVariants = variants({
       primary: "text-background bg-foreground hover:opacity-90",
       secondary: "bg-card text-secondary-foreground hover:bg-muted hover:text-foreground",
       soft: "bg-muted text-secondary-foreground hover:bg-muted/75 hover:text-foreground",
-      ghost: "text-secondary-foreground hover:bg-foreground/5 hover:text-foreground",
+      ghost: "text-secondary-foreground hover:bg-muted hover:text-foreground",
       danger: "bg-danger text-danger-on hover:bg-danger/90",
     },
     size: {

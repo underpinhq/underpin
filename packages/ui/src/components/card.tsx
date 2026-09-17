@@ -5,10 +5,10 @@ import { SectionHeader } from "./section-header"
 
 /**
  * The one raised surface in the app: a white panel on the canvas, hairline border, 12px radius
- * and a whisper of shadow, clipping whatever sits in its corners. Every card, list card and
- * stat strip is this recipe — change it here and it changes everywhere.
+ * and no shadow, clipping whatever sits in its corners. Every card, list card and stat strip
+ * is this recipe; change it here and it changes everywhere.
  */
-export const cardSurfaceClasses = "overflow-clip rounded-xl border bg-card shadow-xs"
+export const cardSurfaceClasses = "overflow-clip rounded-xl border bg-card"
 
 const cardVariants = variants({
   base: [

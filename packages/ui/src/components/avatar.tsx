@@ -19,10 +19,7 @@ function AvatarImage({ className, ...props }: AvatarPrimitive.Image.Props) {
 function AvatarFallback({ className, ...props }: AvatarPrimitive.Fallback.Props) {
   return (
     <AvatarPrimitive.Fallback
-      className={cn(
-        "flex size-full items-center justify-center bg-foreground/5 text-xs",
-        className,
-      )}
+      className={cn("flex size-full items-center justify-center bg-muted text-xs", className)}
       {...props}
     />
   )

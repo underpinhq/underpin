@@ -14,7 +14,10 @@
 /*
  * Every color is a `light-dark()` pair, resolved by the element's `color-scheme`: unset
  * follows the OS, `[data-theme="dark"|"light"]` forces one (see the base layer below).
- * One declaration per token, no duplicated palette. The token set mirrors shadcn/ui
+ * Every neutral sits on hue 80 with chroma scaled to lightness, so canvas, fills, hairlines
+ * and ink read as one grey; surfaces are flat, and only a popup carries a shadow. The
+ * `brand` tokens are the tenant accent (primary chart series, links, live ping); it never
+ * fills a button, a heading or a focus ring. The rest of the set mirrors shadcn/ui
  * (background … sidebar-ring, chart-1…5) so app themes port over unchanged; the
  * success/warning/danger trios are this library's additions.
  */
@@ -24,26 +27,26 @@
     "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
     "Segoe UI Symbol", "Noto Color Emoji";
 
-  --color-background: light-dark(oklch(0.985 0.001 106.423), oklch(0.147 0.004 49.25));
-  --color-foreground: light-dark(oklch(0.205 0 0), oklch(0.985 0 0));
-  --color-card: light-dark(oklch(1 0 0), oklch(0.216 0.006 56.043));
-  --color-card-foreground: light-dark(oklch(0.205 0 0), oklch(0.985 0 0));
-  --color-popover: light-dark(oklch(1 0 0), oklch(0.216 0.006 56.043));
-  --color-popover-foreground: light-dark(oklch(0.205 0 0), oklch(0.985 0 0));
-  --color-primary: light-dark(oklch(0.205 0 0), oklch(0.97 0.001 106.424));
-  --color-primary-foreground: light-dark(oklch(0.985 0 0), oklch(0.205 0 0));
-  --color-secondary: light-dark(oklch(0.97 0.001 106.424), oklch(0.268 0.007 34.298));
-  --color-secondary-foreground: light-dark(oklch(0.371 0 0), oklch(0.985 0 0));
-  --color-muted: light-dark(oklch(0.97 0.001 106.424), oklch(0.268 0.007 34.298));
-  --color-muted-foreground: light-dark(oklch(0.556 0 0), oklch(0.708 0 0));
-  --color-accent: light-dark(oklch(0.97 0.001 106.424), oklch(0.268 0.007 34.298));
-  --color-accent-foreground: light-dark(oklch(0.371 0 0), oklch(0.985 0 0));
+  --color-background: light-dark(oklch(0.985 0.002 80), oklch(0.15 0.003 80));
+  --color-foreground: light-dark(oklch(0.21 0.006 80), oklch(0.985 0.002 80));
+  --color-card: light-dark(oklch(1 0 0), oklch(0.216 0.006 80));
+  --color-card-foreground: var(--color-foreground);
+  --color-popover: var(--color-card);
+  --color-popover-foreground: var(--color-foreground);
+  --color-primary: light-dark(oklch(0.21 0.006 80), oklch(0.97 0.001 80));
+  --color-primary-foreground: light-dark(oklch(0.985 0.002 80), oklch(0.205 0.006 80));
+  --color-secondary: light-dark(oklch(0.97 0.003 80), oklch(0.268 0.006 80));
+  --color-secondary-foreground: light-dark(oklch(0.37 0.006 80), oklch(0.985 0.002 80));
+  --color-muted: var(--color-secondary);
+  --color-muted-foreground: light-dark(oklch(0.556 0.006 80), oklch(0.7 0.004 80));
+  --color-accent: var(--color-secondary);
+  --color-accent-foreground: var(--color-secondary-foreground);
   --color-destructive: light-dark(oklch(0.545 0.167 25.73), oklch(0.704 0.191 22.216));
 
   /*
    * Status tones, this library's addition to the shadcn set (`danger` mirrors `destructive`).
    * Each is a quartet: the solid (dots, filled chips, toasts),
-   * `-foreground` for text on the page canvas (>= 4.5:1 there — amber-600
+   * `-foreground` for text on the page canvas (>= 4.5:1 there; amber-600
    * only reaches 3.19:1, hence amber-700), `-subtle` for tinted fills, and `-on` for text
    * *on* the solid. `-on` exists because a fixed white does not survive both themes: it
    * reaches 5.39:1 on light-mode danger but only 2.89:1 on dark-mode danger (which lightens
@@ -70,28 +73,40 @@
     oklch(0.808 0.114 19.571 / 10%)
   );
 
-  --color-border: light-dark(oklch(0.923 0.003 48.717), oklch(1 0 0 / 8%));
-  --color-input: light-dark(oklch(0.869 0.005 56.366), oklch(1 0 0 / 14%));
-  --color-ring: light-dark(oklch(0.869 0.005 56.366), oklch(1 0 0 / 18%));
+  --color-border: light-dark(oklch(0.92 0.004 80), oklch(1 0 0 / 8%));
+  --color-input: light-dark(oklch(0.868 0.005 80), oklch(1 0 0 / 14%));
+  --color-ring: light-dark(oklch(0.868 0.005 80), oklch(1 0 0 / 18%));
   /* Keyboard focus ring. Blue, so it never blends into a button or a border. */
   --color-focus: light-dark(oklch(0.58 0.2 255), oklch(0.72 0.16 255));
 
-  /* Categorical chart palette: five hues far enough apart to read as different series. */
-  --color-chart-1: light-dark(oklch(0.52 0.11 245), oklch(0.68 0.13 245));
+  /*
+   * The tenant accent: primary chart series (`-subtle` as its area fill, `-muted` as the
+   * dashed comparison series), links and the live ping. `-foreground` is the accent as text
+   * on the canvas, one step darker for 4.5:1; `-on` is text on a solid accent fill. Chroma
+   * stays at or under 0.16 so a tenant's pick reads as a tint.
+   */
+  --color-brand: light-dark(oklch(0.52 0.11 245), oklch(0.68 0.11 245));
+  --color-brand-foreground: light-dark(oklch(0.46 0.11 245), oklch(0.62 0.11 245));
+  --color-brand-subtle: light-dark(oklch(0.52 0.11 245 / 8%), oklch(0.68 0.11 245 / 8%));
+  --color-brand-muted: light-dark(oklch(0.52 0.11 245 / 45%), oklch(0.68 0.11 245 / 45%));
+  --color-brand-on: light-dark(oklch(0.985 0.004 80), oklch(0.205 0.006 80));
+
+  /* Categorical chart palette: the accent first, then four hues far enough apart to read as different series. */
+  --color-chart-1: var(--color-brand);
   --color-chart-2: light-dark(oklch(0.62 0.13 158), oklch(0.77 0.16 158));
   --color-chart-3: light-dark(oklch(0.7 0.15 70), oklch(0.8 0.16 75));
   --color-chart-4: light-dark(oklch(0.55 0.15 300), oklch(0.7 0.15 300));
   --color-chart-5: light-dark(oklch(0.58 0.17 25), oklch(0.7 0.17 25));
 
-  /* Sidebar surface, mirrored from the shadcn set so app themes can restyle it on its own. */
-  --color-sidebar: light-dark(oklch(0.985 0.001 106.423), oklch(0.147 0.004 49.25));
-  --color-sidebar-foreground: light-dark(oklch(0.205 0 0), oklch(0.985 0 0));
-  --color-sidebar-primary: light-dark(oklch(0.205 0 0), oklch(0.97 0.001 106.424));
-  --color-sidebar-primary-foreground: light-dark(oklch(0.985 0 0), oklch(0.205 0 0));
-  --color-sidebar-accent: light-dark(oklch(0.97 0.001 106.424), oklch(0.268 0.007 34.298));
-  --color-sidebar-accent-foreground: light-dark(oklch(0.371 0 0), oklch(0.985 0 0));
-  --color-sidebar-border: light-dark(oklch(0.923 0.003 48.717), oklch(1 0 0 / 8%));
-  --color-sidebar-ring: light-dark(oklch(0.869 0.005 56.366), oklch(1 0 0 / 18%));
+  /* Sidebar surface, mirrored from the shadcn set. The rail is the page canvas split off by a hairline. */
+  --color-sidebar: var(--color-background);
+  --color-sidebar-foreground: var(--color-foreground);
+  --color-sidebar-primary: var(--color-primary);
+  --color-sidebar-primary-foreground: var(--color-primary-foreground);
+  --color-sidebar-accent: var(--color-muted);
+  --color-sidebar-accent-foreground: var(--color-secondary-foreground);
+  --color-sidebar-border: var(--color-border);
+  --color-sidebar-ring: var(--color-ring);
 
   --tracking-micro: -0.0125em;
 

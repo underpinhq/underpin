@@ -109,7 +109,7 @@ function StatStripItem({
         // track keeps it, centered in its 12px gap.
         "group-data-[variant=plain]/strip:data-selected:before:hidden group-data-[variant=plain]/strip:[[data-selected]+&]:before:hidden",
         "group-data-[variant=track]/strip:before:-left-1.5",
-        "[&:is(button)]:hover:not-data-selected:bg-foreground/3",
+        "[&:is(button)]:hover:not-data-selected:bg-muted",
         // Plain card: roomier cells, full-height dividers, selected item on a soft fill.
         "group-data-[variant=plain]/strip:rounded-none group-data-[variant=plain]/strip:px-5 group-data-[variant=plain]/strip:py-4 group-data-[variant=plain]/strip:before:inset-y-0 group-data-[variant=plain]/strip:before:left-0",
         "group-data-[variant=plain]/strip:data-selected:bg-muted",

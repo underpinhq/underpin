@@ -42,8 +42,8 @@ export const navItem = variants({
   variants: {
     variant: {
       link: [
-        "py-2 pointer-coarse:min-h-11 text-muted-foreground text-sm/tight hover:bg-foreground/3 hover:text-foreground [&>svg:first-child]:ml-0.5 [&>svg]:mr-0.5 [&>svg]:size-4 [&>svg]:shrink-0",
-        "data-[status=active]:bg-foreground/5 data-[status=active]:text-foreground data-[status=active]:hover:bg-foreground/5",
+        "py-2 pointer-coarse:min-h-11 text-muted-foreground text-sm/tight hover:bg-muted hover:text-foreground [&>svg:first-child]:ml-0.5 [&>svg]:mr-0.5 [&>svg]:size-4 [&>svg]:shrink-0",
+        "data-[status=active]:bg-muted data-[status=active]:text-foreground",
       ],
       bordered: [navAffixClasses, "bg-card hover:bg-card"],
       flat: navAffixClasses,
