@@ -14,8 +14,10 @@ const Tabs = TabsPrimitive.Root
 const tabsListVariants = variants({
   slots: {
     list: "relative inline-flex items-center text-muted-foreground",
+    // Positioned from the list's top-left corner rather than centred on it, so a list that
+    // wraps onto a second row moves the pill down to the active tab's row as well as across.
     indicator:
-      "absolute top-1/2 left-0 z-0 h-[var(--active-tab-height)] w-[var(--active-tab-width)] -translate-y-1/2 translate-x-[var(--active-tab-left)] rounded-md transition-[translate,width] duration-500 ease-out-expo",
+      "absolute top-0 left-0 z-0 h-[var(--active-tab-height)] w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] translate-y-[var(--active-tab-top)] rounded-md transition-[translate,width,height] duration-500 ease-out-expo",
     trigger: cn(
       interactiveVariants(),
       "relative z-10 inline-flex items-center justify-center whitespace-nowrap rounded-md font-medium disabled:pointer-events-none disabled:opacity-50 hover:text-foreground data-active:text-foreground",

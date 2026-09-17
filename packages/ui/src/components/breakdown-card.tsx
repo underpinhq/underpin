@@ -43,7 +43,10 @@ export function BreakdownCard({
       <CardPanel className="p-4 md:p-4">
         <CardHeader
           size="panel"
-          className="gap-y-0.5"
+          // The actions keep the title's line and wrap within the space left beside it, rather
+          // than dropping under the title the moment they no longer fit on one row: a card's
+          // tab row is the usual actions here, and it has its own wrapping.
+          className="flex-nowrap gap-y-0.5 [&>*:first-child]:flex-none"
           title={title}
           description={description}
           actions={actions}
