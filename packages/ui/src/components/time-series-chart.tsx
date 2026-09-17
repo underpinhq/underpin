@@ -713,11 +713,14 @@ export function TimeSeriesChart({
 
           {/* Mounted whenever there is a comparison, drawing nothing behind a line: recharts
               lays stacked groups out in mount order, and last period has to be on screen
-              before the bars it sits left of, or a switch to the bars would put it right. */}
+              before the bars it sits left of, or a switch to the bars would put it right.
+              `hide` keeps the mounted-but-empty one out of the bar layout, which is by visible
+              bars only: without it the overlay bars give up half their width to a gap. */}
           {compared && (
             <Bar
               yAxisId="bar"
               dataKey={asBars ? "previous" : "none"}
+              hide={!asBars}
               stackId="previous"
               name={config.previous.label}
               fill={`url(#${hatchId})`}
