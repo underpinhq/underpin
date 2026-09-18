@@ -1,7 +1,7 @@
 "use client"
 
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip"
-import { Fragment, type ReactElement, type ReactNode } from "react"
+import { type ComponentProps, Fragment, type ReactElement, type ReactNode } from "react"
 import { popoverAnimationClasses, tooltipLabelClasses, tooltipSurfaceClasses } from "../lib/classes"
 import { cn } from "../lib/variants"
 
@@ -46,13 +46,33 @@ const TooltipTrigger = TooltipPrimitive.Trigger
 
 /**
  * `default` is one short centred line beside its anchor. `rich` is a small panel: wider,
- * left-aligned and roomier, for a stack of labelled figures rather than a sentence.
+ * left-aligned and roomier, for a stack of labelled figures rather than a sentence. The
+ * panel has a floor as well as a ceiling on its width, so a short report ("Russia", four
+ * figures) gets the same room as a long one and the two never read as different tooltips.
  */
 type TooltipVariant = "default" | "rich"
 
 const tooltipVariantClasses: Record<TooltipVariant, string> = {
   default: "max-w-60 inline-flex items-center gap-2 px-3 py-1.5 text-center",
-  rich: "pointer-events-none block max-w-72 px-3 py-2 text-start",
+  rich: "pointer-events-none block min-w-44 max-w-72 px-3 py-2 text-start",
+}
+
+/** The tooltip surface with a variant's shape: what every tooltip panel in the app is made of. */
+function tooltipPanelClasses(variant: TooltipVariant) {
+  return cn(tooltipSurfaceClasses, tooltipVariantClasses[variant])
+}
+
+/**
+ * A tooltip's panel on its own, for a surface something other than the tooltip primitive
+ * positions: a chart's hover card, a map's. It looks exactly like `TooltipContent`, which
+ * it shares its classes with, so a report reads the same wherever it pops up.
+ */
+function TooltipPanel({
+  variant = "default",
+  className,
+  ...props
+}: ComponentProps<"div"> & { variant?: TooltipVariant }) {
+  return <div className={cn(tooltipPanelClasses(variant), className)} {...props} />
 }
 
 function TooltipContent({
@@ -78,8 +98,7 @@ function TooltipContent({
         <TooltipPrimitive.Popup
           className={cn(
             "relative z-50 text-pretty",
-            tooltipSurfaceClasses,
-            tooltipVariantClasses[variant],
+            tooltipPanelClasses(variant),
             popoverAnimationClasses,
             className,
           )}
@@ -135,4 +154,4 @@ function Tooltip({
   )
 }
 
-export { Tooltip, TooltipRoot, TooltipTrigger, TooltipContent, TooltipProvider }
+export { Tooltip, TooltipRoot, TooltipTrigger, TooltipContent, TooltipPanel, TooltipProvider }

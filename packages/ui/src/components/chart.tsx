@@ -4,9 +4,9 @@ import type { ComponentProps, ComponentType, CSSProperties, ReactNode } from "re
 import { createContext, use, useId, useMemo } from "react"
 import { ResponsiveContainer, Tooltip } from "recharts"
 import type { TooltipContentProps } from "recharts"
-import { tooltipRuleClasses, tooltipSurfaceClasses } from "../lib/classes"
+import { tooltipRuleClasses } from "../lib/classes"
 import { cn } from "../lib/variants"
-import { TooltipFigures } from "./tooltip"
+import { TooltipFigures, TooltipPanel } from "./tooltip"
 
 export type ChartIndicator = "line" | "dot" | "dashed" | "outline"
 
@@ -202,7 +202,7 @@ function ChartTooltipContent({
       : payload
 
   return (
-    <div className={cn("min-w-32 px-3 py-2", tooltipSurfaceClasses, className)}>
+    <TooltipPanel variant="rich" className={className}>
       {/* The same composition a row's tooltip uses, from the same component: a heading over
           labelled figures. A chart point and a breakdown row are the same kind of report, and
           two tooltips side by side that differ in their spacing read as an accident. */}
@@ -255,7 +255,7 @@ function ChartTooltipContent({
       {footer && (
         <div className={cn("mt-2 border-t pt-2 empty:hidden", tooltipRuleClasses)}>{footer}</div>
       )}
-    </div>
+    </TooltipPanel>
   )
 }
 
