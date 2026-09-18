@@ -15,7 +15,7 @@ import { cn, variants, type VariantProps } from "../lib/variants"
  */
 const buttonSurfaceClasses = [
   "relative isolate border-0 before:absolute before:inset-0 before:-z-10 before:rounded-[inherit]",
-  "before:border before:border-transparent before:transition-[scale,background-color,border-color,opacity] before:duration-75 before:ease-out",
+  "before:border before:border-transparent before:transition-[inset,background-color,border-color,opacity] before:duration-75 before:ease-out",
 ]
 
 const buttonVariants = variants({
@@ -46,9 +46,11 @@ const buttonVariants = variants({
       md: "h-control px-3 gap-1.5",
     },
     hover: {
-      // A press squeezes the surface layer by 4% while the label holds still; `styles.css`
-      // dims instead on a touch screen. Rides `hover`: a disabled control does not answer.
-      true: "active:not-disabled:not-aria-disabled:before:scale-[0.96]",
+      // A press insets the surface layer by 2px on every edge while the label holds still, so
+      // a wide button squeezes as much as a small one; a percentage scale squeezed in
+      // proportion to the size. `styles.css` dims instead on a touch screen. Rides `hover`: a
+      // disabled control does not answer.
+      true: "active:not-disabled:not-aria-disabled:before:inset-[2px]",
     },
   },
 
