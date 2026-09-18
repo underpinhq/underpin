@@ -1,6 +1,7 @@
 "use client"
 
 import { Select as SelectPrimitive } from "@base-ui/react/select"
+import type { ReactNode } from "react"
 import {
   popoverAnimationClasses,
   popupGroupLabelClasses,
@@ -120,23 +121,46 @@ function SelectLabel({ className, ...props }: SelectPrimitive.GroupLabel.Props) 
   return <SelectPrimitive.GroupLabel className={cn(popupGroupLabelClasses, className)} {...props} />
 }
 
-function SelectItem({ className, children, label, ...props }: SelectPrimitive.Item.Props) {
+/**
+ * One option. The check marks the selected one from a gutter on the left, unless the item
+ * carries a `prefix`: a glyph and a tick both on the left would read as two columns, so the
+ * glyph takes the gutter and the check moves to the end of the row.
+ */
+function SelectItem({
+  className,
+  children,
+  label,
+  prefix,
+  ...props
+}: Omit<SelectPrimitive.Item.Props, "prefix"> & { prefix?: ReactNode }) {
   return (
     <SelectPrimitive.Item
       label={label ?? (typeof children === "string" ? children : undefined)}
       className={cn(
         popupItemClasses,
-        "relative w-full pl-8 pr-2 pointer-coarse:min-h-10 data-selected:font-medium data-selected:text-foreground",
+        "relative w-full pointer-coarse:min-h-10 data-selected:font-medium data-selected:text-foreground",
+        prefix != null ? "gap-2 px-2" : "pr-2 pl-8",
         className,
       )}
       {...props}
     >
-      <span className="absolute left-2 flex size-4 items-center justify-center">
-        <SelectPrimitive.ItemIndicator>
+      {prefix != null ? (
+        <span className="flex shrink-0 text-muted-foreground [&>svg]:size-4">{prefix}</span>
+      ) : (
+        <span className="absolute left-2 flex size-4 items-center justify-center">
+          <SelectPrimitive.ItemIndicator>
+            <CheckIcon className="size-4" />
+          </SelectPrimitive.ItemIndicator>
+        </span>
+      )}
+
+      <SelectPrimitive.ItemText className="truncate">{children}</SelectPrimitive.ItemText>
+
+      {prefix != null && (
+        <SelectPrimitive.ItemIndicator className="ml-auto flex shrink-0 items-center">
           <CheckIcon className="size-4" />
         </SelectPrimitive.ItemIndicator>
-      </span>
-      <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+      )}
     </SelectPrimitive.Item>
   )
 }

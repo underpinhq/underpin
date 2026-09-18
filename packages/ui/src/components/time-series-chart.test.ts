@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { bucketNotes, niceTicks } from "./time-series-chart"
+import { bucketNotes, niceTicks, seriesTotal } from "./time-series-chart"
 
 /** A money axis over a series carried in minor units, as the dashboard formats it. */
 function money(value: number) {
@@ -159,5 +159,29 @@ describe("bucketNotes", () => {
 
   test("an empty series holds no notes", () => {
     expect(bucketNotes([], [note("Launched", 2026, 8, 7)])).toEqual(new Map())
+  })
+})
+
+describe("seriesTotal", () => {
+  const data = [
+    { date: new Date(2026, 8, 7), value: 0, values: { visitors: 10, pageviews: 25 } },
+    { date: new Date(2026, 8, 8), value: 0, values: { visitors: 5, pageviews: 12 } },
+    { date: new Date(2026, 8, 9), value: 0, values: { visitors: 7 } },
+  ]
+
+  test("sums one series over the range", () => {
+    expect(seriesTotal(data, "visitors")).toBe(22)
+  })
+
+  test("a point without the key counts as zero", () => {
+    expect(seriesTotal(data, "pageviews")).toBe(37)
+  })
+
+  test("an unknown series totals zero", () => {
+    expect(seriesTotal(data, "sessions")).toBe(0)
+  })
+
+  test("a single-series point has no values to sum", () => {
+    expect(seriesTotal([{ date: new Date(2026, 8, 7), value: 9 }], "visitors")).toBe(0)
   })
 })

@@ -20,7 +20,16 @@ import { DetailRow } from "./detail-row"
 import { Input } from "./input"
 import { Label } from "./label"
 import { NumberInput } from "./number-input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "./select"
 import { Switch } from "./switch"
 import { Textarea } from "./textarea"
 
@@ -247,21 +256,48 @@ export function NumberField({
   )
 }
 
-interface SelectFieldProps extends FrameProps {
-  /** Value to label. The trigger shows the label of the selected value. */
+/** A run of items under one optional heading, drawn apart from the next by a separator. */
+export interface SelectFieldGroup {
+  label?: string
+  /** Value to label. */
   items: Record<string, string>
+}
+
+interface SelectFieldProps extends FrameProps {
+  /**
+   * Value to label, one flat list. The trigger shows the label of the selected value. Pass
+   * `groups` instead to draw the list in sections.
+   */
+  items?: Record<string, string>
+  groups?: SelectFieldGroup[]
+  /** Something to draw before an item's label, like a glyph for the value. */
+  prefix?: (value: string) => ReactNode
   placeholder?: string
 }
 
-/** A `Field` around a `Select` bound to a string field, one item per entry of `items`. */
-export function SelectField({ items, placeholder, ...frame }: SelectFieldProps) {
+/**
+ * A `Field` around a `Select` bound to a string field, one item per entry of `items`, or per
+ * entry of each of the `groups`.
+ */
+export function SelectField({ items, groups, prefix, placeholder, ...frame }: SelectFieldProps) {
   const field = useFieldContext<string>()
+  const sections = groups ?? [{ items: items ?? {} }]
+  // Every value to its label, whichever section it sits in: the trigger reads it from here.
+  const labels = Object.assign({}, ...sections.map(section => section.items))
+
+  function item(value: string, label: string) {
+    return (
+      <SelectItem key={value} value={value} label={label} prefix={prefix?.(value)}>
+        {label}
+      </SelectItem>
+    )
+  }
 
   return (
     <Field {...frame}>
       {({ onBlur, ...control }) => (
         <Select
-          items={items}
+          items={labels}
           value={field.state.value}
           // Base UI reports a cleared selection as null; a select with no empty item never clears.
           onValueChange={value => value !== null && field.handleChange(value)}
@@ -271,10 +307,12 @@ export function SelectField({ items, placeholder, ...frame }: SelectFieldProps) 
             <SelectValue placeholder={placeholder} />
           </SelectTrigger>
           <SelectContent>
-            {Object.entries(items).map(([value, label]) => (
-              <SelectItem key={value} value={value}>
-                {label}
-              </SelectItem>
+            {sections.map((section, index) => (
+              <SelectGroup key={index}>
+                {index > 0 && <SelectSeparator />}
+                {section.label && <SelectLabel>{section.label}</SelectLabel>}
+                {Object.entries(section.items).map(([value, label]) => item(value, label))}
+              </SelectGroup>
             ))}
           </SelectContent>
         </Select>

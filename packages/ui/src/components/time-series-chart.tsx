@@ -17,6 +17,14 @@ import { tickLabelClasses, tooltipLabelClasses, tooltipRuleClasses } from "../li
 import { cn } from "../lib/variants"
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "./chart"
 
+export interface TimeSeriesSeries {
+  /** Reads `point.values[key]`. */
+  key: string
+  label: string
+  /** One of the `--color-chart-*` tokens; defaults cycle chart-1, chart-2, chart-3 by index. */
+  color?: string
+}
+
 export interface TimeSeriesPoint {
   date: Date
   value: number
@@ -34,6 +42,8 @@ export interface TimeSeriesPoint {
    * over net revenue). Drawn, and listed in the tooltip, once any point is above zero.
    */
   outline?: number
+  /** Multi-series mode: one figure per `TimeSeriesSeries.key`. */
+  values?: Record<string, number>
 }
 
 export interface TimeSeriesNote {
@@ -47,7 +57,22 @@ const DEFAULT_COLOR = "var(--color-chart-1)"
 const BAR_COLOR = "var(--color-chart-2)"
 // Neither the line's hue nor the bars': a note is a third thing on the chart.
 const NOTE_COLOR = "var(--color-chart-3)"
+/** Multi-series lines, in series order; a fourth series wraps back to the first hue. */
+const SERIES_COLORS = ["var(--color-chart-1)", "var(--color-chart-2)", "var(--color-chart-3)"]
 const AXIS_WIDTH = 40
+
+/**
+ * The flat key a series' figures ride under on the chart's rows. Not `values.<key>`: recharts
+ * reads a dotted key as a path, so a series key with a dot in it would resolve to nothing.
+ */
+function seriesDataKey(key: string) {
+  return `series:${key}`
+}
+
+/** The sum of one series over the range, for the legend; a point without the key counts as zero. */
+export function seriesTotal(data: TimeSeriesPoint[], key: string): number {
+  return data.reduce((sum, point) => sum + (point.values?.[key] ?? 0), 0)
+}
 
 // Built once: constructing Intl formatters is the expensive part, formatting is cheap.
 const compactNumber = new Intl.NumberFormat(undefined, { notation: "compact" })
@@ -333,16 +358,64 @@ function NotesFooter({
   )
 }
 
+/**
+ * One entry per line of a multi-series plot: the line's swatch, its name and its total over
+ * the range. Left-aligned above the plot, so the names are read before the lines they label.
+ */
+function SeriesLegend({
+  series,
+  totals,
+  formatValue,
+}: {
+  series: (TimeSeriesSeries & { color: string })[]
+  /** Absent for a metric with no meaningful sum. */
+  totals?: Map<string, number>
+  formatValue: (value: number) => string
+}) {
+  return (
+    <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+      {series.map(entry => (
+        <div key={entry.key} className="flex items-center gap-1.5">
+          {/* A dash, not a dot: it reads as the line it stands for. */}
+          <span
+            aria-hidden
+            className="h-0.5 w-2.5 shrink-0 rounded-[1px] bg-(--color-swatch)"
+            style={{ "--color-swatch": entry.color } as CSSProperties}
+          />
+          <span className="text-secondary-foreground">{entry.label}</span>
+          {totals && (
+            <span className="font-medium tabular-nums">
+              {formatValue(totals.get(entry.key) ?? 0)}
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export type TimeSeriesChartProps = Omit<ComponentProps<"div">, "children"> & {
   data: TimeSeriesPoint[]
   /**
-   * The series name, shown in the tooltip.
+   * The series name, shown in the tooltip. Under `series` it is the chart's accessible name
+   * instead; each line carries its own label.
    */
   label: string
   /**
    * Series colour; one of the `--color-chart-*` tokens.
    */
   color?: string
+  /**
+   * Multi-series mode: one line per entry, read from `point.values[key]`, all on the value
+   * axis. Draws no gradient and no `previous` line; lists every line in the tooltip, largest
+   * first, and a legend of totals above the plot. Meant for up to three lines.
+   */
+  series?: TimeSeriesSeries[]
+  /**
+   * Whether the legend sums each line over the range. Off for a metric that does not add up
+   * across buckets (a rate, an average duration), where the legend names the lines alone.
+   */
+  seriesTotals?: boolean
   /**
    * Value-axis tick: compact by default ("5.9K").
    */
@@ -438,12 +511,15 @@ function roundedUnless(key: keyof TimeSeriesPoint) {
  * The single time series: a smooth gradient area with a right-hand value axis on round grid
  * lines and evenly spaced date ticks along the bottom. A compared period draws as a dashed
  * line in the same hue. Notes pinned to dates mark their bucket on the baseline and list
- * themselves in its tooltip.
+ * themselves in its tooltip. With `series` set it is several plain lines on that same axis,
+ * under a legend of totals.
  */
 export function TimeSeriesChart({
   data,
   label,
   color = DEFAULT_COLOR,
+  series,
+  seriesTotals = true,
   formatTick = value => compactNumber.format(value),
   formatValue = value => wholeNumber.format(value),
   formatDate = date => shortDate.format(date),
@@ -472,7 +548,13 @@ export function TimeSeriesChart({
   const ids = useId().replace(/:/g, "")
   const fillId = `fill-${ids}`
   const hatchId = `hatch-${ids}`
-  const compared = data.some(point => point.previous !== undefined)
+  // Every line with its colour settled, so the plot, the tooltip and the legend agree on it.
+  const lines = (series ?? []).map((entry, index) => ({
+    ...entry,
+    color: entry.color ?? SERIES_COLORS[index % SERIES_COLORS.length] ?? DEFAULT_COLOR,
+  }))
+  const multi = lines.length > 0
+  const compared = !multi && data.some(point => point.previous !== undefined)
   const hasBars = asBars || data.some(point => (point.bar ?? 0) > 0)
   const hasOutline = data.some(point => (point.outline ?? 0) > 0)
   const reducedMotion = useReducedMotion()
@@ -498,18 +580,24 @@ export function TimeSeriesChart({
   // A move rather than a press, since recharts keeps the last tap's index until the next
   // move and would flash the old bucket on a press; a mouse move brings it back the same way.
   const [lifted, setLifted] = useState(false)
-  const config = {
-    value: { label, color },
-    previous: {
-      label: `${label} (previous)`,
-      color: asBars ? previousColor : color,
-      indicator: "outline" as const,
-    },
+  const previousLabel = `${label} (previous)`
+  // Keyed by what each drawn series is named, which is how the tooltip finds its entry.
+  const config: ChartConfig = {
+    ...(multi
+      ? Object.fromEntries(lines.map(line => [line.key, { label: line.label, color: line.color }]))
+      : {
+          value: { label, color },
+          previous: {
+            label: previousLabel,
+            color: asBars ? previousColor : color,
+            indicator: "outline" as const,
+          },
+        }),
     ...(hasBars && { bar: { label: asBars ? label : barLabel, color: barColor } }),
     ...(hasOutline && {
       outline: { label: outlineLabel, color: barColor, indicator: "outline" as const },
     }),
-  } satisfies ChartConfig
+  }
 
   // A numeric time axis, so buckets sit at their true positions and the ticks picked from
   // them come out evenly spaced whatever the bucket size.
@@ -523,7 +611,11 @@ export function TimeSeriesChart({
     // The bucket's end: the next bucket, or for the last one what `bucketEnd` says (else as
     // wide as the one before).
     const end = times[index + 1] ?? endOfLast ?? time + (time - (times[index - 1] ?? time))
-    return { ...point, time, end, notes: bucketed.get(time) ?? [] }
+    // Each line's figure under its own flat key, beside the point's own fields.
+    const figures = Object.fromEntries(
+      lines.map(line => [seriesDataKey(line.key), point.values?.[line.key] ?? 0]),
+    )
+    return { ...point, ...figures, time, end, notes: bucketed.get(time) ?? [] }
   })
   const first = times[0] ?? 0
   const last = times[times.length - 1] ?? first
@@ -532,14 +624,20 @@ export function TimeSeriesChart({
   const labels = new Map(xTicks.map(tick => [tick, formatDate(byTime.get(tick) ?? new Date(tick))]))
 
   // Grid, axis labels and the area's baseline: round lines over the data, or an explicit
-  // domain split into equal intervals. Hidden behind the bars, so nothing to fit then.
+  // domain split into equal intervals. Hidden behind the bars, so nothing to fit then. Every
+  // line of a multi-series chart shares the one axis, so the scale spans them all.
   const values = asBars
     ? [0]
-    : data.flatMap(point => [
-        point.value,
-        ...(point.previous === undefined ? [] : [point.previous]),
-      ])
+    : multi
+      ? data.flatMap(point => lines.map(line => point.values?.[line.key] ?? 0))
+      : data.flatMap(point => [
+          point.value,
+          ...(point.previous === undefined ? [] : [point.previous]),
+        ])
   const max = Math.max(...values, 0)
+  const totals = seriesTotals
+    ? new Map(lines.map(line => [line.key, seriesTotal(data, line.key)]))
+    : undefined
   const yTicks = domain
     ? ticksOf((domain[1] - domain[0]) / GRID_INTERVALS).map(value => domain[0] + value)
     : niceTicks(max, { integer: values.every(Number.isInteger), format: formatTick })
@@ -569,11 +667,14 @@ export function TimeSeriesChart({
       onPointerUp={event => event.pointerType !== "mouse" && setLifted(true)}
       onPointerCancel={() => setLifted(true)}
     >
+      {multi && <SeriesLegend series={lines} totals={totals} formatValue={formatValue} />}
+
       {/* The plot runs to the SVG's edges (no side margins), so the active dot on the first
           point and the widest right-axis label would be clipped by the SVG box; let it
           overflow into the card's padding instead. */}
       <ChartContainer
         config={config}
+        aria-label={multi ? label : undefined}
         className="aspect-auto h-64 w-full [&_.recharts-surface]:overflow-visible"
       >
         <ComposedChart
@@ -692,19 +793,24 @@ export function TimeSeriesChart({
             isAnimationActive={false}
             cursor={{ className: "stroke-border" }}
             // The chart's own series first, its compared period under it, the outline last,
-            // whatever the draw order.
+            // whatever the draw order. Several lines read largest first, so the tooltip's
+            // order is the order the lines stack in at that point.
             itemSorter={item =>
-              item.dataKey === "value"
-                ? 0
-                : item.dataKey === "bar"
-                  ? asBars
-                    ? 1
-                    : 2
-                  : item.dataKey === "previous"
+              multi
+                ? item.dataKey === "bar"
+                  ? Number.POSITIVE_INFINITY
+                  : -Number(item.value ?? 0)
+                : item.dataKey === "value"
+                  ? 0
+                  : item.dataKey === "bar"
                     ? asBars
-                      ? 2
-                      : 1
-                    : 3
+                      ? 1
+                      : 2
+                    : item.dataKey === "previous"
+                      ? asBars
+                        ? 2
+                        : 1
+                      : 3
             }
             // recharts hands its own `content` down; it collides with the div attribute.
             content={contentProps => (
@@ -760,7 +866,7 @@ export function TimeSeriesChart({
               dataKey={asBars ? "previous" : "none"}
               hide={!asBars}
               stackId="previous"
-              name={config.previous.label}
+              name={previousLabel}
               fill={`url(#${hatchId})`}
               radius={[2, 2, 0, 0]}
               maxBarSize={24}
@@ -810,7 +916,7 @@ export function TimeSeriesChart({
             />
           )}
 
-          {!asBars && (
+          {!asBars && !multi && (
             <Area
               yAxisId="value"
               dataKey="value"
@@ -831,7 +937,7 @@ export function TimeSeriesChart({
             <Area
               yAxisId="value"
               dataKey="previous"
-              name={config.previous.label}
+              name={previousLabel}
               type={type}
               stroke={color}
               strokeWidth={1.5}
@@ -846,6 +952,25 @@ export function TimeSeriesChart({
               animationEasing={ANIMATION_EASING}
             />
           )}
+
+          {/* Named by key, which is the tooltip's way into `config` for the label and hue. */}
+          {lines.map(line => (
+            <Area
+              key={line.key}
+              yAxisId="value"
+              dataKey={seriesDataKey(line.key)}
+              name={line.key}
+              type={type}
+              stroke={line.color}
+              strokeWidth={2}
+              fill="none"
+              dot={false}
+              activeDot={!lifted}
+              isAnimationActive={!reducedMotion}
+              animationDuration={ANIMATION_DURATION}
+              animationEasing={ANIMATION_EASING}
+            />
+          ))}
 
           {/* Last, so the markers sit over the area they mark the baseline of. A diamond in
               its own colour, the shape Plausible settled on: a dot the size of the line would
