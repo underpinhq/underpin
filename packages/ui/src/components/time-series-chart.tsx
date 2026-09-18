@@ -487,6 +487,13 @@ export function TimeSeriesChart({
     return () => observer.disconnect()
   }, [])
   const tickCount = Math.max(2, Math.floor((width - AXIS_WIDTH) / TICK_PITCH))
+
+  // A tap shows the tooltip through the synthetic mouse events a touch emits, and nothing
+  // ever hides it: no pointer leaves a touch screen. So the tooltip lives only while a finger
+  // moves on the chart, and lifting it (or the browser taking the touch to scroll) hides it.
+  // A move rather than a press, since recharts keeps the last tap's index until the next
+  // move and would flash the old bucket on a press; a mouse move brings it back the same way.
+  const [lifted, setLifted] = useState(false)
   const config = {
     value: { label, color },
     previous: {
@@ -554,6 +561,9 @@ export function TimeSeriesChart({
       ref={ref}
       className={cn("flex flex-col", onPointClick && "cursor-pointer", className)}
       {...props}
+      onPointerMove={() => setLifted(false)}
+      onPointerUp={event => event.pointerType !== "mouse" && setLifted(true)}
+      onPointerCancel={() => setLifted(true)}
     >
       {/* The plot runs to the SVG's edges (no side margins), so the active dot on the first
           point and the widest right-axis label would be clipped by the SVG box; let it
@@ -669,6 +679,7 @@ export function TimeSeriesChart({
           />
 
           <ChartTooltip
+            active={lifted ? false : undefined}
             isAnimationActive={false}
             cursor={{ className: "stroke-border" }}
             // The chart's own series first, its compared period under it, the outline last,
@@ -801,6 +812,7 @@ export function TimeSeriesChart({
               fill={color}
               fillOpacity={0.08}
               dot={false}
+              activeDot={!lifted}
               isAnimationActive={!reducedMotion}
               animationDuration={ANIMATION_DURATION}
               animationEasing={ANIMATION_EASING}
@@ -820,6 +832,7 @@ export function TimeSeriesChart({
               strokeOpacity={0.45}
               fill="none"
               dot={false}
+              activeDot={!lifted}
               isAnimationActive={!reducedMotion}
               animationDuration={ANIMATION_DURATION}
               animationEasing={ANIMATION_EASING}
