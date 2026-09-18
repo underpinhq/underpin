@@ -27,11 +27,13 @@ export function TooltipFigures({
     <>
       {title && <div className="font-medium break-words">{title}</div>}
       {figures.length > 0 && (
-        <div className="mt-1 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5">
+        <div className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
           {figures.map((figure, index) => (
             <Fragment key={index}>
               <span className={tooltipLabelClasses}>{figure.label}</span>
-              <span className="text-right tabular-nums">{figure.value}</span>
+              {/* The figures carry the weight and the labels are muted, so the eye runs down
+                  the numbers and reads a label only where it stops. */}
+              <span className="text-right font-medium tabular-nums">{figure.value}</span>
             </Fragment>
           ))}
         </div>
