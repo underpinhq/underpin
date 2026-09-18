@@ -41,10 +41,9 @@
   --color-muted-foreground: light-dark(oklch(0.556 0.006 80), oklch(0.7 0.004 80));
   --color-accent: var(--color-secondary);
   --color-accent-foreground: var(--color-secondary-foreground);
-  --color-destructive: light-dark(oklch(0.545 0.167 25.73), oklch(0.704 0.191 22.216));
 
   /*
-   * Status tones, this library's addition to the shadcn set (`danger` mirrors `destructive`).
+   * Status tones, this library's addition to the shadcn set.
    * Each is a quartet: the solid (dots, filled chips, toasts),
    * `-foreground` for text on the page canvas (>= 4.5:1 there; amber-600
    * only reaches 3.19:1, hence amber-700), `-subtle` for tinted fills, and `-on` for text
@@ -72,6 +71,8 @@
     oklch(0.505 0.213 27.518 / 5%),
     oklch(0.808 0.114 19.571 / 10%)
   );
+  /* shadcn's name for the danger solid, so a shadcn theme ports unchanged. Never used directly. */
+  --color-destructive: var(--color-danger);
 
   --color-border: light-dark(oklch(0.92 0.004 80), oklch(1 0 0 / 8%));
   --color-input: light-dark(oklch(0.868 0.005 80), oklch(1 0 0 / 14%));
@@ -227,7 +228,7 @@
   /*
    * The one focus ring. Keyboard-only: `:focus-visible` is the browser's call, and the
    * `data-pointer` flag (set by `focus-ring.ts`) drops it between a pointer press and the next
-   * Tab, so script-moved focus and Escape/typing after a click never paint one. Drawn over the
+   * key press, so focus moved by script after a click never paints one. Drawn over the
    * element's own border; popups and menu items opt out with `outline-none`.
    */
   :focus-visible {

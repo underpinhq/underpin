@@ -17,7 +17,7 @@ const tabsListVariants = variants({
     // Positioned from the list's top-left corner rather than centred on it, so a list that
     // wraps onto a second row moves the pill down to the active tab's row as well as across.
     indicator:
-      "absolute top-0 left-0 z-0 h-[var(--active-tab-height)] w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] translate-y-[var(--active-tab-top)] rounded-md transition-[translate,width,height] duration-500 ease-out-expo",
+      "absolute top-0 left-0 z-0 h-[var(--active-tab-height)] w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] translate-y-[var(--active-tab-top)] rounded-md transition-[translate,width,height] duration-200 ease-out-expo",
     trigger: cn(
       interactiveVariants(),
       "relative z-10 inline-flex items-center justify-center whitespace-nowrap rounded-md font-medium disabled:pointer-events-none disabled:opacity-50 hover:text-foreground data-active:text-foreground",
@@ -51,8 +51,8 @@ const tabsListVariants = variants({
     size: {
       md: {},
       sm: {
-        indicator: "rounded-[4px]",
-        trigger: "rounded-[4px] px-2 py-[3px] text-xs/tight",
+        indicator: "rounded-sm",
+        trigger: "rounded-sm px-2 py-[3px] text-xs/tight",
       },
     },
   },
@@ -80,11 +80,9 @@ const TabsVariantContext = createContext<{ variant: TabsVariant; size: TabsSize 
 })
 
 /**
- * Sliding highlight that tracks the active tab via Base UI's --active-tab-*
- * CSS variables. Rendered automatically by TabsList, so every tab group shares
- * one pill. Duration/easing mirror the library's one motion curve — the
- * `--ease-out-expo` token, duplicated for JS in `~/lib/animation` — so the pill
- * glides in sync with the number spins and chart draws it sits beside.
+ * Sliding highlight that tracks the active tab via Base UI's --active-tab-* CSS variables.
+ * Rendered automatically by TabsList, so every tab group shares one pill. 200ms on the
+ * `--ease-out-expo` curve: a pill still travelling when the new panel lands reads as lag.
  */
 function TabsIndicator({ className, ...props }: TabsPrimitive.Indicator.Props) {
   const { variant, size } = use(TabsVariantContext)

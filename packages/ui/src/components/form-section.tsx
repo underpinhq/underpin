@@ -39,7 +39,7 @@ export function FormSection({
     props: {
       id,
       // The container its rows lay themselves out against (see DetailRow's `form` density).
-      className: cn("@container flex flex-col divide-y px-4 sm:px-5 md:px-6", className),
+      className: cn("@container flex flex-col divide-y px-4 md:px-5", className),
       children: (
         <>
           {(title || actions) && (

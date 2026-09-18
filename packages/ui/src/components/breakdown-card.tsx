@@ -40,7 +40,7 @@ export function BreakdownCard({
 }: BreakdownCardProps) {
   return (
     <Card {...props}>
-      <CardPanel className="px-4 py-3 md:px-5 md:py-3.5">
+      <CardPanel size="none" className="px-4 py-3 md:px-5 md:py-3.5">
         <CardHeader
           size="panel"
           // The actions keep the title's line and wrap within the space left beside it, rather
@@ -53,18 +53,22 @@ export function BreakdownCard({
         />
       </CardPanel>
 
+      {/* The header's inset, so row text starts under the title and figures end under the
+          actions; `BarList` bleeds its bars past that line. 12px over and under the list. */}
       <CardPanel
-        className={cn(
-          "flex flex-1 flex-col gap-3 px-3 py-2 md:px-4 md:py-2",
-          flush && "p-0 md:p-0",
-        )}
+        size="none"
+        className={cn("flex flex-1 flex-col gap-3 px-4 py-3 md:px-5", flush && "p-0")}
       >
         {tabs && <div className={cn("flex", flush && "px-4 pt-4")}>{tabs}</div>}
         {children}
       </CardPanel>
 
       {/* A fixed band: 12px over a 20px line and 12px under it, whatever the body is showing. */}
-      {footer && <CardPanel className="px-4 py-3 text-sm md:px-5 md:py-3">{footer}</CardPanel>}
+      {footer && (
+        <CardPanel size="none" className="px-4 py-3 text-sm md:px-5">
+          {footer}
+        </CardPanel>
+      )}
     </Card>
   )
 }

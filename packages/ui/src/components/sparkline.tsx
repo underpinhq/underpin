@@ -43,6 +43,8 @@ export function Sparkline({
 
   return (
     <div
+      // Decorative: the figures it sketches are printed beside it.
+      aria-hidden
       className={cn(
         "pointer-events-none h-16 w-full [&_.recharts-surface]:overflow-visible",
         className,

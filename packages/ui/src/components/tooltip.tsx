@@ -77,7 +77,7 @@ function TooltipContent({
       >
         <TooltipPrimitive.Popup
           className={cn(
-            "relative z-50 text-pretty will-change-[transform,opacity]",
+            "relative z-50 text-pretty",
             tooltipSurfaceClasses,
             tooltipVariantClasses[variant],
             popoverAnimationClasses,
@@ -120,8 +120,8 @@ function Tooltip({
     <TooltipRoot
       open={open}
       defaultOpen={defaultOpen}
-      onOpenChange={onOpenChange}
       disableHoverablePopup
+      onOpenChange={onOpenChange}
       {...rest}
     >
       <TooltipTrigger render={children} />

@@ -11,19 +11,21 @@ const badgeVariants = variants({
     variant: {
       secondary: "bg-background border-border hover:[&[href],&[type]]:bg-muted",
       soft: "bg-border/50 hover:[&[href],&[type]]:bg-border/75",
+      // The border takes the `-foreground` hue, the same one the label is set in, so a badge
+      // and a callout of the same tone draw one colour rather than two.
       success:
-        "bg-success-subtle border-success/20 text-success-foreground hover:[&[href],&[type]]:opacity-75",
+        "bg-success-subtle border-success-foreground/20 text-success-foreground hover:[&[href],&[type]]:opacity-75",
       warning:
-        "bg-warning-subtle border-warning/20 text-warning-foreground hover:[&[href],&[type]]:opacity-75",
+        "bg-warning-subtle border-warning-foreground/20 text-warning-foreground hover:[&[href],&[type]]:opacity-75",
       danger:
-        "bg-danger-subtle border-danger/20 text-danger-foreground hover:[&[href],&[type]]:opacity-75",
+        "bg-danger-subtle border-danger-foreground/20 text-danger-foreground hover:[&[href],&[type]]:opacity-75",
       // The neutral member of the `Tone` vocabulary, so a tone can map straight
       // to a variant. Renders like `secondary`; kept distinct because its
       // meaning (a muted status) is not `secondary`'s (a generic chip).
       neutral: "bg-background border-border hover:[&[href],&[type]]:bg-muted",
     },
     size: {
-      sm: "px-1 py-px gap-1 text-[0.625rem]",
+      sm: "px-1 py-0 gap-1 text-xs",
       md: "px-1.5 py-0.5 gap-1.5 text-xs",
       lg: "px-2 py-1 gap-2 text-sm rounded-md",
     },

@@ -32,7 +32,9 @@ const cardPanelVariants = variants({
 
   variants: {
     size: {
-      md: "p-4 md:p-6",
+      /** No padding of its own, for a panel that sets an inset per side. */
+      none: "",
+      md: "p-4 md:p-5",
       lg: "p-6 md:p-8",
     },
   },

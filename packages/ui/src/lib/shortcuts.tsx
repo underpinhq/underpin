@@ -110,6 +110,10 @@ const HOTKEY_OPTIONS = {
   eventListenerOptions: { capture: true },
 }
 
+/** An open modal, and every ARIA composite widget that drives itself with the arrow keys. */
+const COMPOSITE_SELECTOR =
+  '[role="dialog"],[role="tablist"],[role="menu"],[role="menubar"],[role="listbox"],[role="grid"],[role="radiogroup"]'
+
 const FORM_TAGS = ["INPUT", "TEXTAREA", "SELECT"]
 
 function isFormTarget(target: Element | null) {
@@ -146,10 +150,13 @@ export function useShortcuts(shortcuts: Shortcut[]) {
 
       const target = event.target instanceof Element ? event.target : null
 
+      // Two places a key belongs to what it was typed over rather than to the registry.
       // Anything typed inside an open modal belongs to that modal, the shortcuts the modal
-      // registered itself included. That is the ceiling on one flat registry: per-modal
-      // scopes (react-hotkeys-hook's HotkeysProvider) are what lifts it.
-      if (target?.closest('[role="dialog"]')) return
+      // registered itself included; that is the ceiling on one flat registry, and per-modal
+      // scopes (react-hotkeys-hook's HotkeysProvider) are what lifts it. And a composite
+      // widget (tabs, a menu, a listbox, a grid, a radio group) owns its own arrow keys, so
+      // stepping through the tabs of a card header must not also step the date range.
+      if (target?.closest(COMPOSITE_SELECTOR)) return
 
       const typing = isFormTarget(target)
       const matched = activeRef.current.filter(

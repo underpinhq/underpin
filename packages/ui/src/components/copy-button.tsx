@@ -9,6 +9,7 @@ import {
 import { CheckIcon, CopyIcon } from "../lib/icons"
 import { cn } from "../lib/variants"
 import { Button } from "./button"
+import { IconSwap } from "./icon-swap"
 import { Tooltip } from "./tooltip"
 
 /**
@@ -77,7 +78,13 @@ export function CopyButton({
         type="button"
         size="sm"
         aria-label={label ? undefined : "Copy to clipboard"}
-        prefix={clipboard.copied ? <CheckIcon className="text-success" /> : <CopyIcon />}
+        prefix={
+          <IconSwap
+            active={clipboard.copied}
+            from={<CopyIcon className="size-3.5" />}
+            to={<CheckIcon className="size-3.5 text-success-foreground" />}
+          />
+        }
         onClick={() => clipboard.copy(value)}
         className={cn(!label && "pointer-coarse:size-10", className)}
         {...props}

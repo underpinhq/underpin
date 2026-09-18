@@ -13,7 +13,7 @@ import {
   YAxis,
 } from "recharts"
 import { ANIMATION_DURATION, ANIMATION_EASING, useReducedMotion } from "../lib/animation"
-import { tooltipLabelClasses, tooltipRuleClasses } from "../lib/classes"
+import { tickLabelClasses, tooltipLabelClasses, tooltipRuleClasses } from "../lib/classes"
 import { cn } from "../lib/variants"
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "./chart"
 
@@ -161,7 +161,7 @@ function ValueTick({
       y={y}
       dominantBaseline="central"
       textAnchor={anchor}
-      className="fill-muted-foreground text-[0.6875rem] tracking-tighter tabular-nums"
+      className={`fill-muted-foreground ${tickLabelClasses} tracking-tighter tabular-nums`}
     >
       {format(payload?.value ?? 0)}
     </text>
@@ -196,7 +196,7 @@ function EdgeTick({
       y={y}
       dy={12}
       textAnchor={anchor}
-      className="fill-muted-foreground text-[0.6875rem]"
+      className={`fill-muted-foreground ${tickLabelClasses}`}
     >
       {labels.get(time)}
     </text>
@@ -251,13 +251,15 @@ export function bucketNotes(
 const TOOLTIP_NOTES = 2
 
 /** The small line over a note's text: whichever of author and day apply, or nothing at all. */
-function Eyebrow({ parts }: { parts: (string | false | undefined)[] }) {
+interface EyebrowProps {
+  parts: (string | false | undefined)[]
+}
+
+function Eyebrow({ parts }: EyebrowProps) {
   const shown = parts.filter(Boolean)
   if (!shown.length) return null
   return (
-    <div className={cn(tooltipLabelClasses, "max-w-60 truncate text-[0.6875rem]")}>
-      {shown.join(" · ")}
-    </div>
+    <div className={cn(tooltipLabelClasses, "truncate text-[0.6875rem]")}>{shown.join(" · ")}</div>
   )
 }
 
@@ -299,7 +301,7 @@ function NotesFooter({
       {shown.map((note, index) => (
         <div
           key={index}
-          className="border-l-2 border-(--color-note) pl-2"
+          className="min-w-0 border-l-2 border-(--color-note) pl-2"
           style={{ "--color-note": color } as CSSProperties}
         >
           <Eyebrow
@@ -310,7 +312,7 @@ function NotesFooter({
           />
           {/* One line, whatever its length: a note runs to a paragraph, and a tooltip that
               grew to hold one would cover the chart it reports on. */}
-          <div className="max-w-60 truncate font-medium">{note.text}</div>
+          <div className="truncate font-medium">{note.text}</div>
         </div>
       ))}
 
@@ -467,7 +469,9 @@ export function TimeSeriesChart({
   // The compared period's tooltip swatch: a dashed outline in the series' own hue, since a
   // swatch can show neither a hatched bar nor a dashed line.
   const previousColor = `color-mix(in oklab, ${barColor} 45%, transparent)`
-  const hatchId = `hatch-${useId().replace(/:/g, "")}`
+  const ids = useId().replace(/:/g, "")
+  const fillId = `fill-${ids}`
+  const hatchId = `hatch-${ids}`
   const compared = data.some(point => point.previous !== undefined)
   const hasBars = asBars || data.some(point => (point.bar ?? 0) > 0)
   const hasOutline = data.some(point => (point.outline ?? 0) > 0)
@@ -574,7 +578,6 @@ export function TimeSeriesChart({
       >
         <ComposedChart
           data={points}
-          accessibilityLayer={false}
           margin={{ top: 8, right: 0, bottom: 0, left: 0 }}
           // A compared pair sits close (2px) and well inside its bucket, so the pairs read as
           // pairs and never as an even run of bars.
@@ -602,6 +605,12 @@ export function TimeSeriesChart({
           }
         >
           <defs>
+            {/* The wash under the line fades from a quarter of the series' hue at the line to
+                nothing at the baseline, the same gradient as the site card's sparkline. */}
+            <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor={color} stopOpacity={0.25} />
+              <stop offset="95%" stopColor={color} stopOpacity={0.01} />
+            </linearGradient>
             {/* The compared period's bars: diagonal hatching in the bars' colour, which
                 reads as "the earlier one" beside a solid bar without a legend. */}
             <pattern
@@ -710,9 +719,11 @@ export function TimeSeriesChart({
                     (item.dataKey !== "outline" && (item.dataKey !== "bar" || asBars)) ||
                     Number(item.value) > 0,
                 )}
-                // A fixed width, so the tooltip does not resize as the hovered bucket's notes
-                // change: the notes truncate to it instead.
-                className="w-72"
+                // Bounded rather than fixed: the floor keeps a bucket with no notes from
+                // shrinking to its figures, the cap makes a note truncate rather than widen the
+                // tooltip over the chart it reports on. Between the two it moves at most 32px
+                // from one bucket to the next.
+                className="min-w-48 max-w-56"
                 formatter={(value, _name, item) =>
                   (item?.dataKey === "bar" ||
                     item?.dataKey === "outline" ||
@@ -807,10 +818,7 @@ export function TimeSeriesChart({
               type={type}
               stroke={color}
               strokeWidth={2}
-              // The series' own hue at the weight of a `-subtle` token: a flat wash under the
-              // line, light enough for a grid line to read through it.
-              fill={color}
-              fillOpacity={0.08}
+              fill={`url(#${fillId})`}
               dot={false}
               activeDot={!lifted}
               isAnimationActive={!reducedMotion}

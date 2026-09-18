@@ -2,8 +2,8 @@ import type { ComponentProps } from "react"
 import { variants, type VariantProps } from "../lib/variants"
 
 const pageVariants = variants({
-  // One rhythm for every workspace page: the header, then each block, 24px apart.
-  base: "flex w-full flex-col gap-6",
+  // One rhythm for every workspace page: the header, then each block, 20px apart.
+  base: "flex w-full flex-col gap-5",
 
   variants: {
     width: {

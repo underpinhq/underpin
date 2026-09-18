@@ -7,10 +7,12 @@ const headingVariants = variants({
 
   variants: {
     size: {
-      h1: "text-3xl text-pretty font-semibold md:text-4xl",
-      h2: "text-2xl font-semibold md:text-3xl",
-      h3: "text-2xl",
-      h4: "text-xl",
+      // Balanced: an even last line beats a ragged edge. `h5`/`h6` are label-sized and fit
+      // one line, so they skip the cost.
+      h1: "text-3xl text-balance font-semibold md:text-4xl",
+      h2: "text-2xl text-balance font-semibold md:text-3xl",
+      h3: "text-2xl text-balance",
+      h4: "text-xl text-balance",
       h5: "text-base font-medium tracking-micro",
       h6: "text-sm font-medium",
     },

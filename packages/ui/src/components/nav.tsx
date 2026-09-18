@@ -47,7 +47,9 @@ const navAffixClasses = "[&>*:first-child]:ml-0 [&>*:last-child]:mr-0"
  * `flat` — the same row without the border or the surface.
  */
 export const navItem = variants({
-  base: `w-full justify-start gap-2 px-2 ${navAffixClasses}`,
+  // A row runs the rail's full width, so the Button's press scale would read as the layout
+  // moving; the fill is the press feedback here.
+  base: `w-full justify-start gap-2 px-2 active:not-disabled:not-aria-disabled:before:scale-100 ${navAffixClasses}`,
 
   variants: {
     variant: {

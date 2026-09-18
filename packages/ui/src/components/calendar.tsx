@@ -7,6 +7,7 @@ import {
   type DayButtonProps,
   type DayPickerProps,
 } from "react-day-picker"
+import { tickLabelClasses } from "../lib/classes"
 import { ChevronLeftIcon, ChevronRightIcon } from "../lib/icons"
 import { cn } from "../lib/variants"
 
@@ -51,13 +52,15 @@ function DayButton({ day: _day, modifiers, className, ...props }: DayButtonProps
         // `h-8 w-8` rather than `size-8`: `fluid` overrides the width alone, and class merging
         // drops a whole `size-*` when a later `w-*` lands on it, taking the height with it.
         "relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-xs transition-colors",
-        "disabled:pointer-events-none disabled:text-muted-foreground/40",
+        "disabled:pointer-events-none disabled:opacity-40",
         filled
           ? "bg-foreground font-medium text-background"
           : "text-secondary-foreground hover:bg-muted hover:text-foreground",
         // Every day of a range is set in medium, so the span reads as one block at a glance.
         modifiers.range_middle && "font-medium text-foreground",
-        modifiers.outside && !filled && "text-muted-foreground/60",
+        // A neighbouring month's day is still a day that can be picked, so it is muted rather
+        // than dimmed out of reach.
+        modifiers.outside && !filled && "text-muted-foreground",
         // A dot under the number, in whatever colour the number itself is.
         modifiers.today &&
           "font-medium after:absolute after:bottom-1 after:left-1/2 after:size-1 after:-translate-x-1/2 after:rounded-full after:bg-current",
@@ -123,7 +126,7 @@ export function Calendar({ className, classNames, fluid, ...props }: CalendarPro
           fluid && "w-full table-fixed",
         ),
         weekdays: "",
-        weekday: cn("pb-2 font-normal text-[0.6875rem] text-muted-foreground", !fluid && "w-8"),
+        weekday: cn(`pb-2 font-normal ${tickLabelClasses} text-muted-foreground`, !fluid && "w-8"),
         week: "",
         // The row's outer cells round the band where a range wraps onto the next week.
         day: "p-0 text-center first:rounded-l-md last:rounded-r-md",

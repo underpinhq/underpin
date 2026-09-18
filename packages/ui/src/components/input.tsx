@@ -5,7 +5,7 @@ import { variants, type VariantProps } from "../lib/variants"
 
 const inputVariants = variants({
   extend: interactiveVariants,
-  base: `appearance-none min-h-0 w-full self-stretch bg-card text-foreground ${controlTextClasses} pointer-coarse:text-base break-words focus:border-ring disabled:text-secondary-foreground/50`,
+  base: `appearance-none min-h-0 w-full self-stretch bg-card text-foreground ${controlTextClasses} pointer-coarse:text-base break-words focus:border-ring disabled:text-muted-foreground`,
 
   variants: {
     size: {

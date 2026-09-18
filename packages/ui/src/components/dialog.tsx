@@ -188,7 +188,7 @@ type DialogContentProps = Omit<DialogPrimitive.Popup.Props, "className"> &
  * up once it is scrolled to the top, so a swipe on a scrolled list scrolls it.
  */
 const sheetPopup = [
-  "flex max-h-[calc(100dvh-3rem)] w-full touch-none flex-col overflow-hidden rounded-t-2xl bg-card shadow-ring-popup outline-none",
+  "flex max-h-[calc(100dvh-3rem)] w-full touch-none flex-col overflow-hidden rounded-t-xl bg-card shadow-ring-popup outline-none",
   "[transform:translateY(var(--drawer-swipe-movement-y))]",
   "transition-transform duration-[450ms] ease-[cubic-bezier(0.32,0.72,0,1)]",
   "data-swiping:select-none data-swiping:duration-0",
@@ -446,7 +446,7 @@ function SideDrawer({ trigger, offset, className, children, ...props }: SideDraw
         <Drawer.Backdrop
           style={inset}
           className={cn(
-            "fixed inset-0 z-50 bg-foreground/40 backdrop-blur-xs",
+            "dialog-overlay fixed inset-0 z-50 bg-scrim supports-[backdrop-filter]:backdrop-blur-xs",
             drawerBackdropClasses,
           )}
         />

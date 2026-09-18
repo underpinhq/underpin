@@ -24,13 +24,11 @@ import { Skeleton } from "./skeleton"
  */
 function BarListRoot({ className, ...props }: ComponentProps<"table">) {
   return (
-    // `border-spacing-y` is the gap between the bars; it also pads the table's own top and
-    // bottom edge, which the negative margin takes back off. A header row pads itself on both
-    // sides (air over the names once they stick), so the table hangs that much higher again
-    // and the list starts where it would without one. The margins ride the wrapper: a
-    // container is its own formatting context, so a margin on the table would not collapse
-    // through it.
-    <div className={cn("@container -my-1 has-[thead]:-mt-2.5", className)}>
+    // `border-spacing-y` is the row gap; it also pads the table's top and bottom edge, which
+    // `-my-1` takes back. `-mx-2` is the row's own cell padding, so the text sits on the
+    // parent's inset and the bar bleeds 8px past it. The margins ride the wrapper: a container
+    // is its own formatting context, so a margin on the table would not collapse through it.
+    <div className={cn("@container -mx-2 -my-1", className)}>
       <table className="w-full border-separate border-spacing-y-1" {...props} />
     </div>
   )
@@ -41,7 +39,7 @@ function BarListRoot({ className, ...props }: ComponentProps<"table">) {
  * its own text (`max-w-0`), so a long name truncates instead of widening the table. It is the
  * positioned box the bar and the overlay are laid out against (see `BarListRoot`).
  */
-const labelCellClasses = "relative w-full max-w-0 pl-2.5"
+const labelCellClasses = "relative w-full max-w-0 pl-2"
 
 /** Laid out from the label cell's left edge across the whole row, whatever the column count. */
 export const rowSpanClasses = "absolute inset-y-0 left-0 w-[100cqw]"
@@ -64,7 +62,7 @@ const figureCellClasses = cn(
 )
 
 /** The rightmost column carries the row's padding at the end of the row. */
-const lastCellClasses = "pr-2.5"
+const lastCellClasses = "pr-2"
 
 export type BarListRowProps = Omit<ComponentProps<"tr">, "children"> & {
   /**
@@ -152,12 +150,20 @@ function BarListRow({
             value alike; the text sits above it. */}
         <div
           aria-hidden
+          data-bar
           className="absolute inset-y-0 left-0 w-[calc(var(--bar-share)*100cqw)] min-w-1.5 origin-left animate-fill-bar rounded-md bg-muted transition-[width] duration-500 ease-out-expo"
         />
 
         <div className="relative flex items-center gap-2">
           {icon && <span className="flex size-4 shrink-0 items-center justify-center">{icon}</span>}
-          <span className="min-w-0 truncate">{label}</span>
+          {/* A truncated label has no other full reading: the row has no tooltip, and the
+              details dialog truncates the same way. */}
+          <span
+            title={name ?? (typeof label === "string" ? label : undefined)}
+            className="min-w-0 truncate"
+          >
+            {label}
+          </span>
 
           {href && (
             <a
@@ -172,7 +178,7 @@ function BarListRow({
               // with the negative margin keeping the row's layout. The -3px takes back the
               // inset its click target leaves around a 14px glyph, so the arrow sits the same
               // 8px off the label as the icon does on the other side.
-              className="relative z-10 -ml-[3px] flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground pointer-coarse:-mx-1 pointer-coarse:size-7"
+              className="relative z-10 -ml-[3px] flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground pointer-coarse:-mx-1 pointer-coarse:size-7"
             >
               <ArrowUpRightIcon className="size-3.5" />
             </a>
@@ -223,7 +229,7 @@ export type BarListHeaderProps = Omit<ComponentProps<"thead">, "children"> & {
   /**
    * Pin the names to the top of the nearest scroll container, for a list long enough to scroll
    * (the full list in a dialog) — the figures stay named however far down you are. Assumes the
-   * scroll container pads `2`, which the names scroll up through before they stick.
+   * scroll container pads `3`, which the names scroll up through before they stick.
    */
   sticky?: boolean
 }
@@ -249,10 +255,12 @@ function BarListHeader({
   // that padding down from the edge with the rows passing above them; the negative top gives
   // the padding back, so they ride up with the list and stick flush to its top edge.
   // `z-20`, over the rows' `z-10` arrows — same z, later in the DOM, and they paint over it.
-  const stickyClasses = sticky && "sticky -top-2 z-20 bg-card"
+  const stickyClasses = sticky && "sticky -top-3 z-20 bg-card"
+  // No top padding: the parent's padding is the room over the names. 8px plus the row gap
+  // puts the first bar 12px under them, matching the 12px above.
   const cellClasses = cn(
     figureGutter,
-    "py-1.5 text-right font-normal whitespace-nowrap",
+    "pb-2 text-right font-normal whitespace-nowrap",
     stickyClasses,
   )
 

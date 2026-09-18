@@ -22,21 +22,22 @@ function getInitials(name: string, max = 0) {
   return max > 0 ? initials.slice(0, max) : initials
 }
 
-// Radius lives on the root, which clips its children.
+// Radius lives on the root, which clips its children. The edge is an inset outline rather than
+// a border, so it draws over the artwork instead of shrinking the box it sits in.
 const entityAvatar = variants({
   slots: {
-    root: "rounded-md border",
+    root: "rounded-md outline outline-foreground/10 -outline-offset-1",
     image: "p-[7.5%]",
     fallback: "",
   },
 
   variants: {
     size: {
-      // 20px: the identity mark of a nav row or menu item — borderless, flush, two initials.
+      // 20px: the identity mark of a nav row or menu item, with no edge, flush, two initials.
       sm: {
-        root: "size-5 rounded-sm border-0",
+        root: "size-5 rounded-sm outline-none",
         image: "p-0",
-        fallback: "text-[0.625rem]",
+        fallback: "text-xs",
       },
       // 36px: list rows and cards.
       md: { root: "size-9" },
