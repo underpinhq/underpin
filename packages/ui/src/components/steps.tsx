@@ -31,7 +31,8 @@ export function Steps({ className, current, total, ...props }: StepsProps) {
           className={cn(
             "h-1 flex-1 rounded-full",
             index < current - 1 && "bg-foreground",
-            index === current - 1 && "origin-left animate-fill-bar bg-foreground",
+            index === current - 1 &&
+              "origin-left animate-fill-bar bg-foreground motion-reduce:animate-none",
             index > current - 1 && "bg-border",
           )}
         />

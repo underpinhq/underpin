@@ -10,7 +10,7 @@ interface IconSwapProps {
 }
 
 /** Two marks that cross-fade with a state, both mounted so closing animates as well as opening. */
-const swap = "transition-[opacity,filter,scale] duration-300 ease-[cubic-bezier(0.2,0,0,1)]"
+const swap = "transition-[opacity,filter,scale] duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
 const shown = "scale-100 opacity-100 blur-0"
 const hidden = "scale-[0.25] opacity-0 blur-[4px]"
 

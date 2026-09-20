@@ -151,7 +151,7 @@ function BarListRow({
         <div
           aria-hidden
           data-bar
-          className="absolute inset-y-0 left-0 w-[calc(var(--bar-share)*100cqw)] min-w-1.5 origin-left animate-fill-bar rounded-md bg-muted transition-[width] duration-500 ease-out-expo"
+          className="absolute inset-y-0 left-0 w-[calc(var(--bar-share)*100cqw)] min-w-1.5 origin-left animate-fill-bar rounded-md bg-muted transition-[width] duration-500 ease-out-expo motion-reduce:animate-none"
         />
 
         <div className="relative flex items-center gap-2">

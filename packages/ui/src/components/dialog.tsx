@@ -78,6 +78,22 @@ function DialogDescription(props: DialogPrimitive.Description.Props) {
 }
 
 /**
+ * The dialog's own timing, pinned rather than left to `tailwindcss-animate`'s 150ms on the
+ * browser default `ease`: a modal is the system's slowest move, so it enters on the one motion
+ * curve over 200ms and leaves faster and plainer, having nothing left to announce. The backdrop
+ * rides the same numbers so ink and panel arrive together.
+ */
+const dialogAnimationClasses = [
+  "data-open:duration-200 data-open:animate-in data-open:ease-out-expo",
+  "data-closed:duration-150 data-closed:animate-out data-closed:ease-out",
+]
+
+const dialogOverlayAnimationClasses = [
+  ...dialogAnimationClasses,
+  "data-open:fade-in-0 data-closed:fade-out-0",
+]
+
+/**
  * How a drawer's backdrop comes and goes: a transition, not a keyframe animation. The drawer
  * stays mounted for its own longer close, and a `fade-out` animation would end early and hand
  * the backdrop back at full strength for the rest of it. This also lets the backdrop thin out
@@ -106,9 +122,7 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
         // sharpens and re-blurs mid-transition. `dialog-overlay` is what the reduced
         // transparency rule in `styles.css` turns the blur off through.
         "dialog-overlay fixed inset-0 z-50 bg-scrim supports-[backdrop-filter]:backdrop-blur-xs",
-        sheet
-          ? drawerBackdropClasses
-          : "data-open:animate-in data-closed:animate-out data-open:fade-in-0 data-closed:fade-out-0",
+        sheet ? drawerBackdropClasses : dialogOverlayAnimationClasses,
         className,
       )}
       {...props}
@@ -124,8 +138,9 @@ const dialogContentVariants = variants({
     // on the content rather than as the header's sibling, so a header wrapped in a `contents`
     // form still retires it instead of leaving two X's stacked in the corner.
     "has-[[data-slot=dialog-header]]:[&>[data-slot=dialog-corner-close]]:hidden",
-    "data-open:animate-in data-closed:animate-out",
+    ...dialogAnimationClasses,
     "data-open:fade-in-0 data-closed:fade-out-0",
+    "data-open:zoom-in-98 data-closed:zoom-out-98",
     "data-open:slide-in-from-bottom-4 data-closed:slide-out-to-bottom-4",
   ],
 
