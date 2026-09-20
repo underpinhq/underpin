@@ -97,6 +97,14 @@
     0 2px 4px -2px rgb(0 0 0 / 10%);
 
   /*
+   * The lift under a floating panel (menu, select, combobox, popover), sitting inside that
+   * panel's own 1px border rather than replacing it: three faint layers that spread as they
+   * fall, so the panel reads as held a few millimetres over the page instead of stamped on it.
+   */
+  --shadow-popup:
+    0 1px 1px rgb(0 0 0 / 2%), 0 4px 8px -4px rgb(0 0 0 / 4%), 0 16px 24px -8px rgb(0 0 0 / 6%);
+
+  /*
    * The tenant accent: primary chart series (`-subtle` as its area fill, `-muted` as the
    * dashed comparison series), links and the live ping. `-foreground` is the accent as text
    * on the canvas, one step darker for 4.5:1; `-on` is text on a solid accent fill. Chroma

@@ -24,19 +24,18 @@ export const popoverAnimationClasses = [
 ]
 
 /**
- * The panel every floating list and popover is drawn on: popover fill, backdrop blur, rounded
- * corners, and the matted ring with the popup shadow under it in place of a border. Menu,
- * Combobox, Select, Autocomplete and Popover share it so they read as the same card. Tooltip is
- * this string plus smaller type.
+ * The panel every floating list and popover is drawn on: popover fill, rounded corners, a 1px
+ * hairline border and the soft popup shadow inside it. Menu, Combobox, Select, Autocomplete and
+ * Popover share it so they read as the same card. Tooltip is this string plus smaller type.
  */
 export const popupSurfaceClasses =
-  "rounded-md bg-popover text-popover-foreground shadow-ring-popup backdrop-blur-xs"
+  "rounded-md border border-border bg-popover text-popover-foreground shadow-popup"
 
 /**
  * The surface every tooltip on the site is drawn on, Base UI's and the chart's alike: the popup
- * panel at caption size, so a tooltip is a small resting surface like a menu or a popover, on
- * the popover fill with the matted ring and the popup shadow. `tooltipLabelClasses` mutes a
- * label against it and `tooltipRuleClasses` draws a rule inside it.
+ * panel at caption size, so a tooltip reads as the same card as a menu or a popover, only
+ * smaller. `tooltipLabelClasses` mutes a label against it and `tooltipRuleClasses` draws a rule
+ * inside it.
  */
 export const tooltipSurfaceClasses = `${popupSurfaceClasses} text-xs`
 export const tooltipLabelClasses = "text-muted-foreground"
