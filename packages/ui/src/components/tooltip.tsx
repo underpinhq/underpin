@@ -42,7 +42,6 @@ export function TooltipFigures({
   )
 }
 
-const TooltipProvider = TooltipPrimitive.Provider
 const TooltipRoot = TooltipPrimitive.Root
 const TooltipTrigger = TooltipPrimitive.Trigger
 
@@ -77,6 +76,34 @@ function TooltipPanel({
   return <div className={cn(tooltipPanelClasses(variant), className)} {...props} />
 }
 
+/**
+ * The pointer from the popup to its anchor: a 14×7 window on a square of the popup's own fill
+ * stood on its corner, so what shows is a wide shallow triangle rather than the steep notch a
+ * whole corner cuts. The window clips the half that would fall inside the panel, which is what
+ * leaves the hairline running down both slopes and open across the base where the two meet.
+ * Base UI places the window along the anchor and says which side the popup is on.
+ */
+function TooltipArrow() {
+  return (
+    <TooltipPrimitive.Arrow
+      className={cn(
+        "tooltip-arrow relative block h-[7px] w-3.5 overflow-clip",
+        // The offsets are measured from the panel's padding box, so pulling the window its own
+        // depth lands it over the 1px border rather than under it: the fill opens the line across
+        // the mouth and the slopes start where the line stops, not a pixel inside or outside it.
+        "data-[side=bottom]:-top-[7px]",
+        "data-[side=top]:-bottom-[7px] data-[side=top]:rotate-180",
+        "data-[side=left]:-right-[10.5px] data-[side=left]:rotate-90",
+        "data-[side=right]:-left-[10.5px] data-[side=right]:-rotate-90",
+      )}
+    >
+      {/* The corner that ends up as the tip is rounded, so the point reads as drawn rather
+          than as a shard of the panel. */}
+      <div className="absolute bottom-0 left-1/2 size-[calc(0.4375rem*1.4142)] -translate-x-1/2 translate-y-1/2 rotate-45 rounded-tl-[3px] border border-border bg-popover" />
+    </TooltipPrimitive.Arrow>
+  )
+}
+
 function TooltipContent({
   className,
   sideOffset = 6,
@@ -95,7 +122,7 @@ function TooltipContent({
         sideOffset={sideOffset}
         side={side}
         align={align}
-        className="isolate z-50"
+        className="tooltip-positioner isolate z-50"
       >
         <TooltipPrimitive.Popup
           className={cn(
@@ -106,6 +133,7 @@ function TooltipContent({
           )}
           {...props}
         >
+          <TooltipArrow />
           {children}
         </TooltipPrimitive.Popup>
       </TooltipPrimitive.Positioner>
@@ -113,46 +141,62 @@ function TooltipContent({
   )
 }
 
-type TooltipProps = Omit<TooltipPrimitive.Root.Props, "children"> &
-  Pick<TooltipPrimitive.Positioner.Props, "side" | "align"> & {
-    children: ReactElement
-    tooltip: ReactNode
-    variant?: TooltipVariant
-  }
+/**
+ * What a trigger hands the shared popup: its content and the shape to draw it in. Base UI keeps
+ * the payload of whichever trigger is active, so the panel re-reads all of it on every move and
+ * a plain tooltip can hand over to a rich one without closing.
+ */
+interface TooltipPayload {
+  content: ReactNode
+  variant: TooltipVariant
+  side: TooltipPrimitive.Positioner.Props["side"]
+  align: TooltipPrimitive.Positioner.Props["align"]
+}
 
-function Tooltip({
-  children,
-  tooltip,
-  side,
-  align,
-  variant = "default",
-  open,
-  defaultOpen,
-  onOpenChange,
-  ...rest
-}: TooltipProps) {
-  if (!tooltip) {
-    return children
-  }
+const tooltipHandle = TooltipPrimitive.createHandle<TooltipPayload>()
+
+/**
+ * The shared delay for every tooltip, and the single popup they all share. One popup means the
+ * pointer moving from one trigger to the next slides the panel over rather than closing it and
+ * opening another in place, which is why each `Tooltip` renders a trigger and nothing else.
+ */
+function TooltipProvider({ children, ...props }: TooltipPrimitive.Provider.Props) {
+  return (
+    <TooltipPrimitive.Provider {...props}>
+      {children}
+
+      {/* A tooltip explains or reports; nothing in it is clicked, so it closes the moment the
+          pointer leaves the trigger rather than lingering while the pointer crosses the popup. */}
+      <TooltipRoot handle={tooltipHandle} disableHoverablePopup>
+        {({ payload }) => (
+          <TooltipContent
+            side={payload?.side}
+            align={payload?.align}
+            variant={payload?.variant ?? "default"}
+          >
+            {payload?.content}
+          </TooltipContent>
+        )}
+      </TooltipRoot>
+    </TooltipPrimitive.Provider>
+  )
+}
+
+interface TooltipProps extends Pick<TooltipPrimitive.Positioner.Props, "side" | "align"> {
+  children: ReactElement
+  tooltip: ReactNode
+  variant?: TooltipVariant
+}
+
+function Tooltip({ children, tooltip, side, align, variant = "default" }: TooltipProps) {
+  if (!tooltip) return children
 
   return (
-    // A tooltip explains or reports; nothing in it is clicked, so it closes the moment the pointer
-    // leaves the trigger rather than lingering while the pointer crosses the popup itself.
-    <TooltipRoot
-      open={open}
-      defaultOpen={defaultOpen}
-      disableHoverablePopup
-      onOpenChange={onOpenChange}
-      {...rest}
-    >
-      <TooltipTrigger render={children} />
-
-      {/* No TooltipPortal here: TooltipContent opens its own. Nesting them appended a second,
-          empty div to <body> for every mounted tooltip. */}
-      <TooltipContent side={side} align={align} variant={variant}>
-        {tooltip}
-      </TooltipContent>
-    </TooltipRoot>
+    <TooltipTrigger
+      handle={tooltipHandle}
+      payload={{ content: tooltip, variant, side, align }}
+      render={children}
+    />
   )
 }
 
