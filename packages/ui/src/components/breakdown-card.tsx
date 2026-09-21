@@ -2,7 +2,9 @@ import type { ComponentProps, ReactNode } from "react"
 import { cn } from "../lib/variants"
 import { Card, CardHeader, CardPanel } from "./card"
 
-export type BreakdownCardProps = ComponentProps<typeof Card> & {
+// `title` is omitted before it is redeclared: a `<div>`'s own `title` attribute is a string,
+// and the intersection would otherwise narrow the card's heading to one.
+export type BreakdownCardProps = Omit<ComponentProps<typeof Card>, "title"> & {
   title: ReactNode
   description?: ReactNode
   /**
@@ -57,7 +59,9 @@ export function BreakdownCard({
           actions; `BarList` bleeds its bars past that line. 12px over and under the list. */}
       <CardPanel
         size="none"
-        className={cn("flex flex-1 flex-col gap-3 px-4 py-3 md:px-5", flush && "p-0")}
+        // `md:p-0` alongside `p-0`: the merge treats a variant class as its own group, so
+        // `p-0` on its own leaves `md:px-5` standing and a flush body is only flush on a phone.
+        className={cn("flex flex-1 flex-col gap-3 px-4 py-3 md:px-5", flush && "p-0 md:p-0")}
       >
         {tabs && <div className={cn("flex", flush && "px-4 pt-4")}>{tabs}</div>}
         {children}

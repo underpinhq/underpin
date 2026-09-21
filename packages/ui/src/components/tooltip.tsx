@@ -151,6 +151,8 @@ interface TooltipPayload {
   variant: TooltipVariant
   side: TooltipPrimitive.Positioner.Props["side"]
   align: TooltipPrimitive.Positioner.Props["align"]
+  /** Classes for the panel, e.g. a width a variant's own ceiling is too low for. */
+  className?: string
 }
 
 const tooltipHandle = TooltipPrimitive.createHandle<TooltipPayload>()
@@ -173,6 +175,7 @@ function TooltipProvider({ children, ...props }: TooltipPrimitive.Provider.Props
             side={payload?.side}
             align={payload?.align}
             variant={payload?.variant ?? "default"}
+            className={payload?.className}
           >
             {payload?.content}
           </TooltipContent>
@@ -186,15 +189,17 @@ interface TooltipProps extends Pick<TooltipPrimitive.Positioner.Props, "side" | 
   children: ReactElement
   tooltip: ReactNode
   variant?: TooltipVariant
+  /** Classes for the panel, e.g. a width a variant's own ceiling is too low for. */
+  className?: string
 }
 
-function Tooltip({ children, tooltip, side, align, variant = "default" }: TooltipProps) {
+function Tooltip({ children, tooltip, side, align, variant = "default", className }: TooltipProps) {
   if (!tooltip) return children
 
   return (
     <TooltipTrigger
       handle={tooltipHandle}
-      payload={{ content: tooltip, variant, side, align }}
+      payload={{ content: tooltip, variant, side, align, className }}
       render={children}
     />
   )

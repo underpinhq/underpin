@@ -151,7 +151,10 @@
 
   --font-sans: "Inter Variable", var(--system-font);
   --font-display: "Inter Variable", var(--system-font);
-  --font-mono: monospace;
+  /* The platform's own mono rather than a webfont: a machine string is set in it to be
+     scanned, not to carry a voice, and every system ships one that does that well. */
+  --font-mono:
+    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   /* The platform's own UI font, for the glyphs it draws better than a webfont does: ⇧ ⌘ ⌥ ⌃
      are part of SF Pro's job on a Mac, and Inter's arrows sit light and small beside a letter. */
   --font-system: var(--system-font);
