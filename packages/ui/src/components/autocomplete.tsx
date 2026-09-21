@@ -93,8 +93,9 @@ function AutocompleteItem({ className, children, ...props }: AutocompletePrimiti
       {...props}
     >
       {/* Truncation belongs on a child: `text-overflow` has no effect on a flex container,
-          so the same classes on the item itself clip a long match without an ellipsis. */}
-      <span className="truncate">{children}</span>
+          so the same classes on the item itself clip a long match without an ellipsis. It
+          takes the row's width, so children can lay a hint out against the right edge. */}
+      <span className="min-w-0 flex-1 truncate">{children}</span>
     </AutocompletePrimitive.Item>
   )
 }
