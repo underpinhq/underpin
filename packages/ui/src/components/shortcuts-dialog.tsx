@@ -4,7 +4,7 @@ import { useRef, useState } from "react"
 import { eyebrowClasses } from "../lib/classes"
 import { formatKeys, ShortcutKeys, useShortcutList } from "../lib/shortcuts"
 import { cn } from "../lib/variants"
-import { Dialog, DialogContent, DialogHeader } from "./dialog"
+import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader } from "./dialog"
 import { EmptyState } from "./empty-state"
 import { SearchInput } from "./search-input"
 
@@ -44,7 +44,6 @@ export function ShortcutsDialog({ open, onOpenChange }: ShortcutsDialogProps) {
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         size="2xl"
-        flush
         // The sheet on a phone is a coarse-pointer surface: focusing the field there throws up
         // the on-screen keyboard over the list it is meant to filter.
         initialFocus={() => (matchMedia("(pointer: fine)").matches ? searchRef.current : true)}
@@ -93,6 +92,13 @@ export function ShortcutsDialog({ open, onOpenChange }: ShortcutsDialogProps) {
             ))
           )}
         </div>
+
+        {/* Desktop only: a sheet closes by its X or a swipe, so a band across its foot would
+            only take room from the list. Sticky like the header, since the popup itself is
+            what scrolls here. */}
+        <DialogFooter className="sticky bottom-0 z-20 max-sm:hidden">
+          <DialogClose variant="primary">Done</DialogClose>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

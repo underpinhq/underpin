@@ -132,6 +132,8 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
 
 const dialogContentVariants = variants({
   // Only ever rendered from `sm` up: under it the dialog is a drawer instead (`sheetPopup`).
+  // The popup carries no padding of its own: every section owns its own band, a `DialogBody`
+  // for the padded block, a `DialogHeader` and `DialogFooter` for the ones with a hairline.
   base: [
     "fixed left-1/2 z-50 grid w-[calc(100vw-2rem)] -translate-x-1/2 overflow-y-auto rounded-xl bg-card shadow-ring-popup outline-none",
     // The corner X is the fallback for a dialog with no header; a header hosts its own. Matched
@@ -167,21 +169,11 @@ const dialogContentVariants = variants({
       true: "top-[10vh] max-h-[calc(90vh-2rem)] data-nested:top-[calc(10vh+2.5rem)] data-nested:max-h-[calc(90vh-4.5rem)]",
       false: "top-1/2 max-h-[calc(100vh-2rem)] -translate-y-1/2",
     },
-
-    /**
-     * Drop the dialog's own padding and gap so sections can run edge to edge and draw their
-     * own borders, e.g. a bordered header over a scrolling body over a bordered footer.
-     */
-    flush: {
-      true: "gap-0 p-0",
-      false: "gap-6 p-6",
-    },
   },
 
   defaultVariants: {
     size: "md",
     fixed: true,
-    flush: false,
   },
 })
 
@@ -211,33 +203,22 @@ const sheetPopup = [
   "data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)]",
 ]
 
-const sheetContentVariants = variants({
+const sheetContent = [
   // `relative` anchors the corner X, as `fixed` does on the dialog's own popup.
-  base: [
-    "relative grid min-h-0 flex-1 touch-auto overflow-y-auto overscroll-contain",
-    // As on the dialog: a header brings its own X, so the corner fallback stands down.
-    "has-[[data-slot=dialog-header]]:[&>[data-slot=dialog-corner-close]]:hidden",
-  ],
-
-  variants: {
-    /** As on the dialog, plus room past the home indicator; the grabber covers the top edge. */
-    flush: {
-      true: "gap-0 p-0 pb-[env(safe-area-inset-bottom)]",
-      false: "gap-6 p-6 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))]",
-    },
-  },
-
-  defaultVariants: {
-    flush: false,
-  },
-})
+  "relative grid min-h-0 flex-1 touch-auto overflow-y-auto overscroll-contain",
+  // As on the dialog: a header brings its own X, so the corner fallback stands down.
+  "has-[[data-slot=dialog-header]]:[&>[data-slot=dialog-corner-close]]:hidden",
+  // Room past the home indicator under whatever section sits last; the grabber covers the top.
+  // A footer band cancels this padding with a negative margin and carries the inset itself, so
+  // its fill reaches the sheet's bottom edge instead of stopping short of it.
+  "pb-[env(safe-area-inset-bottom)]",
+]
 
 function DialogContent({
   className,
   children,
   size,
   fixed,
-  flush,
   hideClose,
   ...props
 }: DialogContentProps) {
@@ -271,9 +252,7 @@ function DialogContent({
             {/* The grabber: says the sheet pulls down, and is the one part always in reach. */}
             <div className="mx-auto my-2.5 h-1 w-9 shrink-0 rounded-full bg-border" />
 
-            <Drawer.Content className={sheetContentVariants({ flush, className })}>
-              {body}
-            </Drawer.Content>
+            <Drawer.Content className={cn(sheetContent, className)}>{body}</Drawer.Content>
           </Drawer.Popup>
         </Drawer.Viewport>
       </Drawer.Portal>
@@ -285,7 +264,7 @@ function DialogContent({
       <DialogOverlay />
 
       <DialogPrimitive.Popup
-        className={dialogContentVariants({ size, fixed, flush, className })}
+        className={dialogContentVariants({ size, fixed, className })}
         {...props}
       >
         {body}
@@ -312,14 +291,32 @@ export function useDialogValue<T>(value: T | null | undefined): T | null {
   return value ?? last
 }
 
+/**
+ * The padded block a dialog's content sits in, holding its own header when that header has no
+ * hairline of its own. A dialog whose body scrolls or splits into panes lays out those regions
+ * itself instead, so the column names and the panes reach the popup's edges.
+ */
+function DialogBody({ className, ...props }: ComponentProps<"div">) {
+  return (
+    // `first:max-sm:pt-3` closes the gap under the sheet's grabber, which stands in for the
+    // top padding whenever the body is the sheet's first section.
+    <div
+      className={cn("flex min-h-0 flex-col gap-6 p-6 first:max-sm:pt-3", className)}
+      {...props}
+    />
+  )
+}
+
 const dialogHeaderVariants = variants({
   // `relative` anchors the X, which leaves the row under `sm` where the card header stacks.
   base: "relative",
 
   variants: {
     /**
-     * Give the header its own hairline and padding, for a `flush` dialog whose body scrolls
-     * under it.
+     * Give the header its own band: a hairline and the padding to sit on. It belongs to a
+     * dialog that owns its body as a region — one that scrolls under the header, or splits
+     * into panes. A dialog whose body is a single `DialogBody` block holds its header inside
+     * that block instead, with nothing drawn under it.
      */
     bordered: {
       true: "border-b px-6 py-5",
@@ -387,25 +384,26 @@ function DialogHeader({
   )
 }
 
-const dialogFooterVariants = variants({
-  base: "flex flex-col-reverse flex-wrap gap-x-2 gap-y-4 sm:flex-row sm:justify-end",
-
-  variants: {
-    /**
-     * Give the footer its own band, for a `flush` dialog where the body scrolls behind it: a
-     * hairline, the canvas fill that sets it apart from the white body, and room past the home
-     * indicator on a bottom sheet.
-     */
-    bordered: {
-      true: "border-t bg-background px-6 py-4 max-sm:pb-7",
-    },
-  },
-})
-
-type DialogFooterProps = ComponentProps<"div"> & VariantProps<typeof dialogFooterVariants>
-
-function DialogFooter({ className, bordered, ...props }: DialogFooterProps) {
-  return <div className={dialogFooterVariants({ bordered, className })} {...props} />
+/**
+ * The band a dialog's actions sit in: a hairline, the canvas fill that sets it apart from the
+ * white body above, and room past the home indicator on a bottom sheet. Every dialog with
+ * actions wears it, whether or not its header has a hairline of its own.
+ */
+function DialogFooter({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      className={cn(
+        "flex flex-col-reverse flex-wrap gap-2 border-t bg-background px-6 py-4 sm:flex-row sm:justify-end",
+        // On a sheet the band runs to the bottom edge: the negative margin swallows the
+        // scroll container's home-indicator inset, and the padding gives that room back
+        // inside the fill. The stack reads primary first, so a destructive button is not the
+        // one sitting under the thumb.
+        "max-sm:-mb-[env(safe-area-inset-bottom)] max-sm:pb-[calc(1.75rem+env(safe-area-inset-bottom))]",
+        className,
+      )}
+      {...props}
+    />
+  )
 }
 
 function DialogClose({ ...props }: ComponentProps<typeof Button>) {
@@ -480,6 +478,7 @@ function SideDrawer({ trigger, offset, className, children, ...props }: SideDraw
 
 export {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,

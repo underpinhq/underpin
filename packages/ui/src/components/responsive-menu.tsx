@@ -79,7 +79,7 @@ export function ResponsiveMenu({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger render={trigger}>{children}</DialogTrigger>
 
-        <DialogContent size="sm" flush>
+        <DialogContent size="sm">
           <DialogHeader title={title} bordered />
 
           <div className="min-h-0 overflow-y-auto">
