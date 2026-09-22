@@ -9,8 +9,13 @@ interface IconSwapProps {
   className?: string
 }
 
-/** Two marks that cross-fade with a state, both mounted so closing animates as well as opening. */
-const swap = "transition-[opacity,filter,scale] duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
+/** Two marks that cross-fade with a state, both mounted so closing animates as well as opening.
+ *  Reduced motion drops the travel and keeps the crossfade: the mark still changes, it just
+ *  no longer grows into place. */
+const swap = [
+  "transition-[opacity,filter,scale] duration-200 ease-[cubic-bezier(0.2,0,0,1)]",
+  "motion-reduce:transition-[opacity] motion-reduce:scale-100 motion-reduce:blur-0",
+].join(" ")
 const shown = "scale-100 opacity-100 blur-0"
 const hidden = "scale-[0.25] opacity-0 blur-[4px]"
 

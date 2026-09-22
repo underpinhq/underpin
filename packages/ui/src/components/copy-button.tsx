@@ -45,6 +45,33 @@ function useClipboard({ timeout = 2000 }: { timeout?: number } = {}) {
   return { copied, copy }
 }
 
+interface CopyLabelProps {
+  copied: boolean
+  label: ReactNode
+  copiedLabel: ReactNode
+}
+
+/** One label laid over the other, both in the same grid cell. */
+const copyLabel = "col-start-1 row-start-1 transition-opacity duration-150 ease-out"
+
+/**
+ * The two labels stacked, so the button is as wide as the longer of them in both states and
+ * never resizes under the pointer that just clicked it. The one on its way out keeps its
+ * space rather than unmounting, which is also what lets the swap cross-fade.
+ */
+function CopyLabel({ copied, label, copiedLabel }: CopyLabelProps) {
+  return (
+    <span className="grid">
+      <span aria-hidden={!copied} className={cn(copyLabel, copied ? "opacity-100" : "opacity-0")}>
+        {copiedLabel}
+      </span>
+      <span aria-hidden={copied} className={cn(copyLabel, copied ? "opacity-0" : "opacity-100")}>
+        {label}
+      </span>
+    </span>
+  )
+}
+
 type CopyButtonProps = Omit<ComponentProps<typeof Button>, "prefix" | "onClick" | "children"> & {
   value: string
   /**
@@ -89,7 +116,7 @@ export function CopyButton({
         className={cn(!label && "pointer-coarse:size-10", className)}
         {...props}
       >
-        {label && (clipboard.copied ? copiedLabel : label)}
+        {label && <CopyLabel copied={clipboard.copied} label={label} copiedLabel={copiedLabel} />}
       </Button>
     </Tooltip>
   )

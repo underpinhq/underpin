@@ -1,6 +1,7 @@
 import { useRender } from "@base-ui/react/use-render"
 import type { ComponentProps } from "react"
-import { variants, type VariantProps } from "../lib/variants"
+import { controlTextClasses } from "../lib/classes"
+import { cn, variants, type VariantProps } from "../lib/variants"
 import { SectionHeader } from "./section-header"
 
 /**
@@ -62,6 +63,30 @@ function Card({ render, className, divided, ...props }: CardProps) {
   })
 }
 
+/**
+ * The action band under a card's body: hairline above, the canvas colour rather than the
+ * card's, and the buttons right-aligned with the secondary before the primary. Every card
+ * that carries the actions for its own body wears it, so the controls never float loose
+ * under the surface they belong to. Content before the buttons takes `mr-auto` to stay left.
+ *
+ * The band sets the control type scale, which the buttons in it already carry: it is there so
+ * an `InlineAction`, which takes its size from the strip around it, lines up with them.
+ */
+function CardFooter({ className, render, ...props }: useRender.ComponentProps<"div">) {
+  return useRender({
+    render,
+    defaultTagName: "div",
+    props: {
+      className: cn(
+        "flex flex-wrap items-center justify-end gap-2 border-t bg-background p-4 md:px-5",
+        controlTextClasses,
+        className,
+      ),
+      ...props,
+    },
+  })
+}
+
 export type CardPanelProps = useRender.ComponentProps<"div"> &
   VariantProps<typeof cardPanelVariants>
 
@@ -76,4 +101,4 @@ function CardPanel({ className, render, size, ...props }: CardPanelProps) {
   })
 }
 
-export { Card, CardHeader, CardPanel }
+export { Card, CardFooter, CardHeader, CardPanel }
