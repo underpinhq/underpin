@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react"
+import { startTransition, useEffect, useState, useSyncExternalStore } from "react"
 
 /**
  * Below Tailwind's `sm` (40rem), i.e. the phone layout. Kept as a constant so this JS-driven
@@ -57,4 +57,35 @@ export function useMediaQuery(query: string): boolean {
  */
 export function useBelowSm() {
   return useMediaQuery(BELOW_SM)
+}
+
+/**
+ * The width of the element the caller holds in state, in pixels, rounded down to a multiple
+ * of `step`, and `undefined` until it has been measured. The rounding is what makes the
+ * reading usable as a key: a drag-resize would otherwise report every pixel on the way, and
+ * anything derived from the width (a lattice, a bucket count) would be rebuilt on each one.
+ *
+ * The element comes from a callback ref (`ref={setElement}`) rather than a `RefObject`, so
+ * one that mounts later than the hook is measured as soon as it arrives: a `RefObject` is the
+ * same object on every render, so an effect keyed on it never runs again, and an element
+ * mounted after an error state gave way would never be observed at all.
+ *
+ * The new width arrives as a transition, so whatever is computed from it is interruptible: a
+ * drag-resize keeps the page responsive while the work behind it re-runs, and the first
+ * measurement never holds up the paint of everything around it.
+ */
+export function useElementWidth(element: HTMLElement | null, step = 1) {
+  const [width, setWidth] = useState<number>()
+
+  useEffect(() => {
+    if (!element) return
+    const observer = new ResizeObserver(([entry]) => {
+      const measured = entry?.contentRect.width ?? 0
+      startTransition(() => setWidth(measured > 0 ? Math.floor(measured / step) * step : undefined))
+    })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [element, step])
+
+  return width
 }

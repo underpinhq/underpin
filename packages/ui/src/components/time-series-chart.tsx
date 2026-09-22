@@ -734,7 +734,7 @@ export function TimeSeriesChart({
             </pattern>
           </defs>
 
-          {/* The line's axis; hidden behind the bars, where the left axis is the one read. */}
+          {/* The line's axis; hidden behind the bars, which carry their own on this side. */}
           <YAxis
             yAxisId="value"
             orientation="right"
@@ -752,7 +752,9 @@ export function TimeSeriesChart({
           {hasBars && (
             <YAxis
               yAxisId="bar"
-              orientation="left"
+              // Beside a line the bar's own scale sits opposite it; as the chart itself it
+              // takes the side every other chart's values are read on.
+              orientation={asBars ? "right" : "left"}
               ticks={barTicks}
               domain={[0, barTop]}
               width={AXIS_WIDTH}
@@ -760,7 +762,7 @@ export function TimeSeriesChart({
               tickLine={false}
               tickSize={0}
               tickMargin={8}
-              tick={<ValueTick format={formatBarTick} anchor="end" />}
+              tick={<ValueTick format={formatBarTick} anchor={asBars ? undefined : "end"} />}
             />
           )}
 
