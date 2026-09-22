@@ -16,7 +16,9 @@ export type BreakdownCardProps = Omit<ComponentProps<typeof Card>, "title"> & {
    */
   tabs?: ReactNode
   /**
-   * A compact hairline-topped strip under the body, for a "Details" link or a total.
+   * A compact hairline-topped strip under the body, for a "Details" link or a total. It sets
+   * the small type scale every footer control and note reads at, so its content passes no
+   * size of its own.
    */
   footer?: ReactNode
   /**
@@ -67,9 +69,11 @@ export function BreakdownCard({
         {children}
       </CardPanel>
 
-      {/* A fixed band: 12px over a 20px line and 12px under it, whatever the body is showing. */}
+      {/* A fixed band: 12px over a 20px line and 12px under it, whatever the body is showing.
+          The line is `leading-5`, not the 16px one this size carries by default, so the band
+          is 44px for a footer that passes plain text as much as for one that pins its own row. */}
       {footer && (
-        <CardPanel size="none" className="px-4 py-3 text-sm md:px-5">
+        <CardPanel size="none" className="px-4 py-3 text-xs leading-5 md:px-5">
           {footer}
         </CardPanel>
       )}
