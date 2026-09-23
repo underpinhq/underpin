@@ -5,7 +5,7 @@ import { variants, type VariantProps } from "../lib/variants"
 
 const inputVariants = variants({
   extend: interactiveVariants,
-  base: `appearance-none min-h-0 w-full self-stretch bg-card text-foreground ${controlTextClasses} pointer-coarse:text-base break-words focus:shadow-edge-focus disabled:text-muted-foreground`,
+  base: `appearance-none min-h-0 w-full self-stretch bg-card text-foreground ${controlTextClasses} break-words focus:shadow-edge-focus disabled:text-muted-foreground`,
 
   variants: {
     // The vertical padding carries the pixel a border would have taken, so a field is as tall
@@ -13,7 +13,7 @@ const inputVariants = variants({
     size: {
       sm: "px-2 py-[5px] font-normal rounded-md",
       md: "px-3 py-[9px] rounded-md",
-      lg: "px-4 py-[11px] rounded-lg sm:text-sm",
+      lg: "px-4 py-[11px] rounded-lg text-sm",
     },
   },
 

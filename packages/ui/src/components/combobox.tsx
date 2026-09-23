@@ -44,14 +44,7 @@ function ComboboxInput({
       className={inputVariants({
         hover,
         size,
-        className: cn(
-          "focus:shadow-edge-focus",
-          // Input's coarse `text-base` is the 16px floor that stops iOS zooming the page on
-          // focus. A combobox field sits above control-sized rows, so that floor makes the
-          // placeholder larger than the list it filters.
-          "pointer-coarse:text-(length:--text-control)",
-          className,
-        ),
+        className: cn("focus:shadow-edge-focus", className),
       })}
       {...props}
     />

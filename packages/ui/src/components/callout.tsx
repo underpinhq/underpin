@@ -26,7 +26,7 @@ const calloutVariants = variants({
 
 /** The glyph carries the tone on its own, so the words beside it stay in the page's ink. */
 const calloutIconVariants = variants({
-  base: "mt-px size-4 shrink-0 self-start",
+  base: "mt-0.5 size-4 shrink-0 self-start",
 
   variants: {
     variant: {
@@ -165,7 +165,10 @@ function Callout({ children, className, variant, prefix, suffix, ...props }: Cal
 function CalloutText({ className, ...props }: ComponentProps<"p">) {
   return (
     <p
-      className={cn("text-pretty text-(length:--text-control) font-medium leading-4.5", className)}
+      className={cn(
+        "text-pretty text-(length:--text-control) font-medium leading-normal",
+        className,
+      )}
       {...props}
     />
   )
