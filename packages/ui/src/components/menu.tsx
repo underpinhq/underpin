@@ -3,6 +3,7 @@
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
 import type { ComponentProps } from "react"
 import {
+  POPUP_SIDE_OFFSET,
   popoverAnimationClasses,
   popupGroupLabelClasses,
   popupItemClasses,
@@ -27,7 +28,7 @@ const menuIndicatorClasses =
 
 function MenuContent({
   className,
-  sideOffset = 4,
+  sideOffset = POPUP_SIDE_OFFSET,
   align,
   side,
   ...props

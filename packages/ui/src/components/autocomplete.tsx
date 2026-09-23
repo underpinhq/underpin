@@ -2,6 +2,7 @@
 
 import { Autocomplete as AutocompletePrimitive } from "@base-ui/react/autocomplete"
 import {
+  POPUP_SIDE_OFFSET,
   controlTextClasses,
   popoverAnimationClasses,
   popupItemClasses,
@@ -45,7 +46,7 @@ function AutocompleteContent({
   children,
   align,
   side,
-  sideOffset = 4,
+  sideOffset = POPUP_SIDE_OFFSET,
   ...props
 }: AutocompletePrimitive.Popup.Props &
   Pick<AutocompletePrimitive.Positioner.Props, "align" | "side" | "sideOffset">) {

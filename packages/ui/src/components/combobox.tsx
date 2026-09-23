@@ -3,6 +3,7 @@
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox"
 import type { ReactNode } from "react"
 import {
+  POPUP_SIDE_OFFSET,
   controlTextClasses,
   popoverAnimationClasses,
   popupGroupLabelClasses,
@@ -44,7 +45,7 @@ function ComboboxInput({
         hover,
         size,
         className: cn(
-          "focus:border-ring",
+          "focus:shadow-edge-focus",
           // Input's coarse `text-base` is the 16px floor that stops iOS zooming the page on
           // focus. A combobox field sits above control-sized rows, so that floor makes the
           // placeholder larger than the list it filters.
@@ -68,7 +69,7 @@ function ComboboxContent({
   children,
   align,
   side,
-  sideOffset = 4,
+  sideOffset = POPUP_SIDE_OFFSET,
   ...props
 }: ComboboxPrimitive.Popup.Props &
   Pick<ComboboxPrimitive.Positioner.Props, "align" | "side" | "sideOffset">) {

@@ -5,13 +5,15 @@ import { variants, type VariantProps } from "../lib/variants"
 
 const inputVariants = variants({
   extend: interactiveVariants,
-  base: `appearance-none min-h-0 w-full self-stretch bg-card text-foreground ${controlTextClasses} pointer-coarse:text-base break-words focus:border-ring disabled:text-muted-foreground`,
+  base: `appearance-none min-h-0 w-full self-stretch bg-card text-foreground ${controlTextClasses} pointer-coarse:text-base break-words focus:shadow-edge-focus disabled:text-muted-foreground`,
 
   variants: {
+    // The vertical padding carries the pixel a border would have taken, so a field is as tall
+    // as a button of the same size: the edge is a ring outside the box.
     size: {
-      sm: "px-2 py-1 font-normal rounded-md",
-      md: "px-3 py-2 rounded-md",
-      lg: "px-4 py-2.5 rounded-lg sm:text-sm",
+      sm: "px-2 py-[5px] font-normal rounded-md",
+      md: "px-3 py-[9px] rounded-md",
+      lg: "px-4 py-[11px] rounded-lg sm:text-sm",
     },
   },
 
@@ -49,10 +51,10 @@ type InputProps = Omit<ComponentProps<"input">, "size"> &
   VariantProps<typeof inputVariants> &
   PasswordManagerProps
 
-function Input({ className, hover, size, allowPasswordManager, ...props }: InputProps) {
+function Input({ className, hover, bordered, size, allowPasswordManager, ...props }: InputProps) {
   return (
     <input
-      className={inputVariants({ hover, size, className })}
+      className={inputVariants({ hover, bordered, size, className })}
       {...passwordManagerAttributes(allowPasswordManager)}
       {...props}
     />

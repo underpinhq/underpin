@@ -5,17 +5,18 @@ import { cn, variants, type VariantProps } from "../lib/variants"
 import { SectionHeader } from "./section-header"
 
 /**
- * The one raised surface in the app: a white panel on the canvas, 12px radius, clipping
- * whatever sits in its corners. Its edge is the matted ring, never a border, and it casts no
- * shadow. Every card, list card and stat strip is this recipe; change it here and it changes
+ * The one raised surface in the app: a white panel on the canvas, 8px radius, clipping
+ * whatever sits in its corners. `shadow-card` is its 1px edge, drawn outside the box, plus a
+ * small shadow under it; a card that links somewhere lifts to `shadow-card-hover` under the
+ * pointer. Every card, list card and stat strip is this recipe; change it here and it changes
  * everywhere.
  */
-export const cardSurfaceClasses = "overflow-clip rounded-xl bg-card shadow-ring"
+export const cardSurfaceClasses = "overflow-clip rounded-lg bg-card shadow-card"
 
 const cardVariants = variants({
   base: [
     cardSurfaceClasses,
-    "relative flex flex-col hover:[&[href]]:z-10 hover:[&[href]]:shadow-ring-hover",
+    "relative flex flex-col transition-shadow duration-150 ease-out hover:[&[href]]:z-10 hover:[&[href]]:shadow-card-hover",
   ],
 
   variants: {

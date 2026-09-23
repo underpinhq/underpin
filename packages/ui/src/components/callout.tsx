@@ -4,14 +4,18 @@ import { cn, variants, type VariantProps } from "../lib/variants"
 import { Stack } from "./stack"
 
 const calloutVariants = variants({
-  base: "w-full gap-x-2.5 rounded-[10px] border px-3.5 py-3 text-foreground",
+  // The edge is a ring outside the box, in the tone at 30%, like every edge in the library.
+  base: "w-full gap-x-2.5 rounded-[10px] px-3.5 py-3 text-foreground",
 
   variants: {
     variant: {
-      soft: "bg-muted",
-      warning: "border-warning-foreground/30 bg-warning-subtle",
-      success: "border-success-foreground/30 bg-success-subtle",
-      danger: "border-danger-foreground/30 bg-danger-subtle",
+      soft: "bg-muted shadow-edge",
+      warning:
+        "bg-warning-subtle shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-warning-foreground)_30%,transparent)]",
+      success:
+        "bg-success-subtle shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-success-foreground)_30%,transparent)]",
+      danger:
+        "bg-danger-subtle shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-danger-foreground)_30%,transparent)]",
     },
   },
 

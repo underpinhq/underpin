@@ -7,12 +7,12 @@ const kbdVariants = variants({
   // A cap is as wide as the widest single key it has to hold (`W`, measured), so a column of
   // them is a column, not a ragged edge — `tabular-nums` evens out digits, nothing evens out
   // letters. Anything longer than that grows past it.
-  base: "inline-flex min-w-[2em] justify-center gap-[0.1em] -my-0.5 px-[0.4em] py-[0.088em] whitespace-nowrap tabular-nums rounded-sm border font-system text-xs/tight font-medium text-muted-foreground",
+  base: "inline-flex min-w-[2em] justify-center gap-[0.1em] -my-0.5 px-[0.4em] py-[0.088em] whitespace-nowrap tabular-nums rounded-sm font-system text-xs/tight font-medium text-muted-foreground",
 
   variants: {
     variant: {
-      soft: "border-transparent bg-accent",
-      secondary: "bg-background",
+      soft: "bg-accent",
+      secondary: "bg-background shadow-edge",
     },
   },
 

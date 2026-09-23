@@ -8,20 +8,25 @@ import { slot } from "../lib/slot"
 import { cn, variants, type VariantProps } from "../lib/variants"
 
 /*
- * The fill and the border are a `::before` layer under the content, so a press can squeeze the
+ * The fill and the edge are a `::before` layer under the content, so a press can squeeze the
  * surface while the label holds still (a transform on text re-rasterises the glyphs every
- * frame and flickers). The layer's border sits on the button's edge, so a `ButtonGroup` can
- * still overlap neighbours by that pixel.
+ * frame and flickers). The edge is the layer's ring, drawn a pixel outside it like every edge
+ * in the library, so it squeezes with the fill. Nothing clips the button, or the ring would
+ * be cut off.
  */
 const buttonSurfaceClasses = [
-  "relative isolate border-0 before:absolute before:inset-0 before:-z-10 before:rounded-[inherit]",
-  "before:border before:border-transparent before:transition-[inset,background-color,border-color,opacity] before:duration-75 before:ease-out",
+  "relative isolate before:absolute before:inset-0 before:-z-10 before:rounded-[inherit]",
+  "before:transition-[inset,background-color,box-shadow,opacity] before:duration-75 before:ease-out",
 ]
 
+// The shared chrome without its edge or cursor, which the button draws on its surface layer
+// and gates on `hover` below.
+const buttonInteractiveClasses = interactiveVariants({ hover: false })
+
 const buttonVariants = variants({
-  extend: interactiveVariants,
   base: [
-    `group/button inline-flex items-center justify-center font-medium ${controlTextClasses} text-start rounded-md overflow-clip hover:z-10`,
+    buttonInteractiveClasses,
+    `group/button inline-flex items-center justify-center font-medium ${controlTextClasses} text-start rounded-md hover:z-10`,
     "disabled:opacity-60 disabled:pointer-events-none aria-disabled:opacity-60 aria-disabled:pointer-events-none",
     ...buttonSurfaceClasses,
   ],
@@ -36,7 +41,7 @@ const buttonVariants = variants({
       danger: "before:bg-danger text-danger-on hover:before:bg-danger/90",
     },
     bordered: {
-      true: "border-transparent before:border-border",
+      true: "before:shadow-edge",
     },
     // A fixed height and no vertical padding, so a button lines up with the inputs and
     // triggers beside it whatever it holds. `md` is the control height; `sm` fits inside a
@@ -50,17 +55,12 @@ const buttonVariants = variants({
       // a wide button squeezes as much as a small one; a percentage scale squeezed in
       // proportion to the size. `styles.css` dims instead on a touch screen. Rides `hover`: a
       // disabled control does not answer.
-      true: "active:not-disabled:not-aria-disabled:before:inset-[2px]",
+      true: "not-disabled:cursor-pointer active:not-disabled:not-aria-disabled:before:inset-[2px]",
     },
   },
 
-  // Overrides the shared rule that tints the button's own border, which the layer draws instead.
   compoundVariants: [
-    {
-      hover: true,
-      bordered: true,
-      class: "hover:not-disabled:border-transparent hover:not-disabled:before:border-ring",
-    },
+    { hover: true, bordered: true, class: "hover:not-disabled:before:shadow-edge-hover" },
   ],
 
   defaultVariants: {

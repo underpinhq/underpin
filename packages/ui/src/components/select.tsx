@@ -3,6 +3,7 @@
 import { Select as SelectPrimitive } from "@base-ui/react/select"
 import type { ReactNode } from "react"
 import {
+  POPUP_SIDE_OFFSET,
   popoverAnimationClasses,
   popupGroupLabelClasses,
   popupItemClasses,
@@ -79,7 +80,7 @@ function SelectContent({
   children,
   align,
   side,
-  sideOffset = 4,
+  sideOffset = POPUP_SIDE_OFFSET,
   alignItemWithTrigger = false,
   ...props
 }: SelectPrimitive.Popup.Props &

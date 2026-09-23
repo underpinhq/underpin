@@ -88,9 +88,9 @@ function TooltipArrow() {
     <TooltipPrimitive.Arrow
       className={cn(
         "tooltip-arrow relative block h-[7px] w-3.5 overflow-clip",
-        // The offsets are measured from the panel's padding box, so pulling the window its own
-        // depth lands it over the 1px border rather than under it: the fill opens the line across
-        // the mouth and the slopes start where the line stops, not a pixel inside or outside it.
+        // The offsets are measured from the panel's box, so pulling the window its own depth
+        // lands it over the 1px edge drawn outside that box: the fill opens the line across the
+        // mouth and the slopes start where the line stops, not a pixel inside or outside it.
         "data-[side=bottom]:-top-[7px]",
         "data-[side=top]:-bottom-[7px] data-[side=top]:rotate-180",
         "data-[side=left]:-right-[10.5px] data-[side=left]:rotate-90",
@@ -99,7 +99,7 @@ function TooltipArrow() {
     >
       {/* The corner that ends up as the tip is rounded, so the point reads as drawn rather
           than as a shard of the panel. */}
-      <div className="absolute bottom-0 left-1/2 size-[calc(0.4375rem*1.4142)] -translate-x-1/2 translate-y-1/2 rotate-45 rounded-tl-[3px] border border-border bg-popover" />
+      <div className="absolute bottom-0 left-1/2 size-[calc(0.4375rem*1.4142)] -translate-x-1/2 translate-y-1/2 rotate-45 rounded-tl-[3px] bg-popover shadow-edge" />
     </TooltipPrimitive.Arrow>
   )
 }

@@ -106,7 +106,7 @@ const drawerBackdropClasses = [
   "data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)]",
 ]
 
-/** The ink-and-blur backdrop behind the dialog. Rendered by `DialogContent`. */
+/** The scrim behind the dialog. Rendered by `DialogContent`. */
 function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) {
   const sheet = use(SheetContext)
   const { Backdrop } = useParts()
@@ -118,10 +118,7 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
       // its own rather than staying as crisp as the dialog on top of it.
       forceRender
       className={cn(
-        // The blur is static: only the ink's opacity animates, so the page behind never
-        // sharpens and re-blurs mid-transition. `dialog-overlay` is what the reduced
-        // transparency rule in `styles.css` turns the blur off through.
-        "dialog-overlay fixed inset-0 z-50 bg-scrim supports-[backdrop-filter]:backdrop-blur-xs",
+        "fixed inset-0 z-50 bg-scrim",
         sheet ? drawerBackdropClasses : dialogOverlayAnimationClasses,
         className,
       )}
@@ -135,7 +132,7 @@ const dialogContentVariants = variants({
   // The popup carries no padding of its own: every section owns its own band, a `DialogBody`
   // for the padded block, a `DialogHeader` and `DialogFooter` for the ones with a hairline.
   base: [
-    "fixed left-1/2 z-50 grid w-[calc(100vw-2rem)] -translate-x-1/2 overflow-y-auto rounded-xl bg-card shadow-ring-popup outline-none",
+    "fixed left-1/2 z-50 grid w-[calc(100vw-2rem)] -translate-x-1/2 overflow-y-auto rounded-xl bg-card shadow-modal outline-none",
     // The corner X is the fallback for a dialog with no header; a header hosts its own. Matched
     // on the content rather than as the header's sibling, so a header wrapped in a `contents`
     // form still retires it instead of leaving two X's stacked in the corner.
@@ -195,7 +192,7 @@ type DialogContentProps = Omit<DialogPrimitive.Popup.Props, "className"> &
  * up once it is scrolled to the top, so a swipe on a scrolled list scrolls it.
  */
 const sheetPopup = [
-  "flex max-h-[calc(100dvh-3rem)] w-full touch-none flex-col overflow-hidden rounded-t-xl bg-card shadow-ring-popup outline-none",
+  "flex max-h-[calc(100dvh-3rem)] w-full touch-none flex-col overflow-hidden rounded-t-xl bg-card shadow-modal outline-none",
   "[transform:translateY(var(--drawer-swipe-movement-y))]",
   "transition-transform duration-[450ms] ease-[cubic-bezier(0.32,0.72,0,1)]",
   "data-swiping:select-none data-swiping:duration-0",
@@ -414,9 +411,11 @@ function DialogClose({ ...props }: ComponentProps<typeof Button>) {
 /**
  * The side panel: pinned to the left edge at full height, following the finger left and then
  * either springing back or riding the swipe's own momentum out, as the sheet does downward.
+ * `shadow-drawer` is the modal shadow cast sideways, with the edge first: that edge is the
+ * panel's right hairline, so the panel carries no border of its own.
  */
 const sidePopup = [
-  "flex h-full w-70 touch-none flex-col border-r bg-background outline-none",
+  "flex h-full w-70 touch-none flex-col bg-background shadow-drawer outline-none",
   "[transform:translateX(var(--drawer-swipe-movement-x))]",
   "transition-transform duration-[450ms] ease-[cubic-bezier(0.32,0.72,0,1)]",
   "data-swiping:select-none data-swiping:duration-0",
@@ -458,10 +457,7 @@ function SideDrawer({ trigger, offset, className, children, ...props }: SideDraw
       <Drawer.Portal>
         <Drawer.Backdrop
           style={inset}
-          className={cn(
-            "dialog-overlay fixed inset-0 z-50 bg-scrim supports-[backdrop-filter]:backdrop-blur-xs",
-            drawerBackdropClasses,
-          )}
+          className={cn("fixed inset-0 z-50 bg-scrim", drawerBackdropClasses)}
         />
 
         <Drawer.Viewport style={inset} className="fixed inset-0 z-50 flex">

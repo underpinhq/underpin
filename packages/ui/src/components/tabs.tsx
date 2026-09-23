@@ -32,12 +32,13 @@ const tabsListVariants = variants({
   variants: {
     variant: {
       // Segmented control, sized like an `md` Button so it sits flush beside one in a header:
-      // the same 13px text, the same `--spacing-control` height, and a 6px outer radius over a
-      // 3px inset (so the inner pill radius is 3px).
+      // the same 13px text, the same `--spacing-control` height, the same outer edge, and a
+      // 6px outer radius over a 3px inset (so the inner pill radius is 3px). Each tab fills
+      // the track's height, so the pill meets the inset on every side.
       segmented: {
-        list: "justify-center rounded-md border bg-card p-[3px]",
+        list: "justify-center rounded-md bg-card p-[3px] shadow-edge",
         indicator: "rounded-[3px] bg-muted",
-        trigger: `rounded-[3px] px-2.5 py-[5px] ${controlTextClasses}`,
+        trigger: `h-full rounded-[3px] px-2.5 ${controlTextClasses}`,
       },
       // Plain pills: no track, no gap and no padding around the row, so the first label sits
       // flush with whatever the list aligns to; the active tab sits on a soft pill. For

@@ -1,7 +1,7 @@
 "use client"
 
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
-import { popoverAnimationClasses, popupSurfaceClasses } from "../lib/classes"
+import { POPUP_SIDE_OFFSET, popoverAnimationClasses, popupSurfaceClasses } from "../lib/classes"
 import { cn } from "../lib/variants"
 
 const Popover = PopoverPrimitive.Root
@@ -11,7 +11,7 @@ function PopoverContent({
   className,
   align = "center",
   side,
-  sideOffset = 4,
+  sideOffset = POPUP_SIDE_OFFSET,
   anchor,
   collisionAvoidance,
   ...props
