@@ -7,9 +7,14 @@ import { FormattedNumber, type NumberFormat } from "./formatted-number"
 const stripVariants = variants({
   // Stacked in a tighter cut (see the item) until there is room for one row: two-up on a
   // phone, three-up from a tablet, then a flex row that fits however many stats there are.
-  // A lone last tile spans the row on a phone.
+  // A short last row stretches to the strip's edge instead of leaving an empty cell: a lone
+  // last tile spans the row on a phone, and at three-up the last tile takes whatever the row
+  // has left (four stats read three and one, five read three and two).
   // A container, so a figure can be sized against the whole strip rather than its own cell.
-  base: "@container group/strip grid grid-cols-2 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-3",
+  base: [
+    "@container group/strip grid grid-cols-2 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2",
+    "sm:grid-cols-3 sm:[&>*:last-child:nth-child(3n+1)]:col-span-3 sm:[&>*:last-child:nth-child(3n+2)]:col-span-2",
+  ],
 
   variants: {
     variant: {
@@ -22,10 +27,10 @@ const stripVariants = variants({
     },
 
     // Where the stacked grid gives way to one row. A cell of that row is the full width over
-    // the number of stats, so how early it can happen is the caller's to know: three stats
-    // are comfortable on a laptop, six are not. `wide` is measured for six with a change
-    // beside each label: a label of about twelve characters plus a percentage holds from
-    // 1360px up and clips at `xl`.
+    // the number of stats, so how early it can happen is the caller's to know. `lg` carries
+    // up to four stats, which are comfortable on a laptop. `wide` carries up to six with a
+    // change beside each label: a label of about twelve characters plus a percentage holds
+    // from 1360px up and clips at `xl`.
     row: {
       lg: "lg:flex lg:flex-wrap",
       wide: "min-[1360px]:flex min-[1360px]:flex-wrap",
@@ -46,20 +51,20 @@ function StatStrip({ className, variant, row, ...props }: StatStripProps) {
   )
 }
 
-// Sized against the strip (`cqw`, the strip being the container) rather than its own cell, so a
-// figure comes out the same size whether the strip holds four stats or six. The share follows
-// the layout instead of the count: half the strip per cell while the grid is two-up, a third
-// three-up, and a sixth once the cells sit in one row, six being the most a row carries.
-// Measured: ~26px on a phone, the 28px cap from about 1270px of strip in one row, with the
-// 18px floor never binding above a ~220px strip. Tabular digits are wider than proportional
-// ones, so the single-row share is 2.2% and the cap 28: a "$30.6K" beside its "vs $9.3K"
-// still fits a sixth of the strip.
+// Sized against the strip (`cqw`, the strip being the container) rather than its own cell, so
+// every figure in a strip comes out the same size. The share follows the layout: half the
+// strip per cell while the grid is two-up, a third three-up, and in one row the most cells
+// the row variant carries: a quarter for `lg`, a sixth for `wide`. Measured: ~26px on a
+// phone; in one row, the 28px cap from about 850px of `lg` strip and 1270px of `wide` strip,
+// with the 18px floor never binding. Tabular digits are wider than proportional ones, so the
+// shares are 3.3% and 2.2% and the cap 28: a "$30.6K" beside its "vs $9.3K" still fits its
+// cell.
 const valueClasses = cn(
   // Tabular, so a figure that repolls in place or steps on a range change does not nudge
   // what sits beside it.
   "mt-0.5 truncate font-display font-semibold tracking-[-0.01em] text-[clamp(1.125rem,8cqw,1.75rem)] leading-[1.3] tabular-nums sm:mt-1",
   "sm:text-[clamp(1.125rem,5cqw,1.75rem)]",
-  "group-data-[row=lg]/strip:lg:text-[clamp(1.125rem,2.2cqw,1.75rem)]",
+  "group-data-[row=lg]/strip:lg:text-[clamp(1.125rem,3.3cqw,1.75rem)]",
   "group-data-[row=wide]/strip:min-[1360px]:text-[clamp(1.125rem,2.2cqw,1.75rem)]",
 )
 
