@@ -6,7 +6,7 @@ import { SectionHeader } from "./section-header"
 type FormSectionProps = Omit<useRender.ComponentProps<"section">, "title"> & {
   id?: string
   /**
-   * Optional heading. Leave it out inside the settings dialog, whose header owns the title.
+   * Optional heading. Leave it out when the page header above already names the section.
    */
   title?: ReactNode
   description?: ReactNode

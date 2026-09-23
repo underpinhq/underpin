@@ -7,10 +7,16 @@ export function Nav({ className, ...props }: ComponentProps<"nav">) {
 }
 
 /**
- * Muted group label above a run of nav links.
+ * Muted group label above a run of nav links, in capitals. It starts on the rows' own inset,
+ * so the label sits over the rows' leading column rather than hanging off it.
  */
 export function NavLabel({ className, ...props }: ComponentProps<"p">) {
-  return <p className={cn("px-2.5 pt-1 pb-1.5", eyebrowClasses, className)} {...props} />
+  return (
+    <p
+      className={cn("px-2 pt-1.5 pb-1 uppercase tracking-wide", eyebrowClasses, className)}
+      {...props}
+    />
+  )
 }
 
 /**

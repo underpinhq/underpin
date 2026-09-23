@@ -6,6 +6,9 @@ import { startTransition, useEffect, useState, useSyncExternalStore } from "reac
  */
 const BELOW_SM = "(max-width: 39.9375rem)"
 
+/** Tailwind's `lg` and up, where an app shell has room for a side rail. */
+export const FROM_LG = "(min-width: 64rem)"
+
 interface MediaQueryStore {
   subscribe: (onChange: () => void) => () => void
   getSnapshot: () => boolean
