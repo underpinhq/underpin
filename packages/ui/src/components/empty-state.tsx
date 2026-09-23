@@ -28,10 +28,24 @@ const emptyStateVariants = variants({
         action: "mt-3",
       },
     },
+    size: {
+      md: {},
+      sm: {},
+    },
   },
+
+  compoundVariants: [
+    // The block at the scale of a short list: a 36px circle, a 28px inset, a wider sentence.
+    {
+      variant: "block",
+      size: "sm",
+      class: { root: "py-7", icon: "size-9 [&_svg]:size-4.5", description: "max-w-2xl" },
+    },
+  ],
 
   defaultVariants: {
     variant: "block",
+    size: "md",
   },
 })
 
@@ -45,7 +59,8 @@ type EmptyStateProps = Omit<ComponentProps<"div">, "title"> &
 
 /**
  * The one empty state. `block` fills a card or list with a centered icon, title and
- * description; `inline` is a single muted line inside a form section.
+ * description, `sm` for one inside a short list; `inline` is a single muted line inside a
+ * form section.
  */
 export function EmptyState({
   icon,
@@ -53,10 +68,11 @@ export function EmptyState({
   description,
   action,
   variant,
+  size,
   className,
   ...props
 }: EmptyStateProps) {
-  const styles = emptyStateVariants({ variant })
+  const styles = emptyStateVariants({ variant, size })
 
   return (
     <div className={cn(styles.root(), className)} {...props}>

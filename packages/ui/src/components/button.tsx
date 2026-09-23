@@ -39,6 +39,8 @@ const buttonVariants = variants({
       soft: "before:bg-muted text-secondary-foreground hover:before:bg-muted/75 hover:text-foreground",
       ghost: "text-secondary-foreground hover:before:bg-muted hover:text-foreground",
       danger: "before:bg-danger text-danger-on hover:before:bg-danger/90",
+      // A page's trigger for a destructive action; the solid `danger` is for the confirm.
+      "secondary-danger": "before:bg-card text-danger-foreground hover:before:bg-muted",
     },
     bordered: {
       true: "before:shadow-edge",
@@ -117,7 +119,7 @@ function Button({
         variant,
         size,
         hover,
-        bordered: bordered ?? variant === "secondary",
+        bordered: bordered ?? (variant === "secondary" || variant === "secondary-danger"),
         className: cn(square && buttonSquareClasses, className),
       }),
       children: (

@@ -11,7 +11,7 @@ const badgeVariants = variants({
   variants: {
     variant: {
       secondary: "bg-background shadow-edge hover:[&[href],&[type]]:bg-muted",
-      soft: "bg-border/50 hover:[&[href],&[type]]:bg-border/75",
+      soft: "bg-badge-soft hover:[&[href],&[type]]:bg-border/75",
       // The edge takes the `-foreground` hue, the same one the label is set in, so a badge
       // and a callout of the same tone draw one colour rather than two.
       success:
@@ -27,7 +27,7 @@ const badgeVariants = variants({
     },
     size: {
       sm: "px-1 py-0 gap-1 text-xs",
-      md: "px-1.5 py-0.5 gap-1.5 text-xs",
+      md: "px-1.5 py-0.75 gap-1.5 text-xs",
       lg: "px-2 py-1 gap-2 text-sm rounded-md",
     },
   },

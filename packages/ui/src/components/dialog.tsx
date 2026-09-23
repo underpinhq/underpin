@@ -390,11 +390,10 @@ function DialogFooter({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "flex flex-col-reverse flex-wrap gap-2 border-t bg-background px-6 py-4 sm:flex-row sm:justify-end",
+        "flex flex-col flex-wrap gap-2 border-t bg-background px-6 py-4 sm:flex-row sm:justify-end",
         // On a sheet the band runs to the bottom edge: the negative margin swallows the
         // scroll container's home-indicator inset, and the padding gives that room back
-        // inside the fill. The stack reads primary first, so a destructive button is not the
-        // one sitting under the thumb.
+        // inside the fill. The stack keeps the row's order, so the primary sits nearest the thumb.
         "max-sm:-mb-[env(safe-area-inset-bottom)] max-sm:pb-[calc(1.75rem+env(safe-area-inset-bottom))]",
         className,
       )}

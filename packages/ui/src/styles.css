@@ -75,6 +75,8 @@
   --color-destructive: var(--color-danger);
 
   --color-border: light-dark(oklch(0.92 0.004 80), oklch(0.335 0.005 80));
+  /* The soft badge fill: the hairline at half strength in light, a faint white lift in dark. */
+  --color-badge-soft: light-dark(oklch(0.92 0.004 80 / 50%), oklch(1 0 0 / 4%));
   --color-input: light-dark(oklch(0.868 0.005 80), oklch(0.39 0.005 80));
   --color-ring: light-dark(oklch(0.868 0.005 80), oklch(0.44 0.005 80));
   /* Keyboard focus ring. Blue, so it never blends into a button or a border. */

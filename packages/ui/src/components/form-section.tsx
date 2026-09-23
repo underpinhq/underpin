@@ -12,7 +12,7 @@ type FormSectionProps = Omit<useRender.ComponentProps<"section">, "title"> & {
   description?: ReactNode
   actions?: ReactNode
   /**
-   * Right-aligned actions after the rows, e.g. a save button. Rendered as the last row.
+   * Right-aligned actions after the rows, e.g. a save button, on the `CardFooter` band.
    */
   footer?: ReactNode
 }
@@ -39,7 +39,13 @@ export function FormSection({
     props: {
       id,
       // The container its rows lay themselves out against (see DetailRow's `form` density).
-      className: cn("@container flex flex-col divide-y px-4 md:px-5", className),
+      // Row hairlines stop at the inset; the header's and the footer's run edge to edge, so the
+      // row above the footer drops its own.
+      className: cn(
+        "@container flex flex-col divide-y px-4 md:px-5",
+        footer && "[&>:nth-last-child(2)]:border-b-0",
+        className,
+      ),
       children: (
         <>
           {(title || actions) && (
@@ -48,7 +54,7 @@ export function FormSection({
               // Two columns from the same container width the rows split at: the description
               // wraps inside its own column and the action stays at the end of the title line,
               // rather than dropping under a long description on a wide panel.
-              className="py-4 @xl:flex-nowrap [&>:last-child]:@xl:shrink-0"
+              className="-mx-4 w-auto px-4 py-4 md:-mx-5 md:px-5 @xl:flex-nowrap [&>:last-child]:@xl:shrink-0"
               title={title}
               description={description}
               actions={actions}
@@ -57,7 +63,11 @@ export function FormSection({
 
           {children}
 
-          {footer && <div className="flex justify-end py-5">{footer}</div>}
+          {footer && (
+            <div className="-mx-4 flex flex-wrap items-center justify-end gap-2 border-t bg-background px-4 py-4 md:-mx-5 md:px-5">
+              {footer}
+            </div>
+          )}
         </>
       ),
       ...props,

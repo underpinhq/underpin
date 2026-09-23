@@ -26,6 +26,10 @@ const cardVariants = variants({
     divided: {
       true: "divide-y",
     },
+    /** The edge in the danger tone, for a card whose every action destroys something. */
+    danger: {
+      true: "shadow-card-danger",
+    },
   },
 })
 
@@ -56,11 +60,11 @@ function CardHeader(props: ComponentProps<typeof SectionHeader>) {
 
 export type CardProps = useRender.ComponentProps<"div"> & VariantProps<typeof cardVariants>
 
-function Card({ render, className, divided, ...props }: CardProps) {
+function Card({ render, className, divided, danger, ...props }: CardProps) {
   return useRender({
     render,
     defaultTagName: "div",
-    props: { className: cardVariants({ divided, className }), ...props },
+    props: { className: cardVariants({ divided, danger, className }), ...props },
   })
 }
 

@@ -9,6 +9,7 @@ const detailRowVariants = variants({
     root: "",
     label: "",
     value: "",
+    below: "",
   },
 
   variants: {
@@ -21,6 +22,7 @@ const detailRowVariants = variants({
         root: "grid items-start gap-x-8 gap-y-3 py-5 @xl:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]",
         label: "flex min-w-0 flex-col gap-1",
         value: "flex w-full min-w-0 flex-col gap-2 @xl:justify-self-end",
+        below: "col-span-full flex min-w-0 flex-col gap-3",
       },
       comfortable: {
         root: "grid items-start gap-x-8 gap-y-1 py-3 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]",
@@ -53,6 +55,8 @@ type DetailRowProps = useRender.ComponentProps<"div"> &
      * at its intrinsic width instead of stretching.
      */
     valueClassName?: string
+    /** Full-width content under the label and the control, such as chips. `form` only. */
+    below?: ReactNode
   }
 
 /**
@@ -66,6 +70,7 @@ export function DetailRow({
   label,
   description,
   valueClassName,
+  below,
   className,
   children,
   render,
@@ -95,6 +100,8 @@ export function DetailRow({
           </LabelTag>
 
           <ValueTag className={styles.value({ className: valueClassName })}>{children}</ValueTag>
+
+          {isForm && below && <div className={styles.below()}>{below}</div>}
         </>
       ),
       ...props,

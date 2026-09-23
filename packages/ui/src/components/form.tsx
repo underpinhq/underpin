@@ -69,6 +69,12 @@ function errorMessage(error: unknown) {
   return
 }
 
+/** The error a touched field shows, for a field that renders its own control and message. */
+export function fieldError(meta: { isTouched: boolean; errors: unknown[] }) {
+  if (!meta.isTouched) return
+  return meta.errors.map(errorMessage).find(Boolean)
+}
+
 export interface FieldProps {
   label: ReactNode
   description?: ReactNode
@@ -108,9 +114,7 @@ export function Field({
   const messageId = `${id}-message`
   // Only a touched field shows its error, so one a switch has just revealed starts clean; a
   // submit touches every field, which is when the whole form's errors appear.
-  const message = field.state.meta.isTouched
-    ? field.state.meta.errors.map(errorMessage).find(Boolean)
-    : undefined
+  const message = fieldError(field.state.meta)
 
   const describedBy = [description && descriptionId, message && messageId].filter(Boolean)
   const controlProps: FieldControlProps = {
