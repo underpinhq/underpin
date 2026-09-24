@@ -14,6 +14,7 @@ import {
   HelpCircleIcon,
   Loading03Icon,
   Moon02Icon,
+  Remove01Icon,
   Search01Icon,
   Sun03Icon,
   Tick02Icon,
@@ -71,6 +72,7 @@ export const CircleIcon = icon(CircleDef, "CircleIcon")
 export const CircleXIcon = icon(CancelCircleIcon, "CircleXIcon")
 export const ComputerIcon = icon(ComputerDef, "ComputerIcon")
 export const CopyIcon = icon(Copy01Icon, "CopyIcon")
+export const DashIcon = icon(Remove01Icon, "DashIcon")
 export const LoaderIcon = icon(Loading03Icon, "LoaderIcon")
 export const MoonIcon = icon(Moon02Icon, "MoonIcon")
 export const SearchIcon = icon(Search01Icon, "SearchIcon")

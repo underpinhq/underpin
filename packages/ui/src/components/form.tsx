@@ -15,6 +15,7 @@ import { descriptionClasses } from "../lib/classes"
 import { cn } from "../lib/variants"
 import { Button } from "./button"
 import { Callout, CalloutText } from "./callout"
+import { Checkbox } from "./checkbox"
 import { DatePicker, type DatePickerProps } from "./date-picker"
 import { DetailRow } from "./detail-row"
 import { Input } from "./input"
@@ -395,6 +396,47 @@ export function SwitchField({ label, description, className, children }: SwitchF
   )
 }
 
+interface CheckboxFieldProps {
+  label: ReactNode
+  description?: ReactNode
+  className?: string
+}
+
+/**
+ * A checkbox before its label, bound to a boolean field. The whole row is the `<label>`, so a
+ * click on the text toggles the box; the description sits under the label text, not under the
+ * box. Use it for an option of a one-off action; a setting that stays on is a `SwitchField`.
+ */
+export function CheckboxField({ label, description, className }: CheckboxFieldProps) {
+  const field = useFieldContext<boolean>()
+  const id = useId()
+  const descriptionId = `${id}-description`
+
+  return (
+    <label className={cn("flex cursor-pointer items-start gap-2 self-start", className)}>
+      <Checkbox
+        checked={field.state.value}
+        aria-labelledby={id}
+        aria-describedby={description ? descriptionId : undefined}
+        className="mt-0.5"
+        onCheckedChange={checked => field.handleChange(checked)}
+        onBlur={field.handleBlur}
+      />
+
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span id={id} className="text-sm">
+          {label}
+        </span>
+        {description && (
+          <span id={descriptionId} className={descriptionClasses}>
+            {description}
+          </span>
+        )}
+      </span>
+    </label>
+  )
+}
+
 /** The part of a `useAppForm` result the `Form` element needs: the provider and the submit. */
 export interface SubmittableForm {
   AppForm: ComponentType<{ children?: ReactNode }>
@@ -471,5 +513,6 @@ export const fieldComponents = {
   SelectField,
   DateField,
   SwitchField,
+  CheckboxField,
 }
 export const formComponents = { SubmitButton, FormError }
