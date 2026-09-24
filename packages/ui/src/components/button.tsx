@@ -53,11 +53,11 @@ const buttonVariants = variants({
       md: "h-control px-3 gap-1.5",
     },
     hover: {
-      // A press insets the surface layer by 2px on every edge while the label holds still, so
+      // A press insets the surface layer by 1px on every edge while the label holds still, so
       // a wide button squeezes as much as a small one; a percentage scale squeezed in
       // proportion to the size. `styles.css` dims instead on a touch screen. Rides `hover`: a
       // disabled control does not answer.
-      true: "not-disabled:cursor-pointer active:not-disabled:not-aria-disabled:before:inset-[2px]",
+      true: "not-disabled:cursor-pointer active:not-disabled:not-aria-disabled:before:inset-px",
     },
   },
 
