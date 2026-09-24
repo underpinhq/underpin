@@ -1,11 +1,11 @@
 import type { ComponentProps, ReactNode } from "react"
-import { descriptionClasses } from "../lib/classes"
+import { descriptionClasses, iconTileClasses } from "../lib/classes"
 import { cn, variants, type VariantProps } from "../lib/variants"
 
 const emptyStateVariants = variants({
   slots: {
     root: "",
-    icon: "flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground [&_svg]:size-5",
+    icon: `${iconTileClasses} size-11`,
     content: "space-y-2",
     title: "text-balance",
     description: descriptionClasses,

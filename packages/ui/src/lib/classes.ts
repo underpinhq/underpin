@@ -60,6 +60,13 @@ export const eyebrowClasses = "text-[0.6875rem]/tight font-medium text-muted-for
 export const tickLabelClasses = "text-[0.6875rem]"
 
 /**
+ * A 20px glyph in a muted circle over a heading: an empty state, a step reached from a link.
+ * The caller sets the circle's size.
+ */
+export const iconTileClasses =
+  "flex shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground [&_svg]:size-5"
+
+/**
  * Muted supporting copy under a heading, label, or control: one step under the 14px label it
  * sits beneath, at the control size the rest of the chrome uses, on the 1.5 prose line, since a
  * description is a sentence to read rather than a label to scan. The `length:` hint is what

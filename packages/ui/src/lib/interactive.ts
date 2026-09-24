@@ -10,11 +10,11 @@ import { variants } from "./variants"
  *
  * Focus is not a variant: every focusable element gets the one keyboard ring from
  * `styles.css` (`:focus-visible`), so there is nothing to opt into here. An invalid control
- * (`aria-invalid`, set by a form field with an error) tints its edge, softly at rest and
- * fully while focused, so the field the message belongs to reads at a glance.
+ * (`aria-invalid`, set by a form field with an error) turns its edge to the danger tone and
+ * keeps it while focused, so the field the message belongs to reads at a glance.
  */
 export const interactiveVariants = variants({
-  base: "transition-[color,background-color,box-shadow,opacity,filter] duration-75 ease-out aria-invalid:shadow-edge-invalid aria-invalid:focus:shadow-edge-invalid-focus",
+  base: "transition-[color,background-color,box-shadow,opacity,filter] duration-75 ease-out aria-invalid:shadow-edge-invalid aria-invalid:focus:shadow-edge-invalid",
 
   variants: {
     hover: {

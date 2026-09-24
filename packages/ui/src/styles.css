@@ -100,9 +100,8 @@
   --shadow-edge: 0 0 0 1px var(--color-border);
   --shadow-edge-hover: 0 0 0 1px var(--color-input);
   --shadow-edge-focus: 0 0 0 1px var(--color-ring);
-  /* An invalid control: softly at rest, fully while focused. */
-  --shadow-edge-invalid: 0 0 0 1px color-mix(in oklab, var(--color-danger) 25%, transparent);
-  --shadow-edge-invalid-focus: 0 0 0 1px var(--color-danger);
+  /* An invalid control, at rest and while focused alike. */
+  --shadow-edge-invalid: 0 0 0 1px var(--color-danger);
   /* The edge of a card whose every row destroys something (a Danger zone). */
   --shadow-edge-danger: 0 0 0 1px
     color-mix(in oklab, var(--color-danger-foreground) 20%, transparent);

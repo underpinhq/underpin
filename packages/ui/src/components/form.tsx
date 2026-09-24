@@ -11,7 +11,7 @@ import {
   type ReactNode,
   useId,
 } from "react"
-import { descriptionClasses } from "../lib/classes"
+import { controlTextClasses, descriptionClasses } from "../lib/classes"
 import { cn } from "../lib/variants"
 import { Button } from "./button"
 import { Callout, CalloutText } from "./callout"
@@ -85,6 +85,8 @@ export interface FieldProps {
   className?: string
   /** Extra classes for the label, e.g. `sr-only` where the row around the control already names it. */
   labelClassName?: string
+  /** An item at the end of the label's line: an `InlineAction`, a badge. */
+  trailing?: ReactNode
   /** Extra classes for the value column in `rows` layout, e.g. `sm:items-end`. */
   valueClassName?: string
   /**
@@ -97,7 +99,8 @@ export interface FieldProps {
 /**
  * One labelled field in whichever frame the form asked for: label, control, description, and
  * the first validation error, with the label's `htmlFor` and the control's `aria-describedby`
- * and `aria-invalid` wired the same way in both layouts.
+ * and `aria-invalid` wired the same way in both layouts. In `stack` the error takes the
+ * description's place, worded as the fix, so the line under the control never doubles up.
  */
 export function Field({
   label,
@@ -107,6 +110,7 @@ export function Field({
   className,
   labelClassName,
   valueClassName,
+  trailing,
   children,
 }: FieldProps) {
   const field = useFieldContext()
@@ -116,8 +120,10 @@ export function Field({
   // Only a touched field shows its error, so one a switch has just revealed starts clean; a
   // submit touches every field, which is when the whole form's errors appear.
   const message = fieldError(field.state.meta)
+  // In `rows` the description sits beside the label, so an error never replaces it.
+  const showsDescription = !!description && (layout === "rows" || !message)
 
-  const describedBy = [description && descriptionId, message && messageId].filter(Boolean)
+  const describedBy = [showsDescription && descriptionId, message && messageId].filter(Boolean)
   const controlProps: FieldControlProps = {
     id,
     name: field.name,
@@ -132,13 +138,21 @@ export function Field({
       ? children(controlProps)
       : isValidElement(children) && cloneElement(children, mergeProps(controlProps, children.props))
 
-  const labelNode = (
+  let labelNode = (
     <Label htmlFor={id} isRequired={isRequired} className={labelClassName}>
       {label}
     </Label>
   )
+  if (trailing) {
+    labelNode = (
+      <div className="flex items-center justify-between gap-2">
+        {labelNode}
+        <div className={cn("flex shrink-0 items-center", controlTextClasses)}>{trailing}</div>
+      </div>
+    )
+  }
   const messageNode = message && (
-    <p id={messageId} role="alert" className="text-xs font-medium text-danger-foreground">
+    <p id={messageId} role="alert" className={cn(descriptionClasses, "text-danger-foreground")}>
       {message}
     </p>
   )
@@ -162,7 +176,7 @@ export function Field({
     <div className={cn("flex flex-col gap-1.5", className)}>
       {labelNode}
       {control}
-      {description && (
+      {showsDescription && (
         <p id={descriptionId} className={descriptionClasses}>
           {description}
         </p>
@@ -174,11 +188,8 @@ export function Field({
 
 type FrameProps = Omit<FieldProps, "children">
 
-type TextFieldProps = FrameProps &
-  Omit<ComponentProps<typeof Input>, "value" | "onChange" | "id" | "name" | "className">
-
-/** A `Field` around an `Input` bound to a string field. */
-export function TextField({
+/** Splits a field component's props into the `Field` frame's and the control's. */
+function splitFrame<T extends FrameProps>({
   label,
   description,
   isRequired,
@@ -186,16 +197,34 @@ export function TextField({
   className,
   labelClassName,
   valueClassName,
-  ...props
-}: TextFieldProps) {
+  trailing,
+  ...control
+}: T) {
+  const frame = {
+    label,
+    description,
+    isRequired,
+    layout,
+    className,
+    labelClassName,
+    valueClassName,
+    trailing,
+  }
+  return [frame, control] as const
+}
+
+type TextFieldProps = FrameProps &
+  Omit<ComponentProps<typeof Input>, "value" | "onChange" | "id" | "name" | "className">
+
+/** A `Field` around an `Input` bound to a string field. */
+export function TextField(props: TextFieldProps) {
+  const [frame, control] = splitFrame(props)
   const field = useFieldContext<string>()
 
   return (
-    <Field
-      {...{ label, description, isRequired, layout, className, labelClassName, valueClassName }}
-    >
+    <Field {...frame}>
       <Input
-        {...props}
+        {...control}
         value={field.state.value}
         onChange={event => field.handleChange(event.target.value)}
       />
@@ -207,24 +236,14 @@ type TextareaFieldProps = FrameProps &
   Omit<ComponentProps<typeof Textarea>, "value" | "onChange" | "id" | "name" | "className">
 
 /** A `Field` around a `Textarea` bound to a string field. */
-export function TextareaField({
-  label,
-  description,
-  isRequired,
-  layout,
-  className,
-  labelClassName,
-  valueClassName,
-  ...props
-}: TextareaFieldProps) {
+export function TextareaField(props: TextareaFieldProps) {
+  const [frame, control] = splitFrame(props)
   const field = useFieldContext<string>()
 
   return (
-    <Field
-      {...{ label, description, isRequired, layout, className, labelClassName, valueClassName }}
-    >
+    <Field {...frame}>
       <Textarea
-        {...props}
+        {...control}
         value={field.state.value}
         onChange={event => field.handleChange(event.target.value)}
       />
@@ -236,24 +255,14 @@ type NumberFieldProps = FrameProps &
   Omit<ComponentProps<typeof NumberInput>, "value" | "onValueChange" | "id" | "name" | "className">
 
 /** A `Field` around a `NumberInput` bound to a number field; `nullable` for one that may be null. */
-export function NumberField({
-  label,
-  description,
-  isRequired,
-  layout,
-  className,
-  labelClassName,
-  valueClassName,
-  ...props
-}: NumberFieldProps) {
+export function NumberField(props: NumberFieldProps) {
+  const [frame, control] = splitFrame(props)
   const field = useFieldContext<number | null | undefined>()
 
   return (
-    <Field
-      {...{ label, description, isRequired, layout, className, labelClassName, valueClassName }}
-    >
+    <Field {...frame}>
       <NumberInput
-        {...props}
+        {...control}
         value={field.state.value}
         onValueChange={value => field.handleChange(value)}
       />
