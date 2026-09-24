@@ -1,7 +1,7 @@
 "use client"
 
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
-import type { ComponentProps } from "react"
+import type { ComponentProps, ReactNode } from "react"
 import {
   POPUP_SIDE_OFFSET,
   popoverAnimationClasses,
@@ -120,6 +120,27 @@ function MenuRadioItem({ className, children, ...props }: MenuPrimitive.RadioIte
   )
 }
 
+interface MenuGroupHeaderProps {
+  /** The group's heading, drawn as its `MenuGroupLabel`. */
+  label: ReactNode
+  /** An icon-only `MenuItem` at the heading's end, the group's own action. */
+  action?: ReactNode
+}
+
+/**
+ * A section's heading, uppercase like a nav label so it reads above any group label inside it,
+ * with an optional action beside it, such as a plus that adds to the section. The action is a
+ * real menu item, so arrow keys reach it; the label stays text alone.
+ */
+function MenuGroupHeader({ label, action }: MenuGroupHeaderProps) {
+  return (
+    <div className="flex items-center gap-1 pr-1">
+      <MenuGroupLabel className="flex-1 uppercase tracking-wide">{label}</MenuGroupLabel>
+      {action}
+    </div>
+  )
+}
+
 function MenuGroupLabel({
   className,
   inset,
@@ -149,6 +170,7 @@ export {
   MenuContent,
   MenuGroup,
   MenuItem,
+  MenuGroupHeader,
   MenuGroupLabel,
   MenuRadioGroup,
   MenuRadioItem,

@@ -8,8 +8,8 @@ import { variants } from "./variants"
  * a borderless control of the same size are the same box, and a control lines up edge to edge
  * with the card beside it. Components layer their own fill and text colours on top with `cn`.
  *
- * Focus is not a variant: every focusable element gets the one keyboard ring from
- * `styles.css` (`:focus-visible`), so there is nothing to opt into here. An invalid control
+ * Focus is not a variant: every focusable element gets the one focus ring from `styles.css`
+ * (`:focus-visible`), so there is nothing to opt into here. An invalid control
  * (`aria-invalid`, set by a form field with an error) turns its edge to the danger tone and
  * keeps it while focused, so the field the message belongs to reads at a glance.
  */
