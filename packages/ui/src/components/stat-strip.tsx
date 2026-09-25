@@ -1,5 +1,14 @@
+"use client"
+
 import { useRender } from "@base-ui/react/use-render"
-import { type ComponentProps, isValidElement, type ReactNode } from "react"
+import {
+  type ComponentProps,
+  isValidElement,
+  type ReactNode,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+} from "react"
 import { cn, variants, type VariantProps } from "../lib/variants"
 import { cardSurfaceClasses } from "./card"
 import { FormattedNumber, type NumberFormat } from "./formatted-number"
@@ -43,11 +52,77 @@ const stripVariants = variants({
   },
 })
 
-type StatStripProps = ComponentProps<"div"> & VariantProps<typeof stripVariants>
+type StatStripProps = Omit<ComponentProps<"div">, "ref"> & VariantProps<typeof stripVariants>
+
+/**
+ * Shrinks every figure of the strip by the same factor until the widest one fits its cell, so
+ * figures stay one size across the strip and none is cut off. A figure's length depends on the
+ * reader's language ("12.6K" in English, "12,6 tys." in Polish), so the fit is measured, not
+ * assumed.
+ *
+ * Text width is proportional to font size, so a figure's full-size width is its width now over
+ * the factor now: one pass of reads and at most one write, with no reset to full size and the
+ * second layout that would cost on every frame of a window resize. The factor is written only
+ * when it changes, and a figure that got shorter grows back.
+ */
+function useFigureFit() {
+  const ref = useRef<HTMLDivElement>(null)
+
+  const fit = useCallback(() => {
+    const strip = ref.current
+    if (!strip) return
+
+    const current = Number(strip.style.getPropertyValue("--stat-fit")) || 1
+    let scale = 1
+
+    // The text's own width against its line's: a truncated line reports no overflow through
+    // `scrollWidth`, since the ellipsis is what fills it. The browser truncates a figure that
+    // fits to within a pixel, so the line is taken as two pixels narrower than it is.
+    for (const text of strip.querySelectorAll<HTMLElement>("[data-value] > [data-figure]")) {
+      const available = (text.parentElement?.clientWidth ?? 0) - 2
+      const needed = text.getBoundingClientRect().width / current
+      if (needed > available) scale = Math.min(scale, available / needed)
+    }
+
+    // Rounded down, so a figure that fits by a subpixel is not cut off by rounding up.
+    const next = Math.floor(scale * 100) / 100
+    if (next !== current) strip.style.setProperty("--stat-fit", String(next))
+  }, [])
+
+  // Every render, since any figure may have changed.
+  useLayoutEffect(fit)
+
+  // A cell's width follows the strip's, and the layout steps between two-up, three-up and one
+  // row. Only a width change refits: the refit itself changes the strip's height. The observer
+  // runs after layout, so its reads are free.
+  useLayoutEffect(() => {
+    const strip = ref.current
+    if (!strip) return
+
+    let width = 0
+    const observer = new ResizeObserver(([entry]) => {
+      if (!entry || entry.contentRect.width === width) return
+      width = entry.contentRect.width
+      fit()
+    })
+
+    observer.observe(strip)
+    return () => observer.disconnect()
+  }, [fit])
+
+  return ref
+}
 
 function StatStrip({ className, variant, row, ...props }: StatStripProps) {
+  const ref = useFigureFit()
+
   return (
-    <div data-row={row ?? "lg"} className={stripVariants({ variant, row, className })} {...props} />
+    <div
+      ref={ref}
+      data-row={row ?? "lg"}
+      className={stripVariants({ variant, row, className })}
+      {...props}
+    />
   )
 }
 
@@ -57,15 +132,15 @@ function StatStrip({ className, variant, row, ...props }: StatStripProps) {
 // the row variant carries: a quarter for `lg`, a sixth for `wide`. Measured: ~26px on a
 // phone; in one row, the 28px cap from about 850px of `lg` strip and 1270px of `wide` strip,
 // with the 18px floor never binding. Tabular digits are wider than proportional ones, so the
-// shares are 3.3% and 2.2% and the cap 28: a "$30.6K" beside its "vs $9.3K" still fits its
-// cell.
+// shares are 3.3% and 2.2% and the cap 28: a "$30.6K" fits its cell. A longer figure (a
+// language that abbreviates in more letters) scales the whole strip down by `--stat-fit`.
 const valueClasses = cn(
   // Tabular, so a figure that repolls in place or steps on a range change does not nudge
   // what sits beside it.
-  "mt-0.5 truncate font-display font-semibold tracking-[-0.01em] text-[clamp(1.125rem,8cqw,1.75rem)] leading-[1.3] tabular-nums sm:mt-1",
-  "sm:text-[clamp(1.125rem,5cqw,1.75rem)]",
-  "group-data-[row=lg]/strip:lg:text-[clamp(1.125rem,3.3cqw,1.75rem)]",
-  "group-data-[row=wide]/strip:min-[1360px]:text-[clamp(1.125rem,2.2cqw,1.75rem)]",
+  "mt-0.5 truncate font-display font-semibold tracking-[-0.01em] text-[calc(clamp(1.125rem,8cqw,1.75rem)*var(--stat-fit,1))] leading-[1.3] tabular-nums sm:mt-1",
+  "sm:text-[calc(clamp(1.125rem,5cqw,1.75rem)*var(--stat-fit,1))]",
+  "group-data-[row=lg]/strip:lg:text-[calc(clamp(1.125rem,3.3cqw,1.75rem)*var(--stat-fit,1))]",
+  "group-data-[row=wide]/strip:min-[1360px]:text-[calc(clamp(1.125rem,2.2cqw,1.75rem)*var(--stat-fit,1))]",
 )
 
 type StatStripItemProps = Omit<useRender.ComponentProps<"div">, "children"> & {
@@ -75,7 +150,8 @@ type StatStripItemProps = Omit<useRender.ComponentProps<"div">, "children"> & {
    */
   value: ReactNode
   format?: NumberFormat
-  hint?: string
+  /** A line under the figure: what it counts, or the figure it is compared with. */
+  hint?: ReactNode
   /**
    * Rendered at the end of the label row, e.g. a change against a previous period.
    */
@@ -139,14 +215,16 @@ function StatStripItem({
           </p>
 
           <p data-value className={valueClasses}>
-            {isValidElement(value) || (typeof value !== "number" && typeof value !== "string") ? (
-              value
-            ) : (
-              <FormattedNumber value={value} format={format} />
-            )}
+            <span data-figure>
+              {isValidElement(value) || (typeof value !== "number" && typeof value !== "string") ? (
+                value
+              ) : (
+                <FormattedNumber value={value} format={format} />
+              )}
+            </span>
           </p>
 
-          {hint && <p className="truncate text-muted-foreground text-xs">{hint}</p>}
+          {hint && <p className="truncate text-muted-foreground text-sm">{hint}</p>}
         </>
       ),
       ...props,
