@@ -4,10 +4,10 @@ import { variants, type VariantProps } from "../lib/variants"
 const kbdVariants = variants({
   // `font-system`: a key cap is the one place the platform's font beats the brand's, since the
   // modifier glyphs (⇧ ⌘ ⌥ ⌃) are drawn to match its letterforms and Inter's are not.
-  // A cap is as wide as the widest single key it has to hold (`W`, measured), so a column of
-  // them is a column, not a ragged edge — `tabular-nums` evens out digits, nothing evens out
-  // letters. Anything longer than that grows past it.
-  base: "inline-flex min-w-[2em] justify-center gap-[0.1em] -my-0.5 px-[0.4em] py-[0.088em] whitespace-nowrap tabular-nums rounded-sm font-system text-xs/tight font-medium text-muted-foreground",
+  // A single-key cap is square: its minimum width is its height (the 1.25em line plus
+  // 0.088em above and below), and the 0.22em side padding is what still fits `W`, the widest
+  // letter, inside it (measured), so a column of letter caps lines up. A chord grows wider.
+  base: "inline-flex min-w-[1.426em] justify-center gap-[0.1em] -my-0.5 px-[0.22em] py-[0.088em] whitespace-nowrap tabular-nums rounded-sm font-system text-xs/tight font-medium text-muted-foreground",
 
   variants: {
     variant: {

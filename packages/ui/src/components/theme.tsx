@@ -126,7 +126,7 @@ type ThemeSelectProps = Omit<
   "value" | "defaultValue" | "onValueChange"
 > & {
   /**
-   * The small track with one icon per theme, for a menu row where the labelled control
+   * The smallest track with one icon per theme, for a menu row where the labelled control
    * would not fit.
    */
   compact?: boolean
@@ -146,10 +146,10 @@ export function ThemeSelect({ compact, className, ...props }: ThemeSelectProps) 
       className={className}
       {...props}
     >
-      <TabsList variant="segmented" size={compact ? "sm" : "md"} aria-label="Theme">
+      <TabsList variant="segmented" size={compact ? "xs" : "md"} aria-label="Theme">
         {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
           <TabsTrigger key={value} value={value} aria-label={compact ? label : undefined}>
-            {compact ? <Icon className="size-3.5" /> : label}
+            {compact ? <Icon className="size-3" /> : label}
           </TabsTrigger>
         ))}
       </TabsList>

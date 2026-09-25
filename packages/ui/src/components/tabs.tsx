@@ -48,12 +48,17 @@ const tabsListVariants = variants({
         trigger: "px-2.5 py-1.5 text-sm",
       },
     },
-    // `sm` is a step down for a card header: a 28px track with 12px labels.
+    // `sm` is a step down for a card header: a 28px track with 12px labels. `xs` fits a
+    // control inside a 28px menu row: a 24px track.
     size: {
       md: {},
       sm: {
         indicator: "rounded-sm",
         trigger: "rounded-sm px-2 py-[3px] text-xs/tight",
+      },
+      xs: {
+        indicator: "rounded-sm",
+        trigger: "h-full rounded-sm px-1.5 text-xs/tight",
       },
     },
   },
@@ -64,6 +69,7 @@ const tabsListVariants = variants({
   compoundVariants: [
     { variant: "segmented", size: "md", class: { list: "h-control" } },
     { variant: "segmented", size: "sm", class: { list: "h-7 p-0.5" } },
+    { variant: "segmented", size: "xs", class: { list: "h-6 p-0.5" } },
   ],
 
   defaultVariants: {
