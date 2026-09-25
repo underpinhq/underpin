@@ -19,7 +19,8 @@ const detailRowVariants = variants({
         // viewport is: the same row sits in a settings panel and in a dialog, and a viewport
         // breakpoint would split a 400px dialog into a 20rem control beside a word-per-line
         // label. A row with no `@container` ancestor stays stacked, which is the safe read.
-        root: "grid items-start gap-x-8 gap-y-3 py-5 @xl:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]",
+        // A label's click does nothing while its control is disabled, so it drops the pointer.
+        root: "grid items-start gap-x-8 gap-y-3 py-5 has-disabled:[&_label]:cursor-default @xl:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]",
         label: "flex min-w-0 flex-col gap-1",
         value: "flex w-full min-w-0 flex-col gap-2 @xl:justify-self-end",
         below: "col-span-full flex min-w-0 flex-col gap-3",
