@@ -40,8 +40,7 @@ export function Toaster({ className, ...props }: ComponentProps<typeof Sonner>) 
           info: "[&>[data-icon]]:text-muted-foreground",
           loading: "[&>[data-icon]]:text-muted-foreground",
           content: "min-w-0 grow",
-          title: "text-pretty",
-          description: "mt-0.5 font-normal text-muted-foreground text-pretty",
+          description: "mt-0.5 font-normal text-muted-foreground",
           icon: "relative mt-px size-4 shrink-0",
           // Sonner renders the close button first and parks it in the corner with styles the
           // unstyled toast never loads, so it is ordered to the end of the row here instead.

@@ -10,6 +10,7 @@ import {
   use,
   useState,
 } from "react"
+import { controlTextClasses } from "../lib/classes"
 import { XIcon } from "../lib/icons"
 import { useBelowSm } from "../lib/media"
 import { cn, variants, type VariantProps } from "../lib/variants"
@@ -391,6 +392,9 @@ function DialogFooter({ className, ...props }: ComponentProps<"div">) {
     <div
       className={cn(
         "flex flex-col flex-wrap gap-2 border-t bg-background px-6 py-4 sm:flex-row sm:justify-end",
+        // The control type scale, as on a card's footer, so an `InlineAction` lines up with
+        // the buttons beside it.
+        controlTextClasses,
         // On a sheet the band runs to the bottom edge: the negative margin swallows the
         // scroll container's home-indicator inset, and the padding gives that room back
         // inside the fill. The stack keeps the row's order, so the primary sits nearest the thumb.

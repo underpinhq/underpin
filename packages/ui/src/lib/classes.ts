@@ -89,7 +89,7 @@ export const iconTileClasses =
  * keeps it a font size through the class-merge engines (see `controlTextClasses`).
  */
 export const descriptionClasses =
-  "text-pretty text-(length:--text-control) leading-normal text-muted-foreground"
+  "text-(length:--text-control) leading-normal text-muted-foreground"
 
 /**
  * The default control font size + line height (buttons, inputs, selects, menu items, tabs,

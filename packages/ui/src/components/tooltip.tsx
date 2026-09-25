@@ -130,7 +130,7 @@ function TooltipContent({
       >
         <TooltipPrimitive.Popup
           className={cn(
-            "relative z-50 text-pretty",
+            "relative z-50",
             tooltipPanelClasses(variant),
             tooltipAnimationClasses,
             className,

@@ -241,6 +241,24 @@
     color-scheme: dark;
   }
 
+  /*
+   * No lone word on a paragraph's last line. The longhand leaves wrap modes (`nowrap`,
+   * `truncate`) alone, and headings keep their `text-balance`. Browsers apply it to editable
+   * text too, where it moves words between lines while typing, so fields and code opt out.
+   */
+  :root {
+    text-wrap-style: pretty;
+  }
+
+  input,
+  textarea,
+  select,
+  [contenteditable]:not([contenteditable="false"]),
+  pre,
+  code {
+    text-wrap-style: auto;
+  }
+
   /* Tailwind v4 defaults `border` to currentColor; the components expect the hairline token. */
   *,
   ::before,

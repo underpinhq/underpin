@@ -165,10 +165,7 @@ function Callout({ children, className, variant, prefix, suffix, ...props }: Cal
 function CalloutText({ className, ...props }: ComponentProps<"p">) {
   return (
     <p
-      className={cn(
-        "text-pretty text-(length:--text-control) font-medium leading-normal",
-        className,
-      )}
+      className={cn("text-(length:--text-control) font-medium leading-normal", className)}
       {...props}
     />
   )
