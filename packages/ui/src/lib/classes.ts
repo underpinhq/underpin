@@ -1,5 +1,5 @@
 /**
- * Enter/exit animation classes for Base UI popups (Menu, Select, Popover, Tooltip, …).
+ * Enter/exit animation classes for Base UI popups (Menu, Select, Popover, …).
  * Keyed on Base UI's `data-open`/`data-closed` state attributes and the positioner's
  * `data-[side=*]`, with the zoom anchored to the `--transform-origin` Base UI exposes on
  * the popup. Animation utilities (and their `duration-*`/`ease-*` bindings) come from
@@ -21,6 +21,22 @@ export const popoverAnimationClasses = [
   "data-[side=left]:slide-in-from-right-2 data-[side=left]:slide-out-to-right-2",
   "data-[side=right]:slide-in-from-left-2 data-[side=right]:slide-out-to-left-2",
   "data-[side=top]:slide-in-from-bottom-2 data-[side=top]:slide-out-to-bottom-2",
+]
+
+/**
+ * How a tooltip comes and goes. Transitions rather than the popups' keyframes, so a pointer that
+ * leaves and returns mid-way turns the panel around from where it is instead of restarting it.
+ * The panel grows out of its arrow's tip (`--transform-origin`) from 96% while it fades in, and
+ * only fades on the way out, faster than it came: nothing travels, since a tooltip opens on
+ * every pass of the pointer and movement there costs attention each time. The scale is left out
+ * for a reader who asks for reduced motion, and `data-instant` (a keyboard focus, a sibling
+ * taking over within the provider's timeout, a dismissal) skips the transition altogether.
+ */
+export const tooltipAnimationClasses = [
+  "origin-(--transform-origin) transition-[opacity,scale] duration-150 ease-out-expo",
+  "data-starting-style:opacity-0 motion-safe:data-starting-style:scale-96",
+  "data-ending-style:opacity-0 data-ending-style:duration-100 data-ending-style:ease-out",
+  "data-instant:transition-none",
 ]
 
 /**

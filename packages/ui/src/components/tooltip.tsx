@@ -2,7 +2,7 @@
 
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip"
 import { type ComponentProps, Fragment, type ReactElement, type ReactNode } from "react"
-import { popoverAnimationClasses, tooltipLabelClasses, tooltipSurfaceClasses } from "../lib/classes"
+import { tooltipAnimationClasses, tooltipLabelClasses, tooltipSurfaceClasses } from "../lib/classes"
 import { cn } from "../lib/variants"
 
 export interface TooltipFigure {
@@ -132,7 +132,7 @@ function TooltipContent({
           className={cn(
             "relative z-50 text-pretty",
             tooltipPanelClasses(variant),
-            popoverAnimationClasses,
+            tooltipAnimationClasses,
             className,
           )}
           {...props}
