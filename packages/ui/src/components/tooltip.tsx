@@ -77,7 +77,7 @@ function TooltipPanel({
 }
 
 /**
- * The pointer from the popup to its anchor: a 14×7 window on a square of the popup's own fill
+ * The pointer from the popup to its anchor: a 12×6 window on a square of the popup's own fill
  * stood on its corner, so what shows is a wide shallow triangle rather than the steep notch a
  * whole corner cuts. The window clips the half that would fall inside the panel, which is what
  * leaves the hairline running down both slopes and open across the base where the two meet.
@@ -87,26 +87,30 @@ function TooltipArrow() {
   return (
     <TooltipPrimitive.Arrow
       className={cn(
-        "tooltip-arrow relative block h-[7px] w-3.5 overflow-clip",
+        "tooltip-arrow relative block h-[6px] w-3 overflow-clip",
         // The offsets are measured from the panel's box, so pulling the window its own depth
         // lands it over the 1px edge drawn outside that box: the fill opens the line across the
         // mouth and the slopes start where the line stops, not a pixel inside or outside it.
-        "data-[side=bottom]:-top-[7px]",
-        "data-[side=top]:-bottom-[7px] data-[side=top]:rotate-180",
-        "data-[side=left]:-right-[10.5px] data-[side=left]:rotate-90",
-        "data-[side=right]:-left-[10.5px] data-[side=right]:-rotate-90",
+        "data-[side=bottom]:-top-[6px]",
+        "data-[side=top]:-bottom-[6px] data-[side=top]:rotate-180",
+        "data-[side=left]:-right-[9px] data-[side=left]:rotate-90",
+        "data-[side=right]:-left-[9px] data-[side=right]:-rotate-90",
       )}
     >
       {/* The corner that ends up as the tip is rounded, so the point reads as drawn rather
           than as a shard of the panel. */}
-      <div className="absolute bottom-0 left-1/2 size-[calc(0.4375rem*1.4142)] -translate-x-1/2 translate-y-1/2 rotate-45 rounded-tl-[3px] bg-popover shadow-edge" />
+      <div className="absolute bottom-0 left-1/2 size-[calc(0.375rem*1.4142)] -translate-x-1/2 translate-y-1/2 rotate-45 rounded-tl-[3px] bg-popover shadow-edge" />
     </TooltipPrimitive.Arrow>
   )
 }
 
+/**
+ * The offset is measured to the panel's edge, and the arrow hangs 6px beyond it. Eight leaves a
+ * 2px gap between the arrow's tip and the anchor, so the tip never touches what it points at.
+ */
 function TooltipContent({
   className,
-  sideOffset = 6,
+  sideOffset = 8,
   side,
   align,
   variant = "default",
