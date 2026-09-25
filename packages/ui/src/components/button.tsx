@@ -33,14 +33,20 @@ const buttonVariants = variants({
 
   variants: {
     variant: {
-      primary: "text-background before:bg-foreground hover:before:opacity-90",
+      // Each hover look also holds while the button's menu or popover is open (Base UI marks the
+      // trigger `data-popup-open`), so the trigger reads as the thing that opened it.
+      primary:
+        "text-background before:bg-foreground hover:before:opacity-90 data-popup-open:before:opacity-90",
       secondary:
-        "before:bg-card text-secondary-foreground hover:before:bg-muted hover:text-foreground",
-      soft: "before:bg-muted text-secondary-foreground hover:before:bg-muted/75 hover:text-foreground",
-      ghost: "text-secondary-foreground hover:before:bg-muted hover:text-foreground",
-      danger: "before:bg-danger text-danger-on hover:before:bg-danger/90",
+        "before:bg-card text-secondary-foreground hover:before:bg-muted hover:text-foreground data-popup-open:before:bg-muted data-popup-open:text-foreground",
+      soft: "before:bg-muted text-secondary-foreground hover:before:bg-muted/75 hover:text-foreground data-popup-open:before:bg-muted/75 data-popup-open:text-foreground",
+      ghost:
+        "text-secondary-foreground hover:before:bg-muted hover:text-foreground data-popup-open:before:bg-muted data-popup-open:text-foreground",
+      danger:
+        "before:bg-danger text-danger-on hover:before:bg-danger/90 data-popup-open:before:bg-danger/90",
       // A page's trigger for a destructive action; the solid `danger` is for the confirm.
-      "secondary-danger": "before:bg-card text-danger-foreground hover:before:bg-muted",
+      "secondary-danger":
+        "before:bg-card text-danger-foreground hover:before:bg-muted data-popup-open:before:bg-muted",
     },
     bordered: {
       true: "before:shadow-edge",
@@ -62,7 +68,11 @@ const buttonVariants = variants({
   },
 
   compoundVariants: [
-    { hover: true, bordered: true, class: "hover:not-disabled:before:shadow-edge-hover" },
+    {
+      hover: true,
+      bordered: true,
+      class: "hover:not-disabled:before:shadow-edge-hover data-popup-open:before:shadow-edge-hover",
+    },
   ],
 
   defaultVariants: {

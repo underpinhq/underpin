@@ -59,9 +59,12 @@ function MenuContent({
 function MenuItem({
   className,
   inset,
+  danger,
   ...props
 }: MenuPrimitive.Item.Props & {
   inset?: boolean
+  /** An item that deletes or gives something away, set in the danger tone. */
+  danger?: boolean
 }) {
   return (
     <MenuPrimitive.Item
@@ -69,6 +72,8 @@ function MenuItem({
         popupItemClasses,
         "relative m-0 gap-2 px-2 pointer-coarse:min-h-10 [&>svg]:size-4 [&>svg]:shrink-0",
         inset && "pl-8",
+        danger &&
+          "text-danger-foreground focus:text-danger-foreground data-highlighted:text-danger-foreground",
         className,
       )}
       {...props}

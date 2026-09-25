@@ -26,7 +26,7 @@ const badgeVariants = variants({
       neutral: "bg-background shadow-edge hover:[&[href],&[type]]:bg-muted",
     },
     size: {
-      sm: "px-1 py-0 gap-1 text-xs",
+      sm: "px-1 py-px gap-1 text-[0.6875rem]",
       md: "px-1.5 py-0.75 gap-1.5 text-xs",
       lg: "px-2 py-1 gap-2 text-sm rounded-md",
     },
