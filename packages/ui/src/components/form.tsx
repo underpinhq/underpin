@@ -21,6 +21,7 @@ import { DetailRow } from "./detail-row"
 import { Input } from "./input"
 import { Label } from "./label"
 import { NumberInput } from "./number-input"
+import { RadioCard, RadioGroup } from "./radio-group"
 import {
   Select,
   SelectContent,
@@ -446,6 +447,66 @@ export function CheckboxField({ label, description, className }: CheckboxFieldPr
   )
 }
 
+export interface RadioCardOption {
+  value: string
+  label: ReactNode
+  description?: ReactNode
+  badge?: ReactNode
+}
+
+interface RadioCardFieldProps {
+  label: ReactNode
+  description?: ReactNode
+  options: RadioCardOption[]
+  className?: string
+  /** Under the cards, e.g. a note that holds for every choice. */
+  children?: ReactNode
+}
+
+/**
+ * A choice out of a few cards, bound to a string field, for choices that each need a sentence
+ * to tell apart. Two plain states are a `SwitchField`, a long list a `SelectField`.
+ */
+export function RadioCardField({
+  label,
+  description,
+  options,
+  className,
+  children,
+}: RadioCardFieldProps) {
+  const field = useFieldContext<string>()
+  const id = useId()
+  const descriptionId = `${id}-description`
+
+  return (
+    <div className={cn("flex flex-col gap-3", className)}>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <span id={id} className="font-medium text-sm">
+          {label}
+        </span>
+        {description && (
+          <span id={descriptionId} className={descriptionClasses}>
+            {description}
+          </span>
+        )}
+      </div>
+
+      <RadioGroup
+        value={field.state.value}
+        aria-labelledby={id}
+        aria-describedby={description ? descriptionId : undefined}
+        onValueChange={value => field.handleChange(value)}
+      >
+        {options.map(({ value, ...option }) => (
+          <RadioCard key={value} value={value} onBlur={field.handleBlur} {...option} />
+        ))}
+      </RadioGroup>
+
+      {children}
+    </div>
+  )
+}
+
 /** The part of a `useAppForm` result the `Form` element needs: the provider and the submit. */
 export interface SubmittableForm {
   AppForm: ComponentType<{ children?: ReactNode }>
@@ -523,5 +584,6 @@ export const fieldComponents = {
   DateField,
   SwitchField,
   CheckboxField,
+  RadioCardField,
 }
 export const formComponents = { SubmitButton, FormError }
