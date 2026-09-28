@@ -793,7 +793,7 @@ export function TimeSeriesChart({
           <ChartTooltip
             active={lifted ? false : undefined}
             isAnimationActive={false}
-            cursor={{ className: "stroke-border" }}
+            cursor={{ className: "stroke-foreground/25" }}
             // The chart's own series first, its compared period under it, the outline last,
             // whatever the draw order. Several lines read largest first, so the tooltip's
             // order is the order the lines stack in at that point.
