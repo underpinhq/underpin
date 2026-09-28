@@ -46,15 +46,18 @@ const TooltipRoot = TooltipPrimitive.Root
 const TooltipTrigger = TooltipPrimitive.Trigger
 
 /**
- * `default` is one short centred line beside its anchor. `rich` is a small panel: wider,
- * left-aligned and roomier, for a stack of labelled figures rather than a sentence. The
- * panel has a floor as well as a ceiling on its width, so a short report ("Russia", four
- * figures) gets the same room as a long one and the two never read as different tooltips.
+ * `default` is one line beside its anchor. Its ceiling sits far above a label's length, so a
+ * sentence of explanation stays on one line too, and text that does run past it wraps
+ * left-aligned: a centred ragged block reads as a mistake. `rich` is a small panel: roomier,
+ * for a stack of labelled figures rather than a sentence. The panel has a floor as well as a
+ * ceiling on its width, so a short report ("Russia", four figures) gets the same room as a
+ * long one and the two never read as different tooltips.
  */
 type TooltipVariant = "default" | "rich"
 
 const tooltipVariantClasses: Record<TooltipVariant, string> = {
-  default: "max-w-60 inline-flex items-center gap-2 px-3 py-1.5 text-center",
+  default:
+    "max-w-[min(32rem,calc(100vw-2rem))] inline-flex items-center gap-2 px-3 py-1.5 text-start",
   rich: "pointer-events-none block min-w-44 max-w-72 px-3 py-2 text-start",
 }
 
