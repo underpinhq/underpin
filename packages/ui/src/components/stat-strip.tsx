@@ -11,6 +11,7 @@ import {
 } from "react"
 import { cn, variants, type VariantProps } from "../lib/variants"
 import { cardSurfaceClasses } from "./card"
+import { Collapse } from "./collapse"
 import { FormattedNumber, type NumberFormat } from "./formatted-number"
 
 const stripVariants = variants({
@@ -152,6 +153,8 @@ type StatStripItemProps = Omit<useRender.ComponentProps<"div">, "children"> & {
   format?: NumberFormat
   /** A line under the figure: what it counts, or the figure it is compared with. */
   hint?: ReactNode
+  /** Folds the hint line away; keep passing the hint so the line has its text as it closes. */
+  hintHidden?: boolean
   /**
    * Rendered at the end of the label row, e.g. a change against a previous period.
    */
@@ -168,6 +171,7 @@ function StatStripItem({
   value,
   format,
   hint,
+  hintHidden,
   trend,
   selected,
   render,
@@ -224,7 +228,19 @@ function StatStripItem({
             </span>
           </p>
 
-          {hint && <p className="truncate text-muted-foreground text-sm">{hint}</p>}
+          {hint && (
+            <Collapse open={!hintHidden} className={hintHidden ? "duration-200" : "duration-250"}>
+              <p
+                className={cn(
+                  "truncate text-muted-foreground text-sm",
+                  "transition-[translate,filter] duration-250 ease-out-expo motion-reduce:transition-none",
+                  hintHidden && "-translate-y-1.5 blur-[4px]",
+                )}
+              >
+                {hint}
+              </p>
+            </Collapse>
+          )}
         </>
       ),
       ...props,
