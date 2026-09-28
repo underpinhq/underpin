@@ -53,8 +53,12 @@ export function FormSection({
               size="panel"
               // Two columns from the same container width the rows split at: the description
               // wraps inside its own column and the action stays at the end of the title line,
-              // rather than dropping under a long description on a wide panel.
-              className="-mx-4 w-auto px-4 py-4 md:-mx-5 md:px-5 @xl:flex-nowrap [&>:last-child]:@xl:shrink-0"
+              // rather than dropping under a long description on a wide panel. Only the actions
+              // hold their width; without them the last child is the description's column.
+              className={cn(
+                "-mx-4 w-auto px-4 py-4 md:-mx-5 md:px-5 @xl:flex-nowrap",
+                actions && "[&>:last-child]:@xl:shrink-0",
+              )}
               title={title}
               description={description}
               actions={actions}
