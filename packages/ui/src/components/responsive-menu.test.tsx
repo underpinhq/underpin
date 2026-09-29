@@ -62,3 +62,22 @@ describe("ResponsiveMenuGroups", () => {
     ])
   })
 })
+
+describe("ResponsiveMenuGroups with headings", () => {
+  test("names each group by its heading and still checks its selected row", () => {
+    const html = renderToStaticMarkup(
+      <Menu open>
+        <ResponsiveMenuGroups
+          groups={[
+            { label: "Model", items: [item("Last touch", true), item("Linear")] },
+            { label: "Lookback", items: [item("7 days"), item("30 days", true)] },
+          ]}
+        />
+      </Menu>,
+    )
+
+    expect(html).toContain(">Model<")
+    expect(html).toContain(">Lookback<")
+    expect(html.match(/aria-checked="true"/g)).toHaveLength(2)
+  })
+})

@@ -10,6 +10,7 @@ import { DisabledReason, MenuReason } from "./disabled-reason"
 import {
   Menu,
   MenuContent,
+  MenuGroupLabel,
   MenuRadioGroup,
   MenuRadioItem,
   MenuSeparator,
@@ -33,6 +34,19 @@ export interface ResponsiveMenuItem {
   reason?: string
 }
 
+/** A run of items under a heading, for a menu that holds more than one choice. */
+export interface ResponsiveMenuGroup {
+  label?: ReactNode
+  items: ResponsiveMenuItem[]
+}
+
+/** A group as the menu takes it: a bare list of items, or items under a heading. */
+type ResponsiveMenuGroupInput = ResponsiveMenuItem[] | ResponsiveMenuGroup
+
+function toGroup(group: ResponsiveMenuGroupInput): ResponsiveMenuGroup {
+  return Array.isArray(group) ? { items: group } : group
+}
+
 export interface ResponsiveMenuProps {
   /** The trigger element, e.g. a secondary Button; rendered via Base UI `render` in both modes. */
   trigger: ReactElement
@@ -44,7 +58,10 @@ export interface ResponsiveMenuProps {
   title: ReactNode
 
   /** Items in groups; groups are divided by a separator (menu) or a hairline (sheet). */
-  groups: ResponsiveMenuItem[][]
+  groups: ResponsiveMenuGroupInput[]
+
+  /** A muted note under the last group, such as what the choices apply to. */
+  footer?: ReactNode
   align?: "start" | "center" | "end"
 
   /** `MenuContent` className on desktop. */
@@ -52,7 +69,7 @@ export interface ResponsiveMenuProps {
 }
 
 export interface ResponsiveMenuGroupsProps {
-  groups: ResponsiveMenuItem[][]
+  groups: ResponsiveMenuGroupInput[]
 }
 
 /**
@@ -62,12 +79,13 @@ export interface ResponsiveMenuGroupsProps {
  * no row and keeps the group controlled.
  */
 export function ResponsiveMenuGroups({ groups }: ResponsiveMenuGroupsProps) {
-  return groups.map((group, index) => (
+  return groups.map(toGroup).map(({ label, items }, index) => (
     <Fragment key={index}>
       {index > 0 && <MenuSeparator />}
 
-      <MenuRadioGroup value={group.findIndex(item => item.selected)}>
-        {group.map((item, itemIndex) => (
+      <MenuRadioGroup value={items.findIndex(item => item.selected)}>
+        {label && <MenuGroupLabel>{label}</MenuGroupLabel>}
+        {items.map((item, itemIndex) => (
           <MenuReason key={itemIndex} reason={item.reason}>
             <MenuRadioItem
               value={itemIndex}
@@ -98,6 +116,7 @@ export function ResponsiveMenu({
   children,
   title,
   groups,
+  footer,
   align,
   className,
 }: ResponsiveMenuProps) {
@@ -113,9 +132,10 @@ export function ResponsiveMenu({
           <DialogHeader title={title} bordered />
 
           <div className="min-h-0 overflow-y-auto">
-            {groups.map((group, index) => (
+            {groups.map(toGroup).map(({ label, items }, index) => (
               <div key={index} className={cn("flex flex-col p-2", index > 0 && "border-t")}>
-                {group.map((item, itemIndex) => (
+                {label && <p className="px-3 py-1 text-muted-foreground text-xs">{label}</p>}
+                {items.map((item, itemIndex) => (
                   <DisabledReason key={itemIndex} reason={item.reason}>
                     <Button
                       variant="ghost"
@@ -136,6 +156,7 @@ export function ResponsiveMenu({
                 ))}
               </div>
             ))}
+            {footer && <p className="border-t p-4 text-muted-foreground text-xs">{footer}</p>}
           </div>
         </DialogContent>
       </Dialog>
@@ -155,6 +176,13 @@ export function ResponsiveMenu({
         className={cn("min-w-[max(10rem,var(--anchor-width))]", className)}
       >
         <ResponsiveMenuGroups groups={groups} />
+
+        {footer && (
+          <>
+            <MenuSeparator />
+            <p className="max-w-60 px-2 py-1.5 text-muted-foreground text-xs">{footer}</p>
+          </>
+        )}
       </MenuContent>
     </Menu>
   )
