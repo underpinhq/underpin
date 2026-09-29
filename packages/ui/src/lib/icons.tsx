@@ -8,7 +8,6 @@ import {
   Cancel01Icon,
   CancelCircleIcon,
   CheckmarkCircle02Icon,
-  CircleIcon as CircleDef,
   ComputerIcon as ComputerDef,
   Copy01Icon,
   HelpCircleIcon,
@@ -23,7 +22,7 @@ import {
 import { HugeiconsIcon, type HugeiconsProps, type IconSvgElement } from "@hugeicons/react"
 import type { ComponentType } from "react"
 
-export type IconProps = Omit<HugeiconsProps, "icon" | "altIcon" | "showAlt">
+type IconProps = Omit<HugeiconsProps, "icon" | "altIcon" | "showAlt">
 export type IconComponent = ComponentType<IconProps>
 
 /**
@@ -68,7 +67,6 @@ export const ChevronUpIcon = icon(ArrowUp01Icon, "ChevronUpIcon")
 export const ChevronsUpDownIcon = icon(UnfoldMoreIcon, "ChevronsUpDownIcon")
 export const CircleCheckIcon = icon(CheckmarkCircle02Icon, "CircleCheckIcon")
 export const CircleHelpIcon = icon(HelpCircleIcon, "CircleHelpIcon")
-export const CircleIcon = icon(CircleDef, "CircleIcon")
 export const CircleXIcon = icon(CancelCircleIcon, "CircleXIcon")
 export const ComputerIcon = icon(ComputerDef, "ComputerIcon")
 export const CopyIcon = icon(Copy01Icon, "CopyIcon")

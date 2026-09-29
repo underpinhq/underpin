@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { bucketNotes, niceTicks, seriesTotal } from "./time-series-chart"
+import { bucketNotes, niceTicks, seriesTotal, type TimeSeriesPoint } from "./time-series-chart"
 
 /** A money axis over a series carried in minor units, as the dashboard formats it. */
 function money(value: number) {
@@ -87,6 +87,13 @@ function buckets(start: Date, count: number, stepMs: number) {
   return Array.from({ length: count }, (_, i) => start.getTime() + i * stepMs)
 }
 
+/** The bucket at `index`, throwing rather than handing a test `undefined`. */
+function at(list: number[], index: number) {
+  const bucket = list[index]
+  if (bucket === undefined) throw new Error(`No bucket at ${index}`)
+  return bucket
+}
+
 const DAY = 24 * 60 * 60 * 1000
 const HOUR = 60 * 60 * 1000
 
@@ -100,17 +107,17 @@ const hours = buckets(new Date(2026, 8, 7), 24, HOUR)
 describe("bucketNotes", () => {
   test("a note on a bucket's own instant lands on it", () => {
     const launched = note("Launched", 2026, 8, 9)
-    expect(bucketNotes(days, [launched])).toEqual(new Map([[days[2], [launched]]]))
+    expect(bucketNotes(days, [launched])).toEqual(new Map([[at(days, 2), [launched]]]))
   })
 
   test("a note mid-week folds into its week's bucket", () => {
     const thursday = note("Press hit", 2026, 8, 10, 15)
-    expect(bucketNotes(weeks, [thursday])).toEqual(new Map([[weeks[0], [thursday]]]))
+    expect(bucketNotes(weeks, [thursday])).toEqual(new Map([[at(weeks, 0), [thursday]]]))
   })
 
   test("a note on the following Monday starts the next week's bucket", () => {
     const monday = note("Sale", 2026, 8, 14)
-    expect(bucketNotes(weeks, [monday])).toEqual(new Map([[weeks[1], [monday]]]))
+    expect(bucketNotes(weeks, [monday])).toEqual(new Map([[at(weeks, 1), [monday]]]))
   })
 
   test("on an hourly chart a note keeps to the hour it falls in", () => {
@@ -118,8 +125,8 @@ describe("bucketNotes", () => {
     const afternoon = note("Outage", 2026, 8, 7, 13, 40)
     expect(bucketNotes(hours, [midnight, afternoon])).toEqual(
       new Map([
-        [hours[0], [midnight]],
-        [hours[13], [afternoon]],
+        [at(hours, 0), [midnight]],
+        [at(hours, 13), [afternoon]],
       ]),
     )
   })
@@ -131,7 +138,7 @@ describe("bucketNotes", () => {
   test("the last bucket is as wide as the one before it", () => {
     const inside = note("Inside", 2026, 8, 13, 23)
     const past = note("Past the end", 2026, 8, 14)
-    expect(bucketNotes(days, [inside, past])).toEqual(new Map([[days[6], [inside]]]))
+    expect(bucketNotes(days, [inside, past])).toEqual(new Map([[at(days, 6), [inside]]]))
   })
 
   test("a given end sets the last bucket's width, so a 31-day month keeps its 31st", () => {
@@ -141,20 +148,20 @@ describe("bucketNotes", () => {
     const june = note("Next month", 2026, 5, 1)
     const end = new Date(2026, 5, 1).getTime()
     expect(bucketNotes(months, [last, june])).toEqual(new Map())
-    expect(bucketNotes(months, [last, june], end)).toEqual(new Map([[months[1], [last]]]))
+    expect(bucketNotes(months, [last, june], end)).toEqual(new Map([[at(months, 1), [last]]]))
   })
 
   test("two notes on one bucket come back in input order", () => {
     const first = note("Deploy", 2026, 8, 9, 8)
     const second = note("Rollback", 2026, 8, 9, 18)
-    expect(bucketNotes(days, [second, first])).toEqual(new Map([[days[2], [second, first]]]))
+    expect(bucketNotes(days, [second, first])).toEqual(new Map([[at(days, 2), [second, first]]]))
   })
 
   test("a single-bucket series takes only a note on its exact instant", () => {
     const exact = note("Launched", 2026, 8, 7)
     const later = note("Later that day", 2026, 8, 7, 6)
     const only = [exact.date.getTime()]
-    expect(bucketNotes(only, [exact, later])).toEqual(new Map([[only[0], [exact]]]))
+    expect(bucketNotes(only, [exact, later])).toEqual(new Map([[at(only, 0), [exact]]]))
   })
 
   test("an empty series holds no notes", () => {
@@ -163,7 +170,7 @@ describe("bucketNotes", () => {
 })
 
 describe("seriesTotal", () => {
-  const data = [
+  const data: TimeSeriesPoint[] = [
     { date: new Date(2026, 8, 7), value: 0, values: { visitors: 10, pageviews: 25 } },
     { date: new Date(2026, 8, 8), value: 0, values: { visitors: 5, pageviews: 12 } },
     { date: new Date(2026, 8, 9), value: 0, values: { visitors: 7 } },

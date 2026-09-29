@@ -125,7 +125,9 @@ describe("@dirstack/ui exports", () => {
   })
 
   test("the package ships no public icon registry", async () => {
-    expect(import("./components/icons")).rejects.toThrow()
+    // A variable, so neither tsc nor knip tries to resolve the missing module.
+    const registry = "./components/icons"
+    await expect(import(registry)).rejects.toThrow()
   })
 
   test("lib subpaths export their helpers", async () => {
