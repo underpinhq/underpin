@@ -10,7 +10,6 @@ import { DisabledReason, MenuReason } from "./disabled-reason"
 import {
   Menu,
   MenuContent,
-  MenuGroup,
   MenuRadioGroup,
   MenuRadioItem,
   MenuSeparator,
@@ -52,9 +51,40 @@ export interface ResponsiveMenuProps {
   className?: string
 }
 
-/** Items are positional, so a radio value is the item's coordinates. */
-function formatItemKey(groupIndex: number, itemIndex: number) {
-  return `${groupIndex}-${itemIndex}`
+export interface ResponsiveMenuGroupsProps {
+  groups: ResponsiveMenuItem[][]
+}
+
+/**
+ * The desktop menu's rows. Each group is its own radio group, so every group checks its own
+ * selected row and reads as its own `menuitemradio` set, not just a glyph. A radio value is
+ * the item's index within its group; a group with nothing selected holds `-1`, which matches
+ * no row and keeps the group controlled.
+ */
+export function ResponsiveMenuGroups({ groups }: ResponsiveMenuGroupsProps) {
+  return groups.map((group, index) => (
+    <Fragment key={index}>
+      {index > 0 && <MenuSeparator />}
+
+      <MenuRadioGroup value={group.findIndex(item => item.selected)}>
+        {group.map((item, itemIndex) => (
+          <MenuReason key={itemIndex} reason={item.reason}>
+            <MenuRadioItem
+              value={itemIndex}
+              closeOnClick
+              disabled={item.disabled || !!item.reason}
+              onClick={item.onClick}
+            >
+              {item.label}
+              {item.shortcut && (
+                <ShortcutKeys keys={item.shortcut} className="ml-auto pointer-coarse:hidden" />
+              )}
+            </MenuRadioItem>
+          </MenuReason>
+        ))}
+      </MenuRadioGroup>
+    </Fragment>
+  ))
 }
 
 /**
@@ -73,10 +103,6 @@ export function ResponsiveMenu({
 }: ResponsiveMenuProps) {
   const [open, setOpen] = useState(false)
   const isPhone = useBelowSm()
-
-  const selected = groups.flatMap((group, groupIndex) =>
-    group.flatMap((item, itemIndex) => (item.selected ? formatItemKey(groupIndex, itemIndex) : [])),
-  )
 
   if (isPhone) {
     return (
@@ -128,35 +154,7 @@ export function ResponsiveMenu({
         align={align}
         className={cn("min-w-[max(10rem,var(--anchor-width))]", className)}
       >
-        {/* Radio items give the selected row real `menuitemradio` semantics, not just a glyph. */}
-        <MenuRadioGroup value={selected[0]}>
-          {groups.map((group, index) => (
-            <Fragment key={index}>
-              {index > 0 && <MenuSeparator />}
-
-              <MenuGroup>
-                {group.map((item, itemIndex) => (
-                  <MenuReason key={itemIndex} reason={item.reason}>
-                    <MenuRadioItem
-                      value={formatItemKey(index, itemIndex)}
-                      closeOnClick
-                      disabled={item.disabled || !!item.reason}
-                      onClick={item.onClick}
-                    >
-                      {item.label}
-                      {item.shortcut && (
-                        <ShortcutKeys
-                          keys={item.shortcut}
-                          className="ml-auto pointer-coarse:hidden"
-                        />
-                      )}
-                    </MenuRadioItem>
-                  </MenuReason>
-                ))}
-              </MenuGroup>
-            </Fragment>
-          ))}
-        </MenuRadioGroup>
+        <ResponsiveMenuGroups groups={groups} />
       </MenuContent>
     </Menu>
   )
