@@ -55,12 +55,16 @@ const navAffixClasses = "[&>*:first-child]:ml-0 [&>*:last-child]:mr-0"
 export const navItem = variants({
   // A row runs the rail's full width, so the Button's press squeeze would read as the layout
   // moving; the fill is the press feedback here.
-  base: `w-full justify-start gap-2 px-2 active:not-disabled:not-aria-disabled:before:inset-0 ${navAffixClasses}`,
+  base: [
+    "w-full justify-start gap-2 px-2 active:not-disabled:not-aria-disabled:before:inset-0",
+    navAffixClasses,
+  ],
 
   variants: {
     variant: {
       link: [
-        `h-8 pointer-coarse:h-10 text-muted-foreground ${controlTextClasses} hover:bg-muted hover:text-foreground`,
+        "h-8 pointer-coarse:h-10 text-muted-foreground hover:bg-muted hover:text-foreground",
+        controlTextClasses,
         // A 16px glyph drawn inside the 20px column an avatar fills.
         "[&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:p-0.5",
         "data-[status=active]:bg-muted data-[status=active]:text-foreground",

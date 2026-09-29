@@ -5,7 +5,7 @@ import { cn, variants, type VariantProps } from "../lib/variants"
 const emptyStateVariants = variants({
   slots: {
     root: "",
-    icon: `${iconTileClasses} size-11`,
+    icon: [iconTileClasses, "size-11"],
     content: "space-y-2",
     title: "text-balance",
     description: descriptionClasses,

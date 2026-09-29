@@ -38,16 +38,16 @@ const badgeVariants = variants({
   },
 })
 
-type BadgeProps = Omit<useRender.ComponentProps<"span">, "prefix"> &
-  VariantProps<typeof badgeVariants> & {
-    /** The slot to be rendered before the label. */
-    prefix?: ReactNode
-
-    /** The slot to be rendered after the label. */
-    suffix?: ReactNode
-  }
-
 const badgeAffixClasses = "shrink-0 size-[1.1em]"
+
+interface BadgeProps
+  extends Omit<useRender.ComponentProps<"span">, "prefix">, VariantProps<typeof badgeVariants> {
+  /** The slot to be rendered before the label. */
+  prefix?: ReactNode
+
+  /** The slot to be rendered after the label. */
+  suffix?: ReactNode
+}
 
 function Badge({
   children,

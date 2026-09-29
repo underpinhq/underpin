@@ -10,6 +10,7 @@ import { cn } from "../lib/variants"
  * attribute, and the shared pointer cursor is set here for the same reason.
  */
 function Switch({ className, ...props }: SwitchPrimitive.Root.Props) {
+  // Merged outside `variants`, which cannot take Base UI's state-function `className`.
   return (
     <SwitchPrimitive.Root
       className={cn(

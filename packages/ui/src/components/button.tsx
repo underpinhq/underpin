@@ -26,7 +26,8 @@ const buttonInteractiveClasses = interactiveVariants({ hover: false })
 const buttonVariants = variants({
   base: [
     buttonInteractiveClasses,
-    `group/button inline-flex items-center justify-center font-medium ${controlTextClasses} text-start rounded-md hover:z-10`,
+    "group/button inline-flex items-center justify-center font-medium text-start rounded-md hover:z-10",
+    controlTextClasses,
     "disabled:opacity-60 disabled:pointer-events-none aria-disabled:opacity-60 aria-disabled:pointer-events-none",
     ...buttonSurfaceClasses,
   ],

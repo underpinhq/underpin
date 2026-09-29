@@ -53,8 +53,6 @@ const stripVariants = variants({
   },
 })
 
-type StatStripProps = Omit<ComponentProps<"div">, "ref"> & VariantProps<typeof stripVariants>
-
 /**
  * Shrinks every figure of the strip by the same factor until the widest one fits its cell, so
  * figures stay one size across the strip and none is cut off. A figure's length depends on the
@@ -73,6 +71,7 @@ function useFigureFit() {
     const strip = ref.current
     if (!strip) return
 
+    // `||`, not `??`: an unset property reads as "" and so as 0, which means full size.
     const current = Number(strip.style.getPropertyValue("--stat-fit")) || 1
     let scale = 1
 
@@ -113,6 +112,9 @@ function useFigureFit() {
 
   return ref
 }
+
+interface StatStripProps
+  extends Omit<ComponentProps<"div">, "ref">, VariantProps<typeof stripVariants> {}
 
 function StatStrip({ className, variant, row, ...props }: StatStripProps) {
   const ref = useFigureFit()

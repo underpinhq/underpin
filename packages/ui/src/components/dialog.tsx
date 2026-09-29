@@ -175,17 +175,6 @@ const dialogContentVariants = variants({
   },
 })
 
-type DialogContentProps = Omit<DialogPrimitive.Popup.Props, "className"> &
-  VariantProps<typeof dialogContentVariants> & {
-    className?: string
-
-    /**
-     * Hide the close button in the top right corner, for a dialog that must be dismissed
-     * through one of its own actions.
-     */
-    hideClose?: boolean
-  }
-
 /**
  * The sheet itself: full width against the bottom edge, following the finger down and then
  * either springing back or riding the swipe's own momentum out. `touch-none` hands vertical
@@ -211,6 +200,19 @@ const sheetContent = [
   // its fill reaches the sheet's bottom edge instead of stopping short of it.
   "pb-[env(safe-area-inset-bottom)]",
 ]
+
+interface DialogContentProps
+  extends
+    Omit<DialogPrimitive.Popup.Props, "className">,
+    VariantProps<typeof dialogContentVariants> {
+  className?: string
+
+  /**
+   * Hide the close button in the top right corner, for a dialog that must be dismissed
+   * through one of its own actions.
+   */
+  hideClose?: boolean
+}
 
 function DialogContent({
   className,

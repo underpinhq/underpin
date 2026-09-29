@@ -15,8 +15,9 @@
     "./tone": "./src/lib/tone.ts",
     "./animation": "./src/lib/animation.ts",
     "./day": "./src/lib/day.ts",
-    "./shortcuts": "./src/lib/shortcuts.tsx",
+    "./shortcuts": "./src/lib/shortcuts.ts",
     "./media": "./src/lib/media.ts",
+    "./time-series": "./src/lib/time-series.ts",
     "./*": "./src/components/*.tsx"
   },
   "scripts": {

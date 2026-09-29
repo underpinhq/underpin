@@ -72,13 +72,19 @@ function DayButton({ day: _day, modifiers, className, ...props }: DayButtonProps
 }
 
 /**
- * `initialFocus` for a popover or dialog whose content is a `Calendar`: the day react-day-picker
- * marks as its keyboard entry point, so arrow keys move between days the moment the panel opens.
- * Base UI otherwise focuses the first control in the popup, which is the back arrow, and
- * react-day-picker's own `autoFocus` does not fire once Base UI has taken focus.
+ * `ref` and `initialFocus` for the popover or dialog holding a `Calendar`: focus lands on the
+ * day react-day-picker marks as its keyboard entry point, so arrow keys move between days at
+ * once. Base UI otherwise focuses the back arrow, and react-day-picker's own `autoFocus` does
+ * not fire once Base UI has taken focus.
  */
-export function calendarInitialFocus() {
-  return document.querySelector<HTMLElement>('[role="grid"] button[tabindex="0"]')
+export function useCalendarFocus() {
+  const ref = useRef<HTMLDivElement>(null)
+
+  function initialFocus() {
+    return ref.current?.querySelector<HTMLElement>('[role="grid"] button[tabindex="0"]') ?? null
+  }
+
+  return { ref, initialFocus }
 }
 
 export type CalendarProps = DayPickerProps & {
@@ -126,7 +132,7 @@ export function Calendar({ className, classNames, fluid, ...props }: CalendarPro
           fluid && "w-full table-fixed",
         ),
         weekdays: "",
-        weekday: cn(`pb-2 font-normal ${tickLabelClasses} text-muted-foreground`, !fluid && "w-8"),
+        weekday: cn("pb-2 font-normal text-muted-foreground", tickLabelClasses, !fluid && "w-8"),
         week: "",
         // The row's outer cells round the band where a range wraps onto the next week.
         day: "p-0 text-center first:rounded-l-md last:rounded-r-md",

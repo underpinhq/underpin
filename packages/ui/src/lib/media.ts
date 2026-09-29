@@ -1,3 +1,5 @@
+"use client"
+
 import { startTransition, useEffect, useState, useSyncExternalStore } from "react"
 
 /**
@@ -8,6 +10,9 @@ const BELOW_SM = "(max-width: 39.9375rem)"
 
 /** Tailwind's `lg` and up, where an app shell has room for a side rail. */
 export const FROM_LG = "(min-width: 64rem)"
+
+/** A mouse or trackpad: the device the `pointer-fine:` variant styles for. */
+export const POINTER_FINE = "(pointer: fine)"
 
 interface MediaQueryStore {
   subscribe: (onChange: () => void) => () => void
@@ -62,6 +67,13 @@ export function useBelowSm() {
   return useMediaQuery(BELOW_SM)
 }
 
+interface ElementWidthOptions {
+  /** Rounds the width down to a multiple of this many pixels. */
+  step?: number
+  /** Applies a new width as a transition. Default true. */
+  deferred?: boolean
+}
+
 /**
  * The width of the element the caller holds in state, in pixels, rounded down to a multiple
  * of `step`, and `undefined` until it has been measured. The rounding is what makes the
@@ -73,22 +85,32 @@ export function useBelowSm() {
  * same object on every render, so an effect keyed on it never runs again, and an element
  * mounted after an error state gave way would never be observed at all.
  *
- * The new width arrives as a transition, so whatever is computed from it is interruptible: a
- * drag-resize keeps the page responsive while the work behind it re-runs, and the first
- * measurement never holds up the paint of everything around it.
+ * The new width arrives as a transition by default, so a drag-resize stays responsive while the
+ * work behind it re-runs. A transition waits on every other pending one, so while a page loads
+ * its data the first width can land a second late: `deferred: false` applies it at once, for
+ * a layout that reads wrong until measured.
  */
-export function useElementWidth(element: HTMLElement | null, step = 1) {
+export function useElementWidth(
+  element: HTMLElement | null,
+  { step = 1, deferred = true }: ElementWidthOptions = {},
+) {
   const [width, setWidth] = useState<number>()
 
   useEffect(() => {
     if (!element) return
-    const observer = new ResizeObserver(([entry]) => {
-      const measured = entry?.contentRect.width ?? 0
-      startTransition(() => setWidth(measured > 0 ? Math.floor(measured / step) * step : undefined))
-    })
+
+    function apply(measured: number) {
+      const next = measured > 0 ? Math.floor(measured / step) * step : undefined
+      if (deferred) startTransition(() => setWidth(next))
+      else setWidth(next)
+    }
+
+    // Urgent means now: layout already knows the width a frame before the observer reports it.
+    if (!deferred) apply(element.clientWidth)
+    const observer = new ResizeObserver(([entry]) => apply(entry?.contentRect.width ?? 0))
     observer.observe(element)
     return () => observer.disconnect()
-  }, [element, step])
+  }, [element, step, deferred])
 
   return width
 }

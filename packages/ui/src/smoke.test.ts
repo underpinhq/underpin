@@ -81,7 +81,8 @@ describe("@dirstack/ui exports", () => {
     const { BarList } = await import("./components/bar-list")
     const { BreakdownCard } = await import("./components/breakdown-card")
     const { ViewTabs } = await import("./components/view-tabs")
-    const { TimeSeriesChart, niceTicks } = await import("./components/time-series-chart")
+    const { TimeSeriesChart } = await import("./components/time-series-chart")
+    const { niceTicks } = await import("./lib/time-series")
 
     const components = [
       ThemeSelect,

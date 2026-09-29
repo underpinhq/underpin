@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test"
-import { bucketNotes, niceTicks, seriesTotal, type TimeSeriesPoint } from "./time-series-chart"
+import {
+  bucketNotes,
+  domainTicks,
+  niceTicks,
+  seriesTotal,
+  type TimeSeriesPoint,
+} from "./time-series"
 
 /** A money axis over a series carried in minor units, as the dashboard formats it. */
 function money(value: number) {
@@ -73,6 +79,16 @@ describe("niceTicks", () => {
     // Sub-second, so each tick floors to "0s" whatever the step; nothing to choose between
     // them.
     expect(niceTicks(0.4, { format: seconds })).toEqual([0, 0.1, 0.2, 0.3, 0.4])
+  })
+})
+
+describe("domainTicks", () => {
+  test("splits a fixed scale into four equal intervals", () => {
+    expect(domainTicks([0, 100])).toEqual([0, 25, 50, 75, 100])
+  })
+
+  test("starts from the scale's own floor", () => {
+    expect(domainTicks([20, 60])).toEqual([20, 30, 40, 50, 60])
   })
 })
 

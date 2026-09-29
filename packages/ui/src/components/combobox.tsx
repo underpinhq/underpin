@@ -4,8 +4,8 @@ import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox"
 import type { ReactNode } from "react"
 import {
   POPUP_SIDE_OFFSET,
-  controlTextClasses,
   popoverAnimationClasses,
+  popupEmptyClasses,
   popupGroupLabelClasses,
   popupItemClasses,
   popupSeparatorClasses,
@@ -156,15 +156,7 @@ function ComboboxSeparator({ className, ...props }: ComboboxPrimitive.Separator.
 
 /** Stands in for the list while nothing matches the query; renders nothing when something does. */
 function ComboboxEmpty({ className, ...props }: ComboboxPrimitive.Empty.Props) {
-  return (
-    <ComboboxPrimitive.Empty
-      className={cn(
-        `px-3 py-2 ${controlTextClasses} text-muted-foreground empty:m-0 empty:p-0`,
-        className,
-      )}
-      {...props}
-    />
-  )
+  return <ComboboxPrimitive.Empty className={cn(popupEmptyClasses, className)} {...props} />
 }
 
 /**
@@ -173,15 +165,7 @@ function ComboboxEmpty({ className, ...props }: ComboboxPrimitive.Empty.Props) {
  * unconditionally and vary its children instead; it collapses to nothing while it has none.
  */
 function ComboboxStatus({ className, ...props }: ComboboxPrimitive.Status.Props) {
-  return (
-    <ComboboxPrimitive.Status
-      className={cn(
-        `px-3 py-2 ${controlTextClasses} text-muted-foreground empty:m-0 empty:p-0`,
-        className,
-      )}
-      {...props}
-    />
-  )
+  return <ComboboxPrimitive.Status className={cn(popupEmptyClasses, className)} {...props} />
 }
 
 export {

@@ -1,9 +1,11 @@
+"use client"
+
 import type { ComponentProps } from "react"
 import { cn } from "../lib/variants"
 import { CopyButton } from "./copy-button"
 import { Input } from "./input"
 
-type CopyInputProps = Omit<ComponentProps<typeof Input>, "value" | "readOnly"> & {
+interface CopyInputProps extends Omit<ComponentProps<typeof Input>, "value" | "readOnly"> {
   value: string
   /** A shorter form to show in the field, such as a URL without its protocol. */
   display?: string

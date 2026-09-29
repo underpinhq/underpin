@@ -30,7 +30,8 @@ export function Toaster({ className, ...props }: ComponentProps<typeof Sonner>) 
            * to the front toast's height, so its content is hidden or it would show through.
            */
           toast: cn(
-            `flex w-full items-start gap-2.5 px-3.5 py-3 ${controlTextClasses} font-medium`,
+            "flex w-full items-start gap-2.5 px-3.5 py-3 font-medium",
+            controlTextClasses,
             popupSurfaceClasses,
             "[&[data-expanded=false][data-front=false]>*]:opacity-0",
             className,

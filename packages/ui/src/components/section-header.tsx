@@ -1,3 +1,5 @@
+"use client"
+
 import { useRender } from "@base-ui/react/use-render"
 import { type ComponentProps, createContext, type ReactNode, use } from "react"
 import { descriptionClasses } from "../lib/classes"

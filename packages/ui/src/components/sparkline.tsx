@@ -64,7 +64,7 @@ export function Sparkline({
             </linearGradient>
           </defs>
 
-          {/* An all-zero series still draws its baseline at the bottom rather than mid-box */}
+          {/* `||`: an all-zero series still draws its baseline at the bottom, not mid-box. */}
           <YAxis hide domain={[0, max || 1]} />
 
           <Area

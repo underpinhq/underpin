@@ -2,11 +2,13 @@
 
 import { useRef, useState } from "react"
 import { eyebrowClasses } from "../lib/classes"
-import { formatKeys, ShortcutKeys, useShortcutList } from "../lib/shortcuts"
+import { POINTER_FINE } from "../lib/media"
+import { formatKeys, useShortcutList } from "../lib/shortcuts"
 import { cn } from "../lib/variants"
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader } from "./dialog"
 import { EmptyState } from "./empty-state"
 import { SearchInput } from "./search-input"
+import { ShortcutKeys } from "./shortcut-keys"
 
 interface ShortcutsDialogProps {
   open: boolean
@@ -46,7 +48,7 @@ export function ShortcutsDialog({ open, onOpenChange }: ShortcutsDialogProps) {
         size="2xl"
         // The sheet on a phone is a coarse-pointer surface: focusing the field there throws up
         // the on-screen keyboard over the list it is meant to filter.
-        initialFocus={() => (matchMedia("(pointer: fine)").matches ? searchRef.current : true)}
+        initialFocus={() => (matchMedia(POINTER_FINE).matches ? searchRef.current : true)}
       >
         {/* Sticky rather than a fixed-height scrolling body: a multi-column box with a capped
             height spills into a THIRD column and scrolls sideways, so the list keeps its natural

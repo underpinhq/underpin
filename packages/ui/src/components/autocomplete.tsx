@@ -3,8 +3,8 @@
 import { Autocomplete as AutocompletePrimitive } from "@base-ui/react/autocomplete"
 import {
   POPUP_SIDE_OFFSET,
-  controlTextClasses,
   popoverAnimationClasses,
+  popupEmptyClasses,
   popupItemClasses,
   popupSurfaceClasses,
 } from "../lib/classes"
@@ -103,15 +103,7 @@ function AutocompleteItem({ className, children, ...props }: AutocompletePrimiti
 
 /** Stands in for the list while nothing matches what's typed; renders nothing when it does. */
 function AutocompleteEmpty({ className, ...props }: AutocompletePrimitive.Empty.Props) {
-  return (
-    <AutocompletePrimitive.Empty
-      className={cn(
-        `px-3 py-2 ${controlTextClasses} text-muted-foreground empty:m-0 empty:p-0`,
-        className,
-      )}
-      {...props}
-    />
-  )
+  return <AutocompletePrimitive.Empty className={cn(popupEmptyClasses, className)} {...props} />
 }
 
 export {

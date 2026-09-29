@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react"
 import { useHotkeys } from "react-hotkeys-hook"
-import { Kbd } from "../components/kbd"
-import { cn } from "./variants"
+
+export { ShortcutKeys } from "../components/shortcut-keys"
 
 export interface Shortcut {
   /**
@@ -265,20 +265,4 @@ export function formatKeys(keys: string, mac = readIsMac()): string[] {
       .map(modifier => MODIFIERS[modifier]![mac ? 0 : 1]),
     label,
   ]
-}
-
-/** The badge for one key string, a box per part, in the font the platform draws modifiers in. */
-export function ShortcutKeys({ keys, className }: { keys: string; className?: string }) {
-  const parts = formatKeys(keys, useIsMac())
-  // Glyphs read as one cluster on `Kbd`'s own hairline gap ("⇧X"); a modifier spelled out in
-  // words, which is every modifier off a Mac, runs into its key at that gap and needs air.
-  const spelled = parts.some(part => part.length > 1)
-
-  return (
-    <Kbd className={cn("shrink-0", spelled && "gap-[0.35em]", className)}>
-      {parts.map(part => (
-        <span key={part}>{part}</span>
-      ))}
-    </Kbd>
-  )
 }

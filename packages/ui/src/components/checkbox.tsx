@@ -16,6 +16,7 @@ import { cn } from "../lib/variants"
  * `Switch`. Wrap it in a `<label>` with its text, or point `aria-labelledby` at the text.
  */
 function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
+  // Merged outside `variants`, which cannot take Base UI's state-function `className`.
   return (
     <CheckboxPrimitive.Root
       className={cn(

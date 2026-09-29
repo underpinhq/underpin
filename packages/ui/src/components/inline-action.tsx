@@ -28,10 +28,15 @@ export type InlineActionProps = useRender.ComponentProps<"button"> &
  * Pass `render` for a link or a library trigger. A link inside a sentence is `TextLink`.
  */
 function InlineAction({ className, render, touchTarget, ...props }: InlineActionProps) {
+  // Never a form's submit, as with `Button`; only on a real `<button>`.
   return useRender({
     render,
     defaultTagName: "button",
-    props: { className: inlineActionVariants({ touchTarget, className }), ...props },
+    props: {
+      className: inlineActionVariants({ touchTarget, className }),
+      ...(!render && { type: "button" as const }),
+      ...props,
+    },
   })
 }
 

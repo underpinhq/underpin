@@ -21,6 +21,7 @@ function RadioGroup({ className, ...props }: RadioGroupPrimitive.Props) {
  * disabled one carries `data-disabled` rather than matching `:disabled`, as with `Checkbox`.
  */
 function Radio({ className, ...props }: RadioPrimitive.Root.Props) {
+  // Merged outside `variants`, which cannot take Base UI's state-function `className`.
   return (
     <RadioPrimitive.Root
       className={cn(

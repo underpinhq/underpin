@@ -1,3 +1,5 @@
+"use client"
+
 import type { ComponentProps } from "react"
 import { SearchIcon, XIcon } from "../lib/icons"
 import { cn } from "../lib/variants"

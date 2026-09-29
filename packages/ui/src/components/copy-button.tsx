@@ -1,3 +1,5 @@
+"use client"
+
 import {
   type ComponentProps,
   type ReactNode,
@@ -45,14 +47,14 @@ function useClipboard({ timeout = 2000 }: { timeout?: number } = {}) {
   return { copied, copy }
 }
 
+/** One label laid over the other, both in the same grid cell. */
+const copyLabel = "col-start-1 row-start-1 transition-opacity duration-150 ease-out"
+
 interface CopyLabelProps {
   copied: boolean
   label: ReactNode
   copiedLabel: ReactNode
 }
-
-/** One label laid over the other, both in the same grid cell. */
-const copyLabel = "col-start-1 row-start-1 transition-opacity duration-150 ease-out"
 
 /**
  * The two labels stacked, so the button is as wide as the longer of them in both states and
@@ -72,7 +74,10 @@ function CopyLabel({ copied, label, copiedLabel }: CopyLabelProps) {
   )
 }
 
-type CopyButtonProps = Omit<ComponentProps<typeof Button>, "prefix" | "onClick" | "children"> & {
+interface CopyButtonProps extends Omit<
+  ComponentProps<typeof Button>,
+  "prefix" | "onClick" | "children"
+> {
   value: string
   /**
    * Visible label. Left out, the button is icon-only with a tooltip.
@@ -100,24 +105,29 @@ export function CopyButton({
   const clipboard = useClipboard({ timeout: 2000 })
 
   return (
-    <Tooltip tooltip={tooltip && (clipboard.copied ? copiedLabel : tooltip)}>
-      <Button
-        type="button"
-        size="sm"
-        aria-label={label ? undefined : "Copy to clipboard"}
-        prefix={
-          <IconSwap
-            active={clipboard.copied}
-            from={<CopyIcon className="size-3.5" />}
-            to={<CheckIcon className="size-3.5 text-success-foreground" />}
-          />
-        }
-        onClick={() => clipboard.copy(value)}
-        className={cn(!label && "pointer-coarse:size-10", className)}
-        {...props}
-      >
-        {label && <CopyLabel copied={clipboard.copied} label={label} copiedLabel={copiedLabel} />}
-      </Button>
-    </Tooltip>
+    <>
+      <Tooltip tooltip={tooltip && (clipboard.copied ? copiedLabel : tooltip)}>
+        <Button
+          type="button"
+          size="sm"
+          aria-label={label ? undefined : "Copy to clipboard"}
+          prefix={
+            <IconSwap
+              active={clipboard.copied}
+              from={<CopyIcon className="size-3.5" />}
+              to={<CheckIcon className="size-3.5 text-success-foreground" />}
+            />
+          }
+          onClick={() => clipboard.copy(value)}
+          className={cn(!label && "pointer-coarse:size-10", className)}
+          {...props}
+        >
+          {label && <CopyLabel copied={clipboard.copied} label={label} copiedLabel={copiedLabel} />}
+        </Button>
+      </Tooltip>
+
+      {/* The icon and label swap only visually; this announces the copy. */}
+      <output className="sr-only">{clipboard.copied && copiedLabel}</output>
+    </>
   )
 }

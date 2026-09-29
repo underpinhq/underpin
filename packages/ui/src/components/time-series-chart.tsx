@@ -1,6 +1,6 @@
 "use client"
 
-import { type ComponentProps, type CSSProperties, useEffect, useId, useRef, useState } from "react"
+import { type ComponentProps, type CSSProperties, useId, useState } from "react"
 import {
   Area,
   Bar,
@@ -14,44 +14,21 @@ import {
 } from "recharts"
 import { ANIMATION_DURATION, ANIMATION_EASING, useReducedMotion } from "../lib/animation"
 import { tickLabelClasses, tooltipLabelClasses, tooltipRuleClasses } from "../lib/classes"
+import { useElementWidth } from "../lib/media"
+import {
+  bucketNotes,
+  domainTicks,
+  niceTicks,
+  pickTicks,
+  seriesTotal,
+  type TimeSeriesNote,
+  type TimeSeriesPoint,
+  type TimeSeriesSeries,
+} from "../lib/time-series"
 import { cn } from "../lib/variants"
 import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "./chart"
 
-export interface TimeSeriesSeries {
-  /** Reads `point.values[key]`. */
-  key: string
-  label: string
-  /** One of the `--color-chart-*` tokens; defaults cycle chart-1, chart-2, chart-3 by index. */
-  color?: string
-}
-
-export interface TimeSeriesPoint {
-  date: Date
-  value: number
-  /**
-   * The same bucket in a compared period, drawn as a dashed, unfilled line.
-   */
-  previous?: number
-  /**
-   * An optional second series drawn as bars behind the line, on its own left-hand axis
-   * (a different unit, e.g. revenue against a traffic line). Shown when any point is above zero.
-   */
-  bar?: number
-  /**
-   * A segment stacked on `bar`, drawn as a dashed outline: the part the bar lost (a refund
-   * over net revenue). Drawn, and listed in the tooltip, once any point is above zero.
-   */
-  outline?: number
-  /** Multi-series mode: one figure per `TimeSeriesSeries.key`. */
-  values?: Record<string, number>
-}
-
-export interface TimeSeriesNote {
-  date: Date
-  text: string
-  /** Who wrote it; the tooltip's small line over the text ("Piotr · Sep 10"). */
-  author?: string
-}
+export type { TimeSeriesNote, TimeSeriesPoint, TimeSeriesSeries } from "../lib/time-series"
 
 const DEFAULT_COLOR = "var(--color-chart-1)"
 const BAR_COLOR = "var(--color-chart-2)"
@@ -69,11 +46,6 @@ function seriesDataKey(key: string) {
   return `series:${key}`
 }
 
-/** The sum of one series over the range, for the legend; a point without the key counts as zero. */
-export function seriesTotal(data: TimeSeriesPoint[], key: string): number {
-  return data.reduce((sum, point) => sum + (point.values?.[key] ?? 0), 0)
-}
-
 // Built once: constructing Intl formatters is the expensive part, formatting is cheap.
 const compactNumber = new Intl.NumberFormat(undefined, { notation: "compact" })
 const wholeNumber = new Intl.NumberFormat(undefined)
@@ -84,80 +56,19 @@ const longDate = new Intl.DateTimeFormat(undefined, {
   year: "numeric",
 })
 
-/** Plainest tick steps, tried first: one of these times a power of ten. */
-const PLAIN_STEPS = [1, 2, 5, 10]
-
-/** Finer steps, for the ranges no plain step fits without leaving the plot half empty. */
-const FINE_STEPS = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]
-
-/** The smallest step on `ladder` that fits `raw`; a whole-number series never gets a fractional one. */
-function roundStep(raw: number, ladder: number[], integer: boolean): number {
-  const power = 10 ** Math.floor(Math.log10(raw))
-  return (
-    ladder
-      .map(unit => unit * power)
-      .find(unit => unit >= raw && (!integer || Number.isInteger(unit))) ?? raw
-  )
-}
-
-/**
- * Intervals between horizontal grid lines. Fixed rather than scaled to the data, so the
- * bar axis — drawn on the same lines, over its own unit — keeps one scale as the metric on the
- * value axis changes; otherwise the same revenue bars resize on every switch of the stat strip.
- * Four intervals also divide a `[0, 100]` rate into round quarters.
- */
-const GRID_INTERVALS = 4
-
-/** `count + 1` lines at `step` apart, from zero. */
-function ticksOf(step: number, count = GRID_INTERVALS): number[] {
-  // toPrecision kills the float dust a 0.1 step leaves behind (0.30000000000000004).
-  return Array.from({ length: count + 1 }, (_, i) => Number((step * i).toPrecision(12)))
-}
-
-/**
- * Grid lines from 0 up past `max`, all on round numbers. A plain step (1, 2, 5) wins unless the
- * data would fill less than three quarters of the scale it makes, and steps whose ticks render
- * the same label are ruled out — a currency axis over a few cents otherwise reads "$0.01,
- * $0.01". An empty series is a plain 0–4.
- */
-export function niceTicks(
-  max: number,
-  { integer = false, format }: { integer?: boolean; format?: (value: number) => string } = {},
-): number[] {
-  if (!(max > 0)) return ticksOf(1)
-
-  function scaleOn(ladder: number[]) {
-    const step = roundStep(max / GRID_INTERVALS, ladder, integer)
-    return { top: step * GRID_INTERVALS, ticks: ticksOf(step) }
-  }
-  const plain = scaleOn(PLAIN_STEPS)
-  const readable = [plain, scaleOn(FINE_STEPS)].filter(
-    scale => !format || new Set(scale.ticks.map(format)).size === scale.ticks.length,
-  )
-  // Where neither step can tell its labels apart (a sub-cent money axis, a sub-second
-  // duration), the plain one stands: it repeats itself least.
-  const fallback = readable[0] ?? plain
-
-  return readable.find(scale => max >= scale.top * 0.75)?.ticks ?? fallback.ticks
-}
-
 /**
  * Room for one date label. Ticks are thinned to what the plot can hold at this pitch, so a
  * week shows every day on a wide card and a 180-day range still reads on a narrow one.
  */
 const TICK_PITCH = 80
 
-/**
- * Tick instants on a time axis: every nth bucket from the first, with the smallest whole n
- * that fits `count` labels. Ticks land on real buckets and the gaps are equal, so the labels
- * step by a constant amount ("2 AM, 4 AM, 6 AM") instead of drifting between 1 and 2. The
- * tail bucket is dropped when it doesn't fall on the step rather than crowding the last gap.
- */
-function pickTicks(times: number[], count: number): number[] {
-  const total = times.length
-  if (total <= count) return times
-  const step = Math.ceil((total - 1) / (count - 1))
-  return times.filter((_, index) => index % step === 0)
+interface ValueTickProps {
+  x?: number
+  y?: number
+  payload?: { value: number }
+  format: (value: number) => string
+  /** "start" spills the right axis into the card's right padding; "end" the left, for the bar axis. */
+  anchor?: "start" | "end"
 }
 
 /**
@@ -165,53 +76,34 @@ function pickTicks(times: number[], count: number): number[] {
  * wider than the axis column, which a duration axis ("1m 20s") regularly is; this one stays on
  * one line and overflows into the card's padding instead.
  */
-function ValueTick({
-  x,
-  y,
-  payload,
-  format,
-  anchor = "start",
-}: {
-  x?: number
-  y?: number
-  payload?: { value: number }
-  format: (value: number) => string
-  // "start" spills the right axis into the card's right padding; "end" does the same on
-  // the left for a secondary (bar) axis.
-  anchor?: "start" | "end"
-}) {
+function ValueTick({ x, y, payload, format, anchor = "start" }: ValueTickProps) {
   return (
     <text
       x={x}
       y={y}
       dominantBaseline="central"
       textAnchor={anchor}
-      className={`fill-muted-foreground ${tickLabelClasses} tracking-tighter tabular-nums`}
+      className={cn("fill-muted-foreground tracking-tighter tabular-nums", tickLabelClasses)}
     >
       {format(payload?.value ?? 0)}
     </text>
   )
 }
 
-/**
- * Date tick that keeps the first label inside the plot's left edge and the last inside its
- * right edge, so nothing spills into the card padding or under the value axis.
- */
-function EdgeTick({
-  x,
-  y,
-  payload,
-  labels,
-  first,
-  last,
-}: {
+interface EdgeTickProps {
   x?: number
   y?: number
   payload?: { value: number }
   labels: Map<number, string>
   first: number
   last: number
-}) {
+}
+
+/**
+ * Date tick that keeps the first label inside the plot's left edge and the last inside its
+ * right edge, so nothing spills into the card padding or under the value axis.
+ */
+function EdgeTick({ x, y, payload, labels, first, last }: EdgeTickProps) {
   const time = payload?.value ?? -1
   const anchor = time === first ? "start" : time === last ? "end" : "middle"
 
@@ -221,65 +113,21 @@ function EdgeTick({
       y={y}
       dy={12}
       textAnchor={anchor}
-      className={`fill-muted-foreground ${tickLabelClasses}`}
+      className={cn("fill-muted-foreground", tickLabelClasses)}
     >
       {labels.get(time)}
     </text>
   )
 }
 
-/**
- * Notes grouped onto the bucket that holds them: a note belongs to the last bucket starting at
- * or before it, so a week bucket folds in its seven days and an hourly chart shows a midnight
- * note on its 00:00 bucket. Anything past the trailing bucket's `end` is outside the range and
- * dropped, as is anything before the first bucket. Without an `end` the trailing bucket is taken
- * to be as wide as the one before it (wrong for months, hence the parameter); a lone bucket
- * then has no width to infer from, so only a note on its exact instant lands.
- */
-export function bucketNotes(
-  times: number[],
-  notes: TimeSeriesNote[],
-  endOfLast?: number,
-): Map<number, TimeSeriesNote[]> {
-  const bucketed = new Map<number, TimeSeriesNote[]>()
-  const count = times.length
-  const first = times[0]
-  const last = times[count - 1]
-  if (first === undefined || last === undefined) return bucketed
-
-  const before = times[count - 2]
-  const end = endOfLast ?? (before === undefined ? last : last + (last - before))
-
-  for (const note of notes) {
-    const time = note.date.getTime()
-    if (time < first || (end === last ? time !== last : time >= end)) continue
-
-    // The last bucket starting at or before the note; `times` is ascending.
-    let low = 0
-    let high = count - 1
-    while (low < high) {
-      const middle = Math.ceil((low + high) / 2)
-      if ((times[middle] ?? Number.POSITIVE_INFINITY) <= time) low = middle
-      else high = middle - 1
-    }
-
-    const start = times[low] ?? first
-    const existing = bucketed.get(start)
-    if (existing) existing.push(note)
-    else bucketed.set(start, [note])
-  }
-
-  return bucketed
-}
-
 /** Notes listed in one tooltip before the rest are summed up. */
 const TOOLTIP_NOTES = 2
 
-/** The small line over a note's text: whichever of author and day apply, or nothing at all. */
 interface EyebrowProps {
   parts: (string | false | undefined)[]
 }
 
+/** The small line over a note's text: whichever of author and day apply, or nothing at all. */
 function Eyebrow({ parts }: EyebrowProps) {
   const shown = parts.filter(Boolean)
   if (!shown.length) return null
@@ -290,21 +138,7 @@ function Eyebrow({ parts }: EyebrowProps) {
 
 const DAY_MS = 86_400_000
 
-/**
- * The hovered bucket's notes under its figures, each with the marker's colour down its left
- * edge and a small line naming the author and the day. The day is left off only where the
- * tooltip's own heading already says it: a bucket no wider than a day, holding a note on that
- * very instant. Then what a click does, where the chart takes one; with neither notes nor a
- * click to explain it renders nothing at all.
- */
-function NotesFooter({
-  notes,
-  bucket,
-  end,
-  hint,
-  color,
-  formatDate,
-}: {
+interface NotesFooterProps {
   notes?: TimeSeriesNote[]
   /** The bucket's instant and exclusive end. */
   bucket?: number
@@ -312,7 +146,16 @@ function NotesFooter({
   hint?: string
   color: string
   formatDate: (date: Date) => string
-}) {
+}
+
+/**
+ * The hovered bucket's notes under its figures, each with the marker's colour down its left
+ * edge and a small line naming the author and the day. The day is left off only where the
+ * tooltip's own heading already says it: a bucket no wider than a day, holding a note on that
+ * very instant. Then what a click does, where the chart takes one; with neither notes nor a
+ * click to explain it renders nothing at all.
+ */
+function NotesFooter({ notes, bucket, end, hint, color, formatDate }: NotesFooterProps) {
   const shown = notes?.slice(0, TOOLTIP_NOTES) ?? []
   const rest = (notes?.length ?? 0) - shown.length
   const dayBucket = bucket !== undefined && end !== undefined && end - bucket <= DAY_MS
@@ -358,20 +201,18 @@ function NotesFooter({
   )
 }
 
-/**
- * One entry per line of a multi-series plot: the line's swatch, its name and its total over
- * the range. Left-aligned above the plot, so the names are read before the lines they label.
- */
-function SeriesLegend({
-  series,
-  totals,
-  formatValue,
-}: {
+interface SeriesLegendProps {
   series: (TimeSeriesSeries & { color: string })[]
   /** Absent for a metric with no meaningful sum. */
   totals?: Map<string, number>
   formatValue: (value: number) => string
-}) {
+}
+
+/**
+ * One entry per line of a multi-series plot: the line's swatch, its name and its total over
+ * the range. Left-aligned above the plot, so the names are read before the lines they label.
+ */
+function SeriesLegend({ series, totals, formatValue }: SeriesLegendProps) {
   return (
     <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">
       {series.map(entry => (
@@ -394,7 +235,21 @@ function SeriesLegend({
   )
 }
 
-export type TimeSeriesChartProps = Omit<ComponentProps<"div">, "children"> & {
+/** The outline segment, inset by half its stroke so the dashes sit inside the bar's width. */
+function outlineShape(props: BarShapeProps) {
+  return <Rectangle {...props} x={props.x + 0.5} width={props.width - 1} radius={[2, 2, 0, 0]} />
+}
+
+/** A bar with rounded top corners, except where the `key` series stacks on it and rounds instead. */
+function roundedUnless(key: keyof TimeSeriesPoint) {
+  return (props: BarShapeProps) => {
+    const payload = props.payload as TimeSeriesPoint | undefined
+    const stacked = ((payload?.[key] as number | undefined) ?? 0) > 0
+    return <Rectangle {...props} radius={stacked ? undefined : [2, 2, 0, 0]} />
+  }
+}
+
+export interface TimeSeriesChartProps extends Omit<ComponentProps<"div">, "children"> {
   data: TimeSeriesPoint[]
   /**
    * The series name, shown in the tooltip. Under `series` it is the chart's accessible name
@@ -493,20 +348,6 @@ export type TimeSeriesChartProps = Omit<ComponentProps<"div">, "children"> & {
   onPointClick?: (date: Date, end: Date) => void
 }
 
-/** The outline segment, inset by half its stroke so the dashes sit inside the bar's width. */
-function outlineShape(props: BarShapeProps) {
-  return <Rectangle {...props} x={props.x + 0.5} width={props.width - 1} radius={[2, 2, 0, 0]} />
-}
-
-/** A bar with rounded top corners, except where the `key` series stacks on it and rounds instead. */
-function roundedUnless(key: keyof TimeSeriesPoint) {
-  return (props: BarShapeProps) => {
-    const payload = props.payload as TimeSeriesPoint | undefined
-    const stacked = ((payload?.[key] as number | undefined) ?? 0) > 0
-    return <Rectangle {...props} radius={stacked ? undefined : [2, 2, 0, 0]} />
-  }
-}
-
 /**
  * The single time series: a smooth gradient area with a right-hand value axis on round grid
  * lines and evenly spaced date ticks along the bottom. A compared period draws as a dashed
@@ -561,17 +402,8 @@ export function TimeSeriesChart({
 
   // The plot's width decides how many date labels fit; measured, since the chart fills
   // whatever card it sits in.
-  const [width, setWidth] = useState(0)
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const element = ref.current
-    if (!element) return
-    // Seed from layout so the first paint already has the right tick count.
-    setWidth(element.clientWidth)
-    const observer = new ResizeObserver(([entry]) => setWidth(entry?.contentRect.width ?? 0))
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
+  const [element, setElement] = useState<HTMLDivElement | null>(null)
+  const width = useElementWidth(element, { deferred: false }) ?? 0
   const tickCount = Math.max(2, Math.floor((width - AXIS_WIDTH) / TICK_PITCH))
 
   // A tap shows the tooltip through the synthetic mouse events a touch emits, and nothing
@@ -639,7 +471,7 @@ export function TimeSeriesChart({
     ? new Map(lines.map(line => [line.key, seriesTotal(data, line.key)]))
     : undefined
   const yTicks = domain
-    ? ticksOf((domain[1] - domain[0]) / GRID_INTERVALS).map(value => domain[0] + value)
+    ? domainTicks(domain)
     : niceTicks(max, { integer: values.every(Number.isInteger), format: formatTick })
   const [low, top] = domain ?? [0, yTicks[yTicks.length - 1] ?? 1]
 
@@ -660,7 +492,7 @@ export function TimeSeriesChart({
 
   return (
     <div
-      ref={ref}
+      ref={setElement}
       className={cn("flex flex-col", onPointClick && "cursor-pointer", className)}
       {...props}
       onPointerMove={() => setLifted(false)}

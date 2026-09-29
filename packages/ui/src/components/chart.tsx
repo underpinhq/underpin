@@ -39,18 +39,14 @@ function useChart() {
   return context
 }
 
-function ChartContainer({
-  id,
-  className,
-  children,
-  config,
-  ...props
-}: ComponentProps<"div"> & {
+interface ChartContainerProps extends ComponentProps<"div"> {
   config: ChartConfig
   children: ComponentProps<typeof ResponsiveContainer>["children"]
-}) {
+}
+
+function ChartContainer({ id, className, children, config, ...props }: ChartContainerProps) {
   const uniqueId = useId()
-  const chartId = `chart-${id || uniqueId.replace(/:/g, "")}`
+  const chartId = `chart-${id ?? uniqueId.replace(/:/g, "")}`
 
   return (
     <ChartContext value={{ config }}>
@@ -73,7 +69,12 @@ function ChartContainer({
  * Publishes each series color as a `--color-<key>` custom property on the chart. One block, no
  * theme selectors: a `theme` entry becomes a `light-dark()` pair, resolved by `color-scheme`.
  */
-function ChartStyle({ id, config }: { id: string; config: ChartConfig }) {
+interface ChartStyleProps {
+  id: string
+  config: ChartConfig
+}
+
+function ChartStyle({ id, config }: ChartStyleProps) {
   const colorConfig = Object.entries(config).filter(([, config]) => config.theme || config.color)
 
   if (!colorConfig.length) {
@@ -166,11 +167,11 @@ function ChartTooltipContent({
     }
 
     const [item] = payload
-    const key = String(labelKey || item?.dataKey || item?.name || "value")
+    const key = String(labelKey ?? item?.dataKey ?? item?.name ?? "value")
     const itemConfig = getPayloadConfigFromPayload(config, item, key)
     const value =
       !labelKey && typeof label === "string"
-        ? config[label as keyof typeof config]?.label || label
+        ? (config[label as keyof typeof config]?.label ?? label)
         : itemConfig?.label
 
     if (labelFormatter) {
@@ -209,13 +210,13 @@ function ChartTooltipContent({
       <TooltipFigures
         title={nestLabel ? undefined : tooltipLabel}
         figures={items.map((item, index) => {
-          const key = String(nameKey || item.name || item.dataKey || "value")
+          const key = String(nameKey ?? item.name ?? item.dataKey ?? "value")
           // A series named for display (`name="Revenue"`) is still configured under its key.
           const itemConfig =
             getPayloadConfigFromPayload(config, item, key) ?? config[String(item.dataKey)]
           // The series' declared colour first: a fill can be a pattern url, which no swatch
           // can show, and the config then says what the swatch should be.
-          const indicatorColor = color || itemConfig?.color || item.payload.fill || item.color
+          const indicatorColor = color ?? itemConfig?.color ?? item.payload.fill ?? item.color
           const swatch = itemConfig?.indicator ?? indicator
           // A `formatter` supplies the figure alone; the series' own name labels it, so the
           // two land in the grid's two columns rather than the formatter laying out a row.

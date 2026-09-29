@@ -557,8 +557,12 @@ export function SubmitButton({ isPending, ...props }: ComponentProps<typeof Butt
   )
 }
 
+interface FormErrorProps {
+  className?: string
+}
+
 /** The error the last submit left on the form as a whole, if any. Field errors show on their fields. */
-export function FormError({ className }: { className?: string }) {
+export function FormError({ className }: FormErrorProps) {
   const form = useFormContext()
 
   return (

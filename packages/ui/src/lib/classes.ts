@@ -1,3 +1,5 @@
+import { cn } from "./variants"
+
 /**
  * Enter/exit animation classes for Base UI popups (Menu, Select, Popover, …).
  * Keyed on Base UI's `data-open`/`data-closed` state attributes and the positioner's
@@ -113,14 +115,28 @@ export const controlTextClasses =
  * and Select add `pointer-coarse:min-h-10` for a finger-sized target; Combobox lists are long
  * enough that the same floor stretches them.
  */
-export const popupItemClasses = `flex cursor-pointer select-none items-center rounded-sm py-1.5 ${controlTextClasses} text-secondary-foreground outline-none focus:bg-accent focus:text-accent-foreground data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50`
+export const popupItemClasses = cn(
+  "flex cursor-pointer select-none items-center rounded-sm py-1.5",
+  controlTextClasses,
+  "text-secondary-foreground outline-none focus:bg-accent focus:text-accent-foreground data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
+)
 
 /**
  * Group heading and divider around the rows of a floating list. The list itself pads with
  * `p-1` so a separator's `-mx-1` reaches the panel edge.
  */
-export const popupGroupLabelClasses = `px-2 pt-1.5 pb-1 ${eyebrowClasses}`
+export const popupGroupLabelClasses = cn("px-2 pt-1.5 pb-1", eyebrowClasses)
 export const popupSeparatorClasses = "-mx-1 my-1 h-px bg-border"
+
+/**
+ * The line that stands in for a floating list while nothing matches, or reports its loading
+ * state. It collapses to nothing while it has no text.
+ */
+export const popupEmptyClasses = cn(
+  "px-3 py-2",
+  controlTextClasses,
+  "text-muted-foreground empty:m-0 empty:p-0",
+)
 
 /**
  * A string a machine wrote: an id, a path, an event name, a header value. Mono, so a column of

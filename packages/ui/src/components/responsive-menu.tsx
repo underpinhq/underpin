@@ -3,10 +3,10 @@
 import { Fragment, useState, type ReactElement, type ReactNode } from "react"
 import { CheckIcon } from "../lib/icons"
 import { useBelowSm } from "../lib/media"
-import { ShortcutKeys } from "../lib/shortcuts"
 import { cn } from "../lib/variants"
 import { Button } from "./button"
 import { Dialog, DialogContent, DialogHeader, DialogTrigger } from "./dialog"
+import { DisabledReason, MenuReason } from "./disabled-reason"
 import {
   Menu,
   MenuContent,
@@ -16,6 +16,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "./menu"
+import { ShortcutKeys } from "./shortcut-keys"
 
 export interface ResponsiveMenuItem {
   label: ReactNode
@@ -28,6 +29,9 @@ export interface ResponsiveMenuItem {
    */
   shortcut?: string
   disabled?: boolean
+
+  /** Why the item cannot run; disables it and shows the reason above it. */
+  reason?: string
 }
 
 export interface ResponsiveMenuProps {
@@ -49,7 +53,7 @@ export interface ResponsiveMenuProps {
 }
 
 /** Items are positional, so a radio value is the item's coordinates. */
-function key(groupIndex: number, itemIndex: number) {
+function formatItemKey(groupIndex: number, itemIndex: number) {
   return `${groupIndex}-${itemIndex}`
 }
 
@@ -71,7 +75,7 @@ export function ResponsiveMenu({
   const isPhone = useBelowSm()
 
   const selected = groups.flatMap((group, groupIndex) =>
-    group.flatMap((item, itemIndex) => (item.selected ? key(groupIndex, itemIndex) : [])),
+    group.flatMap((item, itemIndex) => (item.selected ? formatItemKey(groupIndex, itemIndex) : [])),
   )
 
   if (isPhone) {
@@ -86,22 +90,23 @@ export function ResponsiveMenu({
             {groups.map((group, index) => (
               <div key={index} className={cn("flex flex-col p-2", index > 0 && "border-t")}>
                 {group.map((item, itemIndex) => (
-                  <Button
-                    key={itemIndex}
-                    variant="ghost"
-                    className={cn("w-full justify-start", item.selected && "text-foreground")}
-                    disabled={item.disabled}
-                    aria-current={item.selected || undefined}
-                    // The check leads, as on desktop, and is always rendered (invisible when
-                    // unselected) so every label starts on the same column.
-                    prefix={<CheckIcon className={cn(!item.selected && "invisible")} />}
-                    onClick={() => {
-                      setOpen(false)
-                      item.onClick()
-                    }}
-                  >
-                    {item.label}
-                  </Button>
+                  <DisabledReason key={itemIndex} reason={item.reason}>
+                    <Button
+                      variant="ghost"
+                      className={cn("w-full justify-start", item.selected && "text-foreground")}
+                      disabled={item.disabled || !!item.reason}
+                      aria-current={item.selected || undefined}
+                      // The check leads, as on desktop, and is always rendered (invisible when
+                      // unselected) so every label starts on the same column.
+                      prefix={<CheckIcon className={cn(!item.selected && "invisible")} />}
+                      onClick={() => {
+                        setOpen(false)
+                        item.onClick()
+                      }}
+                    >
+                      {item.label}
+                    </Button>
+                  </DisabledReason>
                 ))}
               </div>
             ))}
@@ -131,21 +136,22 @@ export function ResponsiveMenu({
 
               <MenuGroup>
                 {group.map((item, itemIndex) => (
-                  <MenuRadioItem
-                    key={itemIndex}
-                    value={key(index, itemIndex)}
-                    closeOnClick
-                    disabled={item.disabled}
-                    onClick={item.onClick}
-                  >
-                    {item.label}
-                    {item.shortcut && (
-                      <ShortcutKeys
-                        keys={item.shortcut}
-                        className="ml-auto pointer-coarse:hidden"
-                      />
-                    )}
-                  </MenuRadioItem>
+                  <MenuReason key={itemIndex} reason={item.reason}>
+                    <MenuRadioItem
+                      value={formatItemKey(index, itemIndex)}
+                      closeOnClick
+                      disabled={item.disabled || !!item.reason}
+                      onClick={item.onClick}
+                    >
+                      {item.label}
+                      {item.shortcut && (
+                        <ShortcutKeys
+                          keys={item.shortcut}
+                          className="ml-auto pointer-coarse:hidden"
+                        />
+                      )}
+                    </MenuRadioItem>
+                  </MenuReason>
                 ))}
               </MenuGroup>
             </Fragment>

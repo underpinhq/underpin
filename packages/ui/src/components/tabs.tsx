@@ -38,7 +38,7 @@ const tabsListVariants = variants({
       segmented: {
         list: "justify-center rounded-md bg-card p-[3px] shadow-edge",
         indicator: "rounded-[3px] bg-muted",
-        trigger: `h-full rounded-[3px] px-2.5 ${controlTextClasses}`,
+        trigger: ["h-full rounded-[3px] px-2.5", controlTextClasses],
       },
       // Plain pills: no track, no gap and no padding around the row, so the first label sits
       // flush with whatever the list aligns to; the active tab sits on a soft pill. For

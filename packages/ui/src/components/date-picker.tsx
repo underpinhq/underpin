@@ -5,7 +5,7 @@ import { dateToDay, dayToDate } from "../lib/day"
 import { CalendarIcon } from "../lib/icons"
 import { cn } from "../lib/variants"
 import { Button } from "./button"
-import { Calendar, calendarInitialFocus } from "./calendar"
+import { Calendar, useCalendarFocus } from "./calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "./popover"
 
 const TRIGGER_DATE = new Intl.DateTimeFormat(undefined, {
@@ -55,6 +55,7 @@ export function DatePicker({
   ...props
 }: DatePickerProps) {
   const [open, setOpen] = useState(false)
+  const { ref: calendarRef, initialFocus } = useCalendarFocus()
   const selected = dayToDate(value)
   const before = dayToDate(min)
   const after = dayToDate(max)
@@ -85,8 +86,9 @@ export function DatePicker({
       </PopoverTrigger>
 
       <PopoverContent
+        ref={calendarRef}
         align="start"
-        initialFocus={calendarInitialFocus}
+        initialFocus={initialFocus}
         className="w-auto min-w-0 p-4"
       >
         <Calendar
