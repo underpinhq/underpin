@@ -13,6 +13,7 @@ type NavButtonShellProps = Omit<ComponentProps<typeof Button>, "variant"> & {
   variant?: NavButtonVariant
 }
 
+/** The nav trigger's frame around any leading mark, for a row that is not an entity. */
 function NavButtonShell({
   leading,
   variant = "flat",
@@ -88,4 +89,4 @@ function NavIdentity({ name, detail, className, ...props }: NavIdentityProps) {
   )
 }
 
-export { NavButton, NavButtonSkeleton, NavIdentity }
+export { NavButton, NavButtonShell, NavButtonSkeleton, NavIdentity }
