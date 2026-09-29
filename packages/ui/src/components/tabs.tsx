@@ -23,8 +23,8 @@ const tabsListVariants = variants({
       "relative z-10 inline-flex items-center justify-center whitespace-nowrap rounded-md font-medium disabled:pointer-events-none disabled:opacity-50 hover:text-foreground data-active:text-foreground",
       // A finger's 40px target, centred on the tab and spilling into the row above and below
       // rather than growing the tab: a `min-height` here would stretch the pill, and with it
-      // the card header the tabs sit in — which is what it did on iOS, where `pointer: coarse`
-      // actually matches and a desktop browser's mobile emulation doesn't.
+      // the card header the tabs sit in. Check it on a real phone: a desktop browser's mobile
+      // emulation does not match `pointer: coarse`.
       "pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:top-1/2 pointer-coarse:before:h-10 pointer-coarse:before:-translate-y-1/2",
     ),
   },

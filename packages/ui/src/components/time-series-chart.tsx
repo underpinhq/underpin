@@ -539,7 +539,7 @@ export function TimeSeriesChart({
         >
           <defs>
             {/* The wash under the line fades from a quarter of the series' hue at the line to
-                nothing at the baseline, the same gradient as the site card's sparkline. */}
+                nothing at the baseline, the same gradient as `Sparkline`. */}
             <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%" stopColor={color} stopOpacity={0.25} />
               <stop offset="95%" stopColor={color} stopOpacity={0.01} />
@@ -652,8 +652,7 @@ export function TimeSeriesChart({
                 {...contentProps}
                 content={undefined}
                 // A bucket that took no money and lost none has no bar or outline row to
-                // report, as the stat strip leaves a zero revenue cell blank. A bar chart's own
-                // series stays whatever its value.
+                // report. A bar chart's own series stays whatever its value.
                 payload={contentProps.payload?.filter(
                   item =>
                     (item.dataKey !== "outline" && (item.dataKey !== "bar" || asBars)) ||
