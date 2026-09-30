@@ -74,11 +74,18 @@
   /* shadcn's name for the danger solid, so a shadcn theme ports unchanged. Never used directly. */
   --color-destructive: var(--color-danger);
 
-  --color-border: light-dark(oklch(0.92 0.004 80), oklch(0.335 0.005 80));
+  /*
+   * The edge colours are the foreground at low alpha, not an opaque grey: an edge darkens
+   * whatever surface it sits on and keeps that surface's hue, so a card-coloured button inside
+   * a tinted callout wears a tinted edge rather than a grey one. The price is that two edges on
+   * the same pixel stack into a darker line, so a control whose rings meet (`ButtonGroup`) lets
+   * only one of them draw. On the card each alpha lands on the lightness the opaque edge had.
+   */
+  --color-border: light-dark(oklch(0.21 0.006 80 / 11%), oklch(0.985 0.002 80 / 10%));
   /* The soft badge fill: the hairline at half strength in light, a faint white lift in dark. */
-  --color-badge-soft: light-dark(oklch(0.92 0.004 80 / 50%), oklch(1 0 0 / 4%));
-  --color-input: light-dark(oklch(0.868 0.005 80), oklch(0.39 0.005 80));
-  --color-ring: light-dark(oklch(0.868 0.005 80), oklch(0.44 0.005 80));
+  --color-badge-soft: light-dark(oklch(0.21 0.006 80 / 6%), oklch(1 0 0 / 4%));
+  --color-input: light-dark(oklch(0.21 0.006 80 / 19%), oklch(0.985 0.002 80 / 17%));
+  --color-ring: light-dark(oklch(0.21 0.006 80 / 19%), oklch(0.985 0.002 80 / 23%));
   /* Keyboard focus ring. Blue, so it never blends into a button or a border. */
   --color-focus: light-dark(oklch(0.58 0.2 255), oklch(0.72 0.16 255));
   /*

@@ -7,6 +7,7 @@ import { Tabs, TabsList, TabsTrigger } from "./tabs"
 export type Theme = "system" | "light" | "dark"
 
 const STORAGE_KEY = "theme"
+const OS_DARK_QUERY = "(prefers-color-scheme: dark)"
 const THEMES: readonly Theme[] = ["system", "light", "dark"]
 
 /**
@@ -16,6 +17,9 @@ const THEMES: readonly Theme[] = ["system", "light", "dark"]
  */
 const listeners = new Set<() => void>()
 let current: Theme | undefined
+// Kept, not re-queried: `matchMedia` returns a new list per call, and a listener only comes off
+// the list it was added to.
+let osScheme: MediaQueryList | undefined
 
 function isTheme(value: unknown): value is Theme {
   return typeof value === "string" && THEMES.includes(value as Theme)
@@ -51,6 +55,22 @@ function applyTheme(theme: Theme) {
   else root.dataset.theme = theme
 }
 
+/**
+ * Turns every transition off until the next style pass is done. A theme change swaps every
+ * token at once, and anything that transitions a colour (a card's edge, a button's fill) would
+ * otherwise tween into the new scheme while the rest of the page flips. Called before the
+ * change, or from the OS scheme's change event, which fires before the browser restyles.
+ */
+function suspendTransitions() {
+  const style = document.createElement("style")
+  style.textContent = "*,*::before,*::after{transition:none!important}"
+  document.head.append(style)
+
+  // Two frames: a callback queued from the media query event can still run before that
+  // frame's style pass, and the override has to outlive it.
+  requestAnimationFrame(() => requestAnimationFrame(() => style.remove()))
+}
+
 function emit() {
   for (const listener of listeners) listener()
 }
@@ -60,8 +80,14 @@ function onStorage(event: StorageEvent) {
   if (event.key !== null && event.key !== STORAGE_KEY) return
 
   current = readStored()
+  suspendTransitions()
   applyTheme(current)
   emit()
+}
+
+function onSchemeChange() {
+  // A pinned theme ignores the OS; only `system` repaints when it flips.
+  if (current === "system") suspendTransitions()
 }
 
 function getSnapshot(): Theme {
@@ -76,6 +102,8 @@ function getServerSnapshot(): Theme {
 function subscribe(listener: () => void) {
   if (listeners.size === 0) {
     window.addEventListener("storage", onStorage)
+    osScheme = window.matchMedia(OS_DARK_QUERY)
+    osScheme.addEventListener("change", onSchemeChange)
     // Apps that skip the inline script still land on the stored theme, one paint late.
     applyTheme(getSnapshot())
   }
@@ -84,7 +112,10 @@ function subscribe(listener: () => void) {
 
   return () => {
     listeners.delete(listener)
-    if (listeners.size === 0) window.removeEventListener("storage", onStorage)
+    if (listeners.size > 0) return
+
+    window.removeEventListener("storage", onStorage)
+    osScheme?.removeEventListener("change", onSchemeChange)
   }
 }
 
@@ -93,6 +124,7 @@ function setTheme(theme: Theme) {
 
   current = theme
   writeStored(theme)
+  suspendTransitions()
   applyTheme(theme)
   emit()
 }
