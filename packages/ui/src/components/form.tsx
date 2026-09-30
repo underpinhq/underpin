@@ -18,6 +18,7 @@ import { Callout, CalloutText } from "./callout"
 import { Checkbox } from "./checkbox"
 import { DatePicker, type DatePickerProps } from "./date-picker"
 import { DetailRow } from "./detail-row"
+import { DisabledReason } from "./disabled-reason"
 import { Input } from "./input"
 import { Label } from "./label"
 import { NumberInput } from "./number-input"
@@ -91,6 +92,11 @@ export interface FieldProps {
   /** Extra classes for the value column in `rows` layout, e.g. `sm:items-end`. */
   valueClassName?: string
   /**
+   * Why the control cannot be used, shown above it on hover and focus. The typed fields disable
+   * their control while it is set; a bespoke control under `Field` disables its own.
+   */
+  disabledReason?: string
+  /**
    * The control: an element the field's id and aria attributes are merged onto, or a function
    * handed them to put on the element that should carry them.
    */
@@ -112,6 +118,7 @@ export function Field({
   labelClassName,
   valueClassName,
   trailing,
+  disabledReason,
   children,
 }: FieldProps) {
   const field = useFieldContext()
@@ -134,10 +141,15 @@ export function Field({
     onBlur: field.handleBlur,
   }
 
-  const control =
+  const element =
     typeof children === "function"
       ? children(controlProps)
       : isValidElement(children) && cloneElement(children, mergeProps(controlProps, children.props))
+  const control = isValidElement(element) ? (
+    <DisabledReason reason={disabledReason}>{element}</DisabledReason>
+  ) : (
+    element
+  )
 
   let labelNode = (
     <Label htmlFor={id} isRequired={isRequired} className={labelClassName}>
@@ -199,6 +211,7 @@ function splitFrame<T extends FrameProps>({
   labelClassName,
   valueClassName,
   trailing,
+  disabledReason,
   ...control
 }: T) {
   const frame = {
@@ -210,6 +223,7 @@ function splitFrame<T extends FrameProps>({
     labelClassName,
     valueClassName,
     trailing,
+    disabledReason,
   }
   return [frame, control] as const
 }
@@ -227,6 +241,7 @@ export function TextField(props: TextFieldProps) {
       <Input
         {...control}
         value={field.state.value}
+        disabled={control.disabled || !!frame.disabledReason}
         onChange={event => field.handleChange(event.target.value)}
       />
     </Field>
@@ -246,6 +261,7 @@ export function TextareaField(props: TextareaFieldProps) {
       <Textarea
         {...control}
         value={field.state.value}
+        disabled={control.disabled || !!frame.disabledReason}
         onChange={event => field.handleChange(event.target.value)}
       />
     </Field>
@@ -265,6 +281,7 @@ export function NumberField(props: NumberFieldProps) {
       <NumberInput
         {...control}
         value={field.state.value}
+        disabled={control.disabled || !!frame.disabledReason}
         onValueChange={value => field.handleChange(value)}
       />
     </Field>
@@ -314,6 +331,7 @@ export function SelectField({ items, groups, prefix, placeholder, ...frame }: Se
         <Select
           items={labels}
           value={field.state.value}
+          disabled={!!frame.disabledReason}
           // Base UI reports a cleared selection as null; a select with no empty item never clears.
           onValueChange={value => value !== null && field.handleChange(value)}
           onOpenChange={open => !open && onBlur()}
@@ -351,7 +369,7 @@ export function DateField({ min, max, placeholder, disabled, ...frame }: DateFie
           min={min}
           max={max}
           placeholder={placeholder}
-          disabled={disabled}
+          disabled={disabled || !!frame.disabledReason}
           onChange={value => field.handleChange(value)}
         />
       )}
@@ -459,6 +477,8 @@ interface RadioCardFieldProps {
   description?: ReactNode
   options: RadioCardOption[]
   className?: string
+  /** Why the cards cannot be chosen, shown above them on hover and focus; disables them. */
+  disabledReason?: string
   /** Under the cards, e.g. a note that holds for every choice. */
   children?: ReactNode
 }
@@ -472,6 +492,7 @@ export function RadioCardField({
   description,
   options,
   className,
+  disabledReason,
   children,
 }: RadioCardFieldProps) {
   const field = useFieldContext<string>()
@@ -491,16 +512,19 @@ export function RadioCardField({
         )}
       </div>
 
-      <RadioGroup
-        value={field.state.value}
-        aria-labelledby={id}
-        aria-describedby={description ? descriptionId : undefined}
-        onValueChange={value => field.handleChange(value)}
-      >
-        {options.map(({ value, ...option }) => (
-          <RadioCard key={value} value={value} onBlur={field.handleBlur} {...option} />
-        ))}
-      </RadioGroup>
+      <DisabledReason reason={disabledReason}>
+        <RadioGroup
+          value={field.state.value}
+          disabled={!!disabledReason}
+          aria-labelledby={id}
+          aria-describedby={description ? descriptionId : undefined}
+          onValueChange={value => field.handleChange(value)}
+        >
+          {options.map(({ value, ...option }) => (
+            <RadioCard key={value} value={value} onBlur={field.handleBlur} {...option} />
+          ))}
+        </RadioGroup>
+      </DisabledReason>
 
       {children}
     </div>
