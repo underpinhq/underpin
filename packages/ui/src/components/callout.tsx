@@ -5,7 +5,7 @@ import { Stack } from "./stack"
 
 const calloutVariants = variants({
   // The edge is a ring outside the box, in the tone at 30%, like every edge in the library.
-  base: "w-full gap-x-2.5 rounded-[10px] px-3.5 py-3 text-foreground",
+  base: "w-full gap-x-2.5 rounded-lg px-3.5 py-3 text-foreground",
 
   variants: {
     variant: {
