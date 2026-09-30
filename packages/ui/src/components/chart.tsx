@@ -6,7 +6,7 @@ import { ResponsiveContainer, Tooltip } from "recharts"
 import type { TooltipContentProps } from "recharts"
 import { tooltipRuleClasses } from "../lib/classes"
 import { cn } from "../lib/variants"
-import { TooltipFigures, TooltipPanel } from "./tooltip"
+import { type TooltipFigure, TooltipFigures, TooltipPanel } from "./tooltip"
 
 export type ChartIndicator = "line" | "dot" | "dashed" | "outline"
 
@@ -137,6 +137,11 @@ type ChartTooltipContentProps = Partial<TooltipContentProps> &
     nameKey?: string
     labelKey?: string
     /**
+     * More figures of the same point that no series draws (a bucket's sessions beside its
+     * visitors), under a hairline so they read as context rather than as a series.
+     */
+    details?: TooltipFigure[]
+    /**
      * Extra content under the figures, on its own hairline-separated row (a point's notes).
      */
     footer?: ReactNode
@@ -157,6 +162,7 @@ function ChartTooltipContent({
   color,
   nameKey,
   labelKey,
+  details,
   footer,
 }: ChartTooltipContentProps) {
   const { config } = useChart()
@@ -250,6 +256,14 @@ function ChartTooltipContent({
           }
         })}
       />
+
+      {/* 8px either side of the rule, like the footer's: `pt-0.5` plus the 6px the figures
+          keep above themselves. */}
+      {!!details?.length && (
+        <div className={cn("mt-2 border-t pt-0.5", tooltipRuleClasses)}>
+          <TooltipFigures figures={details} />
+        </div>
+      )}
 
       {/* `empty:hidden` so a footer that renders nothing (a point with no notes and no hint)
           leaves no stray rule behind: the element is truthy, its output isn't. */}

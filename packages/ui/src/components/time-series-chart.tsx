@@ -674,6 +674,7 @@ export function TimeSeriesChart({
                   const date = payload?.[0]?.payload?.date
                   return date instanceof Date ? formatTooltipDate(date) : ""
                 }}
+                details={contentProps.payload?.[0]?.payload?.details}
                 footer={
                   <NotesFooter
                     notes={contentProps.payload?.[0]?.payload?.notes}

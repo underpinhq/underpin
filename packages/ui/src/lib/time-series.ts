@@ -31,6 +31,11 @@ export interface TimeSeriesPoint {
   outline?: number
   /** Multi-series mode: one figure per `TimeSeriesSeries.key`. */
   values?: Record<string, number>
+  /**
+   * Figures of the bucket that the chart does not draw, already formatted, listed in its
+   * tooltip under a hairline.
+   */
+  details?: { label: string; value: string }[]
 }
 
 export interface TimeSeriesNote {
