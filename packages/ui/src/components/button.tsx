@@ -139,10 +139,13 @@ function Button({
             className: affixClasses,
           })}
 
+          {/* Beside an affix the label fills the row and pushes the suffix to the end. Alone it
+              keeps its own width, so the button's `justify-*` places it: centred by default,
+              at the start for a `justify-start` row. */}
           {Children.count(children) > 0 &&
             slot(isValidElement(children) ? children : <span>{children}</span>, {
               className: cn(
-                "flex-1 truncate only:text-center has-[div]:contents",
+                "flex-1 truncate only:flex-initial has-[div]:contents",
                 buttonPendingClasses,
               ),
             })}
