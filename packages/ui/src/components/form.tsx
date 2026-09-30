@@ -7,16 +7,19 @@ import {
   type ComponentProps,
   type ComponentType,
   isValidElement,
+  lazy,
   type ReactElement,
   type ReactNode,
+  Suspense,
   useId,
 } from "react"
 import { controlTextClasses, descriptionClasses } from "../lib/classes"
+import { CalendarIcon } from "../lib/icons"
 import { cn } from "../lib/variants"
 import { Button } from "./button"
 import { Callout, CalloutText } from "./callout"
 import { Checkbox } from "./checkbox"
-import { DatePicker, type DatePickerProps } from "./date-picker"
+import type { DatePickerProps } from "./date-picker"
 import { DetailRow } from "./detail-row"
 import { DisabledReason } from "./disabled-reason"
 import { Input } from "./input"
@@ -356,6 +359,12 @@ export function SelectField({ items, groups, prefix, placeholder, ...frame }: Se
 
 type DateFieldProps = FrameProps & Pick<DatePickerProps, "min" | "max" | "placeholder" | "disabled">
 
+// Every form hook registers `DateField`, so a direct import would put the calendar and its
+// popover on every page with a form, sign-in included. It loads when a date field first renders.
+const DatePicker = lazy(() =>
+  import("./date-picker").then(module => ({ default: module.DatePicker })),
+)
+
 /** A `Field` around a `DatePicker` bound to a "YYYY-MM-DD" string field. */
 export function DateField({ min, max, placeholder, disabled, ...frame }: DateFieldProps) {
   const field = useFieldContext<string>()
@@ -363,15 +372,28 @@ export function DateField({ min, max, placeholder, disabled, ...frame }: DateFie
   return (
     <Field {...frame}>
       {({ name: _name, ...control }) => (
-        <DatePicker
-          {...control}
-          value={field.state.value}
-          min={min}
-          max={max}
-          placeholder={placeholder}
-          disabled={disabled || !!frame.disabledReason}
-          onChange={value => field.handleChange(value)}
-        />
+        // The fallback is the picker's own trigger, empty, so the row keeps its size meanwhile.
+        <Suspense
+          fallback={
+            <Button
+              variant="secondary"
+              disabled
+              prefix={<CalendarIcon />}
+              aria-hidden
+              className="w-full"
+            />
+          }
+        >
+          <DatePicker
+            {...control}
+            value={field.state.value}
+            min={min}
+            max={max}
+            placeholder={placeholder}
+            disabled={disabled || !!frame.disabledReason}
+            onChange={value => field.handleChange(value)}
+          />
+        </Suspense>
       )}
     </Field>
   )
