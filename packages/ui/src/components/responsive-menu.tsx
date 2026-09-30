@@ -91,12 +91,14 @@ export function ResponsiveMenuGroups({ groups }: ResponsiveMenuGroupsProps) {
               value={itemIndex}
               closeOnClick
               disabled={item.disabled || !!item.reason}
+              shortcut={
+                item.shortcut && (
+                  <ShortcutKeys keys={item.shortcut} className="pointer-coarse:hidden" />
+                )
+              }
               onClick={item.onClick}
             >
               {item.label}
-              {item.shortcut && (
-                <ShortcutKeys keys={item.shortcut} className="ml-auto pointer-coarse:hidden" />
-              )}
             </MenuRadioItem>
           </MenuReason>
         ))}
@@ -142,9 +144,9 @@ export function ResponsiveMenu({
                       className={cn("w-full justify-start", item.selected && "text-foreground")}
                       disabled={item.disabled || !!item.reason}
                       aria-current={item.selected || undefined}
-                      // The check leads, as on desktop, and is always rendered (invisible when
-                      // unselected) so every label starts on the same column.
-                      prefix={<CheckIcon className={cn(!item.selected && "invisible")} />}
+                      // The check ends the row, as on desktop, so the labels keep the button's
+                      // own inset.
+                      suffix={item.selected && <CheckIcon className="text-muted-foreground" />}
                       onClick={() => {
                         setOpen(false)
                         item.onClick()

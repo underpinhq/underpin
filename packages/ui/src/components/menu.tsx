@@ -19,12 +19,36 @@ const MenuTrigger = MenuPrimitive.Trigger
 const MenuGroup = MenuPrimitive.Group
 const MenuRadioGroup = MenuPrimitive.RadioGroup
 
+interface MenuChoiceTrailingProps {
+  indicator: ReactNode
+  shortcut?: ReactNode
+}
+
 /**
- * The leading gutter slot for a checkbox/radio indicator. Items that show it pad `pl-8` so the
- * label lines up and the trailing edge is free for a shortcut badge.
+ * The end of a checkbox or radio row: a 16px check slot, then the shortcut, so labels keep the
+ * row's inset like any other menu row. Beside a shortcut the slot is kept on every row, so the
+ * shortcuts line up in one column, and `pl-4` on top of the row's gap is the floor between the
+ * label and the shortcut on the widest row of a menu sized to its content. With no shortcut
+ * there is no column to hold, so an unchecked row gives the slot back to its label.
  */
-const menuIndicatorClasses =
-  "absolute left-2 flex size-4 items-center justify-center [&>svg]:size-4"
+function MenuChoiceTrailing({ indicator, shortcut }: MenuChoiceTrailingProps) {
+  return (
+    <span
+      className={cn(
+        "ml-auto flex shrink-0 items-center gap-2",
+        shortcut ? "pl-4" : "group-data-unchecked/choice:hidden",
+      )}
+    >
+      <span
+        aria-hidden
+        className="flex size-4 items-center justify-center text-muted-foreground [&_svg]:size-4"
+      >
+        {indicator}
+      </span>
+      {shortcut}
+    </span>
+  )
+}
 
 function MenuContent({
   className,
@@ -85,42 +109,62 @@ function MenuCheckboxItem({
   className,
   children,
   checked,
+  shortcut,
   ...props
-}: MenuPrimitive.CheckboxItem.Props) {
+}: MenuPrimitive.CheckboxItem.Props & {
+  /** A `MenuShortcut` for the item, drawn after the check slot. */
+  shortcut?: ReactNode
+}) {
   return (
     <MenuPrimitive.CheckboxItem
-      className={cn(popupItemClasses, "relative pl-8 pr-2 pointer-coarse:min-h-10", className)}
+      className={cn(
+        popupItemClasses,
+        "group/choice gap-2 px-2 pointer-coarse:min-h-10 data-checked:font-medium data-checked:text-foreground",
+        className,
+      )}
       checked={checked}
       {...props}
     >
-      <span className={menuIndicatorClasses}>
-        <MenuPrimitive.CheckboxItemIndicator>
-          <CheckIcon />
-        </MenuPrimitive.CheckboxItemIndicator>
-      </span>
       {children}
+      <MenuChoiceTrailing
+        indicator={
+          <MenuPrimitive.CheckboxItemIndicator>
+            <CheckIcon />
+          </MenuPrimitive.CheckboxItemIndicator>
+        }
+        shortcut={shortcut}
+      />
     </MenuPrimitive.CheckboxItem>
   )
 }
 
-function MenuRadioItem({ className, children, ...props }: MenuPrimitive.RadioItem.Props) {
+function MenuRadioItem({
+  className,
+  children,
+  shortcut,
+  ...props
+}: MenuPrimitive.RadioItem.Props & {
+  /** A `MenuShortcut` for the item, drawn after the check slot. */
+  shortcut?: ReactNode
+}) {
   return (
     <MenuPrimitive.RadioItem
       className={cn(
         popupItemClasses,
-        // The gap is the floor between a label and a trailing shortcut, which `ml-auto` on
-        // the shortcut would otherwise let touch on the widest row of a content-sized menu.
-        "relative gap-6 pl-8 pr-2 pointer-coarse:min-h-10 data-checked:font-medium data-checked:text-foreground",
+        "group/choice gap-2 px-2 pointer-coarse:min-h-10 data-checked:font-medium data-checked:text-foreground",
         className,
       )}
       {...props}
     >
-      <span className={menuIndicatorClasses}>
-        <MenuPrimitive.RadioItemIndicator>
-          <CheckIcon />
-        </MenuPrimitive.RadioItemIndicator>
-      </span>
       {children}
+      <MenuChoiceTrailing
+        indicator={
+          <MenuPrimitive.RadioItemIndicator>
+            <CheckIcon />
+          </MenuPrimitive.RadioItemIndicator>
+        }
+        shortcut={shortcut}
+      />
     </MenuPrimitive.RadioItem>
   )
 }

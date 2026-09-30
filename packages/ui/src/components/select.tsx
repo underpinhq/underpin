@@ -123,9 +123,8 @@ function SelectLabel({ className, ...props }: SelectPrimitive.GroupLabel.Props) 
 }
 
 /**
- * One option. The check marks the selected one from a gutter on the left, unless the item
- * carries a `prefix`: a glyph and a tick both on the left would read as two columns, so the
- * glyph takes the gutter and the check moves to the end of the row.
+ * One option. The check ends the row in muted ink, as in a menu, so the label keeps the row's
+ * inset whether or not the option carries a leading glyph.
  */
 function SelectItem({
   className,
@@ -139,29 +138,27 @@ function SelectItem({
       label={label ?? (typeof children === "string" ? children : undefined)}
       className={cn(
         popupItemClasses,
-        "relative w-full pointer-coarse:min-h-10 data-selected:font-medium data-selected:text-foreground",
-        prefix != null ? "gap-2 px-2" : "pr-2 pl-8",
+        "group/choice w-full gap-2 px-2 pointer-coarse:min-h-10 data-selected:font-medium data-selected:text-foreground",
         className,
       )}
       {...props}
     >
-      {prefix != null ? (
+      {prefix != null && (
         <span className="flex shrink-0 text-muted-foreground [&>svg]:size-4">{prefix}</span>
-      ) : (
-        <span className="absolute left-2 flex size-4 items-center justify-center">
-          <SelectPrimitive.ItemIndicator>
-            <CheckIcon className="size-4" />
-          </SelectPrimitive.ItemIndicator>
-        </span>
       )}
 
       <SelectPrimitive.ItemText className="truncate">{children}</SelectPrimitive.ItemText>
 
-      {prefix != null && (
-        <SelectPrimitive.ItemIndicator className="ml-auto flex shrink-0 items-center">
+      {/* Only the selected row carries the check, so the others give its width to the label;
+          `pl-4` on top of the row's gap keeps a floor between the label and the check. */}
+      <span
+        aria-hidden
+        className="ml-auto hidden shrink-0 pl-4 text-muted-foreground group-data-selected/choice:flex"
+      >
+        <SelectPrimitive.ItemIndicator>
           <CheckIcon className="size-4" />
         </SelectPrimitive.ItemIndicator>
-      )}
+      </span>
     </SelectPrimitive.Item>
   )
 }

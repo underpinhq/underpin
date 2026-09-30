@@ -110,8 +110,8 @@ export const controlTextClasses =
  * disabled state, and the highlight. The highlight covers both `focus` (Menu, Select) and
  * `data-highlighted` (Combobox, Autocomplete) because Base UI drives those primitives
  * differently; carrying both selectors keeps every list lighting up the same way. Horizontal
- * padding stays on the component: `px-2`, or `pl-8` for a check gutter — `cn` does not treat
- * those as the same group, so a shared `px-2` would sit beside the gutter and fight it. Menu
+ * padding stays on the component: `px-2`, or `pl-8` on an inset menu item. `cn` does not treat
+ * those as the same group, so a shared `px-2` would sit beside the inset and fight it. Menu
  * and Select add `pointer-coarse:min-h-10` for a finger-sized target; Combobox lists are long
  * enough that the same floor stretches them.
  */
