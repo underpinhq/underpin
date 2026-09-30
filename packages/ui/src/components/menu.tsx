@@ -12,6 +12,7 @@ import {
 } from "../lib/classes"
 import { CheckIcon } from "../lib/icons"
 import { cn } from "../lib/variants"
+import { MenuReason } from "./disabled-reason"
 import { Kbd } from "./kbd"
 
 const Menu = MenuPrimitive.Root
@@ -102,6 +103,20 @@ function MenuItem({
       )}
       {...props}
     />
+  )
+}
+
+interface ReasonMenuItemProps extends ComponentProps<typeof MenuItem> {
+  /** Why the item is disabled; absent when it works. */
+  reason?: string
+}
+
+/** A menu item that stays in the menu when it cannot run, disabled, with the reason above it. */
+function ReasonMenuItem({ reason, disabled, ...props }: ReasonMenuItemProps) {
+  return (
+    <MenuReason reason={reason}>
+      <MenuItem {...props} disabled={disabled || !!reason} />
+    </MenuReason>
   )
 }
 
@@ -226,4 +241,5 @@ export {
   MenuSeparator,
   MenuShortcut,
   MenuTrigger,
+  ReasonMenuItem,
 }
