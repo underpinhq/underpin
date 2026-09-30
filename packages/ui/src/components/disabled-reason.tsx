@@ -1,12 +1,15 @@
 "use client"
 
 import type { ComponentProps, ReactElement } from "react"
+import { cn } from "../lib/variants"
 import { MenuItem } from "./menu"
 import { Tooltip } from "./tooltip"
 
 interface DisabledReasonProps {
   /** Why the control is disabled; absent when it works. */
   reason?: string
+  /** Classes for the wrapper, e.g. `rounded-full` around a control with round corners. */
+  className?: string
   children: ReactElement
 }
 
@@ -15,13 +18,16 @@ interface DisabledReasonProps {
  * button takes neither, so a focusable wrapper carries the tooltip for it. The control takes
  * the wrapper's corners, so a member of a `ButtonGroup` still squares off where it joins.
  */
-export function DisabledReason({ reason, children }: DisabledReasonProps) {
+export function DisabledReason({ reason, className, children }: DisabledReasonProps) {
   if (!reason) return children
 
   return (
     <Tooltip tooltip={reason} side="top">
-      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the reason must reach the keyboard too */}
-      <span tabIndex={0} className="inline-flex rounded-md [&>*]:flex-1 [&>*]:rounded-[inherit]">
+      <span
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the reason must reach the keyboard too
+        tabIndex={0}
+        className={cn("inline-flex rounded-md [&>*]:flex-1 [&>*]:rounded-[inherit]", className)}
+      >
         {children}
       </span>
     </Tooltip>
