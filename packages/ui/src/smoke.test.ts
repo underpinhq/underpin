@@ -129,6 +129,8 @@ describe("@dirstack/ui exports", () => {
   test("the package ships no public icon registry", async () => {
     // A variable, so neither tsc nor knip tries to resolve the missing module.
     const registry = "./components/icons"
+    // Bun types `rejects` matchers as void, but they return a promise the test must await.
+    // oxlint-disable-next-line typescript/await-thenable
     await expect(import(registry)).rejects.toThrow()
   })
 
