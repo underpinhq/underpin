@@ -60,7 +60,8 @@ describe("@dirstack/ui exports", () => {
     const { ResponsiveMenu } = await import("./components/responsive-menu")
 
     const components = [
-      FormattedNumber,
+      // Memoised, so the component is the function it wraps.
+      FormattedNumber.type,
       StatStrip,
       StatStripItem,
       Pagination,

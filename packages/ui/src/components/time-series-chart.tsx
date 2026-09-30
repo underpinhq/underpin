@@ -1,6 +1,6 @@
 "use client"
 
-import { type ComponentProps, type CSSProperties, useId, useState } from "react"
+import { type ComponentProps, type CSSProperties, useDeferredValue, useId, useState } from "react"
 import {
   Area,
   Bar,
@@ -400,6 +400,12 @@ export function TimeSeriesChart({
   const hasOutline = data.some(point => (point.outline ?? 0) > 0)
   const reducedMotion = useReducedMotion()
 
+  // The plot mounts one render after the rest of the chart, in a render React can interrupt.
+  // Recharts draws in several passes (measure, register the axes, draw), and mounted inside a
+  // page's first render those all run in the page's own task, on top of everything else it
+  // draws. Its box keeps its height meanwhile, so nothing around it moves.
+  const plotted = useDeferredValue(true, false)
+
   // The plot's width decides how many date labels fit; measured, since the chart fills
   // whatever card it sits in.
   const [element, setElement] = useState<HTMLDivElement | null>(null)
@@ -504,335 +510,340 @@ export function TimeSeriesChart({
       {/* The plot runs to the SVG's edges (no side margins), so the active dot on the first
           point and the widest right-axis label would be clipped by the SVG box; let it
           overflow into the card's padding instead. */}
-      <ChartContainer
-        config={config}
-        aria-label={multi ? label : undefined}
-        className="aspect-auto h-64 w-full [&_.recharts-surface]:overflow-visible"
-      >
-        <ComposedChart
-          data={points}
-          margin={{ top: 8, right: 0, bottom: 0, left: 0 }}
-          // A compared pair sits close (2px) and well inside its bucket, so the pairs read as
-          // pairs and never as an even run of bars.
-          barGap={2}
-          barCategoryGap={asBars && compared ? "20%" : undefined}
-          onClick={
-            onPointClick &&
-            (state => {
-              // Null when the click landed in an axis gutter, or on a tap with no preceding
-              // move: `Number(null)` is 0, which would open the first bucket instead.
-              if (state.activeTooltipIndex == null) return
-              // With a Tooltip mounted recharts hands the active index down as a string.
-              const index = Number(state.activeTooltipIndex)
-              const point = points[index]
-              if (!Number.isInteger(index) || !point) return
-              const next = points[index + 1]?.date
-              // The trailing bucket's end when it can be told; else as wide as the one before.
-              const end =
-                next ??
-                new Date(
-                  endOfLast ?? point.time + (point.time - (points[index - 1]?.time ?? point.time)),
-                )
-              onPointClick(point.date, end)
-            })
-          }
+      {plotted ? (
+        <ChartContainer
+          config={config}
+          aria-label={multi ? label : undefined}
+          className="aspect-auto h-64 w-full [&_.recharts-surface]:overflow-visible"
         >
-          <defs>
-            {/* The wash under the line fades from a quarter of the series' hue at the line to
-                nothing at the baseline, the same gradient as `Sparkline`. */}
-            <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor={color} stopOpacity={0.25} />
-              <stop offset="95%" stopColor={color} stopOpacity={0.01} />
-            </linearGradient>
-            {/* The compared period's bars: diagonal hatching in the bars' colour, which
-                reads as "the earlier one" beside a solid bar without a legend. */}
-            <pattern
-              id={hatchId}
-              width="5"
-              height="5"
-              patternUnits="userSpaceOnUse"
-              patternTransform="rotate(45)"
-            >
-              <rect width="5" height="5" fill={barColor} fillOpacity={0.12} />
-              <line
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="5"
-                stroke={barColor}
-                strokeWidth="1.5"
-                strokeOpacity={0.55}
-              />
-            </pattern>
-          </defs>
+          <ComposedChart
+            data={points}
+            margin={{ top: 8, right: 0, bottom: 0, left: 0 }}
+            // A compared pair sits close (2px) and well inside its bucket, so the pairs read as
+            // pairs and never as an even run of bars.
+            barGap={2}
+            barCategoryGap={asBars && compared ? "20%" : undefined}
+            onClick={
+              onPointClick &&
+              (state => {
+                // Null when the click landed in an axis gutter, or on a tap with no preceding
+                // move: `Number(null)` is 0, which would open the first bucket instead.
+                if (state.activeTooltipIndex == null) return
+                // With a Tooltip mounted recharts hands the active index down as a string.
+                const index = Number(state.activeTooltipIndex)
+                const point = points[index]
+                if (!Number.isInteger(index) || !point) return
+                const next = points[index + 1]?.date
+                // The trailing bucket's end when it can be told; else as wide as the one before.
+                const end =
+                  next ??
+                  new Date(
+                    endOfLast ??
+                      point.time + (point.time - (points[index - 1]?.time ?? point.time)),
+                  )
+                onPointClick(point.date, end)
+              })
+            }
+          >
+            <defs>
+              {/* The wash under the line fades from a quarter of the series' hue at the line to
+                  nothing at the baseline, the same gradient as `Sparkline`. */}
+              <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor={color} stopOpacity={0.25} />
+                <stop offset="95%" stopColor={color} stopOpacity={0.01} />
+              </linearGradient>
+              {/* The compared period's bars: diagonal hatching in the bars' colour, which
+                  reads as "the earlier one" beside a solid bar without a legend. */}
+              <pattern
+                id={hatchId}
+                width="5"
+                height="5"
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(45)"
+              >
+                <rect width="5" height="5" fill={barColor} fillOpacity={0.12} />
+                <line
+                  x1="0"
+                  y1="0"
+                  x2="0"
+                  y2="5"
+                  stroke={barColor}
+                  strokeWidth="1.5"
+                  strokeOpacity={0.55}
+                />
+              </pattern>
+            </defs>
 
-          {/* The line's axis; hidden behind the bars, which carry their own on this side. */}
-          <YAxis
-            yAxisId="value"
-            orientation="right"
-            hide={asBars}
-            ticks={yTicks}
-            domain={[low, top]}
-            width={AXIS_WIDTH}
-            axisLine={false}
-            tickLine={false}
-            tickSize={0}
-            tickMargin={8}
-            tick={<ValueTick format={formatTick} />}
-          />
-
-          {hasBars && (
+            {/* The line's axis; hidden behind the bars, which carry their own on this side. */}
             <YAxis
-              yAxisId="bar"
-              // Beside a line the bar's own scale sits opposite it; as the chart itself it
-              // takes the side every other chart's values are read on.
-              orientation={asBars ? "right" : "left"}
-              ticks={barTicks}
-              domain={[0, barTop]}
+              yAxisId="value"
+              orientation="right"
+              hide={asBars}
+              ticks={yTicks}
+              domain={[low, top]}
               width={AXIS_WIDTH}
               axisLine={false}
               tickLine={false}
               tickSize={0}
               tickMargin={8}
-              tick={<ValueTick format={formatBarTick} anchor={asBars ? undefined : "end"} />}
+              tick={<ValueTick format={formatTick} />}
             />
-          )}
 
-          <XAxis
-            dataKey="time"
-            type="number"
-            scale="time"
-            domain={[first, last]}
-            ticks={xTicks}
-            interval={0}
-            // Inset the ends when bars are on, so an edge bar clears the axis labels it would
-            // otherwise sit under (the value axis on the right, the bar axis on the left).
-            padding={hasBars ? { left: asBars ? 28 : 16, right: asBars ? 28 : 16 } : undefined}
-            axisLine={false}
-            tickLine={false}
-            tickMargin={4}
-            minTickGap={0}
-            tick={<EdgeTick labels={labels} first={first} last={last} />}
-          />
-
-          <CartesianGrid
-            yAxisId={asBars ? "bar" : "value"}
-            vertical={false}
-            strokeDasharray="2 3"
-            className="stroke-border"
-          />
-
-          <ChartTooltip
-            active={lifted ? false : undefined}
-            isAnimationActive={false}
-            cursor={{ className: "stroke-foreground/25" }}
-            // The chart's own series first, its compared period under it, the outline last,
-            // whatever the draw order. Several lines read largest first, so the tooltip's
-            // order is the order the lines stack in at that point.
-            itemSorter={item =>
-              multi
-                ? item.dataKey === "bar"
-                  ? Number.POSITIVE_INFINITY
-                  : -Number(item.value ?? 0)
-                : item.dataKey === "value"
-                  ? 0
-                  : item.dataKey === "bar"
-                    ? asBars
-                      ? 1
-                      : 2
-                    : item.dataKey === "previous"
-                      ? asBars
-                        ? 2
-                        : 1
-                      : 3
-            }
-            // recharts hands its own `content` down; it collides with the div attribute.
-            content={contentProps => (
-              <ChartTooltipContent
-                {...contentProps}
-                content={undefined}
-                // A bucket that took no money and lost none has no bar or outline row to
-                // report. A bar chart's own series stays whatever its value.
-                payload={contentProps.payload?.filter(
-                  item =>
-                    (item.dataKey !== "outline" && (item.dataKey !== "bar" || asBars)) ||
-                    Number(item.value) > 0,
-                )}
-                // Bounded rather than fixed: the floor keeps a bucket with no notes from
-                // shrinking to its figures, the cap makes a note truncate rather than widen the
-                // tooltip over the chart it reports on. Between the two it moves at most 32px
-                // from one bucket to the next.
-                className="min-w-48 max-w-56"
-                formatter={(value, _name, item) =>
-                  (item?.dataKey === "bar" ||
-                    item?.dataKey === "outline" ||
-                    (item?.dataKey === "previous" && asBars)
-                    ? formatBarValue
-                    : formatValue)(Number(value))
-                }
-                labelFormatter={(_label, payload) => {
-                  const date = payload?.[0]?.payload?.date
-                  return date instanceof Date ? formatTooltipDate(date) : ""
-                }}
-                details={contentProps.payload?.[0]?.payload?.details}
-                footer={
-                  <NotesFooter
-                    notes={contentProps.payload?.[0]?.payload?.notes}
-                    bucket={contentProps.payload?.[0]?.payload?.time}
-                    end={contentProps.payload?.[0]?.payload?.end}
-                    hint={onPointClick ? "Click to add a note" : undefined}
-                    color={noteColor}
-                    formatDate={formatNoteDate}
-                  />
-                }
+            {hasBars && (
+              <YAxis
+                yAxisId="bar"
+                // Beside a line the bar's own scale sits opposite it; as the chart itself it
+                // takes the side every other chart's values are read on.
+                orientation={asBars ? "right" : "left"}
+                ticks={barTicks}
+                domain={[0, barTop]}
+                width={AXIS_WIDTH}
+                axisLine={false}
+                tickLine={false}
+                tickSize={0}
+                tickMargin={8}
+                tick={<ValueTick format={formatBarTick} anchor={asBars ? undefined : "end"} />}
               />
             )}
-          />
 
-          {/* Mounted whenever there is a comparison, drawing nothing behind a line: recharts
-              lays stacked groups out in mount order, and last period has to be on screen
-              before the bars it sits left of, or a switch to the bars would put it right.
-              `hide` keeps the mounted-but-empty one out of the bar layout, which is by visible
-              bars only: without it the overlay bars give up half their width to a gap. */}
-          {compared && (
-            <Bar
-              yAxisId="bar"
-              dataKey={asBars ? "previous" : "none"}
-              hide={!asBars}
-              stackId="previous"
-              name={previousLabel}
-              fill={`url(#${hatchId})`}
-              radius={[2, 2, 0, 0]}
-              maxBarSize={24}
-              isAnimationActive={!reducedMotion}
-              animationDuration={ANIMATION_DURATION}
-              animationEasing={ANIMATION_EASING}
+            <XAxis
+              dataKey="time"
+              type="number"
+              scale="time"
+              domain={[first, last]}
+              ticks={xTicks}
+              interval={0}
+              // Inset the ends when bars are on, so an edge bar clears the axis labels it would
+              // otherwise sit under (the value axis on the right, the bar axis on the left).
+              padding={hasBars ? { left: asBars ? 28 : 16, right: asBars ? 28 : 16 } : undefined}
+              axisLine={false}
+              tickLine={false}
+              tickMargin={4}
+              minTickGap={0}
+              tick={<EdgeTick labels={labels} first={first} last={last} />}
             />
-          )}
 
-          {/* One element as overlay and as chart, so a switch morphs the bars. Keyed on the
-              comparison: recharts lays stacks out in mount order, and a compared period that
-              mounts later would land right of bars already on screen. */}
-          {hasBars && (
-            <Bar
-              key={compared ? "bar-compared" : "bar"}
-              yAxisId="bar"
-              dataKey="bar"
-              stackId="bar"
-              name={asBars ? label : barLabel}
-              fill={barColor}
-              fillOpacity={0.9}
-              shape={roundedUnless("outline")}
-              maxBarSize={24}
-              isAnimationActive={!reducedMotion}
-              animationDuration={ANIMATION_DURATION}
-              animationEasing={ANIMATION_EASING}
-            />
-          )}
-
-          {hasOutline && (
-            <Bar
-              key={compared ? "outline-compared" : "outline"}
-              yAxisId="bar"
-              dataKey="outline"
-              stackId="bar"
-              name={outlineLabel}
-              fill={barColor}
-              fillOpacity={0.15}
-              stroke={barColor}
-              strokeDasharray="3 2"
-              strokeOpacity={0.7}
-              shape={outlineShape}
-              maxBarSize={24}
-              isAnimationActive={!reducedMotion}
-              animationDuration={ANIMATION_DURATION}
-              animationEasing={ANIMATION_EASING}
-            />
-          )}
-
-          {!asBars && !multi && (
-            <Area
-              yAxisId="value"
-              dataKey="value"
-              name={label}
-              type={type}
-              stroke={color}
-              strokeWidth={2}
-              fill={`url(#${fillId})`}
-              dot={false}
-              activeDot={!lifted}
-              isAnimationActive={!reducedMotion}
-              animationDuration={ANIMATION_DURATION}
-              animationEasing={ANIMATION_EASING}
-            />
-          )}
-
-          {compared && !asBars && (
-            <Area
-              yAxisId="value"
-              dataKey="previous"
-              name={previousLabel}
-              type={type}
-              stroke={color}
-              strokeWidth={1.5}
-              strokeDasharray="4 3"
-              // The weight of a `-muted` token: the same hue, plainly behind the solid line.
-              strokeOpacity={0.45}
-              fill="none"
-              dot={false}
-              activeDot={!lifted}
-              isAnimationActive={!reducedMotion}
-              animationDuration={ANIMATION_DURATION}
-              animationEasing={ANIMATION_EASING}
-            />
-          )}
-
-          {/* Named by key, which is the tooltip's way into `config` for the label and hue. */}
-          {lines.map(line => (
-            <Area
-              key={line.key}
-              yAxisId="value"
-              dataKey={seriesDataKey(line.key)}
-              name={line.key}
-              type={type}
-              stroke={line.color}
-              strokeWidth={2}
-              fill="none"
-              dot={false}
-              activeDot={!lifted}
-              isAnimationActive={!reducedMotion}
-              animationDuration={ANIMATION_DURATION}
-              animationEasing={ANIMATION_EASING}
-            />
-          ))}
-
-          {/* Last, so the markers sit over the area they mark the baseline of. A diamond in
-              its own colour, the shape Plausible settled on: a dot the size of the line would
-              read as a data point, and one small enough not to would read as nothing. */}
-          {[...bucketed.keys()].map(time => (
-            <ReferenceDot
-              key={time}
-              x={time}
-              // On the axis that is shown: a hidden axis draws no reference marks.
-              y={asBars ? 0 : low}
+            <CartesianGrid
               yAxisId={asBars ? "bar" : "value"}
-              ifOverflow="visible"
-              shape={({ cx, cy }) => (
-                <rect
-                  x={-4.5}
-                  y={-4.5}
-                  width={9}
-                  height={9}
-                  transform={`translate(${cx} ${cy}) rotate(45)`}
-                  fill={noteColor}
-                  stroke="var(--color-card)"
-                  strokeWidth={1.5}
+              vertical={false}
+              strokeDasharray="2 3"
+              className="stroke-border"
+            />
+
+            <ChartTooltip
+              active={lifted ? false : undefined}
+              isAnimationActive={false}
+              cursor={{ className: "stroke-foreground/25" }}
+              // The chart's own series first, its compared period under it, the outline last,
+              // whatever the draw order. Several lines read largest first, so the tooltip's
+              // order is the order the lines stack in at that point.
+              itemSorter={item =>
+                multi
+                  ? item.dataKey === "bar"
+                    ? Number.POSITIVE_INFINITY
+                    : -Number(item.value ?? 0)
+                  : item.dataKey === "value"
+                    ? 0
+                    : item.dataKey === "bar"
+                      ? asBars
+                        ? 1
+                        : 2
+                      : item.dataKey === "previous"
+                        ? asBars
+                          ? 2
+                          : 1
+                        : 3
+              }
+              // recharts hands its own `content` down; it collides with the div attribute.
+              content={contentProps => (
+                <ChartTooltipContent
+                  {...contentProps}
+                  content={undefined}
+                  // A bucket that took no money and lost none has no bar or outline row to
+                  // report. A bar chart's own series stays whatever its value.
+                  payload={contentProps.payload?.filter(
+                    item =>
+                      (item.dataKey !== "outline" && (item.dataKey !== "bar" || asBars)) ||
+                      Number(item.value) > 0,
+                  )}
+                  // Bounded rather than fixed: the floor keeps a bucket with no notes from
+                  // shrinking to its figures, the cap makes a note truncate rather than widen the
+                  // tooltip over the chart it reports on. Between the two it moves at most 32px
+                  // from one bucket to the next.
+                  className="min-w-48 max-w-56"
+                  formatter={(value, _name, item) =>
+                    (item?.dataKey === "bar" ||
+                      item?.dataKey === "outline" ||
+                      (item?.dataKey === "previous" && asBars)
+                      ? formatBarValue
+                      : formatValue)(Number(value))
+                  }
+                  labelFormatter={(_label, payload) => {
+                    const date = payload?.[0]?.payload?.date
+                    return date instanceof Date ? formatTooltipDate(date) : ""
+                  }}
+                  details={contentProps.payload?.[0]?.payload?.details}
+                  footer={
+                    <NotesFooter
+                      notes={contentProps.payload?.[0]?.payload?.notes}
+                      bucket={contentProps.payload?.[0]?.payload?.time}
+                      end={contentProps.payload?.[0]?.payload?.end}
+                      hint={onPointClick ? "Click to add a note" : undefined}
+                      color={noteColor}
+                      formatDate={formatNoteDate}
+                    />
+                  }
                 />
               )}
             />
-          ))}
-        </ComposedChart>
-      </ChartContainer>
+
+            {/* Mounted whenever there is a comparison, drawing nothing behind a line: recharts
+                lays stacked groups out in mount order, and last period has to be on screen
+                before the bars it sits left of, or a switch to the bars would put it right.
+                `hide` keeps the mounted-but-empty one out of the bar layout, which is by visible
+                bars only: without it the overlay bars give up half their width to a gap. */}
+            {compared && (
+              <Bar
+                yAxisId="bar"
+                dataKey={asBars ? "previous" : "none"}
+                hide={!asBars}
+                stackId="previous"
+                name={previousLabel}
+                fill={`url(#${hatchId})`}
+                radius={[2, 2, 0, 0]}
+                maxBarSize={24}
+                isAnimationActive={!reducedMotion}
+                animationDuration={ANIMATION_DURATION}
+                animationEasing={ANIMATION_EASING}
+              />
+            )}
+
+            {/* One element as overlay and as chart, so a switch morphs the bars. Keyed on the
+                comparison: recharts lays stacks out in mount order, and a compared period that
+                mounts later would land right of bars already on screen. */}
+            {hasBars && (
+              <Bar
+                key={compared ? "bar-compared" : "bar"}
+                yAxisId="bar"
+                dataKey="bar"
+                stackId="bar"
+                name={asBars ? label : barLabel}
+                fill={barColor}
+                fillOpacity={0.9}
+                shape={roundedUnless("outline")}
+                maxBarSize={24}
+                isAnimationActive={!reducedMotion}
+                animationDuration={ANIMATION_DURATION}
+                animationEasing={ANIMATION_EASING}
+              />
+            )}
+
+            {hasOutline && (
+              <Bar
+                key={compared ? "outline-compared" : "outline"}
+                yAxisId="bar"
+                dataKey="outline"
+                stackId="bar"
+                name={outlineLabel}
+                fill={barColor}
+                fillOpacity={0.15}
+                stroke={barColor}
+                strokeDasharray="3 2"
+                strokeOpacity={0.7}
+                shape={outlineShape}
+                maxBarSize={24}
+                isAnimationActive={!reducedMotion}
+                animationDuration={ANIMATION_DURATION}
+                animationEasing={ANIMATION_EASING}
+              />
+            )}
+
+            {!asBars && !multi && (
+              <Area
+                yAxisId="value"
+                dataKey="value"
+                name={label}
+                type={type}
+                stroke={color}
+                strokeWidth={2}
+                fill={`url(#${fillId})`}
+                dot={false}
+                activeDot={!lifted}
+                isAnimationActive={!reducedMotion}
+                animationDuration={ANIMATION_DURATION}
+                animationEasing={ANIMATION_EASING}
+              />
+            )}
+
+            {compared && !asBars && (
+              <Area
+                yAxisId="value"
+                dataKey="previous"
+                name={previousLabel}
+                type={type}
+                stroke={color}
+                strokeWidth={1.5}
+                strokeDasharray="4 3"
+                // The weight of a `-muted` token: the same hue, plainly behind the solid line.
+                strokeOpacity={0.45}
+                fill="none"
+                dot={false}
+                activeDot={!lifted}
+                isAnimationActive={!reducedMotion}
+                animationDuration={ANIMATION_DURATION}
+                animationEasing={ANIMATION_EASING}
+              />
+            )}
+
+            {/* Named by key, which is the tooltip's way into `config` for the label and hue. */}
+            {lines.map(line => (
+              <Area
+                key={line.key}
+                yAxisId="value"
+                dataKey={seriesDataKey(line.key)}
+                name={line.key}
+                type={type}
+                stroke={line.color}
+                strokeWidth={2}
+                fill="none"
+                dot={false}
+                activeDot={!lifted}
+                isAnimationActive={!reducedMotion}
+                animationDuration={ANIMATION_DURATION}
+                animationEasing={ANIMATION_EASING}
+              />
+            ))}
+
+            {/* Last, so the markers sit over the area they mark the baseline of. A diamond in
+                its own colour, the shape Plausible settled on: a dot the size of the line would
+                read as a data point, and one small enough not to would read as nothing. */}
+            {[...bucketed.keys()].map(time => (
+              <ReferenceDot
+                key={time}
+                x={time}
+                // On the axis that is shown: a hidden axis draws no reference marks.
+                y={asBars ? 0 : low}
+                yAxisId={asBars ? "bar" : "value"}
+                ifOverflow="visible"
+                shape={({ cx, cy }) => (
+                  <rect
+                    x={-4.5}
+                    y={-4.5}
+                    width={9}
+                    height={9}
+                    transform={`translate(${cx} ${cy}) rotate(45)`}
+                    fill={noteColor}
+                    stroke="var(--color-card)"
+                    strokeWidth={1.5}
+                  />
+                )}
+              />
+            ))}
+          </ComposedChart>
+        </ChartContainer>
+      ) : (
+        <div className="h-64 w-full" />
+      )}
     </div>
   )
 }

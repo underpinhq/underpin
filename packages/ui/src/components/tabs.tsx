@@ -1,7 +1,7 @@
 "use client"
 
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"
-import { createContext, use } from "react"
+import { createContext, memo, use } from "react"
 import { controlTextClasses } from "../lib/classes"
 import { interactiveVariants } from "../lib/interactive"
 import { cn, variants, type VariantProps } from "../lib/variants"
@@ -124,7 +124,8 @@ function TabsList({
   )
 }
 
-function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
+// Memoised: a tab row re-renders with its card, and its triggers rarely change with it.
+const TabsTrigger = memo(function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
   const { variant, size } = use(TabsVariantContext)
 
   return (
@@ -133,6 +134,6 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
       {...props}
     />
   )
-}
+})
 
 export { Tabs, TabsList, TabsTrigger }
