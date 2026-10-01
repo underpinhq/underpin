@@ -21,7 +21,7 @@ import { Callout, CalloutText } from "./callout"
 import { Checkbox } from "./checkbox"
 import type { DatePickerProps } from "./date-picker"
 import { DetailRow } from "./detail-row"
-import { DisabledReason } from "./disabled-reason"
+import { DisabledReason, MenuReason } from "./disabled-reason"
 import { Input } from "./input"
 import { Label } from "./label"
 import { NumberInput } from "./number-input"
@@ -305,6 +305,8 @@ interface SelectFieldProps extends FrameProps {
    */
   items?: Record<string, string>
   groups?: SelectFieldGroup[]
+  /** Why an item cannot be chosen, by value: it stays in the list, disabled, the reason above it. */
+  reasons?: Record<string, string>
   /** Something to draw before an item's label, like a glyph for the value. */
   prefix?: (value: string) => ReactNode
   placeholder?: string
@@ -314,17 +316,28 @@ interface SelectFieldProps extends FrameProps {
  * A `Field` around a `Select` bound to a string field, one item per entry of `items`, or per
  * entry of each of the `groups`.
  */
-export function SelectField({ items, groups, prefix, placeholder, ...frame }: SelectFieldProps) {
+export function SelectField({
+  items,
+  groups,
+  reasons,
+  prefix,
+  placeholder,
+  ...frame
+}: SelectFieldProps) {
   const field = useFieldContext<string>()
   const sections = groups ?? [{ items: items ?? {} }]
   // Every value to its label, whichever section it sits in: the trigger reads it from here.
   const labels = Object.assign({}, ...sections.map(section => section.items))
 
   function item(value: string, label: string) {
+    const reason = reasons?.[value]
+
     return (
-      <SelectItem key={value} value={value} label={label} prefix={prefix?.(value)}>
-        {label}
-      </SelectItem>
+      <MenuReason key={value} reason={reason}>
+        <SelectItem value={value} label={label} prefix={prefix?.(value)} disabled={!!reason}>
+          {label}
+        </SelectItem>
+      </MenuReason>
     )
   }
 
