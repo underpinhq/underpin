@@ -300,10 +300,7 @@ function DialogBody({ className, ...props }: ComponentProps<"div">) {
   return (
     // `first:max-sm:pt-3` closes the gap under the sheet's grabber, which stands in for the
     // top padding whenever the body is the sheet's first section.
-    <div
-      className={cn("flex min-h-0 flex-col gap-6 p-6 first:max-sm:pt-3", className)}
-      {...props}
-    />
+    <div className={cn("flex flex-col gap-6 p-6 first:max-sm:pt-3", className)} {...props} />
   )
 }
 

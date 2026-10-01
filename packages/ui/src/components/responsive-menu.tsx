@@ -139,7 +139,8 @@ export function ResponsiveMenu({
 
           <div className="min-h-0 overflow-y-auto">
             {groups.map(toGroup).map(({ label, items }, index) => (
-              <div key={index} className={cn("flex flex-col p-2", index > 0 && "border-t")}>
+              // The group's inset plus the row's own puts every label on the header's 24px edge.
+              <div key={index} className={cn("flex flex-col px-3 py-2", index > 0 && "border-t")}>
                 {label && <p className="px-3 py-1 text-muted-foreground text-xs">{label}</p>}
                 {items.map((item, itemIndex) => (
                   <DisabledReason key={itemIndex} reason={item.reason}>
@@ -162,7 +163,7 @@ export function ResponsiveMenu({
                 ))}
               </div>
             ))}
-            {footer && <p className="border-t p-4 text-muted-foreground text-xs">{footer}</p>}
+            {footer && <p className="border-t px-6 py-4 text-muted-foreground text-xs">{footer}</p>}
           </div>
         </DialogContent>
       </Dialog>
