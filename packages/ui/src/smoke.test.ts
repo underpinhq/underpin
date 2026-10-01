@@ -119,7 +119,8 @@ describe("@dirstack/ui exports", () => {
     // is the 31st of December anywhere west of Greenwich. Reading the local calendar fields
     // keeps the day the string named.
     for (const day of ["2026-01-01", "2026-09-14", "2026-12-31", "2028-02-29"]) {
-      expect(dateToDay(dayToDate(day)!)).toBe(day)
+      const date = dayToDate(day)
+      expect(date && dateToDay(date)).toBe(day)
     }
 
     expect(dayToDate(undefined)).toBeUndefined()

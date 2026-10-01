@@ -3,8 +3,6 @@
 import { useEffect, useRef, useSyncExternalStore } from "react"
 import { useHotkeys } from "react-hotkeys-hook"
 
-export { ShortcutKeys } from "../components/shortcut-keys"
-
 export interface Shortcut {
   /**
    * react-hotkeys-hook key string: `d`, `mod+k`, `shift+?`, `left`. Matched on the character the
@@ -161,7 +159,8 @@ export function useShortcuts(shortcuts: Shortcut[]) {
       const typing = isFormTarget(target)
       const matched = activeRef.current.filter(
         shortcut =>
-          toHotkey(shortcut.keys) === hotkeysEvent.hotkey && (shortcut.enableOnFormTags || !typing),
+          toHotkey(shortcut.keys) === hotkeysEvent.hotkey &&
+          (shortcut.enableOnFormTags === true || !typing),
       )
 
       if (matched.length === 0) return
@@ -217,7 +216,7 @@ const KEY_LABELS: Record<string, string> = {
 /**
  * Deliberately the same rule react-hotkeys-hook applies internally to decide whether `mod`
  * means Meta or Control. It does not export it, and it only ever runs on a keystroke, so it
- * cannot be reused — but it is the authority on what `mod` actually matches. Detecting the
+ * cannot be reused, but it is the authority on what `mod` actually matches. Detecting the
  * platform some other way (navigator.platform, userAgentData) risks a badge that says ⌘ while
  * the matcher is waiting for Ctrl, and the label would be lying about the shortcut.
  */
@@ -256,13 +255,12 @@ export function formatKeys(keys: string, mac = readIsMac()): string[] {
   // `shift+?` is typed as one key; the shift is only there so the library can match it.
   if (modifiers.length === 1 && modifiers[0] === "shift" && /^[^a-z0-9]$/.test(key)) modifiers = []
 
-  const label =
-    KEY_LABELS[key] ?? (key.length <= 1 ? key.toUpperCase() : key[0]!.toUpperCase() + key.slice(1))
+  const label = KEY_LABELS[key] ?? `${key.charAt(0).toUpperCase()}${key.slice(1)}`
 
   return [
-    ...Object.keys(MODIFIERS)
-      .filter(modifier => modifiers.includes(modifier))
-      .map(modifier => MODIFIERS[modifier]![mac ? 0 : 1]),
+    ...Object.entries(MODIFIERS)
+      .filter(([modifier]) => modifiers.includes(modifier))
+      .map(([, labels]) => labels[mac ? 0 : 1]),
     label,
   ]
 }

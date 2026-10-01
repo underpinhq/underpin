@@ -48,6 +48,8 @@ export function FormSection({
       ),
       children: (
         <>
+          {/* `||`: a `false` or `""` slot counts as missing. */}
+          {/* oxlint-disable-next-line typescript/prefer-nullish-coalescing */}
           {(title || actions) && (
             <SectionHeader
               size="panel"

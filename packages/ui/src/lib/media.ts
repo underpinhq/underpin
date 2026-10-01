@@ -23,6 +23,14 @@ interface MediaQueryStore {
 // and `useSyncExternalStore` gets the referentially stable callbacks it compares on.
 const stores = new Map<string, MediaQueryStore>()
 
+/**
+ * Whether a media query matches right now, for a callback. A render reads `useMediaQuery`
+ * instead, which is false on the server and re-renders when the answer changes.
+ */
+export function matchesMedia(query: string): boolean {
+  return matchMedia(query).matches
+}
+
 // `matchMedia` is only ever touched inside these callbacks, which is what keeps the module
 // importable on the server.
 function storeFor(query: string): MediaQueryStore {
@@ -36,7 +44,7 @@ function storeFor(query: string): MediaQueryStore {
       return () => list.removeEventListener("change", onChange)
     },
     getSnapshot() {
-      return matchMedia(query).matches
+      return matchesMedia(query)
     },
   }
   stores.set(query, store)

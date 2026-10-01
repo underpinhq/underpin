@@ -48,6 +48,7 @@ function DayButton({ day: _day, modifiers, className, ...props }: DayButtonProps
   return (
     <button
       ref={ref}
+      type="button"
       className={cn(
         // `h-8 w-8` rather than `size-8`: `fluid` overrides the width alone, and class merging
         // drops a whole `size-*` when a later `w-*` lands on it, taking the height with it.

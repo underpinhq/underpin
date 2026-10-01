@@ -76,11 +76,11 @@ interface ValueTickProps {
  * wider than the axis column, which a duration axis ("1m 20s") regularly is; this one stays on
  * one line and overflows into the card's padding instead.
  */
-function ValueTick({ x, y, payload, format, anchor = "start" }: ValueTickProps) {
+function ValueTick({ x: tickX, y: tickY, payload, format, anchor = "start" }: ValueTickProps) {
   return (
     <text
-      x={x}
-      y={y}
+      x={tickX}
+      y={tickY}
       dominantBaseline="central"
       textAnchor={anchor}
       className={cn("fill-muted-foreground tracking-tighter tabular-nums", tickLabelClasses)}
@@ -103,14 +103,14 @@ interface EdgeTickProps {
  * Date tick that keeps the first label inside the plot's left edge and the last inside its
  * right edge, so nothing spills into the card padding or under the value axis.
  */
-function EdgeTick({ x, y, payload, labels, first, last }: EdgeTickProps) {
+function EdgeTick({ x: tickX, y: tickY, payload, labels, first, last }: EdgeTickProps) {
   const time = payload?.value ?? -1
   const anchor = time === first ? "start" : time === last ? "end" : "middle"
 
   return (
     <text
-      x={x}
-      y={y}
+      x={tickX}
+      y={tickY}
       dy={12}
       textAnchor={anchor}
       className={cn("fill-muted-foreground", tickLabelClasses)}
@@ -336,9 +336,10 @@ export interface TimeSeriesChartProps extends Omit<ComponentProps<"div">, "child
    */
   noteColor?: string
   /**
-   * The exclusive end of the bucket starting at `date`. Only the trailing bucket needs it —
-   * every other bucket ends where the next begins — and only because a month bucket's width
-   * can't be read off the series; without it the last bucket is as wide as the one before.
+   * The exclusive end of the bucket starting at `date`. Only the trailing bucket needs it,
+   * since every other bucket ends where the next begins, and only because a month bucket's
+   * width can't be read off the series; without it the last bucket is as wide as the one
+   * before.
    */
   bucketEnd?: (date: Date) => Date
   /**

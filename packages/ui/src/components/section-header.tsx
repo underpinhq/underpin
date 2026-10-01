@@ -41,7 +41,7 @@ type SectionHeaderSize = NonNullable<VariantProps<typeof sectionHeaderVariants>[
  * The title each header scale gets, alongside the spacing the variant above gives it: `page`
  * for a route heading, `card` for a standalone card, `panel` for a dashboard or list panel,
  * `hero` for the centered auth and callback screens. The `as` entry keeps the heading outline
- * intact — one `<h1>` per route, `<h2>` for everything nested inside it.
+ * intact: one `<h1>` per route, `<h2>` for everything nested inside it.
  */
 const sectionHeaderTitles = {
   page: { size: "h3", as: "h1" },
@@ -101,6 +101,8 @@ function SectionHeader({
       className: sectionHeaderVariants({ alignment, size, wrap, className }),
       children: (
         <>
+          {/* `||`: a `false` or `""` slot counts as missing. */}
+          {/* oxlint-disable-next-line typescript/prefer-nullish-coalescing */}
           {(title || description || leading || actions) && (
             <SectionHeaderBody
               leading={leading}

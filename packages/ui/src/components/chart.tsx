@@ -65,17 +65,19 @@ function ChartContainer({ id, className, children, config, ...props }: ChartCont
   )
 }
 
-/**
- * Publishes each series color as a `--color-<key>` custom property on the chart. One block, no
- * theme selectors: a `theme` entry becomes a `light-dark()` pair, resolved by `color-scheme`.
- */
 interface ChartStyleProps {
   id: string
   config: ChartConfig
 }
 
+/**
+ * Publishes each series color as a `--color-<key>` custom property on the chart. One block, no
+ * theme selectors: a `theme` entry becomes a `light-dark()` pair, resolved by `color-scheme`.
+ */
 function ChartStyle({ id, config }: ChartStyleProps) {
-  const colorConfig = Object.entries(config).filter(([, config]) => config.theme || config.color)
+  const colorConfig = Object.entries(config).filter(
+    ([, itemConfig]) => itemConfig.theme ?? itemConfig.color,
+  )
 
   if (!colorConfig.length) {
     return null
@@ -102,9 +104,7 @@ ${colorConfig
 
 /** The entry of `config` a tooltip row belongs to, read off the row's key or its own payload. */
 function getPayloadConfigFromPayload(config: ChartConfig, payload: unknown, key: string) {
-  if (typeof payload !== "object" || payload === null) {
-    return undefined
-  }
+  if (typeof payload !== "object" || payload === null) return
 
   const payloadPayload =
     "payload" in payload && typeof payload.payload === "object" && payload.payload !== null
@@ -200,7 +200,7 @@ function ChartTooltipContent({
   const nestLabel = payload.length === 1 && indicator !== "dot"
   // recharts applies `itemSorter` inside its own default tooltip only: hand `Tooltip` a
   // `content` of your own and the prop rides along in props, unused, while the rows come out
-  // in whatever order the series registered — which differs between a cold load, a
+  // in whatever order the series registered, which differs between a cold load, a
   // client-side navigation and a series toggled on at runtime. Only the function form is
   // honoured here; recharts also takes a key name, which nothing in this package passes.
   const items =

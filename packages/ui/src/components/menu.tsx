@@ -112,7 +112,7 @@ interface ReasonMenuItemProps extends ComponentProps<typeof MenuItem> {
 }
 
 /** A menu item that stays in the menu when it cannot run, disabled, with the reason above it. */
-function ReasonMenuItem({ reason, disabled, ...props }: ReasonMenuItemProps) {
+function ReasonMenuItem({ reason, disabled = false, ...props }: ReasonMenuItemProps) {
   return (
     <MenuReason reason={reason}>
       <MenuItem {...props} disabled={disabled || !!reason} />

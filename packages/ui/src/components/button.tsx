@@ -109,7 +109,7 @@ export type ButtonProps = Omit<useRender.ComponentProps<"button">, "size" | "pre
 function Button({
   children,
   className,
-  disabled,
+  disabled = false,
   render,
   isPending,
   prefix,
@@ -125,7 +125,7 @@ function Button({
   const props = mergeProps<"button">(
     {
       disabled: disabled || isPending,
-      "aria-busy": isPending || undefined,
+      "aria-busy": isPending ? true : undefined,
       className: buttonVariants({
         variant,
         size,
@@ -164,7 +164,7 @@ function Button({
   //
   // `type` defaults to "button", not HTML's "submit": a Button inside a <form> that never
   // meant to submit it (a dialog's X, a search field's clear) otherwise does. Callers that
-  // want a submit still say so — `props` spreads last and wins. Only applied when the
+  // want a submit still say so: `props` spreads last and wins. Only applied when the
   // element really is a <button>, since `type` means something else on an <a> or a <label>.
   const isButton = !render
 
@@ -172,7 +172,7 @@ function Button({
     defaultTagName: "button",
     render,
     props: {
-      "data-pending": isPending || undefined,
+      "data-pending": isPending ? true : undefined,
       ...(isButton && { type: "button" }),
       ...props,
     },

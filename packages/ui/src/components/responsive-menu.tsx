@@ -47,6 +47,10 @@ function toGroup(group: ResponsiveMenuGroupInput): ResponsiveMenuGroup {
   return Array.isArray(group) ? { items: group } : group
 }
 
+function isItemDisabled(item: ResponsiveMenuItem) {
+  return item.disabled === true || !!item.reason
+}
+
 export interface ResponsiveMenuProps {
   /** The trigger element, e.g. a secondary Button; rendered via Base UI `render` in both modes. */
   trigger: ReactElement
@@ -90,7 +94,7 @@ export function ResponsiveMenuGroups({ groups }: ResponsiveMenuGroupsProps) {
             <MenuRadioItem
               value={itemIndex}
               closeOnClick
-              disabled={item.disabled || !!item.reason}
+              disabled={isItemDisabled(item)}
               shortcut={
                 item.shortcut && (
                   <ShortcutKeys keys={item.shortcut} className="pointer-coarse:hidden" />
@@ -142,8 +146,8 @@ export function ResponsiveMenu({
                     <Button
                       variant="ghost"
                       className={cn("w-full justify-start", item.selected && "text-foreground")}
-                      disabled={item.disabled || !!item.reason}
-                      aria-current={item.selected || undefined}
+                      disabled={isItemDisabled(item)}
+                      aria-current={item.selected ? true : undefined}
                       // The check ends the row, as on desktop, so the labels keep the button's
                       // own inset.
                       suffix={item.selected && <CheckIcon className="text-muted-foreground" />}

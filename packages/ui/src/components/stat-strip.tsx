@@ -184,7 +184,7 @@ function StatStripItem({
     render,
     defaultTagName: "div",
     props: {
-      "data-selected": selected || undefined,
+      "data-selected": selected ? true : undefined,
       className: cn(
         // The inset scales with the strip like the figure does, so a cell keeps its proportions
         // from a phone (16/12) up to the full desktop row (24/20).

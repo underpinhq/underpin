@@ -140,7 +140,7 @@ export function Field({
     name: field.name,
     "aria-describedby": describedBy.length ? describedBy.join(" ") : undefined,
     "aria-invalid": message ? true : undefined,
-    "aria-required": isRequired || undefined,
+    "aria-required": isRequired ? true : undefined,
     onBlur: field.handleBlur,
   }
 
@@ -244,7 +244,7 @@ export function TextField(props: TextFieldProps) {
       <Input
         {...control}
         value={field.state.value}
-        disabled={control.disabled || !!frame.disabledReason}
+        disabled={control.disabled === true || !!frame.disabledReason}
         onChange={event => field.handleChange(event.target.value)}
       />
     </Field>
@@ -264,7 +264,7 @@ export function TextareaField(props: TextareaFieldProps) {
       <Textarea
         {...control}
         value={field.state.value}
-        disabled={control.disabled || !!frame.disabledReason}
+        disabled={control.disabled === true || !!frame.disabledReason}
         onChange={event => field.handleChange(event.target.value)}
       />
     </Field>
@@ -284,7 +284,7 @@ export function NumberField(props: NumberFieldProps) {
       <NumberInput
         {...control}
         value={field.state.value}
-        disabled={control.disabled || !!frame.disabledReason}
+        disabled={control.disabled === true || !!frame.disabledReason}
         onValueChange={value => field.handleChange(value)}
       />
     </Field>
@@ -366,7 +366,7 @@ const DatePicker = lazy(() =>
 )
 
 /** A `Field` around a `DatePicker` bound to a "YYYY-MM-DD" string field. */
-export function DateField({ min, max, placeholder, disabled, ...frame }: DateFieldProps) {
+export function DateField({ min, max, placeholder, disabled = false, ...frame }: DateFieldProps) {
   const field = useFieldContext<string>()
 
   return (
@@ -593,7 +593,7 @@ export function Form({ form: { AppForm, validate, handleSubmit }, ...props }: Fo
 }
 
 /** A submit button that shows the form's pending state. */
-export function SubmitButton({ isPending, ...props }: ComponentProps<typeof Button>) {
+export function SubmitButton({ isPending = false, ...props }: ComponentProps<typeof Button>) {
   const form = useFormContext()
 
   return (
