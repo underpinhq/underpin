@@ -20,7 +20,7 @@ const tabsListVariants = variants({
       "absolute top-0 left-0 z-0 h-[var(--active-tab-height)] w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] translate-y-[var(--active-tab-top)] rounded-md transition-[translate,width,height] duration-200 ease-out-expo",
     trigger: cn(
       interactiveVariants(),
-      "relative z-10 inline-flex items-center justify-center whitespace-nowrap rounded-md font-medium disabled:pointer-events-none disabled:opacity-50 hover:text-foreground data-active:text-foreground",
+      "relative z-10 inline-flex items-center justify-center whitespace-nowrap rounded-md font-medium disabled:opacity-50 hover:text-foreground data-active:text-foreground",
       // A finger's 40px target, centred on the tab and spilling into the row above and below
       // rather than growing the tab: a `min-height` here would stretch the pill, and with it
       // the card header the tabs sit in. Check it on a real phone: a desktop browser's mobile

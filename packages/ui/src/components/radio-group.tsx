@@ -28,7 +28,7 @@ function Radio({ className, ...props }: RadioPrimitive.Root.Props) {
         interactiveVariants({ hover: false, bordered: true }),
         "inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-card",
         "data-checked:bg-foreground data-checked:shadow-[0_0_0_1px_var(--color-foreground)]",
-        "not-data-disabled:cursor-pointer data-disabled:cursor-not-allowed data-disabled:opacity-50",
+        "not-data-disabled:cursor-pointer data-disabled:opacity-50",
         className,
       )}
       {...props}
@@ -59,7 +59,7 @@ function RadioCard({ label, description, badge, className, ...props }: RadioCard
       className={cn(
         "flex cursor-pointer items-start gap-2.5 rounded-lg bg-card px-3.5 py-3 shadow-edge transition-colors duration-75",
         "hover:bg-muted/50 has-data-checked:bg-muted",
-        "has-data-disabled:cursor-not-allowed has-data-disabled:opacity-50",
+        "has-data-disabled:pointer-events-none has-data-disabled:opacity-50",
         className,
       )}
     >

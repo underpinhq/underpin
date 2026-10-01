@@ -118,7 +118,7 @@ export const controlTextClasses =
 export const popupItemClasses = cn(
   "flex cursor-pointer select-none items-center rounded-sm py-1.5",
   controlTextClasses,
-  "text-secondary-foreground outline-none focus:bg-accent focus:text-accent-foreground data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
+  "text-secondary-foreground outline-none focus:bg-accent focus:text-accent-foreground data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-50",
 )
 
 /**

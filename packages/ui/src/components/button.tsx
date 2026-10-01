@@ -28,7 +28,7 @@ const buttonVariants = variants({
     buttonInteractiveClasses,
     "group/button inline-flex items-center justify-center font-medium text-start rounded-md hover:z-10",
     controlTextClasses,
-    "disabled:opacity-60 disabled:pointer-events-none aria-disabled:opacity-60 aria-disabled:pointer-events-none",
+    "disabled:opacity-60 aria-disabled:opacity-60",
     ...buttonSurfaceClasses,
   ],
 

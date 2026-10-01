@@ -17,7 +17,7 @@ function Switch({ className, ...props }: SwitchPrimitive.Root.Props) {
         interactiveVariants({ hover: false }),
         "inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 data-checked:bg-primary data-unchecked:bg-input",
         "not-data-disabled:cursor-pointer hover:not-data-disabled:brightness-95",
-        "data-disabled:cursor-not-allowed data-disabled:opacity-50",
+        "data-disabled:opacity-50",
         className,
       )}
       {...props}

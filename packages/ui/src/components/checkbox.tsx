@@ -25,7 +25,7 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
         "data-checked:bg-foreground data-checked:shadow-[0_0_0_1px_var(--color-foreground)]",
         "data-indeterminate:bg-foreground data-indeterminate:shadow-[0_0_0_1px_var(--color-foreground)]",
         "not-data-disabled:cursor-pointer hover:not-data-disabled:brightness-95",
-        "data-disabled:cursor-not-allowed data-disabled:opacity-50",
+        "data-disabled:opacity-50",
         className,
       )}
       {...props}
