@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 
 /**
  * Smoke test that the public entry points import cleanly from source and expose the expected
- * shapes. It is not a rendering test (no DOM needed) — it exists so `bun test` has a real,
+ * shapes. It is not a rendering test (no DOM needed): it exists so `bun test` has a real,
  * green check that catches gross breakage (a bad export, a broken import graph) in CI.
  */
 describe("@dirstack/ui exports", () => {
