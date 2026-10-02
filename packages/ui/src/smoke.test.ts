@@ -57,7 +57,6 @@ describe("@dirstack/ui exports", () => {
     const { Pagination } = await import("./components/pagination")
     const { CopyInput } = await import("./components/copy-input")
     const { NavButton, NavButtonSkeleton, NavIdentity } = await import("./components/nav-button")
-    const { ResponsiveMenu } = await import("./components/responsive-menu")
 
     const components = [
       // Memoised, so the component is the function it wraps.
@@ -69,7 +68,6 @@ describe("@dirstack/ui exports", () => {
       NavButton,
       NavButtonSkeleton,
       NavIdentity,
-      ResponsiveMenu,
     ]
 
     for (const component of components) {

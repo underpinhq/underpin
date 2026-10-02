@@ -5,6 +5,7 @@ import { Drawer } from "@base-ui/react/drawer"
 import {
   type ComponentProps,
   createContext,
+  type CSSProperties,
   type ReactElement,
   type ReactNode,
   use,
@@ -12,7 +13,7 @@ import {
 } from "react"
 import { controlTextClasses } from "../lib/classes"
 import { XIcon } from "../lib/icons"
-import { useBelowSm } from "../lib/media"
+import { usePopupSheet } from "../lib/media"
 import { cn, variants, type VariantProps } from "../lib/variants"
 import { Button } from "./button"
 import {
@@ -23,33 +24,42 @@ import {
 } from "./section-header"
 
 /**
- * Whether this dialog is the phone bottom sheet. Under `sm` the whole thing is a Base UI
- * Drawer instead of a Dialog: same parts, same markup, plus the swipe-down-to-dismiss and
- * rubber-banding a sheet is expected to have. Every part reads this to pick its own set.
+ * Whether this dialog is open as the phone bottom sheet: a Base UI Drawer popup, with the
+ * swipe-down-to-dismiss and rubber-banding a sheet is expected to have. `DialogContent` decides
+ * it as the dialog opens and holds it until the dialog closes; every part inside reads it.
  */
 const SheetContext = createContext(false)
 
-/** The drawer's parts under the dialog's names — the ones in play here are the same set. */
-const DrawerParts = Drawer as unknown as typeof DialogPrimitive
-
-function useParts() {
-  return use(SheetContext) ? DrawerParts : DialogPrimitive
+/**
+ * Whether the dialog this sits in is open as the phone bottom sheet, for content that differs
+ * between the two shapes. It follows the dialog, not the viewport, so it holds while open.
+ */
+function useDialogSheet() {
+  return use(SheetContext)
 }
 
-function Dialog(props: DialogPrimitive.Root.Props) {
-  const sheet = useBelowSm()
-  const Root = sheet ? DrawerParts.Root : DialogPrimitive.Root
+/** The drawer root's props less the swipe and snap ones, which only the sheet could use. */
+type DialogProps = Omit<
+  Drawer.Root.Props,
+  | "swipeDirection"
+  | "snapPoints"
+  | "snapPoint"
+  | "defaultSnapPoint"
+  | "onSnapPointChange"
+  | "snapToSequentialPoints"
+>
 
-  return (
-    <SheetContext value={sheet}>
-      <Root {...props} />
-    </SheetContext>
-  )
+/**
+ * The root is a Base UI Drawer at every width. A drawer is a dialog with swipe parts added, so
+ * its root drives the dialog's own popup as well as the sheet. With one root type for both
+ * shapes, nothing above the popup changes when the viewport crosses `sm`.
+ */
+function Dialog(props: DialogProps) {
+  return <Drawer.Root {...props} />
 }
 
 function DialogTrigger(props: DialogPrimitive.Trigger.Props) {
-  const { Trigger } = useParts()
-  return <Trigger {...props} />
+  return <DialogPrimitive.Trigger {...props} />
 }
 
 /** `hideClose` from `DialogContent`, read by `DialogHeader` so its own X follows suit. */
@@ -57,10 +67,8 @@ const DialogCloseContext = createContext(false)
 
 /** The one X: a ghost button in the header row when there is a header, else pinned to the corner. */
 function DialogX({ className, ...props }: ComponentProps<"button">) {
-  const { Close } = useParts()
-
   return (
-    <Close
+    <DialogPrimitive.Close
       render={<Button variant="ghost" aria-label="Close" prefix={<XIcon />} />}
       className={className}
       {...props}
@@ -69,13 +77,11 @@ function DialogX({ className, ...props }: ComponentProps<"button">) {
 }
 
 function DialogTitle(props: DialogPrimitive.Title.Props) {
-  const { Title } = useParts()
-  return <Title {...props} />
+  return <DialogPrimitive.Title {...props} />
 }
 
 function DialogDescription(props: DialogPrimitive.Description.Props) {
-  const { Description } = useParts()
-  return <Description {...props} />
+  return <DialogPrimitive.Description {...props} />
 }
 
 /**
@@ -109,8 +115,8 @@ const drawerBackdropClasses = [
 
 /** The scrim behind the dialog. Rendered by `DialogContent`. */
 function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) {
-  const sheet = use(SheetContext)
-  const { Backdrop } = useParts()
+  const sheet = useDialogSheet()
+  const Backdrop = sheet ? Drawer.Backdrop : DialogPrimitive.Backdrop
 
   return (
     <Backdrop
@@ -129,7 +135,7 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
 }
 
 const dialogContentVariants = variants({
-  // Only ever rendered from `sm` up: under it the dialog is a drawer instead (`sheetPopup`).
+  // The shape of a dialog opened from `sm` up; one opened under it is a drawer (`sheetPopup`).
   // The popup carries no padding of its own: every section owns its own band, a `DialogBody`
   // for the padded block, a `DialogHeader` and `DialogFooter` for the ones with a hairline.
   base: [
@@ -160,8 +166,8 @@ const dialogContentVariants = variants({
     /**
      * Pin the dialog near the top of the viewport instead of centering it, so its height can
      * change without the whole thing jumping. A dialog opened from inside another one carries
-     * Base UI's `data-nested` and sits a little lower, so the stack is visible as a stack —
-     * each portal is its own subtree, so no sibling selector can see the one underneath.
+     * Base UI's `data-nested` and sits a little lower, so the stack is visible as a stack. Each
+     * portal is its own subtree, so no sibling selector can see the one underneath.
      */
     fixed: {
       true: "top-[10vh] max-h-[calc(90vh-2rem)] data-nested:top-[calc(10vh+2.5rem)] data-nested:max-h-[calc(90vh-4.5rem)]",
@@ -203,9 +209,13 @@ const sheetContent = [
 
 interface DialogContentProps
   extends
-    Omit<DialogPrimitive.Popup.Props, "className">,
+    Omit<DialogPrimitive.Popup.Props, "className" | "render" | "style">,
     VariantProps<typeof dialogContentVariants> {
   className?: string
+  style?: CSSProperties
+
+  /** The element the popup renders as, such as a form, in either shape. */
+  render?: ReactElement
 
   /**
    * Hide the close button in the top right corner, for a dialog that must be dismissed
@@ -214,7 +224,12 @@ interface DialogContentProps
   hideClose?: boolean
 }
 
-function DialogContent({
+/**
+ * The popup in the shape the viewport had when the dialog opened. It mounts inside the portal,
+ * which mounts as the dialog opens and unmounts once it has closed, so the shape is read then
+ * and held: crossing `sm` with the dialog open leaves it, and the form in it, as it is.
+ */
+function DialogSurface({
   className,
   children,
   size,
@@ -222,7 +237,7 @@ function DialogContent({
   hideClose,
   ...props
 }: DialogContentProps) {
-  const sheet = use(SheetContext)
+  const sheet = usePopupSheet()
 
   const body = (
     <>
@@ -241,26 +256,23 @@ function DialogContent({
   // A sheet spans the phone's width, so `size` has nothing to constrain and is dropped.
   if (sheet) {
     return (
-      <Drawer.Portal>
+      <SheetContext value>
         <DialogOverlay />
 
         <Drawer.Viewport className="fixed inset-0 z-50 flex items-end">
-          <Drawer.Popup
-            className={cn(sheetPopup)}
-            {...(props as ComponentProps<typeof Drawer.Popup>)}
-          >
+          <Drawer.Popup className={cn(sheetPopup)} {...props}>
             {/* The grabber: says the sheet pulls down, and is the one part always in reach. */}
             <div className="mx-auto my-2.5 h-1 w-9 shrink-0 rounded-full bg-border" />
 
             <Drawer.Content className={cn(sheetContent, className)}>{body}</Drawer.Content>
           </Drawer.Popup>
         </Drawer.Viewport>
-      </Drawer.Portal>
+      </SheetContext>
     )
   }
 
   return (
-    <DialogPrimitive.Portal>
+    <>
       <DialogOverlay />
 
       <DialogPrimitive.Popup
@@ -269,6 +281,14 @@ function DialogContent({
       >
         {body}
       </DialogPrimitive.Popup>
+    </>
+  )
+}
+
+function DialogContent(props: DialogContentProps) {
+  return (
+    <DialogPrimitive.Portal>
+      <DialogSurface {...props} />
     </DialogPrimitive.Portal>
   )
 }
@@ -280,8 +300,8 @@ function DialogContent({
  * itself, and the last row stays on screen until the animation ends.
  */
 export function useDialogValue<T>(value: T | null | undefined): T | null {
-  // Adjusting state while rendering, which React supports for exactly this — deriving from a
-  // value that changed — and which a ref written during render would only fake.
+  // Adjusting state while rendering, which React supports for exactly this (deriving from a
+  // value that changed), and which a ref written during render would only fake.
   const [last, setLast] = useState<T | null>(value ?? null)
 
   if (value != null && value !== last) {
@@ -297,10 +317,12 @@ export function useDialogValue<T>(value: T | null | undefined): T | null {
  * itself instead, so the column names and the panes reach the popup's edges.
  */
 function DialogBody({ className, ...props }: ComponentProps<"div">) {
+  const sheet = useDialogSheet()
+
   return (
-    // `first:max-sm:pt-3` closes the gap under the sheet's grabber, which stands in for the
-    // top padding whenever the body is the sheet's first section.
-    <div className={cn("flex flex-col gap-6 p-6 first:max-sm:pt-3", className)} {...props} />
+    // `first:pt-3` closes the gap under the sheet's grabber, which stands in for the top
+    // padding whenever the body is the sheet's first section.
+    <div className={cn("flex flex-col gap-6 p-6", sheet && "first:pt-3", className)} {...props} />
   )
 }
 
@@ -311,7 +333,7 @@ const dialogHeaderVariants = variants({
   variants: {
     /**
      * Give the header its own band: a hairline and the padding to sit on. It belongs to a
-     * dialog that owns its body as a region — one that scrolls under the header, or splits
+     * dialog that owns its body as a region: one that scrolls under the header, or splits
      * into panes. A dialog whose body is a single `DialogBody` block holds its header inside
      * that block instead, with nothing drawn under it.
      */
@@ -387,6 +409,8 @@ function DialogHeader({
  * actions wears it, whether or not its header has a hairline of its own.
  */
 function DialogFooter({ className, ...props }: ComponentProps<"div">) {
+  const sheet = useDialogSheet()
+
   return (
     <div
       className={cn(
@@ -397,7 +421,7 @@ function DialogFooter({ className, ...props }: ComponentProps<"div">) {
         // On a sheet the band runs to the bottom edge: the negative margin swallows the
         // scroll container's home-indicator inset, and the padding gives that room back
         // inside the fill. The stack keeps the row's order, so the primary sits nearest the thumb.
-        "max-sm:-mb-[env(safe-area-inset-bottom)] max-sm:pb-[calc(1.75rem+env(safe-area-inset-bottom))]",
+        sheet && "-mb-[env(safe-area-inset-bottom)] pb-[calc(1.75rem+env(safe-area-inset-bottom))]",
         className,
       )}
       {...props}
@@ -405,9 +429,8 @@ function DialogFooter({ className, ...props }: ComponentProps<"div">) {
   )
 }
 
-function DialogClose({ ...props }: ComponentProps<typeof Button>) {
-  const { Close } = useParts()
-  return <Close render={<Button variant="secondary" {...props} />} />
+function DialogClose(props: ComponentProps<typeof Button>) {
+  return <DialogPrimitive.Close render={<Button variant="secondary" {...props} />} />
 }
 
 /**
@@ -485,4 +508,5 @@ export {
   DialogTitle,
   DialogTrigger,
   SideDrawer,
+  useDialogSheet,
 }

@@ -75,6 +75,34 @@ export function useBelowSm() {
   return useMediaQuery(BELOW_SM)
 }
 
+/**
+ * Whether a popup opening now takes the phone's bottom sheet: true under `sm`. The answer is
+ * read once, when the caller mounts, and held. Call it from inside the popup's portal, which
+ * mounts as the popup opens and unmounts once it has closed: a popup then keeps one shape for
+ * as long as it is open, and a resize across `sm` neither moves nor remounts it.
+ */
+export function usePopupSheet() {
+  const [sheet] = useState(() => matchesMedia(BELOW_SM))
+
+  return sheet
+}
+
+/**
+ * Whether a popup takes the phone's bottom sheet, for a caller that renders the sheet or a
+ * popover itself rather than through `Dialog` or `Menu`. It follows the viewport while `open`
+ * is false and holds while it is true, so a resize across `sm` neither swaps the component in
+ * use nor drops what is typed in it.
+ */
+export function useSheetWhileOpen(open: boolean) {
+  const belowSm = useBelowSm()
+  const [sheet, setSheet] = useState(belowSm)
+
+  // Adjusting state while rendering: only a closed popup takes up a new answer.
+  if (!open && sheet !== belowSm) setSheet(belowSm)
+
+  return sheet
+}
+
 interface ElementWidthOptions {
   /** Rounds the width down to a multiple of this many pixels. */
   step?: number
