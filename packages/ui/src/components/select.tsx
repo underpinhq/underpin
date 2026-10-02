@@ -5,6 +5,7 @@ import type { ReactNode } from "react"
 import {
   POPUP_SIDE_OFFSET,
   popoverAnimationClasses,
+  popupBackdropClasses,
   popupGroupLabelClasses,
   popupItemClasses,
   popupSeparatorClasses,
@@ -90,6 +91,7 @@ function SelectContent({
   >) {
   return (
     <SelectPrimitive.Portal>
+      <SelectPrimitive.Backdrop className={popupBackdropClasses} />
       <SelectPrimitive.Positioner
         sideOffset={sideOffset}
         align={align}

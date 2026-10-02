@@ -8,7 +8,7 @@ async function createMenu(open: boolean) {
     await import("./menu")
 
   return (
-    <Menu open={open} modal={false}>
+    <Menu open={open}>
       <MenuTrigger>Range</MenuTrigger>
       <MenuContent label="Date range">
         <MenuRadioGroup value="7d">

@@ -5,6 +5,7 @@ import { type ComponentProps, createContext, type CSSProperties, type ReactNode,
 import {
   POPUP_SIDE_OFFSET,
   popoverAnimationClasses,
+  popupBackdropClasses,
   popupGroupLabelClasses,
   popupItemClasses,
   popupSeparatorClasses,
@@ -91,9 +92,8 @@ const sheetPopupClasses = [
 ]
 
 const sheetBackdropClasses = [
-  // `touch-none`: a drag on the scrim must not scroll the page under it, which a menu that is
-  // not modal leaves unlocked.
-  "fixed inset-0 z-50 touch-none bg-scrim",
+  popupBackdropClasses,
+  "bg-scrim",
   ...sheetMotionClasses,
   "data-starting-style:opacity-0 data-ending-style:opacity-0",
 ]
@@ -150,27 +150,30 @@ function MenuSurface({
   }
 
   return (
-    <MenuPrimitive.Positioner
-      sideOffset={sideOffset}
-      align={align}
-      side={side}
-      className="isolate z-50"
-    >
-      <MenuPrimitive.Popup
-        aria-label={label}
-        // As wide as the trigger it hangs off, and wider only if a row needs it: a fixed width
-        // leaves dead space after every label and a gulf between a label and its shortcut.
-        className={cn(
-          popupSurfaceClasses,
-          "flex min-w-[max(10rem,var(--anchor-width))] flex-col p-1 outline-none",
-          popoverAnimationClasses,
-          className,
-        )}
-        {...props}
+    <>
+      <MenuPrimitive.Backdrop className={popupBackdropClasses} />
+      <MenuPrimitive.Positioner
+        sideOffset={sideOffset}
+        align={align}
+        side={side}
+        className="isolate z-50"
       >
-        {children}
-      </MenuPrimitive.Popup>
-    </MenuPrimitive.Positioner>
+        <MenuPrimitive.Popup
+          aria-label={label}
+          // As wide as the trigger it hangs off, and wider only if a row needs it: a fixed width
+          // leaves dead space after every label and a gulf between a label and its shortcut.
+          className={cn(
+            popupSurfaceClasses,
+            "flex min-w-[max(10rem,var(--anchor-width))] flex-col p-1 outline-none",
+            popoverAnimationClasses,
+            className,
+          )}
+          {...props}
+        >
+          {children}
+        </MenuPrimitive.Popup>
+      </MenuPrimitive.Positioner>
+    </>
   )
 }
 

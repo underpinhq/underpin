@@ -42,6 +42,14 @@ export const tooltipAnimationClasses = [
 ]
 
 /**
+ * The invisible layer between an anchored popup (a menu, a select, a popover) and the page.
+ * Base UI locks the page's scroll under a modal popup, but not after a touch opened it, so a
+ * drag beside the popup would still scroll the page: `touch-none` here stops that drag. A tap
+ * on the layer closes the popup like any press outside it.
+ */
+export const popupBackdropClasses = "fixed inset-0 z-50 touch-none"
+
+/**
  * The panel every floating list and popover is drawn on: popover fill, rounded corners, and
  * `shadow-popup`, which carries the 1px edge as its first layer. Menu, Combobox, Select,
  * Autocomplete and Popover share it so they read as the same card.

@@ -1,10 +1,22 @@
 "use client"
 
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
-import { POPUP_SIDE_OFFSET, popoverAnimationClasses, popupSurfaceClasses } from "../lib/classes"
+import {
+  POPUP_SIDE_OFFSET,
+  popoverAnimationClasses,
+  popupBackdropClasses,
+  popupSurfaceClasses,
+} from "../lib/classes"
 import { cn } from "../lib/variants"
 
-const Popover = PopoverPrimitive.Root
+/**
+ * Modal, as a menu is: the page under an open popover does not scroll, and a press outside it
+ * only closes it. Base UI's own default is non-modal.
+ */
+function Popover(props: PopoverPrimitive.Root.Props) {
+  return <PopoverPrimitive.Root modal {...props} />
+}
+
 const PopoverTrigger = PopoverPrimitive.Trigger
 
 function PopoverContent({
@@ -22,6 +34,7 @@ function PopoverContent({
   >) {
   return (
     <PopoverPrimitive.Portal>
+      <PopoverPrimitive.Backdrop className={popupBackdropClasses} />
       <PopoverPrimitive.Positioner
         align={align}
         side={side}
