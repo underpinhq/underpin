@@ -208,6 +208,9 @@ function StatStripItem({
         "data-selected:bg-muted data-selected:[&_[data-label]]:text-foreground",
         // A hovered cell takes half the fill, so the selected one still reads as the one on.
         "[&:is(button)]:hover:not-data-selected:bg-muted/50",
+        // A surface that clips would cut a focus outline drawn past a flush cell, so the
+        // outline sits inside the cell instead.
+        "focus-visible:outline-offset-[-2px]",
         className,
       ),
       children: (

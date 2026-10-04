@@ -228,8 +228,8 @@ export type BarListHeaderProps = Omit<ComponentProps<"thead">, "children"> & {
   value: ReactNode
   /**
    * Pin the names to the top of the nearest scroll container, for a list long enough to scroll
-   * (the full list in a dialog) — the figures stay named however far down you are. Assumes the
-   * scroll container pads `3`, which the names scroll up through before they stick.
+   * (the full list in a dialog) — the figures stay named however far down you are. Give the
+   * scroll container no top padding: the names then start where they stick and never move.
    */
   sticky?: boolean
 }
@@ -251,11 +251,10 @@ function BarListHeader({
   // Sticky rides the cells, not the `<thead>`: a table section only sticks in newer browsers,
   // and each cell has to carry the background itself — `border-separate` leaves gaps a
   // section-level background never paints, which the rows would show through. A sticky
-  // element is held inside its scroll container's padding, so at `top-0` the names would pin
-  // that padding down from the edge with the rows passing above them; the negative top gives
-  // the padding back, so they ride up with the list and stick flush to its top edge.
+  // element is held inside its scroll container's padding, so padding there would leave a band
+  // over the names that the rows pass through; the room above belongs outside the container.
   // `z-20`, over the rows' `z-10` arrows — same z, later in the DOM, and they paint over it.
-  const stickyClasses = sticky && "sticky -top-3 z-20 bg-card"
+  const stickyClasses = sticky && "sticky top-0 z-20 bg-card"
   // No top padding: the parent's padding is the room over the names. 8px plus the row gap
   // puts the first bar 12px under them, matching the 12px above.
   const cellClasses = cn(
