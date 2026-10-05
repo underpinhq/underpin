@@ -1,5 +1,14 @@
 import { describe, expect, test } from "bun:test"
-import { formatKeys, getShortcutList, isMacUserAgent, registerShortcuts } from "./shortcuts"
+import { registerDom } from "../test-dom"
+import {
+  formatKeys,
+  getShortcutList,
+  isMacUserAgent,
+  isWidgetKey,
+  registerShortcuts,
+} from "./shortcuts"
+
+registerDom()
 
 describe("formatKeys", () => {
   test("renders modifiers as Apple symbols on a mac, spelled out elsewhere", () => {
@@ -85,5 +94,46 @@ describe("isMacUserAgent", () => {
   test("windows and linux are not", () => {
     expect(isMacUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/138.0")).toBe(false)
     expect(isMacUserAgent("Mozilla/5.0 (X11; Linux x86_64) Chrome/138.0")).toBe(false)
+  })
+})
+
+describe("isWidgetKey", () => {
+  /** A focusable element inside nested roles, outermost first. */
+  function inside(...roles: string[]) {
+    const root = document.createElement("div")
+    let parent = root
+    for (const role of roles) {
+      const element = document.createElement("div")
+      element.setAttribute("role", role)
+      parent.append(element)
+      parent = element
+    }
+    const target = document.createElement("button")
+    parent.append(target)
+    return target
+  }
+
+  test("a modal, a menu and a listbox keep every key", () => {
+    for (const role of ["dialog", "menu", "menubar", "listbox"]) {
+      expect(isWidgetKey(inside(role), "t")).toBe(true)
+      expect(isWidgetKey(inside(role), "ArrowLeft")).toBe(true)
+    }
+  })
+
+  test("tabs, a grid and a radio group keep their arrows and leave letters to the page", () => {
+    for (const role of ["tablist", "grid", "radiogroup"]) {
+      expect(isWidgetKey(inside(role), "ArrowRight")).toBe(true)
+      expect(isWidgetKey(inside(role), "Home")).toBe(true)
+      expect(isWidgetKey(inside(role), "t")).toBe(false)
+    }
+  })
+
+  test("tabs inside a modal still leave nothing to the page", () => {
+    expect(isWidgetKey(inside("dialog", "tablist"), "t")).toBe(true)
+  })
+
+  test("a key typed outside any widget is the page's", () => {
+    expect(isWidgetKey(inside(), "t")).toBe(false)
+    expect(isWidgetKey(null, "ArrowLeft")).toBe(false)
   })
 })

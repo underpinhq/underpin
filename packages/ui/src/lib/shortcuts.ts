@@ -108,9 +108,30 @@ const HOTKEY_OPTIONS = {
   eventListenerOptions: { capture: true },
 }
 
-/** An open modal, and every ARIA composite widget that drives itself with the arrow keys. */
-const COMPOSITE_SELECTOR =
-  '[role="dialog"],[role="tablist"],[role="menu"],[role="menubar"],[role="listbox"],[role="grid"],[role="radiogroup"]'
+/**
+ * Widgets that take every key typed inside them: an open modal, and the popups that read a
+ * printable key as typeahead.
+ */
+const KEY_OWNER_SELECTOR = '[role="dialog"],[role="menu"],[role="menubar"],[role="listbox"]'
+
+/** Composite widgets that move their own focus with the keys below and leave the rest alone. */
+const NAVIGATOR_SELECTOR = '[role="tablist"],[role="grid"],[role="radiogroup"]'
+const NAVIGATION_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"]
+
+/**
+ * Whether a key typed over `target` belongs to the widget around it rather than to the page's
+ * shortcuts. Anything typed inside an open modal belongs to that modal, the shortcuts the modal
+ * registered itself included; that is the ceiling on one flat registry, and per-modal scopes
+ * (react-hotkeys-hook's HotkeysProvider) are what lifts it. A menu or a listbox reads letters as
+ * typeahead, so it keeps every key too. Tabs, a grid and a radio group only step with the arrow
+ * keys, Home and End: stepping through a card's tabs must not also step the date range, but a
+ * letter typed after clicking a tab still reaches the page.
+ */
+export function isWidgetKey(target: Element | null, key: string) {
+  if (!target) return false
+  if (target.closest(KEY_OWNER_SELECTOR)) return true
+  return NAVIGATION_KEYS.includes(key) && !!target.closest(NAVIGATOR_SELECTOR)
+}
 
 const FORM_TAGS = ["INPUT", "TEXTAREA", "SELECT"]
 
@@ -148,13 +169,7 @@ export function useShortcuts(shortcuts: Shortcut[]) {
 
       const target = event.target instanceof Element ? event.target : null
 
-      // Two places a key belongs to what it was typed over rather than to the registry.
-      // Anything typed inside an open modal belongs to that modal, the shortcuts the modal
-      // registered itself included; that is the ceiling on one flat registry, and per-modal
-      // scopes (react-hotkeys-hook's HotkeysProvider) are what lifts it. And a composite
-      // widget (tabs, a menu, a listbox, a grid, a radio group) owns its own arrow keys, so
-      // stepping through the tabs of a card header must not also step the date range.
-      if (target?.closest(COMPOSITE_SELECTOR)) return
+      if (isWidgetKey(target, event.key)) return
 
       const typing = isFormTarget(target)
       const matched = activeRef.current.filter(
