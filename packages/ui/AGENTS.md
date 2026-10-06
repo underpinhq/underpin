@@ -12,3 +12,13 @@
 - A media query goes through `useMediaQuery` in `lib/media.ts`, or `matchesMedia` for a one-off read inside a callback; do not add another `useSyncExternalStore` listener. Oxlint rejects a bare `matchMedia` in `apps/web` and `packages/ui`, and `localStorage` anywhere in `apps/web` but `lib/prefs.ts`
 - The package is consumed as source but published for a Next.js product too, so the `"use client"` directives stay
 - The public surface (components, exported prop types) is not pruned here even when nothing in `apps/web` uses it; the upstream product might
+
+## TanStack Charts
+
+`TimeSeriesChart` is drawn with `@tanstack/charts` (pinned exactly; its minors may break) through the React adapter's `/react/tooltip` entry and the `motion()` renderer. `Sparkline` is plain SVG on purpose, so a page that only lists sites never loads the runtime.
+
+- A chart definition's identity is its update boundary: each new one rebuilds the scene. Memoize it only where its inputs are stable; `TimeSeriesChart` builds one per render because its callers hand it fresh rows and formatters every time
+- Grid lines default to 11% opacity and tick labels to 68%; set `strokeOpacity`/`opacity` to 1 to get the token colour as written
+- A click pins the built-in tooltip unless the definition sets `tooltip.sticky: false`, which a chart with its own click action needs
+- A chart declares gradients but not SVG patterns: a pattern lives in a sibling hidden `<svg>` and a mark reaches it with `fill: "url(#id)"`
+- On a touch screen a tap leaves the bucket focused and its tooltip open; `TimeSeriesChart` dismisses it on lift through the `dismiss` the tooltip body receives

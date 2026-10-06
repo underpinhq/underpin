@@ -8,9 +8,16 @@ export interface TimeSeriesSeries {
   /** Reads `point.values[key]`. */
   key: string
   label: string
-  /** One of the `--color-chart-*` tokens; defaults cycle chart-1, chart-2, chart-3 by index. */
+  /** One of the `--color-chart-*` tokens; defaults to `SERIES_COLORS` by index. */
   color?: string
 }
+
+/** The hues of a multi-series chart's lines, in series order; a fourth line wraps to the first. */
+export const SERIES_COLORS = [
+  "var(--color-chart-1)",
+  "var(--color-chart-2)",
+  "var(--color-chart-3)",
+]
 
 export interface TimeSeriesPoint {
   date: Date
@@ -68,7 +75,7 @@ function roundStep(raw: number, ladder: number[], integer: boolean): number {
 
 /**
  * Intervals between horizontal grid lines. Fixed rather than scaled to the data, so the
- * bar axis — drawn on the same lines, over its own unit — keeps one scale as the metric on the
+ * bar axis, drawn on the same lines over its own unit, keeps one scale as the metric on the
  * value axis changes; otherwise the same revenue bars resize on every switch of the stat strip.
  * Four intervals also divide a `[0, 100]` rate into round quarters.
  */
@@ -77,13 +84,15 @@ const GRID_INTERVALS = 4
 /** The grid lines at `step` apart, from zero. */
 function ticksOf(step: number): number[] {
   // toPrecision kills the float dust a 0.1 step leaves behind (0.30000000000000004).
-  return Array.from({ length: GRID_INTERVALS + 1 }, (_, i) => Number((step * i).toPrecision(12)))
+  return Array.from({ length: GRID_INTERVALS + 1 }, (_, index) =>
+    Number((step * index).toPrecision(12)),
+  )
 }
 
 /**
  * Grid lines from 0 up past `max`, all on round numbers. A plain step (1, 2, 5) wins unless the
  * data would fill less than three quarters of the scale it makes, and steps whose ticks render
- * the same label are ruled out — a currency axis over a few cents otherwise reads "$0.01,
+ * the same label are ruled out: a currency axis over a few cents otherwise reads "$0.01,
  * $0.01". An empty series is a plain 0–4.
  */
 export function niceTicks(

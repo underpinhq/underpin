@@ -1,17 +1,12 @@
 "use client"
 
+import { area, curveMonotoneX, line } from "d3-shape"
 import { type ComponentProps, useId } from "react"
-import { Area, AreaChart, ResponsiveContainer, YAxis } from "recharts"
-import { ANIMATION_DURATION, ANIMATION_EASING, useReducedMotion } from "../lib/animation"
 import { cn } from "../lib/variants"
 
-export interface SparklinePoint {
-  date: Date
-  value: number
-}
-
 export type SparklineProps = Omit<ComponentProps<"div">, "children"> & {
-  data: SparklinePoint[]
+  /** One figure per step along the line, in order. */
+  data: number[]
   /**
    * Series colour; one of the `--color-chart-*` tokens.
    */
@@ -23,9 +18,35 @@ export type SparklineProps = Omit<ComponentProps<"div">, "children"> & {
 }
 
 /**
+ * The drawing box. The SVG stretches it to whatever size its class gives, and the stroke keeps
+ * its width through `vectorEffect`, so the box's proportions never show.
+ */
+const WIDTH = 100
+const HEIGHT = 32
+/** Half a stroke at the box's top and bottom, so a line at either end is not cut in half. */
+const INSET = 1
+
+interface Plotted {
+  x: number
+  y: number
+}
+
+const AREA = area<Plotted>()
+  .x(point => point.x)
+  .y0(HEIGHT)
+  .y1(point => point.y)
+  .curve(curveMonotoneX)
+const LINE = line<Plotted>()
+  .x(point => point.x)
+  .y(point => point.y)
+  .curve(curveMonotoneX)
+
+/**
  * A trend at a glance: the smooth gradient area of `TimeSeriesChart` with no axes, grid,
- * tooltip or hover, filling whatever box it is given. Purely a picture, so it takes no
- * pointer events and whatever sits under it stays clickable.
+ * tooltip or hover, filling whatever box it is given. Plain SVG rather than a chart, so the
+ * pages that list sites never load the chart runtime for it; a CSS wipe draws it in from the
+ * left. Purely a picture, so it takes no pointer events and whatever sits under it stays
+ * clickable.
  */
 export function Sparkline({
   data,
@@ -34,53 +55,45 @@ export function Sparkline({
   className,
   ...props
 }: SparklineProps) {
-  const gradientId = `fill-${useId().replace(/:/g, "")}`
-  const reducedMotion = useReducedMotion()
-  const max = Math.max(...data.map(point => point.value), 0)
-  // The line is centred on its path, so a zero at the bottom edge would lose half its stroke
-  // to whatever clips the chart. Keep that half inside; the sides run to the edge.
-  const inset = strokeWidth / 2
+  const gradientId = useId()
+  const max = Math.max(...data, 0)
+  const last = Math.max(data.length - 1, 1)
+  const plotted = data.map((value, index) => ({
+    x: (index / last) * WIDTH,
+    // `||`: an all-zero series still draws its baseline at the bottom, not mid-box.
+    // oxlint-disable-next-line typescript/prefer-nullish-coalescing
+    y: HEIGHT - INSET - (value / (max || 1)) * (HEIGHT - INSET * 2),
+  }))
 
   return (
     <div
       // Decorative: the figures it sketches are printed beside it.
       aria-hidden
-      className={cn(
-        "pointer-events-none h-16 w-full [&_.recharts-surface]:overflow-visible",
-        className,
-      )}
+      className={cn("pointer-events-none h-16 w-full", className)}
       {...props}
     >
-      <ResponsiveContainer>
-        <AreaChart
-          data={data}
-          accessibilityLayer={false}
-          margin={{ top: 2, right: 0, bottom: inset, left: 0 }}
-        >
-          <defs>
-            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor={color} stopOpacity={0.25} />
-              <stop offset="95%" stopColor={color} stopOpacity={0.01} />
-            </linearGradient>
-          </defs>
-
-          {/* `||`: an all-zero series still draws its baseline at the bottom, not mid-box. */}
-          <YAxis hide domain={[0, max || 1]} />
-
-          <Area
-            dataKey="value"
-            type="monotone"
-            stroke={color}
-            strokeWidth={strokeWidth}
-            fill={`url(#${gradientId})`}
-            dot={false}
-            activeDot={false}
-            isAnimationActive={!reducedMotion}
-            animationDuration={ANIMATION_DURATION}
-            animationEasing={ANIMATION_EASING}
-          />
-        </AreaChart>
-      </ResponsiveContainer>
+      <svg
+        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+        preserveAspectRatio="none"
+        className="size-full overflow-visible animate-wipe-in motion-reduce:animate-none"
+      >
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="5%" stopColor={color} stopOpacity={0.25} />
+            <stop offset="95%" stopColor={color} stopOpacity={0.01} />
+          </linearGradient>
+        </defs>
+        <path d={AREA(plotted) ?? undefined} fill={`url(#${gradientId})`} />
+        <path
+          d={LINE(plotted) ?? undefined}
+          fill="none"
+          stroke={color}
+          strokeWidth={strokeWidth}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
     </div>
   )
 }
