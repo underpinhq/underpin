@@ -5,7 +5,6 @@ import {
   barY,
   type ChartGuideLineStyle,
   createMark,
-  crosshair,
   defineChart,
   group,
   lineY,
@@ -565,12 +564,6 @@ export function TimeSeriesChart({
   // change does not move.
   const definition = defineChart({
     marks: [
-      // The hover rule and dots jump to the bucket with the tooltip rather than tweening after it.
-      crosshair({
-        x: { stroke: "var(--color-foreground)", strokeOpacity: 0.25 },
-        y: false,
-        motion: false,
-      }),
       ...(!asBars && !multi
         ? [
             areaY(points, {
@@ -675,6 +668,19 @@ export function TimeSeriesChart({
             }),
           ]
         : []),
+      // The hover rule, drawn in mark order: over the lines and bars, under the dots. A
+      // `crosshair` paints in a layer above every mark, dots included. The rule and dots jump to
+      // the bucket with the tooltip rather than tweening after it.
+      focusGuideX(points, {
+        id: "rule",
+        x: "time",
+        y: () => low,
+        match: "x",
+        // Solid: a focus guide's rule is dashed by default.
+        xRule: { stroke: "var(--color-foreground)", strokeOpacity: 0.25, strokeDasharray: "none" },
+        motion: false,
+        marker: false,
+      }),
       // A dot on every line at the hovered bucket.
       ...(!asBars && !multi
         ? [
