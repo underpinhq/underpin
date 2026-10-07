@@ -49,8 +49,13 @@ const DEFAULT_COLOR = "var(--color-chart-1)"
 const BAR_COLOR = "var(--color-chart-2)"
 // Neither the line's hue nor the bars': a note is a third thing on the chart.
 const NOTE_COLOR = "var(--color-chart-3)"
-/** The width the value axis is assumed to take when thinning the date ticks to fit. */
-const AXIS_WIDTH = 40
+/** How far a value label sits above its grid line, so the line runs under it, not through. */
+const LABEL_RISE = 8
+/**
+ * The space between a plot edge that carries value labels and the data nearest it. The grid
+ * lines run the full width; the line or the outermost bar stops this far short of the labels.
+ */
+const PLOT_INSET = 40
 const PLOT_HEIGHT = 256
 /** The `tickLabelClasses` size in px, as the chart renderer takes it. */
 const TICK_FONT_SIZE = 11
@@ -61,6 +66,12 @@ const GRID: ChartGuideLineStyle = {
 }
 const BAR_RADIUS = [2, 2, 0, 0] as const
 const BAR_MAX_WIDTH = 24
+/** The share of the space between buckets that the renderer gives a bucket's bars. */
+const BAR_SHARE = 0.8
+/** The band a lone bucket's bars get, with no neighbour to measure the space against. */
+const LONE_BANDWIDTH = 48
+/** The gaps around a compared pair's two bars, as a share of the pair's band. */
+const PAIR_PADDING = 0.08
 /** Half the diagonal of the 9px square a note marker is, stood on its corner. */
 const NOTE_RADIUS = 6.4
 const RENDERER = motion({ transition: CHART_TRANSITION })
@@ -87,6 +98,17 @@ const TICK_CHARACTER_WIDTH = 0.6
 const TOOLTIP_NOTES = 2
 
 const DAY_MS = 86_400_000
+
+/**
+ * How far a bucket's bars reach either side of its time, given the band the renderer sizes
+ * them from: half a bar, or half a compared pair of them. Follows the renderer's own sizing,
+ * so the outermost bar can be placed to the pixel.
+ */
+function measureBarReach(bandwidth: number, paired: boolean) {
+  if (!paired) return Math.min(bandwidth, BAR_MAX_WIDTH) / 2
+  const step = bandwidth / (2 + PAIR_PADDING)
+  return (step + Math.min((1 - PAIR_PADDING) * step, BAR_MAX_WIDTH)) / 2
+}
 
 interface EyebrowProps {
   parts: (string | false | undefined)[]
@@ -400,20 +422,42 @@ export function TimeSeriesChart({
   // height meanwhile, so nothing around it moves.
   const plotted = useDeferredValue(true, false)
   // The plot's width decides how many date labels fit; measured, since the chart fills
-  // whatever card it sits in. The plot is the card less its value axes: one on the right,
-  // and the bars' own on the left when they back a line.
+  // whatever card it sits in. The value labels sit inside the plot, so it spans the card.
   const [element, setElement] = useState<HTMLDivElement | null>(null)
-  const width = useElementWidth(element, { deferred: false }) ?? 0
-  const plotWidth = width - AXIS_WIDTH * (hasBars && !asBars ? 2 : 1)
+  const plotWidth = useElementWidth(element, { deferred: false }) ?? 0
+  // A compared bar chart pairs the earlier bucket's bar with this one inside each bucket.
+  const pairs = asBars && compared
+  // The data stops short of an edge that carries value labels: the right always, the left
+  // only when the bars' own axis sits there. The end buckets sit further in by as far as
+  // their bars reach, so the outermost bar, not its middle, lines up with the inset. The
+  // bars are sized from the space between buckets, which the reach itself takes from, so it
+  // is measured twice.
+  const insetLeft = hasBars && !asBars ? PLOT_INSET : 0
+  const insetRight = PLOT_INSET
+  const times = data.map(point => point.date.getTime())
+  const first = times[0] ?? 0
+  const last = times[times.length - 1] ?? first
+  // The renderer sizes bars from the closest two buckets, so a short month narrows them all.
+  const closest = Math.min(...times.slice(1).map((time, index) => time - (times[index] ?? 0)))
+  function reachAt(width: number) {
+    if (!hasBars) return 0
+    const bandwidth = last > first ? (BAR_SHARE * width * closest) / (last - first) : LONE_BANDWIDTH
+    return measureBarReach(bandwidth, pairs)
+  }
+  const edgeSpan = plotWidth - insetLeft - insetRight
+  const reach = reachAt(edgeSpan - reachAt(edgeSpan) * 2)
+  const startOffset = insetLeft + reach
+  const endOffset = insetRight + reach
+  const bucketSpan = plotWidth - startOffset - endOffset
   // Labels are thinned to a pitch that fits the widest they are likely to run, read off the
   // first one: a minute's "30 min ago" needs more room than a day's "Sep 6". The end labels
-  // are pulled inside the plot, so between them the first and last give up a label of room.
+  // sit under the end buckets, so the span between those holds them all.
   const firstDate = data[0]?.date
   const labelWidth = firstDate
     ? formatDate(firstDate).length * TICK_FONT_SIZE * TICK_CHARACTER_WIDTH
     : 0
   const tickPitch = Math.max(TICK_PITCH, labelWidth * 1.5)
-  const tickCount = Math.max(2, Math.floor((plotWidth - labelWidth) / tickPitch))
+  const tickCount = Math.max(2, Math.floor(bucketSpan / tickPitch) + 1)
   const previousLabel = `${label} (previous)`
   // A tap leaves the chart focused on the bucket it hit, and nothing on a touch screen ever
   // moves off it again, so lifting the finger dismisses the tooltip. After the tap's click
@@ -428,7 +472,6 @@ export function TimeSeriesChart({
     dismissAfterTouch()
   }
 
-  const times = data.map(point => point.date.getTime())
   const lastDate = data[data.length - 1]?.date
   const endOfLast = bucketEnd && lastDate ? bucketEnd(lastDate).getTime() : undefined
   // The tooltip reads a bucket's notes straight off the hovered point's row.
@@ -440,8 +483,6 @@ export function TimeSeriesChart({
     const end = times[index + 1] ?? endOfLast ?? time + (time - (times[index - 1] ?? time))
     return { ...point, time, end, notes: bucketed.get(time) ?? [] }
   })
-  const first = times[0] ?? 0
-  const last = times[times.length - 1] ?? first
   const xTicks = pickTicks(times, Math.min(tickCount, points.length))
   const labels = new Map(xTicks.map(tick => [tick, formatDate(new Date(tick))]))
   // Grid, axis labels and the area's baseline: round lines over the data, or an explicit
@@ -546,17 +587,12 @@ export function TimeSeriesChart({
   }
 
   const lineCurve = d3Curve(curve === "smooth" ? curveMonotoneX : curveLinear)
-  // A compared bar chart pairs the earlier bucket's bar with this one inside each bucket.
-  const pairs = asBars && compared
-  // Inset the ends when bars are on, so an edge bar clears the axis labels it would otherwise
-  // sit under: the value axis on the right, the bar axis on the left. The inset is in pixels,
-  // so it is turned into time over the plot's width.
-  const inset = hasBars ? (asBars ? 28 : 16) : 0
+  // The offsets are in pixels, so they are turned into time over the buckets' span.
   const span = Math.max(last - first, 1)
-  const insetTime = plotWidth > inset * 2 ? (inset * span) / (plotWidth - inset * 2) : 0
-  const timeDomain = [first - insetTime, first + span + insetTime]
+  const msPerPixel = bucketSpan > 0 ? span / bucketSpan : 0
+  const timeDomain = [first - startOffset * msPerPixel, first + span + endOffset * msPerPixel]
   const pairLayout = group({
-    scale: scaleBand<string>().domain(["previous", "bar"]).padding(0.08),
+    scale: scaleBand<string>().domain(["previous", "bar"]).padding(PAIR_PADDING),
   })
 
   // Built on every render: the callers hand the chart fresh rows and formatters each time, so a
@@ -724,17 +760,10 @@ export function TimeSeriesChart({
       noteMarkers([...bucketed.keys()], asBars ? 0 : low, asBars ? "bar" : "y", noteColor),
     ],
     scales: {
-      // A continuous time axis, so the line runs to the plot's edges whatever the bucket count.
-      // Compared bars need a band per bucket to pair up in.
+      // A continuous time axis, for bars too: the renderer sizes them from the space between
+      // buckets, and a compared pair splits that space between its two bars.
       x: {
-        scale: pairs
-          ? scaleBand<number>()
-              .domain(times)
-              // A compared pair sits well inside its bucket, so the pairs read as pairs and
-              // never as an even run of bars.
-              .paddingInner(0.2)
-              .paddingOuter(0.1)
-          : scaleLinear().domain(timeDomain),
+        scale: scaleLinear().domain(timeDomain),
         axis: {
           // Labels change place with the range or the shape; they snap there rather than
           // sliding across the plot.
@@ -750,9 +779,10 @@ export function TimeSeriesChart({
             fontSize: TICK_FONT_SIZE,
             opacity: 1,
             thin: false,
-            // The first label starts at the plot's left edge and the last ends at its right,
-            // so nothing spills into the card padding or under the value axis.
-            anchor: ({ value }) => (value === first ? "start" : value === last ? "end" : "middle"),
+            // With no inset on the left the first date would hang past the plot, so it starts
+            // where the data does.
+            anchor: ({ value }) => (value === first && !insetLeft ? "start" : "middle"),
+            dx: ({ value }) => (value === first && !insetLeft ? -reach : 0),
           },
         },
       },
@@ -766,8 +796,14 @@ export function TimeSeriesChart({
           : {
               motion: false,
               line: false,
-              ticks: { values: yTicks, size: 0, padding: 8, format: formatTick },
-              tickLabels: { fontSize: TICK_FONT_SIZE, opacity: 1, anchor: "start", thin: false },
+              ticks: { values: yTicks, size: 0, padding: 0, format: formatTick },
+              tickLabels: {
+                fontSize: TICK_FONT_SIZE,
+                opacity: 1,
+                anchor: "end",
+                dy: -LABEL_RISE,
+                thin: false,
+              },
             },
       },
       ...(hasBars && {
@@ -781,11 +817,12 @@ export function TimeSeriesChart({
           axis: {
             motion: false,
             line: false,
-            ticks: { values: barTicks, size: 0, padding: 8, format: formatBarTick },
+            ticks: { values: barTicks, size: 0, padding: 0, format: formatBarTick },
             tickLabels: {
               fontSize: TICK_FONT_SIZE,
               opacity: 1,
-              anchor: asBars ? ("start" as const) : ("end" as const),
+              anchor: asBars ? ("end" as const) : ("start" as const),
+              dy: -LABEL_RISE,
               thin: false,
             },
           },
@@ -813,7 +850,10 @@ export function TimeSeriesChart({
       grid: "var(--color-border)",
       background: "transparent",
     },
-    margin: { top: 8 },
+    // The value labels sit inside the plot, so neither side reserves room for them: an
+    // authored side replaces the renderer's measured margin. The top leaves room for the
+    // highest label, which rises above the top grid line.
+    margin: { top: 8 + LABEL_RISE, right: 0, left: 0 },
     focus: "group-x",
     maxFocusDistance: Number.POSITIVE_INFINITY,
     focusRing: false,
@@ -877,6 +917,9 @@ export function TimeSeriesChart({
             // Value labels set tight on even digits, so a column of figures lines up; the
             // dates keep the text's own spacing.
             "[&_[data-ts-key^=bar-tick-label]]:tracking-tighter [&_[data-ts-key^=bar-tick-label]]:tabular-nums [&_[data-ts-key^=y-tick-label]]:tracking-tighter [&_[data-ts-key^=y-tick-label]]:tabular-nums",
+            // Value labels sit over the plot; a card-coloured outline keeps them legible where
+            // the line or a bar passes under them.
+            "[&_[data-ts-key^=bar-tick-label]]:stroke-card [&_[data-ts-key^=bar-tick-label]]:stroke-3 [&_[data-ts-key^=bar-tick-label]]:[paint-order:stroke] [&_[data-ts-key^=y-tick-label]]:stroke-card [&_[data-ts-key^=y-tick-label]]:stroke-3 [&_[data-ts-key^=y-tick-label]]:[paint-order:stroke]",
             "[--ts-chart-tooltip-background:transparent] [--ts-chart-tooltip-border:none] [--ts-chart-tooltip-max-width:none] [--ts-chart-tooltip-padding:0] [--ts-chart-tooltip-shadow:none]",
           )}
           onSelect={point => {
