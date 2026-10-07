@@ -65,7 +65,7 @@ const GRID: ChartGuideLineStyle = {
   strokeDasharray: "2 3",
 }
 const BAR_RADIUS = [2, 2, 0, 0] as const
-const BAR_MAX_WIDTH = 24
+const BAR_MAX_WIDTH = 18
 /** The share of the space between buckets that the renderer gives a bucket's bars. */
 const BAR_SHARE = 0.8
 /** The band a lone bucket's bars get, with no neighbour to measure the space against. */
