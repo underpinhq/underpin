@@ -1,6 +1,6 @@
 # packages/ui: @dirstack/ui
 
-`apps/web` is built on `@dirstack/ui`, which now lives **in this repo** at `packages/ui`: Base UI + Tailwind v4, consumed straight from source, no build step. It is a vendored fork of the published `@dirstack/ui` (`~/sites/dirstack/ui`, also used by Revinel), forked here for the duration of active development; changes flow back upstream in one batch later, so **keep the diff portable** — no imports of `@analytics/*` packages, no product-specific code. It deliberately keeps the published name so imports read the same on both sides; `apps/web` pins it as `"workspace:*"`, which makes a silent fall-back to the npm copy impossible.
+`apps/web` is built on `@dirstack/ui`, which now lives **in this repo** at `packages/ui`: Base UI + Tailwind v4, consumed straight from source, no build step. It is a vendored fork of the published `@dirstack/ui` (`~/sites/dirstack/ui`, also used by Revinel), forked here for the duration of active development; changes flow back upstream in one batch later, so **keep the diff portable** — no imports of `@highseat/*` packages, no product-specific code. It deliberately keeps the published name so imports read the same on both sides; `apps/web` pins it as `"workspace:*"`, which makes a silent fall-back to the npm copy impossible.
 
 ## Rules
 
