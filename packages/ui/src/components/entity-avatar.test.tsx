@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { findAxeViolations, registerDom, render } from "../test-dom"
+import { listAxeViolations, registerDom, render } from "../test-dom"
 
 registerDom()
 
@@ -15,7 +15,7 @@ describe("EntityAvatar", () => {
     )
 
     expect(document.querySelector('[aria-hidden="true"]')?.textContent).toBe("PK")
-    expect(await findAxeViolations()).toEqual([])
+    expect(await listAxeViolations()).toEqual([])
 
     await view.unmount()
   })
@@ -26,7 +26,7 @@ describe("EntityAvatar", () => {
     const view = await render(<EntityAvatar name="Acme" label="Acme" />)
 
     expect(document.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Acme")
-    expect(await findAxeViolations()).toEqual([])
+    expect(await listAxeViolations()).toEqual([])
 
     await view.unmount()
   })

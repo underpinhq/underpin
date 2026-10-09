@@ -77,7 +77,7 @@ export async function resize(width: number) {
  * `region`, which wants all content inside a landmark: a component rendered alone has no page
  * around it.
  */
-export async function findAxeViolations(root: Element = document.body) {
+export async function listAxeViolations(root: Element = document.body) {
   const { default: axe } = await import("axe-core")
   const result = await axe.run(root, {
     rules: { "color-contrast": { enabled: false }, region: { enabled: false } },

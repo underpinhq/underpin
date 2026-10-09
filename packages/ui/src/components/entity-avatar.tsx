@@ -4,9 +4,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "./avatar"
 
 /**
  * The initials standing in for a missing image: a name of two characters or less as it is,
- * otherwise the first letter of each word, capped at `max` (uncapped when `max` is 0). Letters
- * are counted by code point, so an emoji or another character outside the basic plane stays
- * whole.
+ * otherwise the first letter of each word, capped at `max` (uncapped when `max` is 0). Counted
+ * by code point, so an emoji stays whole.
  */
 function formatInitials(name: string, max = 0) {
   const value = name.trim()
@@ -75,8 +74,7 @@ type EntityAvatarProps = Omit<ComponentProps<typeof Avatar>, "className"> &
 
     /**
      * Names the avatar for a screen reader, for one with no visible name beside it. Without it
-     * the avatar is hidden from assistive tech, since the name beside it already says who it
-     * is and the initials would only repeat it.
+     * the avatar is hidden from assistive tech, since the initials would only repeat the name.
      */
     label?: string
   }
@@ -92,7 +90,6 @@ export function EntityAvatar({
   ...props
 }: EntityAvatarProps) {
   const styles = entityAvatar({ size, flush })
-  // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
   const named = label ? ({ role: "img", "aria-label": label } as const) : { "aria-hidden": true }
 
   return (

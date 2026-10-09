@@ -4,7 +4,7 @@ import { registerDom, render } from "../test-dom"
 registerDom()
 
 /** The text of the marks a screen reader can reach. */
-function findShownText() {
+function listShownText() {
   return [...document.querySelectorAll('[aria-hidden="false"]')].map(mark => mark.textContent)
 }
 
@@ -14,11 +14,11 @@ describe("IconSwap", () => {
     const marks = { queued: "Q", running: "R", failed: "F" }
 
     const view = await render(<IconSwap value="running" marks={marks} />)
-    expect(findShownText()).toEqual(["R"])
+    expect(listShownText()).toEqual(["R"])
     expect(document.querySelectorAll('[aria-hidden="true"]')).toHaveLength(2)
 
     await view.rerender(<IconSwap value="failed" marks={marks} />)
-    expect(findShownText()).toEqual(["F"])
+    expect(listShownText()).toEqual(["F"])
 
     await view.unmount()
   })

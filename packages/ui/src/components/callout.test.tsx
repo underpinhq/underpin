@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { findAxeViolations, registerDom, render } from "../test-dom"
+import { listAxeViolations, registerDom, render } from "../test-dom"
 
 registerDom()
 
@@ -15,7 +15,7 @@ describe("Callout", () => {
 
     expect(document.querySelector('[role="note"]')).not.toBeNull()
     expect(document.querySelector('[role="alert"]')).toBeNull()
-    expect(await findAxeViolations()).toEqual([])
+    expect(await listAxeViolations()).toEqual([])
 
     await view.unmount()
   })

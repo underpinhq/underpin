@@ -23,11 +23,9 @@ const hidden = "scale-[0.25] opacity-0 blur-[4px]"
  * it just no longer grows into place.
  */
 export function IconSwap<T extends string>({ value, marks, className }: IconSwapProps<T>) {
-  const entries: [string, ReactNode][] = Object.entries(marks)
-
   return (
     <span className={cn("grid place-items-center", className)}>
-      {entries.map(([key, mark]) => (
+      {Object.entries<ReactNode>(marks).map(([key, mark]) => (
         <span
           key={key}
           aria-hidden={key !== value}
