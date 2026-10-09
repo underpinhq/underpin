@@ -34,18 +34,34 @@ const pingVariants = variants({
 type PingProps = ComponentProps<"span"> &
   VariantProps<typeof pingVariants> & {
     /**
-     * Glow: a soft, slow pulse around the dot. It overflows the box by half the dot size,
-     * so layout stays the size of the dot itself.
+     * Glow: a soft, slow pulse around the dot, for a status that is live right now. It
+     * overflows the box by half the dot size, so layout stays the size of the dot itself.
      */
     animate?: boolean
+
+    /**
+     * Names the dot for a screen reader, for a dot whose status no text beside it states.
+     * Without it the dot is hidden from assistive tech, since its colour alone says nothing.
+     */
+    label?: string
   }
 
 /**
  * A status dot: solid fill, optionally glowing, optionally outlined against what it sits on.
  */
-export function Ping({ className, tone, size, outline, animate = true, ...props }: PingProps) {
+export function Ping({
+  className,
+  tone,
+  size,
+  outline,
+  animate = false,
+  label,
+  ...props
+}: PingProps) {
+  const named = label ? ({ role: "img", "aria-label": label } as const) : { "aria-hidden": true }
+
   return (
-    <span className={pingVariants({ tone, size, outline, className })} {...props}>
+    <span className={pingVariants({ tone, size, outline, className })} {...named} {...props}>
       {animate && (
         <>
           <span className="pointer-events-none absolute -inset-1/2 animate-ping rounded-full bg-current opacity-30 blur-[1px] [animation-duration:2s] motion-reduce:animate-none" />
