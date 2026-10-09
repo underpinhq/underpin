@@ -79,7 +79,7 @@ describe("@dirstack/ui exports", () => {
     const { ThemeSelect, useTheme } = await import("./components/theme")
     const { BarList } = await import("./components/bar-list")
     const { BreakdownCard } = await import("./components/breakdown-card")
-    const { ViewTabs } = await import("./components/view-tabs")
+    const { ViewPicker } = await import("./components/view-picker")
     const { TimeSeriesChart } = await import("./components/time-series-chart")
     const { niceTicks } = await import("./lib/time-series")
 
@@ -90,7 +90,7 @@ describe("@dirstack/ui exports", () => {
       BarList.Row,
       BarList.Skeleton,
       BreakdownCard,
-      ViewTabs,
+      ViewPicker,
       TimeSeriesChart,
       niceTicks,
     ]

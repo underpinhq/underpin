@@ -12,7 +12,7 @@ export type BreakdownCardProps = Omit<ComponentProps<typeof Card>, "title"> & {
    */
   actions?: ReactNode
   /**
-   * A view switcher (e.g. `ViewTabs`) pinned to the top of the body, above the children.
+   * A view switcher (e.g. `ViewPicker`) pinned to the top of the body, above the children.
    */
   tabs?: ReactNode
   /**

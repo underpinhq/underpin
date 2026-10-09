@@ -1,8 +1,12 @@
 "use client"
 
-import { type ComponentProps, useSyncExternalStore } from "react"
+import { useSyncExternalStore } from "react"
 import { ComputerIcon, MoonIcon, SunIcon } from "../lib/icons"
-import { Tabs, TabsList, TabsTrigger } from "./tabs"
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+  type SegmentedControlProps,
+} from "./segmented-control"
 
 export type Theme = "system" | "light" | "dark"
 
@@ -153,10 +157,10 @@ const THEME_OPTIONS = [
   { value: "dark", label: "Dark", icon: MoonIcon },
 ] as const
 
-type ThemeSelectProps = Omit<
-  ComponentProps<typeof Tabs>,
-  "value" | "defaultValue" | "onValueChange"
-> & {
+interface ThemeSelectProps extends Omit<
+  SegmentedControlProps<Theme>,
+  "value" | "defaultValue" | "onValueChange" | "variant" | "size"
+> {
   /**
    * The smallest track with one icon per theme, for a menu row where the labelled control
    * would not fit.
@@ -168,23 +172,22 @@ type ThemeSelectProps = Omit<
  * Segmented System / Light / Dark control bound to `useTheme`, for a settings page or an
  * account menu.
  */
-export function ThemeSelect({ compact, className, ...props }: ThemeSelectProps) {
+export function ThemeSelect({ compact, ...props }: ThemeSelectProps) {
   const [theme, setTheme] = useTheme()
 
   return (
-    <Tabs
+    <SegmentedControl
       value={theme}
-      onValueChange={(next: Theme) => setTheme(next)}
-      className={className}
+      size={compact ? "xs" : "md"}
+      aria-label="Theme"
+      onValueChange={setTheme}
       {...props}
     >
-      <TabsList variant="segmented" size={compact ? "xs" : "md"} aria-label="Theme">
-        {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
-          <TabsTrigger key={value} value={value} aria-label={compact ? label : undefined}>
-            {compact ? <Icon className="size-3" /> : label}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-    </Tabs>
+      {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
+        <SegmentedControlItem key={value} value={value} aria-label={compact ? label : undefined}>
+          {compact ? <Icon className="size-3" /> : label}
+        </SegmentedControlItem>
+      ))}
+    </SegmentedControl>
   )
 }
