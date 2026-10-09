@@ -41,16 +41,18 @@ const navAffixClasses = "[&>*:first-child]:ml-0 [&>*:last-child]:mr-0"
  * `bordered` row is the 34px control height, so it lines up with the toolbar controls. Both
  * heights are fixed rather than padded, so a row leading with a taller visual keeps its size.
  *
- * `link` — a nav link or a settings tab: muted at rest, the muted fill on hover, and the same
- * fill with dark text when active. A coarse pointer grows the row to the 40px a finger needs. The label is the control size, set here so it survives the
- * merge with the Button's own text class. The active state keys off `data-status="active"`,
- * which router links set on their own and plain buttons set by hand.
+ * `link`: a nav link or a settings tab, muted at rest, the muted fill on hover, and the same
+ * fill with dark text when active. A coarse pointer grows the row to the 40px a finger needs.
+ * The label is the control size, set here so it survives the merge with the Button's own text
+ * class. The active state keys off `aria-current="page"`, which router links set on their own
+ * and a plain button sets by hand, so the row a screen reader hears as current is the one that
+ * looks it.
  *
- * `bordered` — a bordered row on a card surface, for a row that leads with its own visual and
+ * `bordered`: a bordered row on a card surface, for a row that leads with its own visual and
  * opens a menu. The border and its hover come from the Button's `bordered` interactive variant;
  * this only keeps the card fill so the ghost hover tint does not show through.
  *
- * `flat` — the same row without the border or the surface.
+ * `flat`: the same row without the border or the surface.
  */
 export const navItem = variants({
   // A row runs the rail's full width, so the Button's press squeeze would read as the layout
@@ -67,7 +69,7 @@ export const navItem = variants({
         controlTextClasses,
         // A 16px glyph drawn inside the 20px column an avatar fills.
         "[&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:p-0.5",
-        "data-[status=active]:bg-muted data-[status=active]:text-foreground",
+        "aria-[current=page]:bg-muted aria-[current=page]:text-foreground",
       ],
       bordered: "h-control py-0 bg-card hover:bg-card",
       flat: "h-8",
