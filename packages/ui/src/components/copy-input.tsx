@@ -1,6 +1,6 @@
 "use client"
 
-import type { ComponentProps } from "react"
+import { type ComponentProps, useImperativeHandle, useRef } from "react"
 import { cn } from "../lib/variants"
 import { CopyButton } from "./copy-button"
 import { Input } from "./input"
@@ -13,9 +13,11 @@ interface CopyInputProps extends Omit<ComponentProps<typeof Input>, "value" | "r
 
 /**
  * Read-only input with a copy-to-clipboard button pinned to its right edge. Props go to the
- * input itself so `ref`, `aria-label` and font classes land on the field.
+ * input itself so `ref`, `aria-label` and font classes land on the field. When the browser
+ * refuses the copy, the field's text is selected for a copy by hand.
  */
 export function CopyInput({
+  ref,
   value,
   display,
   className,
@@ -24,10 +26,13 @@ export function CopyInput({
   ...props
 }: CopyInputProps) {
   const shown = display ?? value
+  const inputRef = useRef<HTMLInputElement>(null)
+  useImperativeHandle(ref, () => inputRef.current as HTMLInputElement)
 
   return (
     <div className="relative w-full">
       <Input
+        ref={inputRef}
         readOnly
         value={shown}
         className={cn("pr-10", className)}
@@ -53,6 +58,10 @@ export function CopyInput({
         value={value}
         variant="ghost"
         className="absolute top-1/2 right-1 -translate-y-1/2"
+        onCopyError={() => {
+          inputRef.current?.focus()
+          inputRef.current?.select()
+        }}
       />
     </div>
   )
