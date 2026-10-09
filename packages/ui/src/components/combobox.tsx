@@ -11,8 +11,9 @@ import {
   popupSeparatorClasses,
   popupSurfaceClasses,
 } from "../lib/classes"
+import { CheckIcon } from "../lib/icons"
 import { cn, type VariantProps } from "../lib/variants"
-import { inputVariants } from "./input"
+import { inputVariants, passwordManagerAttributes, type PasswordManagerProps } from "./input"
 
 /**
  * A text field that filters a list of options. Use a Combobox when the committed value has to
@@ -37,15 +38,16 @@ function ComboboxInput({
   className,
   interactive,
   size,
+  allowPasswordManager,
   ...props
-}: Omit<ComboboxPrimitive.Input.Props, "size"> & VariantProps<typeof inputVariants>) {
+}: Omit<ComboboxPrimitive.Input.Props, "size"> &
+  VariantProps<typeof inputVariants> &
+  PasswordManagerProps) {
   return (
     <ComboboxPrimitive.Input
-      className={inputVariants({
-        interactive,
-        size,
-        className: cn("focus:shadow-edge-focus", className),
-      })}
+      // Merged outside `variants`, which cannot take Base UI's state-function `className`.
+      className={cn(inputVariants({ interactive, size }), className)}
+      {...passwordManagerAttributes(allowPasswordManager)}
       {...props}
     />
   )
@@ -114,7 +116,7 @@ function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
 /**
  * One option. `prefix` leads the label with a glyph that tells the row apart at a glance;
  * `suffix` fills the trailing edge, for the count or shortcut that belongs to the row rather
- * than to its label.
+ * than to its label. The selected option ends in a check, as in a `Select`.
  */
 function ComboboxItem({
   className,
@@ -128,7 +130,7 @@ function ComboboxItem({
 }) {
   return (
     <ComboboxPrimitive.Item
-      className={cn(popupItemClasses, "w-full gap-2 px-2", className)}
+      className={cn(popupItemClasses, "group/choice w-full gap-2 px-2", className)}
       {...props}
     >
       {prefix != null && (
@@ -140,6 +142,14 @@ function ComboboxItem({
       {suffix != null && (
         <span className="ml-auto text-muted-foreground tabular-nums">{suffix}</span>
       )}
+      <span
+        aria-hidden
+        className="ml-auto hidden shrink-0 pl-4 text-muted-foreground group-data-selected/choice:flex"
+      >
+        <ComboboxPrimitive.ItemIndicator>
+          <CheckIcon className="size-4" />
+        </ComboboxPrimitive.ItemIndicator>
+      </span>
     </ComboboxPrimitive.Item>
   )
 }
