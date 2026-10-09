@@ -4,22 +4,23 @@ import { Avatar, AvatarFallback, AvatarImage } from "./avatar"
 
 /**
  * The initials standing in for a missing image: a name of two characters or less as it is,
- * otherwise the first letter of each word, capped at `max` (uncapped when `max` is 0).
+ * otherwise the first letter of each word, capped at `max` (uncapped when `max` is 0). Letters
+ * are counted by code point, so an emoji or another character outside the basic plane stays
+ * whole.
  */
-function getInitials(name: string, max = 0) {
+function formatInitials(name: string, max = 0) {
   const value = name.trim()
 
-  if (value.length <= 2) {
+  if (Array.from(value).length <= 2) {
     return value.toUpperCase()
   }
 
   const initials = value
-    .split(" ")
+    .split(/\s+/)
     .filter(Boolean)
-    .map(word => word.charAt(0).toUpperCase())
-    .join("")
+    .map(word => Array.from(word)[0]?.toUpperCase() ?? "")
 
-  return max > 0 ? initials.slice(0, max) : initials
+  return (max > 0 ? initials.slice(0, max) : initials).join("")
 }
 
 // Radius lives on the root, which clips its children. The edge is an inset outline rather than
@@ -71,6 +72,13 @@ type EntityAvatarProps = Omit<ComponentProps<typeof Avatar>, "className"> &
      * Overrides the initials derived from `name`.
      */
     fallback?: ReactNode
+
+    /**
+     * Names the avatar for a screen reader, for one with no visible name beside it. Without it
+     * the avatar is hidden from assistive tech, since the name beside it already says who it
+     * is and the initials would only repeat it.
+     */
+    label?: string
   }
 
 export function EntityAvatar({
@@ -79,17 +87,20 @@ export function EntityAvatar({
   fallback,
   size,
   flush,
+  label,
   className,
   ...props
 }: EntityAvatarProps) {
   const styles = entityAvatar({ size, flush })
+  // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+  const named = label ? ({ role: "img", "aria-label": label } as const) : { "aria-hidden": true }
 
   return (
-    <Avatar className={styles.root({ className })} {...props}>
-      {src && <AvatarImage src={src} className={styles.image()} />}
+    <Avatar className={styles.root({ className })} {...named} {...props}>
+      {src && <AvatarImage src={src} alt="" className={styles.image()} />}
 
       <AvatarFallback className={styles.fallback()}>
-        {fallback ?? getInitials(name, size === "sm" ? 2 : 3)}
+        {fallback ?? formatInitials(name, size === "sm" ? 2 : 3)}
       </AvatarFallback>
     </Avatar>
   )
