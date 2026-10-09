@@ -7,6 +7,7 @@ import { formatIdList } from "../lib/aria"
 import { descriptionClasses } from "../lib/classes"
 import { interactiveVariants } from "../lib/interactive"
 import { cn } from "../lib/variants"
+import { useDisabledReason } from "./disabled-reason"
 import { showTooltip, Tooltip } from "./tooltip"
 
 /**
@@ -69,11 +70,13 @@ function RadioCard({
 }: RadioCardProps) {
   const id = useId()
   const descriptionId = `${id}-description`
-  const reasonId = `${id}-reason`
-  const triggerId = `${id}-trigger`
+  const reason = useDisabledReason(
+    disabledReason,
+    formatIdList(!!description && descriptionId, props["aria-describedby"]),
+  )
 
   return (
-    <Tooltip id={triggerId} tooltip={disabledReason} side="top">
+    <Tooltip id={reason.triggerId} tooltip={disabledReason} side="top">
       {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- the radio inside takes the keyboard; the click only opens the reason for a tap */}
       <label
         className={cn(
@@ -83,18 +86,16 @@ function RadioCard({
           disabledReason ? "cursor-not-allowed opacity-50" : "hover:bg-muted/50",
           className,
         )}
-        onClick={disabledReason ? () => showTooltip(triggerId) : undefined}
+        onClick={disabledReason ? () => showTooltip(reason.triggerId) : undefined}
       >
         {/* The card dims as a whole, so the radio does not dim a second time inside it. */}
         <Radio
+          // First, so the caller's description merges with the card's own and the reason's.
+          {...props}
           aria-labelledby={id}
-          aria-describedby={formatIdList(
-            !!description && descriptionId,
-            !!disabledReason && reasonId,
-          )}
+          aria-describedby={reason.describedBy}
           readOnly={readOnly === true || !!disabledReason}
           className={cn("mt-0.5 data-disabled:opacity-100", disabledReason && "cursor-not-allowed")}
-          {...props}
         />
 
         <span className="flex min-w-0 flex-col gap-0.5">
@@ -109,11 +110,7 @@ function RadioCard({
           )}
         </span>
 
-        {disabledReason && (
-          <span id={reasonId} hidden>
-            {disabledReason}
-          </span>
-        )}
+        {reason.reasonText}
       </label>
     </Tooltip>
   )

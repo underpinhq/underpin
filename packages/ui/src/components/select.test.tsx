@@ -1,5 +1,5 @@
 import { describe, expect, mock, test } from "bun:test"
-import { registerDom, render } from "../test-dom"
+import { click, press, readDescription, registerDom, render } from "../test-dom"
 
 registerDom()
 
@@ -11,15 +11,6 @@ function getOption(text: string) {
   )
   if (!option) throw new Error(`No option reads "${text}"`)
   return option
-}
-
-async function press(key: string) {
-  const { act } = await import("react")
-  const target = document.activeElement ?? document.body
-  await act(async () => {
-    target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
-    target.dispatchEvent(new KeyboardEvent("keyup", { key, bubbles: true, cancelable: true }))
-  })
 }
 
 describe("SelectItem with a disabledReason", () => {
@@ -53,19 +44,18 @@ describe("SelectItem with a disabledReason", () => {
 
     const { act } = await import("react")
     await act(async () => getOption("Blog").focus())
-    await press("ArrowDown")
+    await press(getOption("Blog"), "ArrowDown")
 
     const option = getOption("Shop")
     expect(document.activeElement).toBe(option)
     expect(option.getAttribute("aria-disabled")).toBe("true")
-    const description = option.getAttribute("aria-describedby") ?? ""
-    expect(document.getElementById(description)?.textContent).toBe(REASON)
+    expect(readDescription(option)).toBe(REASON)
 
-    await press("Enter")
-    await act(async () => option.click())
+    await press(option, "Enter")
+    await click(option)
     expect(onValueChange).not.toHaveBeenCalled()
 
-    await press("ArrowDown")
+    await press(option, "ArrowDown")
     expect(document.activeElement).toBe(getOption("Docs"))
 
     await view.unmount()

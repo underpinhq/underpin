@@ -1,6 +1,6 @@
 import { describe, expect, mock, test } from "bun:test"
 import type { ReactElement } from "react"
-import { registerDom, render as renderTree } from "../test-dom"
+import { click, press, readDescription, registerDom, render as renderTree } from "../test-dom"
 
 registerDom()
 
@@ -20,39 +20,11 @@ function getByText(role: string, text: string) {
   return element
 }
 
-/** The text of the elements an `aria-describedby` points at, as a screen reader reads it. */
-function readDescription(element: Element) {
-  return (element.getAttribute("aria-describedby") ?? "")
-    .split(" ")
-    .map(id => document.getElementById(id)?.textContent)
-    .join(" ")
-}
-
 /** The open tooltip that reads the reason, if any. */
 function findTooltip() {
   return [...document.querySelectorAll("[data-side]")].find(
     element => element.textContent === REASON,
   )
-}
-
-async function press(element: HTMLElement, key: string) {
-  const { act } = await import("react")
-  await act(async () => {
-    element.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
-    element.dispatchEvent(new KeyboardEvent("keyup", { key, bubbles: true, cancelable: true }))
-  })
-}
-
-async function click(element: HTMLElement) {
-  const { act } = await import("react")
-  await act(async () => {
-    for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup"]) {
-      element.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0 }))
-    }
-    element.click()
-    // Lets the tooltip's open settle, which runs on a timer.
-    await new Promise(resolve => setTimeout(resolve, 20))
-  })
 }
 
 describe("DisabledReason", () => {

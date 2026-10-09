@@ -1,8 +1,7 @@
 "use client"
 
 import { Select as SelectPrimitive } from "@base-ui/react/select"
-import { type ReactNode, useId } from "react"
-import { formatIdList } from "../lib/aria"
+import type { ReactNode } from "react"
 import {
   POPUP_SIDE_OFFSET,
   popoverAnimationClasses,
@@ -14,8 +13,9 @@ import {
 } from "../lib/classes"
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon, ChevronsUpDownIcon } from "../lib/icons"
 import { cn, variants, type VariantProps } from "../lib/variants"
+import { useDisabledReason } from "./disabled-reason"
 import { inputVariants } from "./input"
-import { showTooltip, Tooltip } from "./tooltip"
+import { Tooltip } from "./tooltip"
 
 const Select = SelectPrimitive.Root
 const SelectGroup = SelectPrimitive.Group
@@ -146,27 +146,28 @@ function SelectItem({
   prefix,
   disabled,
   disabledReason,
+  onPointerUp,
   ...props
 }: SelectItemProps) {
-  const reasonId = useId()
-  const triggerId = `${reasonId}-trigger`
+  const reason = useDisabledReason(disabledReason, props["aria-describedby"])
 
   return (
-    <Tooltip id={triggerId} tooltip={disabledReason} side="left">
+    <Tooltip id={reason.triggerId} tooltip={disabledReason} side="left">
       <SelectPrimitive.Item
+        // First, so the caller's description and pointer-up merge with the reason's.
+        {...props}
         label={label ?? (typeof children === "string" ? children : undefined)}
         disabled={disabled === true || !!disabledReason}
-        aria-describedby={formatIdList(props["aria-describedby"], !!disabledReason && reasonId)}
-        // A disabled option runs no click, so a tap opens the reason on its lift.
-        onPointerUp={event =>
-          disabledReason && event.pointerType !== "mouse" && showTooltip(triggerId)
-        }
+        aria-describedby={reason.describedBy}
+        onPointerUp={event => {
+          onPointerUp?.(event)
+          reason.onPointerUp(event)
+        }}
         className={cn(
           popupItemClasses,
           "group/choice w-full gap-2 px-2 pointer-coarse:min-h-10 data-selected:font-medium data-selected:text-foreground",
           className,
         )}
-        {...props}
       >
         {prefix != null && (
           <span className="flex shrink-0 text-muted-foreground [&>svg]:size-4">{prefix}</span>
@@ -185,11 +186,7 @@ function SelectItem({
           </SelectPrimitive.ItemIndicator>
         </span>
 
-        {disabledReason && (
-          <span id={reasonId} hidden>
-            {disabledReason}
-          </span>
-        )}
+        {reason.reasonText}
       </SelectPrimitive.Item>
     </Tooltip>
   )

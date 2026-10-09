@@ -1,8 +1,27 @@
 import { describe, expect, mock, test } from "bun:test"
 import { useState } from "react"
-import { DESKTOP_WIDTH, PHONE_WIDTH, registerDom, render, resize } from "../test-dom"
+import {
+  click,
+  DESKTOP_WIDTH,
+  PHONE_WIDTH,
+  press,
+  readDescription,
+  registerDom,
+  render,
+  resize,
+} from "../test-dom"
 
 registerDom()
+
+const REASON = "Owners can’t be removed."
+
+/** A row by its label. A dialog trigger rendered as a row takes the role of a button. */
+function getItem(text: string) {
+  const rows = document.querySelectorAll<HTMLElement>('[role="menuitem"], [role="button"]')
+  const item = [...rows].find(element => element.textContent?.startsWith(text))
+  if (!item) throw new Error(`No menu item reads "${text}"`)
+  return item
+}
 
 async function createMenu(open: boolean) {
   const { Menu, MenuContent, MenuItem, MenuRadioGroup, MenuRadioItem, MenuTrigger } =
@@ -84,56 +103,27 @@ describe("Menu", () => {
   })
 })
 
-const REASON = "Owners can’t be removed."
-
-/** The text of the elements an `aria-describedby` points at, as a screen reader reads it. */
-function readDescription(element: Element) {
-  return (element.getAttribute("aria-describedby") ?? "")
-    .split(" ")
-    .map(id => document.getElementById(id)?.textContent)
-    .join(" ")
-}
-
-/** A row by its label. A dialog trigger rendered as a row takes the role of a button. */
-function getItem(text: string) {
-  const rows = document.querySelectorAll<HTMLElement>('[role="menuitem"], [role="button"]')
-  const item = [...rows].find(element => element.textContent?.startsWith(text))
-  if (!item) throw new Error(`No menu item reads "${text}"`)
-  return item
-}
-
-async function press(element: HTMLElement, key: string) {
-  const { act } = await import("react")
-  await act(async () => {
-    element.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
-    element.dispatchEvent(new KeyboardEvent("keyup", { key, bubbles: true, cancelable: true }))
-  })
-}
-
-async function click(element: HTMLElement) {
-  const { act } = await import("react")
-  await act(async () => {
-    for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup"]) {
-      element.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0 }))
-    }
-    element.click()
-  })
-}
-
 describe("MenuItem with a disabledReason", () => {
   test("is reached with the arrow keys, described by its reason, and never runs", async () => {
     const { Menu, MenuContent, MenuItem, MenuTrigger } = await import("./menu")
     const { TooltipProvider } = await import("./tooltip")
     const onRemove = mock()
+    const onPointerUp = mock()
 
     await resize(DESKTOP_WIDTH)
     const view = await render(
       <TooltipProvider>
+        <p id="remove-hint">Takes their access away.</p>
         <Menu open>
           <MenuTrigger>Actions</MenuTrigger>
           <MenuContent>
             <MenuItem>Copy email</MenuItem>
-            <MenuItem disabledReason={REASON} onClick={onRemove}>
+            <MenuItem
+              aria-describedby="remove-hint"
+              disabledReason={REASON}
+              onClick={onRemove}
+              onPointerUp={onPointerUp}
+            >
               Remove…
             </MenuItem>
           </MenuContent>
@@ -149,12 +139,13 @@ describe("MenuItem with a disabledReason", () => {
     const item = getItem("Remove…")
     expect(document.activeElement).toBe(item)
     expect(item.getAttribute("aria-disabled")).toBe("true")
-    expect(readDescription(item)).toBe(REASON)
+    expect(readDescription(item)).toBe(`Takes their access away. ${REASON}`)
 
     await press(item, "Enter")
     await press(item, " ")
     await click(item)
     expect(onRemove).not.toHaveBeenCalled()
+    expect(onPointerUp).toHaveBeenCalled()
 
     await view.unmount()
   })

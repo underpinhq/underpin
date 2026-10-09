@@ -11,7 +11,7 @@ export interface TooltipFigure {
 }
 
 /**
- * A heading over a small table of labelled figures — what a tooltip holds when it reports on
+ * A heading over a small table of labelled figures: what a tooltip holds when it reports on
  * something rather than explaining a control. One component so every such tooltip in the app
  * is composed the same way, whichever surface raised it: a breakdown row, a point on a chart.
  * The figures right-align as a block against the labels, so the numbers read down a column.

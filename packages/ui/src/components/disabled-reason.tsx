@@ -3,6 +3,7 @@
 import {
   cloneElement,
   type ComponentProps,
+  type PointerEvent,
   type ReactElement,
   type SyntheticEvent,
   useId,
@@ -18,6 +19,31 @@ type BaseUIEvent = SyntheticEvent & { preventBaseUIHandler?: () => void }
  */
 function stopBaseUI(event: BaseUIEvent) {
   event.preventBaseUIHandler?.()
+}
+
+/**
+ * What a control needs to carry its reason: the id for its `Tooltip`, its `aria-describedby`
+ * with the reason added, the hidden element holding the reason, and a pointer-up handler that
+ * opens the tooltip on a tap, for a control kept `disabled`, which never turns a tap into a click.
+ */
+export function useDisabledReason(reason: string | undefined, describedBy?: string) {
+  const id = useId()
+  const triggerId = `${id}-trigger`
+
+  function onPointerUp(event: PointerEvent) {
+    if (reason && event.pointerType !== "mouse") showTooltip(triggerId)
+  }
+
+  return {
+    triggerId,
+    describedBy: formatIdList(describedBy, !!reason && id),
+    onPointerUp,
+    reasonText: reason && (
+      <span id={id} hidden>
+        {reason}
+      </span>
+    ),
+  }
 }
 
 interface DisabledReasonProps {
@@ -36,8 +62,10 @@ interface DisabledReasonProps {
  * also needs `readOnly`, which only its own component can set.
  */
 export function DisabledReason({ reason, side = "top", children }: DisabledReasonProps) {
-  const id = useId()
-  const triggerId = `${id}-trigger`
+  const { triggerId, describedBy, reasonText } = useDisabledReason(
+    reason,
+    children.props["aria-describedby"],
+  )
 
   if (!reason) return children
 
@@ -47,7 +75,7 @@ export function DisabledReason({ reason, side = "top", children }: DisabledReaso
         {cloneElement(children, {
           disabled: false,
           "aria-disabled": true,
-          "aria-describedby": formatIdList(children.props["aria-describedby"], id),
+          "aria-describedby": describedBy,
           onClick: (event: BaseUIEvent) => {
             event.preventDefault()
             stopBaseUI(event)
@@ -58,9 +86,7 @@ export function DisabledReason({ reason, side = "top", children }: DisabledReaso
         } as Record<string, unknown>)}
       </Tooltip>
 
-      <span id={id} hidden>
-        {reason}
-      </span>
+      {reasonText}
     </>
   )
 }

@@ -1,15 +1,7 @@
 "use client"
 
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
-import {
-  type ComponentProps,
-  createContext,
-  type CSSProperties,
-  type ReactNode,
-  use,
-  useId,
-} from "react"
-import { formatIdList } from "../lib/aria"
+import { type ComponentProps, createContext, type CSSProperties, type ReactNode, use } from "react"
 import {
   POPUP_SIDE_OFFSET,
   popoverAnimationClasses,
@@ -22,8 +14,9 @@ import {
 import { CheckIcon } from "../lib/icons"
 import { usePopupSheet } from "../lib/media"
 import { cn } from "../lib/variants"
+import { useDisabledReason } from "./disabled-reason"
 import { Kbd } from "./kbd"
-import { showTooltip, Tooltip } from "./tooltip"
+import { Tooltip } from "./tooltip"
 
 const Menu = MenuPrimitive.Root
 const MenuTrigger = MenuPrimitive.Trigger
@@ -210,23 +203,25 @@ function MenuItem({
   danger,
   disabled,
   disabledReason,
+  onPointerUp,
   children,
   ...props
 }: MenuItemProps) {
   const sheet = use(MenuSheetContext)
-  const reasonId = useId()
-  const triggerId = `${reasonId}-trigger`
+  const reason = useDisabledReason(disabledReason, props["aria-describedby"])
 
   return (
     // Beside the dropdown; above the row in the sheet, which spans the screen.
-    <Tooltip id={triggerId} tooltip={disabledReason} side={sheet ? "top" : "left"}>
+    <Tooltip id={reason.triggerId} tooltip={disabledReason} side={sheet ? "top" : "left"}>
       <MenuPrimitive.Item
+        // First, so the caller's description and pointer-up merge with the reason's.
+        {...props}
         disabled={disabled === true || !!disabledReason}
-        aria-describedby={formatIdList(props["aria-describedby"], !!disabledReason && reasonId)}
-        // A disabled row runs no click, so a tap opens the reason on its lift.
-        onPointerUp={event =>
-          disabledReason && event.pointerType !== "mouse" && showTooltip(triggerId)
-        }
+        aria-describedby={reason.describedBy}
+        onPointerUp={event => {
+          onPointerUp?.(event)
+          reason.onPointerUp(event)
+        }}
         className={cn(
           popupItemClasses,
           "relative m-0 gap-2 px-2 pointer-coarse:min-h-10 [&>svg]:size-4 [&>svg]:shrink-0",
@@ -235,15 +230,9 @@ function MenuItem({
             "text-danger-foreground focus:text-danger-foreground data-highlighted:text-danger-foreground",
           className,
         )}
-        {...props}
       >
         {children}
-
-        {disabledReason && (
-          <span id={reasonId} hidden>
-            {disabledReason}
-          </span>
-        )}
+        {reason.reasonText}
       </MenuPrimitive.Item>
     </Tooltip>
   )

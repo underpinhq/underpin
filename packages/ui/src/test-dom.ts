@@ -71,6 +71,40 @@ export async function resize(width: number) {
   await act(async () => window.happyDOM?.setViewport({ width }))
 }
 
+/** Presses a key on the element: its keydown, then its keyup. */
+export async function press(element: Element, key: string) {
+  const { act } = await import("react")
+
+  await act(async () => {
+    element.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
+    element.dispatchEvent(new KeyboardEvent("keyup", { key, bubbles: true, cancelable: true }))
+  })
+}
+
+/**
+ * Clicks the element with the press events a pointer sends before the click, then lets a
+ * tooltip that opens on a timer settle.
+ */
+export async function click(element: HTMLElement) {
+  const { act } = await import("react")
+
+  await act(async () => {
+    for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup"]) {
+      element.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0 }))
+    }
+    element.click()
+    await new Promise(resolve => setTimeout(resolve, 20))
+  })
+}
+
+/** The text of the elements an `aria-describedby` points at, as a screen reader reads it. */
+export function readDescription(element: Element) {
+  return (element.getAttribute("aria-describedby") ?? "")
+    .split(" ")
+    .map(id => document.getElementById(id)?.textContent)
+    .join(" ")
+}
+
 /**
  * The ids of the axe rules a rendered tree breaks. Two rules are left out. Colour contrast:
  * happy-dom does no layout or painting, so axe cannot compute the colours a reader sees. And
