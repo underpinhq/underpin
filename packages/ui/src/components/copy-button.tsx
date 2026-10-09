@@ -113,9 +113,11 @@ export function CopyButton({
           aria-label={label ? undefined : "Copy to clipboard"}
           prefix={
             <IconSwap
-              active={clipboard.copied}
-              from={<CopyIcon className="size-3.5" />}
-              to={<CheckIcon className="size-3.5 text-success-foreground" />}
+              value={clipboard.copied ? "copied" : "copy"}
+              marks={{
+                copy: <CopyIcon className="size-3.5" />,
+                copied: <CheckIcon className="size-3.5 text-success-foreground" />,
+              }}
             />
           }
           onClick={() => clipboard.copy(value)}

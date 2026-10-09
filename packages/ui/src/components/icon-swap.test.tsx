@@ -9,18 +9,6 @@ function findShownText() {
 }
 
 describe("IconSwap", () => {
-  test("shows `to` while active and `from` otherwise", async () => {
-    const { IconSwap } = await import("./icon-swap")
-
-    const view = await render(<IconSwap active={false} from="A" to="B" />)
-    expect(findShownText()).toEqual(["A"])
-
-    await view.rerender(<IconSwap active from="A" to="B" />)
-    expect(findShownText()).toEqual(["B"])
-
-    await view.unmount()
-  })
-
   test("shows the mark `value` names out of a set", async () => {
     const { IconSwap } = await import("./icon-swap")
     const marks = { queued: "Q", running: "R", failed: "F" }
@@ -28,6 +16,9 @@ describe("IconSwap", () => {
     const view = await render(<IconSwap value="running" marks={marks} />)
     expect(findShownText()).toEqual(["R"])
     expect(document.querySelectorAll('[aria-hidden="true"]')).toHaveLength(2)
+
+    await view.rerender(<IconSwap value="failed" marks={marks} />)
+    expect(findShownText()).toEqual(["F"])
 
     await view.unmount()
   })
