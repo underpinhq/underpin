@@ -86,6 +86,14 @@
   --color-badge-soft: light-dark(oklch(0.21 0.006 80 / 6%), oklch(1 0 0 / 4%));
   --color-input: light-dark(oklch(0.21 0.006 80 / 19%), oklch(0.985 0.002 80 / 17%));
   --color-ring: light-dark(oklch(0.21 0.006 80 / 19%), oklch(0.985 0.002 80 / 23%));
+  /*
+   * The edge of a control that is nothing but its outline: a checkbox, a radio, a switch's off
+   * track. WCAG 1.4.11 asks 3:1 of that boundary, and these alphas reach 3.2:1 or more on the
+   * card, the page, the popover and the muted fill in both themes, so rounding never drops an
+   * edge under 3:1. An opaque grey cannot: in dark it falls to 2.65:1 on muted. Fields keep
+   * `--color-border`, since their label and fill already identify them.
+   */
+  --color-control-edge: light-dark(oklch(0.21 0.006 80 / 50%), oklch(0.985 0.002 80 / 38%));
   /* Keyboard focus ring. Blue, so it never blends into a button or a border. */
   --color-focus: light-dark(oklch(0.58 0.2 255), oklch(0.72 0.16 255));
   /*
@@ -107,6 +115,9 @@
   --shadow-edge: 0 0 0 1px var(--color-border);
   --shadow-edge-hover: 0 0 0 1px var(--color-input);
   --shadow-edge-focus: 0 0 0 1px var(--color-ring);
+  /* A checkbox's or a radio's edge at rest and under the pointer (see `--color-control-edge`). */
+  --shadow-edge-control: 0 0 0 1px var(--color-control-edge);
+  --shadow-edge-control-hover: 0 0 0 1px var(--color-muted-foreground);
   /* An invalid control, at rest and while focused alike. */
   --shadow-edge-invalid: 0 0 0 1px var(--color-danger);
   /* The edge of a card whose every row destroys something (a Danger zone). */

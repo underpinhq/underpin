@@ -20,17 +20,20 @@ function RadioGroup({ className, ...props }: RadioGroupPrimitive.Props) {
 }
 
 /**
- * The 16px round control. Base UI renders a `<span role="radio">` beside a hidden input, so a
- * disabled one carries `data-disabled` rather than matching `:disabled`, as with `Checkbox`.
+ * The 16px round control, on `Checkbox`'s `--color-control-edge`: the 3:1 WCAG 1.4.11 asks of
+ * a control's boundary. A `RadioCard` keeps its own lighter card edge around it. Base UI
+ * renders a `<span role="radio">` beside a hidden input, so a disabled one carries
+ * `data-disabled` rather than matching `:disabled`, as with `Checkbox`.
  */
 function Radio({ className, ...props }: RadioPrimitive.Root.Props) {
   // Merged outside `variants`, which cannot take Base UI's state-function `className`.
   return (
     <RadioPrimitive.Root
       className={cn(
-        interactiveVariants({ interactive: false, bordered: true }),
-        "inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-card",
+        interactiveVariants({ interactive: false }),
+        "inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-card shadow-edge-control",
         "data-checked:bg-foreground data-checked:shadow-[0_0_0_1px_var(--color-foreground)]",
+        "hover:not-data-disabled:not-data-checked:shadow-edge-control-hover",
         "not-data-disabled:cursor-pointer data-disabled:opacity-50",
         className,
       )}
