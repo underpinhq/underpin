@@ -17,12 +17,12 @@ type StepsProps = ComponentProps<"div"> & {
 /**
  * Segmented progress bars for multi-step flows: a done step is the page's ink, the step in
  * progress is a shade lighter and animates in, and the ones ahead are the hairline colour.
- * Screen readers get "Step n of m".
+ * Screen readers get "Step n of m", announced again whenever the step changes.
  */
 export function Steps({ className, current, total, ...props }: StepsProps) {
   return (
     <div className={cn("flex gap-1.5", className)} {...props}>
-      <p className="sr-only">
+      <p aria-live="polite" className="sr-only">
         {current > total ? "All steps complete" : `Step ${current} of ${total}`}
       </p>
 
