@@ -81,6 +81,33 @@ export function fieldError(meta: { isTouched: boolean; errors: unknown[] }) {
   return meta.errors.map(errorMessage).find(Boolean)
 }
 
+/** The ids an `aria-describedby` lists, skipping the parts that are not on screen. */
+function formatDescribedBy(...ids: (string | false | undefined)[]) {
+  const shown = ids.filter(Boolean)
+  return shown.length ? shown.join(" ") : undefined
+}
+
+interface FieldMessageProps {
+  id: string
+  message: string | undefined
+  className?: string
+}
+
+/**
+ * A field's validation error, under its control. Not a live region: the message is in the
+ * control's `aria-describedby`, so it is read when the submit moves focus there, and a live role
+ * would fire one alert per invalid field.
+ */
+function FieldMessage({ id, message, className }: FieldMessageProps) {
+  if (!message) return null
+
+  return (
+    <p id={id} className={cn(descriptionClasses, "text-danger-foreground", className)}>
+      {message}
+    </p>
+  )
+}
+
 export interface FieldProps {
   label: ReactNode
   description?: ReactNode
@@ -134,11 +161,10 @@ export function Field({
   // In `rows` the description sits beside the label, so an error never replaces it.
   const showsDescription = !!description && (layout === "rows" || !message)
 
-  const describedBy = [showsDescription && descriptionId, message && messageId].filter(Boolean)
   const controlProps: FieldControlProps = {
     id,
     name: field.name,
-    "aria-describedby": describedBy.length ? describedBy.join(" ") : undefined,
+    "aria-describedby": formatDescribedBy(showsDescription && descriptionId, message && messageId),
     "aria-invalid": message ? true : undefined,
     "aria-required": isRequired ? true : undefined,
     onBlur: field.handleBlur,
@@ -167,13 +193,7 @@ export function Field({
       </div>
     )
   }
-  // Not a live region: the message is in the control's `aria-describedby`, so it is read when
-  // the submit moves focus there, and a live role would fire one alert per invalid field.
-  const messageNode = message && (
-    <p id={messageId} className={cn(descriptionClasses, "text-danger-foreground")}>
-      {message}
-    </p>
-  )
+  const messageNode = <FieldMessage id={messageId} message={message} />
 
   if (layout === "rows") {
     return (
@@ -372,7 +392,8 @@ export function SelectField({
   )
 }
 
-type DateFieldProps = FrameProps & Pick<DatePickerProps, "min" | "max" | "placeholder" | "disabled">
+type DateFieldProps = FrameProps &
+  Pick<DatePickerProps, "min" | "max" | "placeholder" | "disabled" | "clearable">
 
 // Every form hook registers `DateField`, so a direct import would put the calendar and its
 // popover on every page with a form, sign-in included. It loads when a date field first renders.
@@ -381,7 +402,14 @@ const DatePicker = lazy(() =>
 )
 
 /** A `Field` around a `DatePicker` bound to a "YYYY-MM-DD" string field. */
-export function DateField({ min, max, placeholder, disabled = false, ...frame }: DateFieldProps) {
+export function DateField({
+  min,
+  max,
+  placeholder,
+  disabled = false,
+  clearable,
+  ...frame
+}: DateFieldProps) {
   const field = useFieldContext<string>()
 
   return (
@@ -405,6 +433,7 @@ export function DateField({ min, max, placeholder, disabled = false, ...frame }:
             min={min}
             max={max}
             placeholder={placeholder}
+            clearable={clearable}
             disabled={disabled || !!frame.disabledReason}
             onChange={value => field.handleChange(value)}
           />
@@ -431,6 +460,8 @@ export function SwitchField({ label, description, className, children }: SwitchF
   const field = useFieldContext<boolean>()
   const id = useId()
   const descriptionId = `${id}-description`
+  const messageId = `${id}-message`
+  const message = fieldError(field.state.meta)
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
@@ -444,12 +475,14 @@ export function SwitchField({ label, description, className, children }: SwitchF
               {description}
             </span>
           )}
+          <FieldMessage id={messageId} message={message} />
         </div>
 
         <Switch
           checked={field.state.value}
           aria-labelledby={id}
-          aria-describedby={description ? descriptionId : undefined}
+          aria-describedby={formatDescribedBy(!!description && descriptionId, message && messageId)}
+          aria-invalid={message ? true : undefined}
           className="mt-0.5 shrink-0"
           onCheckedChange={checked => field.handleChange(checked)}
           onBlur={field.handleBlur}
@@ -468,37 +501,45 @@ interface CheckboxFieldProps {
 }
 
 /**
- * A checkbox before its label, bound to a boolean field. The whole row is the `<label>`, so a
- * click on the text toggles the box; the description sits under the label text, not under the
- * box. Use it for an option of a one-off action; a setting that stays on is a `SwitchField`.
+ * A checkbox before its label, bound to a boolean field. The row is a `<label>`, so a click on
+ * the text toggles the box; the description and the error sit under the label text, not under
+ * the box. Use it for an option of a one-off action; a setting that stays on is a `SwitchField`.
  */
 export function CheckboxField({ label, description, className }: CheckboxFieldProps) {
   const field = useFieldContext<boolean>()
   const id = useId()
   const descriptionId = `${id}-description`
+  const messageId = `${id}-message`
+  const message = fieldError(field.state.meta)
 
   return (
-    <label className={cn("flex cursor-pointer items-start gap-2 self-start", className)}>
-      <Checkbox
-        checked={field.state.value}
-        aria-labelledby={id}
-        aria-describedby={description ? descriptionId : undefined}
-        className="mt-0.5"
-        onCheckedChange={checked => field.handleChange(checked)}
-        onBlur={field.handleBlur}
-      />
+    <div className={cn("flex flex-col gap-0.5 self-start", className)}>
+      <label className="flex cursor-pointer items-start gap-2">
+        <Checkbox
+          checked={field.state.value}
+          aria-labelledby={id}
+          aria-describedby={formatDescribedBy(!!description && descriptionId, message && messageId)}
+          aria-invalid={message ? true : undefined}
+          className="mt-0.5"
+          onCheckedChange={checked => field.handleChange(checked)}
+          onBlur={field.handleBlur}
+        />
 
-      <span className="flex min-w-0 flex-col gap-0.5">
-        <span id={id} className="text-sm">
-          {label}
-        </span>
-        {description && (
-          <span id={descriptionId} className={descriptionClasses}>
-            {description}
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span id={id} className="text-sm">
+            {label}
           </span>
-        )}
-      </span>
-    </label>
+          {description && (
+            <span id={descriptionId} className={descriptionClasses}>
+              {description}
+            </span>
+          )}
+        </span>
+      </label>
+
+      {/* Indented by the box and its gap, so it lines up with the label text. */}
+      <FieldMessage id={messageId} message={message} className="pl-6" />
+    </div>
   )
 }
 
@@ -535,6 +576,8 @@ export function RadioCardField({
   const field = useFieldContext<string>()
   const id = useId()
   const descriptionId = `${id}-description`
+  const messageId = `${id}-message`
+  const message = fieldError(field.state.meta)
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
@@ -554,7 +597,8 @@ export function RadioCardField({
           value={field.state.value}
           disabled={!!disabledReason}
           aria-labelledby={id}
-          aria-describedby={description ? descriptionId : undefined}
+          aria-describedby={formatDescribedBy(!!description && descriptionId, message && messageId)}
+          aria-invalid={message ? true : undefined}
           onValueChange={value => field.handleChange(value)}
         >
           {options.map(({ value, ...option }) => (
@@ -562,6 +606,8 @@ export function RadioCardField({
           ))}
         </RadioGroup>
       </DisabledReason>
+
+      <FieldMessage id={messageId} message={message} />
 
       {children}
     </div>
@@ -577,6 +623,17 @@ export interface SubmittableForm {
 
 interface FormProps extends Omit<ComponentProps<"form">, "onSubmit"> {
   form: SubmittableForm
+}
+
+/**
+ * The control to focus for the first invalid field: the marked element itself, or for a group
+ * that cannot take focus (a radio group), the control inside it the Tab key would reach.
+ */
+function findInvalidControl(form: HTMLFormElement) {
+  const invalid = form.querySelector<HTMLElement>('[aria-invalid="true"]')
+  if (!invalid) return
+  if (invalid.tabIndex >= 0) return invalid
+  return invalid.querySelector<HTMLElement>('[tabindex="0"]') ?? undefined
 }
 
 /**
@@ -600,7 +657,7 @@ export function Form({ form: { AppForm, validate, handleSubmit }, ...props }: Fo
           const element = event.currentTarget
           void Promise.resolve(validate("submit"))
             .then(() => handleSubmit())
-            .then(() => element.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
+            .then(() => findInvalidControl(element)?.focus())
         }}
       />
     </AppForm>
