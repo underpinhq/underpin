@@ -47,57 +47,37 @@ function getPopup() {
   return popup
 }
 
-/** The sheet pins its positioner to the bottom edge instead of to the trigger. */
+/** A bottom sheet would pin the positioner to the bottom edge instead of to the trigger. */
 function isSheet(popup: HTMLElement) {
   return popup.parentElement?.style.bottom === "0px"
 }
 
 describe("Menu", () => {
-  test("keeps its shape and its rows when the viewport crosses `sm` while open", async () => {
-    for (const [from, to] of [
-      [DESKTOP_WIDTH, PHONE_WIDTH],
-      [PHONE_WIDTH, DESKTOP_WIDTH],
-    ] as const) {
-      await resize(from)
+  test("hangs off its trigger at every width, with every kind of row", async () => {
+    for (const width of [PHONE_WIDTH, DESKTOP_WIDTH]) {
+      await resize(width)
       const view = await render(await createMenu(true))
-
       const popup = getPopup()
-      const sheet = isSheet(popup)
-      expect(sheet).toBe(from === PHONE_WIDTH)
 
-      await resize(to)
-
-      expect(getPopup()).toBe(popup)
-      expect(isSheet(popup)).toBe(sheet)
+      expect(isSheet(popup)).toBe(false)
+      expect(popup.getAttribute("aria-label")).toBe("Date range")
+      expect(popup.querySelectorAll('[role="menuitemradio"]')).toHaveLength(2)
+      expect(popup.querySelector('[aria-checked="true"]')?.textContent).toBe("Last 7 days")
+      expect(popup.querySelector('[role="menuitem"]')?.textContent).toBe("Edit…")
 
       await view.unmount()
     }
   })
 
-  test("opens as a sheet under `sm`, with every kind of row and its label as the heading", async () => {
-    await resize(PHONE_WIDTH)
+  test("keeps its rows when the viewport crosses `sm` while open", async () => {
+    await resize(DESKTOP_WIDTH)
     const view = await render(await createMenu(true))
     const popup = getPopup()
 
-    expect(isSheet(popup)).toBe(true)
-    expect(popup.getAttribute("aria-label")).toBe("Date range")
-    expect(popup.querySelector("p")?.textContent).toBe("Date range")
-    expect(popup.querySelectorAll('[role="menuitemradio"]')).toHaveLength(2)
-    expect(popup.querySelector('[aria-checked="true"]')?.textContent).toBe("Last 7 days")
-    expect(popup.querySelector('[role="menuitem"]')?.textContent).toBe("Edit…")
-
-    await view.unmount()
-  })
-
-  test("takes the shape of the viewport it opens in", async () => {
     await resize(PHONE_WIDTH)
-    const view = await render(await createMenu(true))
-    expect(isSheet(getPopup())).toBe(true)
 
-    await view.rerender(await createMenu(false))
-    await resize(DESKTOP_WIDTH)
-    await view.rerender(await createMenu(true))
-    expect(isSheet(getPopup())).toBe(false)
+    expect(getPopup()).toBe(popup)
+    expect(isSheet(popup)).toBe(false)
 
     await view.unmount()
   })

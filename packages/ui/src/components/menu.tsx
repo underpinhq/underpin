@@ -1,7 +1,7 @@
 "use client"
 
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
-import { type ComponentProps, createContext, type CSSProperties, type ReactNode, use } from "react"
+import type { ComponentProps, ReactNode } from "react"
 import {
   POPUP_SIDE_OFFSET,
   popoverAnimationClasses,
@@ -12,7 +12,6 @@ import {
   popupSurfaceClasses,
 } from "../lib/classes"
 import { CheckIcon } from "../lib/icons"
-import { usePopupSheet } from "../lib/media"
 import { cn } from "../lib/variants"
 import { useDisabledReason } from "./disabled-reason"
 import { Kbd } from "./kbd"
@@ -54,68 +53,20 @@ function MenuChoiceTrailing({ indicator, shortcut }: MenuChoiceTrailingProps) {
   )
 }
 
-/**
- * Whether this menu is open as the phone bottom sheet. `MenuContent` decides it as the menu
- * opens and holds it until the menu closes; parts inside read it to pick their own shape.
- */
-const MenuSheetContext = createContext(false)
-
-/**
- * The sheet pins the positioner to the bottom edge, full width. Base UI merges a `style` prop
- * over its own, so these longhands win over the coordinates it computes from the trigger.
- */
-const SHEET_POSITION: CSSProperties = {
-  position: "fixed",
-  top: "auto",
-  right: 0,
-  bottom: 0,
-  left: 0,
-  transform: "none",
-}
-
-/**
- * The sheet's motion: it rises from below the edge on the dialog sheet's curve and leaves the
- * same way, a transition rather than a keyframe so a close mid-way turns it around in place.
- */
-const sheetMotionClasses = [
-  "transition-[translate,opacity] duration-[450ms] ease-[cubic-bezier(0.32,0.72,0,1)]",
-  "data-ending-style:duration-[400ms]",
-]
-
-const sheetPopupClasses = [
-  // After the caller's classes, so a width or radius meant for the dropdown gives way.
-  "max-h-[calc(100dvh-3rem)] w-full max-w-none min-w-0 overflow-y-auto overscroll-contain",
-  "rounded-t-xl rounded-b-none bg-card shadow-modal",
-  // Room past the home indicator under the last row.
-  "p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]",
-  ...sheetMotionClasses,
-  "data-starting-style:translate-y-full data-ending-style:translate-y-full",
-]
-
-const sheetBackdropClasses = [
-  popupBackdropClasses,
-  "bg-scrim",
-  ...sheetMotionClasses,
-  "data-starting-style:opacity-0 data-ending-style:opacity-0",
-]
-
 interface MenuContentProps
   extends
     MenuPrimitive.Popup.Props,
     Pick<MenuPrimitive.Positioner.Props, "align" | "side" | "sideOffset"> {
-  /**
-   * Names the menu: the popup's accessible name, and the heading of the sheet on a phone, which
-   * opens away from its trigger and has to say what it chooses. The dropdown shows none.
-   */
+  /** Names the menu for a screen reader: the popup's accessible name. */
   label?: string
 }
 
 /**
- * The menu in the shape the viewport had when it opened: a dropdown hanging off its trigger,
- * or under `sm` a bottom sheet over a scrim, with the same rows in both. It mounts inside the
- * portal, so the shape is read as the menu opens and held until it has closed.
+ * The menu, hanging off its trigger at every width. A menu is a quick pick, so on a phone it
+ * opens where the finger already is instead of rising from the bottom edge; only a dialog, which
+ * is a task of its own, becomes a sheet.
  */
-function MenuSurface({
+function MenuContent({
   className,
   sideOffset = POPUP_SIDE_OFFSET,
   align,
@@ -124,34 +75,8 @@ function MenuSurface({
   children,
   ...props
 }: MenuContentProps) {
-  const sheet = usePopupSheet()
-
-  if (sheet) {
-    return (
-      <MenuSheetContext value>
-        <MenuPrimitive.Backdrop className={cn(sheetBackdropClasses)} />
-
-        <MenuPrimitive.Positioner style={SHEET_POSITION} className="isolate z-50">
-          <MenuPrimitive.Popup
-            aria-label={label}
-            className={cn(
-              popupSurfaceClasses,
-              "flex flex-col outline-none",
-              className,
-              sheetPopupClasses,
-            )}
-            {...props}
-          >
-            {label && <p className="px-2 pt-1 pb-2 font-medium text-sm">{label}</p>}
-            {children}
-          </MenuPrimitive.Popup>
-        </MenuPrimitive.Positioner>
-      </MenuSheetContext>
-    )
-  }
-
   return (
-    <>
+    <MenuPrimitive.Portal>
       <MenuPrimitive.Backdrop className={popupBackdropClasses} />
       <MenuPrimitive.Positioner
         sideOffset={sideOffset}
@@ -163,9 +88,10 @@ function MenuSurface({
           aria-label={label}
           // As wide as the trigger it hangs off, and wider only if a row needs it: a fixed width
           // leaves dead space after every label and a gulf between a label and its shortcut.
+          // The cap keeps a tall menu inside the room the screen has on its side of the trigger.
           className={cn(
             popupSurfaceClasses,
-            "flex min-w-[max(10rem,var(--anchor-width))] flex-col p-1 outline-none",
+            "flex max-h-(--available-height) min-w-[max(10rem,var(--anchor-width))] flex-col overflow-y-auto overscroll-contain p-1 outline-none",
             popoverAnimationClasses,
             className,
           )}
@@ -174,14 +100,6 @@ function MenuSurface({
           {children}
         </MenuPrimitive.Popup>
       </MenuPrimitive.Positioner>
-    </>
-  )
-}
-
-function MenuContent(props: MenuContentProps) {
-  return (
-    <MenuPrimitive.Portal>
-      <MenuSurface {...props} />
     </MenuPrimitive.Portal>
   )
 }
@@ -207,12 +125,11 @@ function MenuItem({
   children,
   ...props
 }: MenuItemProps) {
-  const sheet = use(MenuSheetContext)
   const reason = useDisabledReason(disabledReason, props["aria-describedby"])
 
   return (
-    // Beside the dropdown; above the row in the sheet, which spans the screen.
-    <Tooltip id={reason.triggerId} tooltip={disabledReason} side={sheet ? "top" : "left"}>
+    // Beside the menu, so it covers no other row; it flips to the other side without room.
+    <Tooltip id={reason.triggerId} tooltip={disabledReason} side="left">
       <MenuPrimitive.Item
         // First, so the caller's description and pointer-up merge with the reason's.
         {...props}
@@ -343,17 +260,12 @@ function MenuSeparator({ className, ...props }: MenuPrimitive.Separator.Props) {
 }
 
 /**
- * A muted note under a menu's rows, such as what its choices apply to. Capped in the dropdown
- * so a long note wraps instead of widening the menu; the sheet already spans the screen.
+ * A muted note under a menu's rows, such as what its choices apply to. Capped so a long note
+ * wraps instead of widening the menu.
  */
 function MenuNote({ className, ...props }: ComponentProps<"p">) {
-  const sheet = use(MenuSheetContext)
-
   return (
-    <p
-      className={cn("px-2 py-1.5 text-muted-foreground text-xs", !sheet && "max-w-60", className)}
-      {...props}
-    />
+    <p className={cn("max-w-60 px-2 py-1.5 text-muted-foreground text-xs", className)} {...props} />
   )
 }
 

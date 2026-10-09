@@ -89,7 +89,7 @@ export function usePopupSheet() {
 
 /**
  * Whether a popup takes the phone's bottom sheet, for a caller that renders the sheet or a
- * popover itself rather than through `Dialog` or `Menu`. It follows the viewport while `open`
+ * popover itself rather than through `Dialog`. It follows the viewport while `open`
  * is false and holds while it is true, so a resize across `sm` neither swaps the component in
  * use nor drops what is typed in it.
  */
