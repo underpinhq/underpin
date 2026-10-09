@@ -7,8 +7,10 @@ import {
   type ReactNode,
   useCallback,
   useLayoutEffect,
+  useId,
   useRef,
 } from "react"
+import { formatIdList } from "../lib/aria"
 import { cn, variants, type VariantProps } from "../lib/variants"
 import { cardSurfaceClasses } from "./card"
 import { Collapse } from "./collapse"
@@ -146,8 +148,10 @@ const valueClasses = cn(
   "group-data-[row=wide]/strip:min-[1360px]:text-[calc(clamp(1.125rem,2.2cqw,1.75rem)*var(--stat-fit,1))]",
 )
 
-type StatStripItemProps = Omit<useRender.ComponentProps<"div">, "children"> & {
+type StatStripItemProps = Omit<useRender.ComponentProps<"div">, "children" | "onSelect"> & {
   label: string
+  /** The full name a screen reader hears where `label` shortens it ("Revenue per visitor"). */
+  name?: string
   /**
    * A number (or a string) is formatted with `format`; any other node renders as is.
    */
@@ -161,27 +165,47 @@ type StatStripItemProps = Omit<useRender.ComponentProps<"div">, "children"> & {
    * Rendered at the end of the label row, e.g. a change against a previous period.
    */
   trend?: ReactNode
-  /**
-   * Marks the item as the one driving the panel beside it. Pass `render={<button ... />}`
-   * to make it selectable.
-   */
+  /** Marks the item as the one driving the panel beside it. */
   selected?: boolean
+  /**
+   * Makes the item a toggle button for the panel beside it, pressed while `selected`. Its label
+   * and figure stay its name, so a screen reader hears the number with the label.
+   */
+  onSelect?: () => void
 }
 
 function StatStripItem({
   label,
+  name,
   value,
   format,
   hint,
   hintHidden,
   trend,
   selected,
+  onSelect,
   render,
   className,
   ...props
 }: StatStripItemProps) {
+  const id = useId()
+  // Named by the label and the figure alone ("Visitors 1,234"), so the change and the hint
+  // read after them as its description rather than running into the number.
+  const button = onSelect && (
+    <button
+      type="button"
+      aria-pressed={!!selected}
+      aria-labelledby={`${id}-label ${id}-value`}
+      aria-describedby={formatIdList(
+        !!trend && `${id}-trend`,
+        !!hint && !hintHidden && `${id}-hint`,
+      )}
+      onClick={() => onSelect()}
+    />
+  )
+
   return useRender({
-    render,
+    render: render ?? button,
     defaultTagName: "div",
     props: {
       "data-selected": selected ? true : undefined,
@@ -219,11 +243,24 @@ function StatStripItem({
             data-label
             className="flex items-baseline justify-between gap-2 text-muted-foreground text-sm"
           >
-            <span className="min-w-0 truncate">{label}</span>
-            {trend && <span className="shrink-0">{trend}</span>}
+            <span id={`${id}-label`} className="min-w-0 truncate">
+              {name ? (
+                <>
+                  <span aria-hidden>{label}</span>
+                  <span className="sr-only">{name}</span>
+                </>
+              ) : (
+                label
+              )}
+            </span>
+            {trend && (
+              <span id={`${id}-trend`} className="shrink-0">
+                {trend}
+              </span>
+            )}
           </p>
 
-          <p data-value className={valueClasses}>
+          <p id={`${id}-value`} data-value className={valueClasses}>
             <span data-figure>
               {isValidElement(value) || (typeof value !== "number" && typeof value !== "string") ? (
                 value
@@ -236,6 +273,7 @@ function StatStripItem({
           {hint && (
             <Collapse open={!hintHidden} className={hintHidden ? "duration-200" : "duration-250"}>
               <p
+                id={`${id}-hint`}
                 className={cn(
                   "truncate text-muted-foreground text-sm",
                   "transition-[translate,filter] duration-250 ease-out-expo motion-reduce:transition-none",

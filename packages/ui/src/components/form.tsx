@@ -13,6 +13,7 @@ import {
   Suspense,
   useId,
 } from "react"
+import { formatIdList } from "../lib/aria"
 import { controlTextClasses, descriptionClasses } from "../lib/classes"
 import { CalendarIcon } from "../lib/icons"
 import { cn } from "../lib/variants"
@@ -79,12 +80,6 @@ function errorMessage(error: unknown) {
 export function fieldError(meta: { isTouched: boolean; errors: unknown[] }) {
   if (!meta.isTouched) return
   return meta.errors.map(errorMessage).find(Boolean)
-}
-
-/** The ids an `aria-describedby` lists, skipping the parts that are not on screen. */
-function formatDescribedBy(...ids: (string | false | undefined)[]) {
-  const shown = ids.filter(Boolean)
-  return shown.length ? shown.join(" ") : undefined
 }
 
 interface FieldMessageProps {
@@ -164,7 +159,7 @@ export function Field({
   const controlProps: FieldControlProps = {
     id,
     name: field.name,
-    "aria-describedby": formatDescribedBy(showsDescription && descriptionId, message && messageId),
+    "aria-describedby": formatIdList(showsDescription && descriptionId, message && messageId),
     "aria-invalid": message ? true : undefined,
     "aria-required": isRequired ? true : undefined,
     onBlur: field.handleBlur,
@@ -481,7 +476,7 @@ export function SwitchField({ label, description, className, children }: SwitchF
         <Switch
           checked={field.state.value}
           aria-labelledby={id}
-          aria-describedby={formatDescribedBy(!!description && descriptionId, message && messageId)}
+          aria-describedby={formatIdList(!!description && descriptionId, message && messageId)}
           aria-invalid={message ? true : undefined}
           className="mt-0.5 shrink-0"
           onCheckedChange={checked => field.handleChange(checked)}
@@ -518,7 +513,7 @@ export function CheckboxField({ label, description, className }: CheckboxFieldPr
         <Checkbox
           checked={field.state.value}
           aria-labelledby={id}
-          aria-describedby={formatDescribedBy(!!description && descriptionId, message && messageId)}
+          aria-describedby={formatIdList(!!description && descriptionId, message && messageId)}
           aria-invalid={message ? true : undefined}
           className="mt-0.5"
           onCheckedChange={checked => field.handleChange(checked)}
@@ -597,7 +592,7 @@ export function RadioCardField({
           value={field.state.value}
           disabled={!!disabledReason}
           aria-labelledby={id}
-          aria-describedby={formatDescribedBy(!!description && descriptionId, message && messageId)}
+          aria-describedby={formatIdList(!!description && descriptionId, message && messageId)}
           aria-invalid={message ? true : undefined}
           onValueChange={value => field.handleChange(value)}
         >
