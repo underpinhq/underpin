@@ -217,6 +217,14 @@ const MODIFIERS: Record<string, [string, string]> = {
   mod: ["⌘", "Ctrl"],
 }
 
+/** Each modifier as a screen reader should say it: [on a mac, elsewhere]. */
+const SPOKEN_MODIFIERS: Record<string, [string, string]> = {
+  ctrl: ["Control", "Control"],
+  alt: ["Option", "Alt"],
+  shift: ["Shift", "Shift"],
+  mod: ["Command", "Control"],
+}
+
 const KEY_LABELS: Record<string, string> = {
   left: "←",
   right: "→",
@@ -226,6 +234,17 @@ const KEY_LABELS: Record<string, string> = {
   escape: "Esc",
   enter: "↵",
   space: "Space",
+}
+
+/** The keys whose badge is a glyph a screen reader would name by its Unicode name. */
+const SPOKEN_KEYS: Record<string, string> = {
+  left: "Left arrow",
+  right: "Right arrow",
+  up: "Up arrow",
+  down: "Down arrow",
+  esc: "Escape",
+  escape: "Escape",
+  enter: "Enter",
 }
 
 /**
@@ -259,23 +278,52 @@ export function useIsMac() {
   return useSyncExternalStore(noSubscribe, readIsMac, () => false)
 }
 
-/** A key string as badge parts: the modifiers in Apple order, then the key. Platform injectable for tests. */
-export function formatKeys(keys: string, mac = readIsMac()): string[] {
+interface ParsedKeys {
+  /** In Apple order. */
+  modifiers: string[]
+  key: string
+}
+
+/** A key string split into its modifiers, in Apple order, and its key. */
+function parseKeys(keys: string): ParsedKeys {
   const parts = toHotkey(keys)
     .split("+")
     .map(part => part.trim())
   const key = parts.find(part => !(part in MODIFIERS)) ?? ""
-  let modifiers = parts.filter(part => part in MODIFIERS)
+  const written = parts.filter(part => part in MODIFIERS)
 
   // `shift+?` is typed as one key; the shift is only there so the library can match it.
-  if (modifiers.length === 1 && modifiers[0] === "shift" && /^[^a-z0-9]$/.test(key)) modifiers = []
+  const shiftedSymbol = written.length === 1 && written[0] === "shift" && /^[^a-z0-9]$/.test(key)
+  const modifiers = shiftedSymbol
+    ? []
+    : Object.keys(MODIFIERS).filter(modifier => written.includes(modifier))
 
-  const label = KEY_LABELS[key] ?? `${key.charAt(0).toUpperCase()}${key.slice(1)}`
+  return { modifiers, key }
+}
+
+function formatKeyName(key: string) {
+  return `${key.charAt(0).toUpperCase()}${key.slice(1)}`
+}
+
+/** A key string as badge parts: the modifiers in Apple order, then the key. Platform injectable for tests. */
+export function formatKeys(keys: string, mac = readIsMac()): string[] {
+  const { modifiers, key } = parseKeys(keys)
 
   return [
-    ...Object.entries(MODIFIERS)
-      .filter(([modifier]) => modifiers.includes(modifier))
-      .map(([, labels]) => labels[mac ? 0 : 1]),
-    label,
+    ...modifiers.map(modifier => MODIFIERS[modifier]?.[mac ? 0 : 1] ?? modifier),
+    KEY_LABELS[key] ?? formatKeyName(key),
   ]
+}
+
+/**
+ * A key string as a screen reader should say it ("Command K"): the badge's glyphs would be read
+ * by their Unicode names, "place of interest sign" for ⌘. Platform injectable for tests.
+ */
+export function formatSpokenKeys(keys: string, mac = readIsMac()) {
+  const { modifiers, key } = parseKeys(keys)
+
+  return [
+    ...modifiers.map(modifier => SPOKEN_MODIFIERS[modifier]?.[mac ? 0 : 1] ?? modifier),
+    SPOKEN_KEYS[key] ?? formatKeyName(key),
+  ].join(" ")
 }

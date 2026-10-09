@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { registerDom } from "../test-dom"
 import {
   formatKeys,
+  formatSpokenKeys,
   getShortcutList,
   isMacUserAgent,
   isWidgetKey,
@@ -30,6 +31,21 @@ describe("formatKeys", () => {
   test("drops the shift from a shifted symbol, but not from a letter", () => {
     expect(formatKeys("shift+?", true)).toEqual(["?"])
     expect(formatKeys("shift+d", true)).toEqual(["⇧", "D"])
+  })
+})
+
+describe("formatSpokenKeys", () => {
+  test("spells the modifiers out as the platform names them", () => {
+    expect(formatSpokenKeys("mod+k", true)).toBe("Command K")
+    expect(formatSpokenKeys("mod+k", false)).toBe("Control K")
+    expect(formatSpokenKeys("shift+alt+d", true)).toBe("Option Shift D")
+    expect(formatSpokenKeys("shift+alt+d", false)).toBe("Alt Shift D")
+  })
+
+  test("names the keys whose badge is a glyph", () => {
+    expect(formatSpokenKeys("left", true)).toBe("Left arrow")
+    expect(formatSpokenKeys("enter", true)).toBe("Enter")
+    expect(formatSpokenKeys("shift+?", true)).toBe("?")
   })
 })
 
