@@ -1,7 +1,15 @@
 "use client"
 
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
-import { type ComponentProps, createContext, type CSSProperties, type ReactNode, use } from "react"
+import {
+  type ComponentProps,
+  createContext,
+  type CSSProperties,
+  type ReactNode,
+  use,
+  useId,
+} from "react"
+import { formatIdList } from "../lib/aria"
 import {
   POPUP_SIDE_OFFSET,
   popoverAnimationClasses,
@@ -14,8 +22,8 @@ import {
 import { CheckIcon } from "../lib/icons"
 import { usePopupSheet } from "../lib/media"
 import { cn } from "../lib/variants"
-import { MenuReason } from "./disabled-reason"
 import { Kbd } from "./kbd"
+import { showTooltip, Tooltip } from "./tooltip"
 
 const Menu = MenuPrimitive.Root
 const MenuTrigger = MenuPrimitive.Trigger
@@ -185,42 +193,59 @@ function MenuContent(props: MenuContentProps) {
   )
 }
 
+interface MenuItemProps extends MenuPrimitive.Item.Props {
+  inset?: boolean
+  /** An item that deletes or gives something away, set in the danger tone. */
+  danger?: boolean
+  /**
+   * Why the item cannot run. It stays in the menu, disabled but reachable with the arrow keys,
+   * and the reason is read with it and shown in a tooltip, which a tap opens too.
+   */
+  disabledReason?: string
+}
+
 function MenuItem({
   className,
   inset,
   danger,
+  disabled,
+  disabledReason,
+  children,
   ...props
-}: MenuPrimitive.Item.Props & {
-  inset?: boolean
-  /** An item that deletes or gives something away, set in the danger tone. */
-  danger?: boolean
-}) {
-  return (
-    <MenuPrimitive.Item
-      className={cn(
-        popupItemClasses,
-        "relative m-0 gap-2 px-2 pointer-coarse:min-h-10 [&>svg]:size-4 [&>svg]:shrink-0",
-        inset && "pl-8",
-        danger &&
-          "text-danger-foreground focus:text-danger-foreground data-highlighted:text-danger-foreground",
-        className,
-      )}
-      {...props}
-    />
-  )
-}
+}: MenuItemProps) {
+  const sheet = use(MenuSheetContext)
+  const reasonId = useId()
+  const triggerId = `${reasonId}-trigger`
 
-interface ReasonMenuItemProps extends ComponentProps<typeof MenuItem> {
-  /** Why the item is disabled; absent when it works. */
-  reason?: string
-}
-
-/** A menu item that stays in the menu when it cannot run, disabled, with the reason above it. */
-function ReasonMenuItem({ reason, disabled = false, ...props }: ReasonMenuItemProps) {
   return (
-    <MenuReason reason={reason}>
-      <MenuItem {...props} disabled={disabled || !!reason} />
-    </MenuReason>
+    // Beside the dropdown; above the row in the sheet, which spans the screen.
+    <Tooltip id={triggerId} tooltip={disabledReason} side={sheet ? "top" : "left"}>
+      <MenuPrimitive.Item
+        disabled={disabled === true || !!disabledReason}
+        aria-describedby={formatIdList(props["aria-describedby"], !!disabledReason && reasonId)}
+        // A disabled row runs no click, so a tap opens the reason on its lift.
+        onPointerUp={event =>
+          disabledReason && event.pointerType !== "mouse" && showTooltip(triggerId)
+        }
+        className={cn(
+          popupItemClasses,
+          "relative m-0 gap-2 px-2 pointer-coarse:min-h-10 [&>svg]:size-4 [&>svg]:shrink-0",
+          inset && "pl-8",
+          danger &&
+            "text-danger-foreground focus:text-danger-foreground data-highlighted:text-danger-foreground",
+          className,
+        )}
+        {...props}
+      >
+        {children}
+
+        {disabledReason && (
+          <span id={reasonId} hidden>
+            {disabledReason}
+          </span>
+        )}
+      </MenuPrimitive.Item>
+    </Tooltip>
   )
 }
 
@@ -361,5 +386,4 @@ export {
   MenuSeparator,
   MenuShortcut,
   MenuTrigger,
-  ReasonMenuItem,
 }

@@ -300,27 +300,14 @@
   }
 
   /*
-   * A disabled control takes no pointer: no hover look, no press, no cursor of its own, and the
-   * pointer reaches whatever sits beneath it. That is how `DisabledReason` works: its wrapper
-   * gets the hover and shows why. Base UI marks a disabled checkbox, switch, radio or list row
-   * with `data-disabled` alone, since none of them is a native control. A disabled container
-   * (a fieldset, a field root) keeps its pointer, so a reason inside it still shows.
+   * A disabled control takes no pointer: no hover look, no press, no cursor of its own. Base UI
+   * marks a disabled switch, tab or select trigger with `data-disabled` alone, since none of them
+   * is a native control. Two kinds keep the pointer, so a reason can show on hover: a control
+   * under `DisabledReason`, which is `aria-disabled` rather than disabled, and a disabled menu
+   * row, select option, radio or checkbox, which Base UI already keeps from acting.
    */
   :is(button, input, select, textarea):disabled,
-  :is(
-    button,
-    a,
-    [role="button"],
-    [role="checkbox"],
-    [role="switch"],
-    [role="radio"],
-    [role="tab"],
-    [role="menuitem"],
-    [role="menuitemcheckbox"],
-    [role="menuitemradio"],
-    [role="option"],
-    [role="combobox"]
-  ):is([aria-disabled="true"], [data-disabled]) {
+  :is(a, [role="button"], [role="switch"], [role="tab"], [role="combobox"])[data-disabled] {
     pointer-events: none;
   }
 
@@ -347,7 +334,7 @@
         [role="option"],
         a[href],
         label[for]
-      ):active:not(:disabled, [aria-disabled="true"]) {
+      ):active:not(:disabled, [aria-disabled="true"], [data-disabled]) {
       opacity: 0.6;
     }
   }

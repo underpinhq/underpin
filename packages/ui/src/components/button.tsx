@@ -37,17 +37,17 @@ const buttonVariants = variants({
       // Each hover look also holds while the button's menu or popover is open (Base UI marks the
       // trigger `data-popup-open`), so the trigger reads as the thing that opened it.
       primary:
-        "text-background before:bg-foreground hover:before:opacity-90 data-popup-open:before:opacity-90",
+        "text-background before:bg-foreground hover:not-aria-disabled:before:opacity-90 data-popup-open:before:opacity-90",
       secondary:
-        "before:bg-card text-secondary-foreground hover:before:bg-muted hover:text-foreground data-popup-open:before:bg-muted data-popup-open:text-foreground",
-      soft: "before:bg-muted text-secondary-foreground hover:before:bg-muted/75 hover:text-foreground data-popup-open:before:bg-muted/75 data-popup-open:text-foreground",
+        "before:bg-card text-secondary-foreground hover:not-aria-disabled:before:bg-muted hover:not-aria-disabled:text-foreground data-popup-open:before:bg-muted data-popup-open:text-foreground",
+      soft: "before:bg-muted text-secondary-foreground hover:not-aria-disabled:before:bg-muted/75 hover:not-aria-disabled:text-foreground data-popup-open:before:bg-muted/75 data-popup-open:text-foreground",
       ghost:
-        "text-secondary-foreground hover:before:bg-muted hover:text-foreground data-popup-open:before:bg-muted data-popup-open:text-foreground",
+        "text-secondary-foreground hover:not-aria-disabled:before:bg-muted hover:not-aria-disabled:text-foreground data-popup-open:before:bg-muted data-popup-open:text-foreground",
       danger:
-        "before:bg-danger text-danger-on hover:before:bg-danger/90 data-popup-open:before:bg-danger/90",
+        "before:bg-danger text-danger-on hover:not-aria-disabled:before:bg-danger/90 data-popup-open:before:bg-danger/90",
       // A page's trigger for a destructive action; the solid `danger` is for the confirm.
       "secondary-danger":
-        "before:bg-card text-danger-foreground hover:before:bg-muted data-popup-open:before:bg-muted",
+        "before:bg-card text-danger-foreground hover:not-aria-disabled:before:bg-muted data-popup-open:before:bg-muted",
     },
     bordered: {
       true: "before:shadow-edge",
@@ -64,7 +64,7 @@ const buttonVariants = variants({
       // a wide button squeezes as much as a small one; a percentage scale squeezed in
       // proportion to the size. `styles.css` dims instead on a touch screen. Rides `interactive`: a
       // disabled control does not answer.
-      true: "not-disabled:cursor-pointer active:not-disabled:not-aria-disabled:before:inset-px",
+      true: "not-disabled:not-aria-disabled:cursor-pointer aria-disabled:cursor-not-allowed active:not-disabled:not-aria-disabled:before:inset-px",
     },
   },
 
@@ -72,7 +72,8 @@ const buttonVariants = variants({
     {
       interactive: true,
       bordered: true,
-      class: "hover:not-disabled:before:shadow-edge-hover data-popup-open:before:shadow-edge-hover",
+      class:
+        "hover:not-disabled:not-aria-disabled:before:shadow-edge-hover data-popup-open:before:shadow-edge-hover",
     },
   ],
 

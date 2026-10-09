@@ -135,4 +135,89 @@ describe("Form fields", () => {
 
     await view.unmount()
   })
+
+  test("a field under a reason stays reachable, reads the reason and cannot change", async () => {
+    const { Form, useAppForm } = await loadForm()
+    const { TooltipProvider } = await import("./tooltip")
+    const { act } = await import("react")
+    const reason = "Only an admin can change this."
+    let values: { name: string; model: string; focus: string } | undefined
+
+    function Settings() {
+      const form = useAppForm({
+        defaultValues: { name: "Blog", model: "last", focus: "traffic" },
+        listeners: {
+          onChange: ({ formApi }) => {
+            values = formApi.state.values
+          },
+        },
+      })
+
+      return (
+        <Form form={form}>
+          <form.AppField name="name">
+            {field => <field.TextField label="Name" disabledReason={reason} />}
+          </form.AppField>
+          <form.AppField name="model">
+            {field => (
+              <field.SelectField
+                label="Model"
+                items={{ last: "Last touch", first: "First touch" }}
+                disabledReason={reason}
+              />
+            )}
+          </form.AppField>
+          <form.AppField name="focus">
+            {field => (
+              <field.RadioCardField
+                label="Focus"
+                options={[
+                  { value: "traffic", label: "Traffic" },
+                  { value: "revenue", label: "Revenue" },
+                ]}
+                disabledReason={reason}
+              />
+            )}
+          </form.AppField>
+        </Form>
+      )
+    }
+
+    const view = await render(
+      <TooltipProvider>
+        <Settings />
+      </TooltipProvider>,
+    )
+
+    const input = document.querySelector<HTMLInputElement>("input[name='name']")
+    const trigger = document.querySelector<HTMLElement>('[role="combobox"]')
+    const radios = document.querySelectorAll<HTMLElement>('[role="radio"]')
+    for (const control of [input, trigger, radios[0]]) {
+      if (!control) throw new Error("No control")
+      expect(control.hasAttribute("disabled")).toBe(false)
+      expect(control.tabIndex).toBe(0)
+      const ids = control.getAttribute("aria-describedby")?.split(" ") ?? []
+      expect(ids.map(id => document.getElementById(id)?.textContent)).toContain(reason)
+    }
+    expect(input?.getAttribute("aria-disabled")).toBe("true")
+    expect(input?.readOnly).toBe(true)
+    expect(trigger?.getAttribute("aria-disabled")).toBe("true")
+    // The radios' group is read-only instead: the arrow keys skip a radio marked disabled.
+    const group = document.querySelector('[role="radiogroup"]')
+    expect(group?.getAttribute("aria-readonly")).toBe("true")
+
+    await act(async () => {
+      trigger?.click()
+      radios[1]?.click()
+      radios[0]?.focus()
+      radios[0]?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }),
+      )
+    })
+    expect(document.activeElement === radios[1]).toBe(true)
+    expect(document.querySelector('[role="listbox"]') === null).toBe(true)
+    expect(values).toBeUndefined()
+
+    await view.unmount()
+  })
 })

@@ -193,6 +193,8 @@ function TooltipProvider({ children, ...props }: TooltipPrimitive.Provider.Props
 }
 
 interface TooltipProps extends Pick<TooltipPrimitive.Positioner.Props, "side" | "align"> {
+  /** Names the trigger for `showTooltip`. The element keeps an id of its own, if it has one. */
+  id?: string
   children: ReactElement
   tooltip: ReactNode
   variant?: TooltipVariant
@@ -200,11 +202,20 @@ interface TooltipProps extends Pick<TooltipPrimitive.Positioner.Props, "side" | 
   className?: string
 }
 
-function Tooltip({ children, tooltip, side, align, variant = "default", className }: TooltipProps) {
+function Tooltip({
+  id,
+  children,
+  tooltip,
+  side,
+  align,
+  variant = "default",
+  className,
+}: TooltipProps) {
   if (!tooltip) return children
 
   return (
     <TooltipTrigger
+      id={id}
       handle={tooltipHandle}
       payload={{ content: tooltip, variant, side, align, className }}
       render={children}
@@ -212,4 +223,20 @@ function Tooltip({ children, tooltip, side, align, variant = "default", classNam
   )
 }
 
-export { Tooltip, TooltipRoot, TooltipTrigger, TooltipContent, TooltipPanel, TooltipProvider }
+/**
+ * Opens the tooltip of the trigger with this `id`. A tooltip opens on hover and keyboard focus
+ * alone, so a tap on a touch screen needs this to show one.
+ */
+function showTooltip(triggerId: string) {
+  tooltipHandle.open(triggerId)
+}
+
+export {
+  showTooltip,
+  Tooltip,
+  TooltipRoot,
+  TooltipTrigger,
+  TooltipContent,
+  TooltipPanel,
+  TooltipProvider,
+}

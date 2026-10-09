@@ -6,6 +6,7 @@ import { CalendarIcon } from "../lib/icons"
 import { cn } from "../lib/variants"
 import { Button } from "./button"
 import { Calendar, useCalendarFocus } from "./calendar"
+import { DisabledReason } from "./disabled-reason"
 import { Popover, PopoverContent, PopoverTrigger } from "./popover"
 
 const TRIGGER_DATE = new Intl.DateTimeFormat(undefined, {
@@ -35,6 +36,8 @@ export interface DatePickerProps {
 
   id?: string
   disabled?: boolean
+  /** Why the date cannot be changed: the trigger stays focusable, reads it, and never opens. */
+  disabledReason?: string
   className?: string
 
   /** Labels the trigger for screen readers, for a field with no visible `<label>`. */
@@ -58,6 +61,7 @@ export function DatePicker({
   clearable = false,
   id,
   disabled,
+  disabledReason,
   className,
   ...props
 }: DatePickerProps) {
@@ -73,29 +77,32 @@ export function DatePicker({
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        render={
-          <Button
-            id={id}
-            variant="secondary"
-            disabled={disabled}
-            prefix={<CalendarIcon />}
-            className={cn(
-              "w-full justify-start tabular-nums",
-              !selected && "font-normal",
-              className,
-            )}
-            {...props}
-          />
-        }
-      >
-        {selected ? (
-          TRIGGER_DATE.format(selected)
-        ) : (
-          <span className="text-muted-foreground">{placeholder}</span>
-        )}
-      </PopoverTrigger>
+    // A trigger under a reason takes the pointer, so a request to open is dropped here too.
+    <Popover open={open} onOpenChange={next => setOpen(next && !disabledReason)}>
+      <DisabledReason reason={disabledReason}>
+        <PopoverTrigger
+          id={id}
+          {...props}
+          render={
+            <Button
+              variant="secondary"
+              disabled={disabled}
+              prefix={<CalendarIcon />}
+              className={cn(
+                "w-full justify-start tabular-nums",
+                !selected && "font-normal",
+                className,
+              )}
+            />
+          }
+        >
+          {selected ? (
+            TRIGGER_DATE.format(selected)
+          ) : (
+            <span className="text-muted-foreground">{placeholder}</span>
+          )}
+        </PopoverTrigger>
+      </DisabledReason>
 
       <PopoverContent
         ref={calendarRef}

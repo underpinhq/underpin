@@ -16,8 +16,8 @@ function Switch({ className, ...props }: SwitchPrimitive.Root.Props) {
       className={cn(
         interactiveVariants({ interactive: false }),
         "inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 data-checked:bg-primary data-unchecked:bg-input",
-        "not-data-disabled:cursor-pointer hover:not-data-disabled:brightness-95",
-        "data-disabled:opacity-50",
+        "not-data-disabled:not-aria-disabled:cursor-pointer hover:not-data-disabled:not-aria-disabled:brightness-95",
+        "data-disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
         className,
       )}
       {...props}

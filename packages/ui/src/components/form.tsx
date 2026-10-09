@@ -6,7 +6,6 @@ import {
   cloneElement,
   type ComponentProps,
   type ComponentType,
-  isValidElement,
   lazy,
   type ReactElement,
   type ReactNode,
@@ -22,7 +21,7 @@ import { Callout, CalloutText } from "./callout"
 import { Checkbox } from "./checkbox"
 import type { DatePickerProps } from "./date-picker"
 import { DetailRow } from "./detail-row"
-import { DisabledReason, MenuReason } from "./disabled-reason"
+import { DisabledReason } from "./disabled-reason"
 import { Input } from "./input"
 import { Label } from "./label"
 import { NumberInput } from "./number-input"
@@ -117,8 +116,9 @@ export interface FieldProps {
   /** Extra classes for the value column in `rows` layout, e.g. `sm:items-end`. */
   valueClassName?: string
   /**
-   * Why the control cannot be used, shown above it on hover and focus. The typed fields disable
-   * their control while it is set; a bespoke control under `Field` disables its own.
+   * Why the control cannot be used: read with it, and shown above it on hover and focus. A
+   * control handed over as an element gets it through `DisabledReason`; a text field also needs
+   * `readOnly`, which the typed fields set. A function child wraps its own control.
    */
   disabledReason?: string
   /**
@@ -165,15 +165,14 @@ export function Field({
     onBlur: field.handleBlur,
   }
 
-  const element =
-    typeof children === "function"
-      ? children(controlProps)
-      : isValidElement(children) && cloneElement(children, mergeProps(controlProps, children.props))
-  const control = isValidElement(element) ? (
-    <DisabledReason reason={disabledReason}>{element}</DisabledReason>
-  ) : (
-    element
-  )
+  const control =
+    typeof children === "function" ? (
+      children(controlProps)
+    ) : (
+      <DisabledReason reason={disabledReason}>
+        {cloneElement(children, mergeProps(controlProps, children.props))}
+      </DisabledReason>
+    )
 
   let labelNode = (
     <Label htmlFor={id} isRequired={isRequired} className={labelClassName}>
@@ -206,7 +205,12 @@ export function Field({
   }
 
   return (
-    <div className={cn("flex flex-col gap-1.5 has-disabled:[&_label]:cursor-default", className)}>
+    <div
+      className={cn(
+        "flex flex-col gap-1.5 has-disabled:[&_label]:cursor-default has-aria-disabled:[&_label]:cursor-default",
+        className,
+      )}
+    >
       {labelNode}
       {control}
       {showsDescription && (
@@ -261,7 +265,7 @@ export function TextField(props: TextFieldProps) {
       <Input
         {...control}
         value={field.state.value}
-        disabled={control.disabled === true || !!frame.disabledReason}
+        readOnly={control.readOnly === true || !!frame.disabledReason}
         onChange={event => field.handleChange(event.target.value)}
       />
     </Field>
@@ -281,7 +285,7 @@ export function TextareaField(props: TextareaFieldProps) {
       <Textarea
         {...control}
         value={field.state.value}
-        disabled={control.disabled === true || !!frame.disabledReason}
+        readOnly={control.readOnly === true || !!frame.disabledReason}
         onChange={event => field.handleChange(event.target.value)}
       />
     </Field>
@@ -301,7 +305,7 @@ export function NumberField(props: NumberFieldProps) {
       <NumberInput
         {...control}
         value={field.state.value}
-        disabled={control.disabled === true || !!frame.disabledReason}
+        readOnly={control.readOnly === true || !!frame.disabledReason}
         onValueChange={value => field.handleChange(value)}
       />
     </Field>
@@ -322,7 +326,7 @@ interface SelectFieldProps extends FrameProps {
    */
   items?: Record<string, string>
   groups?: SelectFieldGroup[]
-  /** Why an item cannot be chosen, by value: it stays in the list, disabled, the reason above it. */
+  /** Why an item cannot be chosen, by value: it stays in the list, disabled, with the reason. */
   reasons?: Record<string, string>
   /** Something to draw before an item's label, like a glyph for the value. */
   prefix?: (value: string) => ReactNode
@@ -347,14 +351,16 @@ export function SelectField({
   const labels = Object.assign({}, ...sections.map(section => section.items))
 
   function item(value: string, label: string) {
-    const reason = reasons?.[value]
-
     return (
-      <MenuReason key={value} reason={reason}>
-        <SelectItem value={value} label={label} prefix={prefix?.(value)} disabled={!!reason}>
-          {label}
-        </SelectItem>
-      </MenuReason>
+      <SelectItem
+        key={value}
+        value={value}
+        label={label}
+        prefix={prefix?.(value)}
+        disabledReason={reasons?.[value]}
+      >
+        {label}
+      </SelectItem>
     )
   }
 
@@ -364,14 +370,16 @@ export function SelectField({
         <Select
           items={labels}
           value={field.state.value}
-          disabled={!!frame.disabledReason}
+          readOnly={!!frame.disabledReason}
           // Base UI reports a cleared selection as null; a select with no empty item never clears.
           onValueChange={value => value !== null && field.handleChange(value)}
           onOpenChange={open => !open && onBlur()}
         >
-          <SelectTrigger {...control}>
-            <SelectValue placeholder={placeholder} />
-          </SelectTrigger>
+          <DisabledReason reason={frame.disabledReason}>
+            <SelectTrigger {...control}>
+              <SelectValue placeholder={placeholder} />
+            </SelectTrigger>
+          </DisabledReason>
           <SelectContent>
             {sections.map((section, index) => (
               <SelectGroup key={index}>
@@ -429,7 +437,8 @@ export function DateField({
             max={max}
             placeholder={placeholder}
             clearable={clearable}
-            disabled={disabled || !!frame.disabledReason}
+            disabled={disabled}
+            disabledReason={frame.disabledReason}
             onChange={value => field.handleChange(value)}
           />
         </Suspense>
@@ -550,7 +559,10 @@ interface RadioCardFieldProps {
   description?: ReactNode
   options: RadioCardOption[]
   className?: string
-  /** Why the cards cannot be chosen, shown above them on hover and focus; disables them. */
+  /**
+   * Why the cards cannot be chosen: they stay reachable and cannot be picked, and each one reads
+   * the reason and shows it above itself on hover and focus.
+   */
   disabledReason?: string
   /** Under the cards, e.g. a note that holds for every choice. */
   children?: ReactNode
@@ -587,20 +599,24 @@ export function RadioCardField({
         )}
       </div>
 
-      <DisabledReason reason={disabledReason}>
-        <RadioGroup
-          value={field.state.value}
-          disabled={!!disabledReason}
-          aria-labelledby={id}
-          aria-describedby={formatIdList(!!description && descriptionId, message && messageId)}
-          aria-invalid={message ? true : undefined}
-          onValueChange={value => field.handleChange(value)}
-        >
-          {options.map(({ value, ...option }) => (
-            <RadioCard key={value} value={value} onBlur={field.handleBlur} {...option} />
-          ))}
-        </RadioGroup>
-      </DisabledReason>
+      <RadioGroup
+        value={field.state.value}
+        readOnly={!!disabledReason}
+        aria-labelledby={id}
+        aria-describedby={formatIdList(!!description && descriptionId, message && messageId)}
+        aria-invalid={message ? true : undefined}
+        onValueChange={value => field.handleChange(value)}
+      >
+        {options.map(({ value, ...option }) => (
+          <RadioCard
+            key={value}
+            value={value}
+            disabledReason={disabledReason}
+            onBlur={field.handleBlur}
+            {...option}
+          />
+        ))}
+      </RadioGroup>
 
       <FieldMessage id={messageId} message={message} />
 

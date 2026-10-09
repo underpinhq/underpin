@@ -3,7 +3,8 @@ import { variants } from "./variants"
 /**
  * Shared chrome for every interactive surface (buttons, inputs, select triggers, switches,
  * tabs): a snappy colour transition, a pointer cursor when `interactive`, and, when `bordered`, the
- * 1px edge with a stronger one on hover. The edge is a ring outside the box (`shadow-edge`),
+ * 1px edge with a stronger one on hover. An `aria-disabled` control keeps the pointer for its
+ * reason's tooltip, so it shows the not-allowed cursor and no hover edge. The edge is a ring outside the box (`shadow-edge`),
  * never a border, like every edge in the library: it takes no layout space, so a bordered and
  * a borderless control of the same size are the same box, and a control lines up edge to edge
  * with the card beside it. Components layer their own fill and text colours on top with `cn`.
@@ -18,7 +19,7 @@ export const interactiveVariants = variants({
 
   variants: {
     interactive: {
-      true: "not-disabled:cursor-pointer",
+      true: "not-disabled:not-aria-disabled:cursor-pointer aria-disabled:cursor-not-allowed",
     },
     bordered: {
       true: "shadow-edge",
@@ -26,7 +27,11 @@ export const interactiveVariants = variants({
   },
 
   compoundVariants: [
-    { interactive: true, bordered: true, class: "hover:not-disabled:shadow-edge-hover" },
+    {
+      interactive: true,
+      bordered: true,
+      class: "hover:not-disabled:not-aria-disabled:shadow-edge-hover",
+    },
   ],
 
   defaultVariants: {

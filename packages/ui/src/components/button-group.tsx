@@ -15,8 +15,8 @@ import { cn } from "../lib/variants"
  * also lifted above its neighbours, as a focused one is, so its focus outline is not covered.
  *
  * The ends are found among the members, not the children: an open popup trigger gets
- * hidden focus-guard and `aria-owns` spans rendered beside it, and `:first-child` would move
- * off the button onto one of those the moment the menu opens.
+ * hidden focus-guard and `aria-owns` spans rendered beside it, a member under `DisabledReason`
+ * a `hidden` reason, and `:first-child` would move off the button onto one of those.
  */
 export function ButtonGroup({ className, ...props }: ComponentProps<"div">) {
   return (
@@ -24,11 +24,11 @@ export function ButtonGroup({ className, ...props }: ComponentProps<"div">) {
       className={cn(
         "inline-flex gap-px [&>*]:relative [&>*]:rounded-none",
         "[&>*:hover]:z-10 [&>*:focus-visible]:z-10 [&>*[data-popup-open]]:z-10",
-        "[&>:nth-child(1_of_:not([aria-hidden]):not([aria-owns]))]:rounded-l-md",
-        "[&>:nth-last-child(1_of_:not([aria-hidden]):not([aria-owns]))]:rounded-r-md",
+        "[&>:nth-child(1_of_:not([aria-hidden]):not([aria-owns]):not([hidden]))]:rounded-l-md",
+        "[&>:nth-last-child(1_of_:not([aria-hidden]):not([aria-owns]):not([hidden]))]:rounded-r-md",
         "[&>*]:before:[clip-path:inset(-1px_var(--edge-right,-1px)_-1px_var(--edge-left,-1px))]",
-        "[&>:not(:nth-child(1_of_:not([aria-hidden]):not([aria-owns]))):not(:hover):not([data-popup-open])]:[--edge-left:0px]",
-        "[&>:has(+:hover,+[data-popup-open])]:[--edge-right:0px]",
+        "[&>:not(:nth-child(1_of_:not([aria-hidden]):not([aria-owns]):not([hidden]))):not(:hover):not([data-popup-open])]:[--edge-left:0px]",
+        "[&>:has(+:hover,+[data-popup-open],+[hidden]+:hover)]:[--edge-right:0px]",
         className,
       )}
       {...props}

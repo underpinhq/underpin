@@ -1,7 +1,8 @@
 "use client"
 
 import { Select as SelectPrimitive } from "@base-ui/react/select"
-import type { ReactNode } from "react"
+import { type ReactNode, useId } from "react"
+import { formatIdList } from "../lib/aria"
 import {
   POPUP_SIDE_OFFSET,
   popoverAnimationClasses,
@@ -14,6 +15,7 @@ import {
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon, ChevronsUpDownIcon } from "../lib/icons"
 import { cn, variants, type VariantProps } from "../lib/variants"
 import { inputVariants } from "./input"
+import { showTooltip, Tooltip } from "./tooltip"
 
 const Select = SelectPrimitive.Root
 const SelectGroup = SelectPrimitive.Group
@@ -124,6 +126,15 @@ function SelectLabel({ className, ...props }: SelectPrimitive.GroupLabel.Props) 
   return <SelectPrimitive.GroupLabel className={cn(popupGroupLabelClasses, className)} {...props} />
 }
 
+interface SelectItemProps extends Omit<SelectPrimitive.Item.Props, "prefix"> {
+  prefix?: ReactNode
+  /**
+   * Why the option cannot be chosen. It stays in the list, disabled but reachable with the arrow
+   * keys, and the reason is read with it and shown in a tooltip, which a tap opens too.
+   */
+  disabledReason?: string
+}
+
 /**
  * One option. The check ends the row in muted ink, as in a menu, so the label keeps the row's
  * inset whether or not the option carries a leading glyph.
@@ -133,35 +144,54 @@ function SelectItem({
   children,
   label,
   prefix,
+  disabled,
+  disabledReason,
   ...props
-}: Omit<SelectPrimitive.Item.Props, "prefix"> & { prefix?: ReactNode }) {
+}: SelectItemProps) {
+  const reasonId = useId()
+  const triggerId = `${reasonId}-trigger`
+
   return (
-    <SelectPrimitive.Item
-      label={label ?? (typeof children === "string" ? children : undefined)}
-      className={cn(
-        popupItemClasses,
-        "group/choice w-full gap-2 px-2 pointer-coarse:min-h-10 data-selected:font-medium data-selected:text-foreground",
-        className,
-      )}
-      {...props}
-    >
-      {prefix != null && (
-        <span className="flex shrink-0 text-muted-foreground [&>svg]:size-4">{prefix}</span>
-      )}
-
-      <SelectPrimitive.ItemText className="truncate">{children}</SelectPrimitive.ItemText>
-
-      {/* Only the selected row carries the check, so the others give its width to the label;
-          `pl-4` on top of the row's gap keeps a floor between the label and the check. */}
-      <span
-        aria-hidden
-        className="ml-auto hidden shrink-0 pl-4 text-muted-foreground group-data-selected/choice:flex"
+    <Tooltip id={triggerId} tooltip={disabledReason} side="left">
+      <SelectPrimitive.Item
+        label={label ?? (typeof children === "string" ? children : undefined)}
+        disabled={disabled === true || !!disabledReason}
+        aria-describedby={formatIdList(props["aria-describedby"], !!disabledReason && reasonId)}
+        // A disabled option runs no click, so a tap opens the reason on its lift.
+        onPointerUp={event =>
+          disabledReason && event.pointerType !== "mouse" && showTooltip(triggerId)
+        }
+        className={cn(
+          popupItemClasses,
+          "group/choice w-full gap-2 px-2 pointer-coarse:min-h-10 data-selected:font-medium data-selected:text-foreground",
+          className,
+        )}
+        {...props}
       >
-        <SelectPrimitive.ItemIndicator>
-          <CheckIcon className="size-4" />
-        </SelectPrimitive.ItemIndicator>
-      </span>
-    </SelectPrimitive.Item>
+        {prefix != null && (
+          <span className="flex shrink-0 text-muted-foreground [&>svg]:size-4">{prefix}</span>
+        )}
+
+        <SelectPrimitive.ItemText className="truncate">{children}</SelectPrimitive.ItemText>
+
+        {/* Only the selected row carries the check, so the others give its width to the label;
+            `pl-4` on top of the row's gap keeps a floor between the label and the check. */}
+        <span
+          aria-hidden
+          className="ml-auto hidden shrink-0 pl-4 text-muted-foreground group-data-selected/choice:flex"
+        >
+          <SelectPrimitive.ItemIndicator>
+            <CheckIcon className="size-4" />
+          </SelectPrimitive.ItemIndicator>
+        </span>
+
+        {disabledReason && (
+          <span id={reasonId} hidden>
+            {disabledReason}
+          </span>
+        )}
+      </SelectPrimitive.Item>
+    </Tooltip>
   )
 }
 

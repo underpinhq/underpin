@@ -3,9 +3,11 @@
 import { Radio as RadioPrimitive } from "@base-ui/react/radio"
 import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group"
 import { type ReactNode, useId } from "react"
+import { formatIdList } from "../lib/aria"
 import { descriptionClasses } from "../lib/classes"
 import { interactiveVariants } from "../lib/interactive"
 import { cn } from "../lib/variants"
+import { showTooltip, Tooltip } from "./tooltip"
 
 /**
  * One choice out of a few, each shown at once with what it means. Arrow keys move the choice,
@@ -44,45 +46,76 @@ interface RadioCardProps extends Omit<RadioPrimitive.Root.Props, "children"> {
   description?: ReactNode
   /** Beside the label, e.g. a "Default" badge. */
   badge?: ReactNode
+  /**
+   * Why the choice cannot be made. The radio turns read-only rather than disabled, so the arrow
+   * keys still reach it, which they skip on a disabled one; the reason is read with it and shown
+   * in a tooltip, which a tap opens too.
+   */
+  disabledReason?: string
 }
 
 /**
  * A choice as a card: the radio, then its label and what it means. The whole card is the
  * `<label>`, so a click anywhere on it picks the choice; the chosen card takes the muted fill.
  */
-function RadioCard({ label, description, badge, className, ...props }: RadioCardProps) {
+function RadioCard({
+  label,
+  description,
+  badge,
+  disabledReason,
+  readOnly,
+  className,
+  ...props
+}: RadioCardProps) {
   const id = useId()
   const descriptionId = `${id}-description`
+  const reasonId = `${id}-reason`
+  const triggerId = `${id}-trigger`
 
   return (
-    <label
-      className={cn(
-        "flex cursor-pointer items-start gap-2.5 rounded-lg bg-card px-3.5 py-3 shadow-edge transition-colors duration-75",
-        "hover:bg-muted/50 has-data-checked:bg-muted",
-        "has-data-disabled:pointer-events-none has-data-disabled:opacity-50",
-        className,
-      )}
-    >
-      {/* The card dims as a whole, so the radio does not dim a second time inside it. */}
-      <Radio
-        aria-labelledby={id}
-        aria-describedby={description ? descriptionId : undefined}
-        className="mt-0.5 data-disabled:opacity-100"
-        {...props}
-      />
+    <Tooltip id={triggerId} tooltip={disabledReason} side="top">
+      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- the radio inside takes the keyboard; the click only opens the reason for a tap */}
+      <label
+        className={cn(
+          "flex cursor-pointer items-start gap-2.5 rounded-lg bg-card px-3.5 py-3 shadow-edge transition-colors duration-75",
+          "has-data-checked:bg-muted",
+          "has-data-disabled:pointer-events-none has-data-disabled:opacity-50",
+          disabledReason ? "cursor-not-allowed opacity-50" : "hover:bg-muted/50",
+          className,
+        )}
+        onClick={disabledReason ? () => showTooltip(triggerId) : undefined}
+      >
+        {/* The card dims as a whole, so the radio does not dim a second time inside it. */}
+        <Radio
+          aria-labelledby={id}
+          aria-describedby={formatIdList(
+            !!description && descriptionId,
+            !!disabledReason && reasonId,
+          )}
+          readOnly={readOnly === true || !!disabledReason}
+          className={cn("mt-0.5 data-disabled:opacity-100", disabledReason && "cursor-not-allowed")}
+          {...props}
+        />
 
-      <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="flex items-center gap-2 font-medium text-sm">
-          <span id={id}>{label}</span>
-          {badge}
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="flex items-center gap-2 font-medium text-sm">
+            <span id={id}>{label}</span>
+            {badge}
+          </span>
+          {description && (
+            <span id={descriptionId} className={descriptionClasses}>
+              {description}
+            </span>
+          )}
         </span>
-        {description && (
-          <span id={descriptionId} className={descriptionClasses}>
-            {description}
+
+        {disabledReason && (
+          <span id={reasonId} hidden>
+            {disabledReason}
           </span>
         )}
-      </span>
-    </label>
+      </label>
+    </Tooltip>
   )
 }
 
