@@ -27,6 +27,12 @@ export interface DatePickerProps {
   /** Shown on the trigger while nothing is selected. */
   placeholder?: string
 
+  /**
+   * Lets the reader remove the date: a second click on the selected day, or the Clear button
+   * under the calendar. Set it on an optional date; a required one only ever changes.
+   */
+  clearable?: boolean
+
   id?: string
   disabled?: boolean
   className?: string
@@ -49,6 +55,7 @@ export function DatePicker({
   min,
   max,
   placeholder = "Pick a date",
+  clearable = false,
   id,
   disabled,
   className,
@@ -59,6 +66,11 @@ export function DatePicker({
   const selected = dayToDate(value)
   const before = dayToDate(min)
   const after = dayToDate(max)
+
+  function pick(date: Date | undefined) {
+    onChange(date ? dateToDay(date) : "")
+    setOpen(false)
+  }
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -93,10 +105,10 @@ export function DatePicker({
       >
         <Calendar
           mode="single"
-          required
+          required={!clearable}
           // Not the DOM attribute: it seeds react-day-picker's own focused day, which its arrow
           // keys move from. `initialFocus` on the popup puts the browser's focus on that same
-          // day — Base UI would otherwise take it to the back arrow and the two would disagree.
+          // day; Base UI would otherwise take it to the back arrow and the two would disagree.
           // oxlint-disable-next-line jsx-a11y/no-autofocus
           autoFocus
           // react-day-picker opens on today unless told otherwise; it does not read `selected`.
@@ -105,11 +117,16 @@ export function DatePicker({
           startMonth={before}
           endMonth={after}
           disabled={[...(before ? [{ before }] : []), ...(after ? [{ after }] : [])]}
-          onSelect={date => {
-            onChange(dateToDay(date))
-            setOpen(false)
-          }}
+          onSelect={pick}
         />
+
+        {clearable && selected && (
+          <div className="mt-3 flex justify-end">
+            <Button variant="ghost" size="sm" onClick={() => pick(undefined)}>
+              Clear
+            </Button>
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   )
