@@ -42,7 +42,7 @@ const navAffixClasses = "[&>*:first-child]:ml-0 [&>*:last-child]:mr-0"
  * heights are fixed rather than padded, so a row leading with a taller visual keeps its size.
  *
  * `link`: a nav link or a settings tab, muted at rest, the muted fill on hover, and the same
- * fill with dark text when active. A coarse pointer grows the row to the 40px a finger needs.
+ * fill with dark text when active. A coarse pointer grows the row to 36px, a finger-sized target that keeps the rail compact.
  * The label is the control size, set here so it survives the merge with the Button's own text
  * class. The active state keys off `aria-current="page"`, which router links set on their own
  * and a plain button sets by hand, so the row a screen reader hears as current is the one that
@@ -65,7 +65,7 @@ export const navItem = variants({
   variants: {
     variant: {
       link: [
-        "h-8 pointer-coarse:h-10 text-muted-foreground hover:bg-muted hover:text-foreground",
+        "h-8 pointer-coarse:h-9 text-muted-foreground hover:bg-muted hover:text-foreground",
         controlTextClasses,
         // A 16px glyph drawn inside the 20px column an avatar fills.
         "[&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:p-0.5",

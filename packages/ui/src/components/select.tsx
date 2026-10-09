@@ -165,7 +165,7 @@ function SelectItem({
         }}
         className={cn(
           popupItemClasses,
-          "group/choice w-full gap-2 px-2 pointer-coarse:min-h-10 data-selected:font-medium data-selected:text-foreground",
+          "group/choice w-full gap-2 px-2 pointer-coarse:min-h-9 data-selected:font-medium data-selected:text-foreground",
           className,
         )}
       >

@@ -141,7 +141,7 @@ function MenuItem({
         }}
         className={cn(
           popupItemClasses,
-          "relative m-0 gap-2 px-2 pointer-coarse:min-h-10 [&>svg]:size-4 [&>svg]:shrink-0",
+          "relative m-0 gap-2 px-2 pointer-coarse:min-h-9 [&>svg]:size-4 [&>svg]:shrink-0",
           inset && "pl-8",
           danger &&
             "text-danger-foreground focus:text-danger-foreground data-highlighted:text-danger-foreground",
@@ -169,7 +169,7 @@ function MenuCheckboxItem({
     <MenuPrimitive.CheckboxItem
       className={cn(
         popupItemClasses,
-        "group/choice gap-2 px-2 pointer-coarse:min-h-10 data-checked:font-medium data-checked:text-foreground",
+        "group/choice gap-2 px-2 pointer-coarse:min-h-9 data-checked:font-medium data-checked:text-foreground",
         className,
       )}
       checked={checked}
@@ -201,7 +201,7 @@ function MenuRadioItem({
     <MenuPrimitive.RadioItem
       className={cn(
         popupItemClasses,
-        "group/choice gap-2 px-2 pointer-coarse:min-h-10 data-checked:font-medium data-checked:text-foreground",
+        "group/choice gap-2 px-2 pointer-coarse:min-h-9 data-checked:font-medium data-checked:text-foreground",
         className,
       )}
       {...props}
