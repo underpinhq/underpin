@@ -46,7 +46,7 @@ const detailRowVariants = variants({
 type DetailRowProps = useRender.ComponentProps<"div"> &
   VariantProps<typeof detailRowVariants> & {
     /**
-     * Row label. Pass a `FormLabel` when the row wraps a form field so the label
+     * Row label. Pass a `Label` when the row wraps a form field so the label
      * keeps its `htmlFor` wiring.
      */
     label: ReactNode

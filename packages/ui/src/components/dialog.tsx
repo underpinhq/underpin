@@ -170,8 +170,8 @@ const dialogContentVariants = variants({
      * portal is its own subtree, so no sibling selector can see the one underneath.
      */
     fixed: {
-      true: "top-[10vh] max-h-[calc(90vh-2rem)] data-nested:top-[calc(10vh+2.5rem)] data-nested:max-h-[calc(90vh-4.5rem)]",
-      false: "top-1/2 max-h-[calc(100vh-2rem)] -translate-y-1/2",
+      true: "top-[10dvh] max-h-[calc(90dvh-2rem)] data-nested:top-[calc(10dvh+2.5rem)] data-nested:max-h-[calc(90dvh-4.5rem)]",
+      false: "top-1/2 max-h-[calc(100dvh-2rem)] -translate-y-1/2",
     },
   },
 

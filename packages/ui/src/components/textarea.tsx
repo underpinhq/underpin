@@ -6,13 +6,28 @@ type TextareaProps = Omit<ComponentProps<"textarea">, "size"> &
   VariantProps<typeof inputVariants> &
   PasswordManagerProps
 
-function Textarea({ className, hover, size, allowPasswordManager, ...props }: TextareaProps) {
+/**
+ * A multi-line field that grows with its text up to 320px, then scrolls. A browser without
+ * `field-sizing` keeps the `rows` height and scrolls from there.
+ */
+function Textarea({
+  className,
+  hover,
+  bordered,
+  size,
+  allowPasswordManager,
+  ...props
+}: TextareaProps) {
   return (
     <textarea
       className={inputVariants({
         hover,
+        bordered,
         size,
-        className: cn("leading-normal resize-none field-sizing-content", className),
+        className: cn(
+          "max-h-80 overflow-y-auto leading-normal resize-none field-sizing-content",
+          className,
+        ),
       })}
       {...passwordManagerAttributes(allowPasswordManager)}
       {...props}

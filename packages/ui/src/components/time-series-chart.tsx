@@ -368,6 +368,11 @@ export interface TimeSeriesChartProps extends Omit<ComponentProps<"div">, "child
    * when set.
    */
   onPointClick?: (date: Date, end: Date) => void
+  /**
+   * What a click on the plot does, said at the foot of the tooltip; shown only with
+   * `onPointClick`.
+   */
+  pointClickHint?: string
 }
 
 /**
@@ -400,6 +405,7 @@ export function TimeSeriesChart({
   noteColor = NOTE_COLOR,
   bucketEnd,
   onPointClick,
+  pointClickHint,
   className,
   ...props
 }: TimeSeriesChartProps) {
@@ -859,7 +865,7 @@ export function TimeSeriesChart({
     focusRing: false,
     tooltip: {
       use: tooltip,
-      // A click adds a note, so it never pins the tooltip.
+      // A click runs the caller's action, so it never pins the tooltip.
       sticky: false,
       motion: false,
       anchor: { x: "value", y: "plot-top" },
@@ -946,7 +952,7 @@ export function TimeSeriesChart({
                     notes={point.notes}
                     bucket={point.time}
                     end={point.end}
-                    hint={onPointClick ? "Click to add a note" : undefined}
+                    hint={onPointClick ? pointClickHint : undefined}
                     color={noteColor}
                     formatDate={formatNoteDate}
                   />

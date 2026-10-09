@@ -67,7 +67,7 @@ function SelectScrollDownButton({ className, ...props }: SelectPrimitive.ScrollD
 }
 
 const selectScrollButtonVariants = variants({
-  base: "absolute inset-x-0 z-10 bg-background animate-in fade-in-0 duration-150 ease-out",
+  base: "absolute inset-x-0 z-10 bg-popover animate-in fade-in-0 duration-150 ease-out",
   variants: {
     position: {
       top: "top-0 mask-b-from-0",
