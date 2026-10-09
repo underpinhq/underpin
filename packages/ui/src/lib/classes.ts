@@ -63,21 +63,6 @@ export const popupSurfaceClasses = "rounded-md bg-popover text-popover-foregroun
 export const POPUP_SIDE_OFFSET = 8
 
 /**
- * Marks that share one spot and cross-fade with a state: the outgoing mark shrinks, blurs and
- * fades, and the incoming one grows back into place. Reduced motion keeps the fade and drops
- * the growth and the blur. `IconSwap` swaps two marks with it; a status tile that cycles
- * through several marks gives each one `transition` and either `shown` or `hidden`.
- */
-export const iconSwapClasses = {
-  transition: [
-    "transition-[opacity,filter,scale] duration-200 ease-[cubic-bezier(0.2,0,0,1)]",
-    "motion-reduce:transition-[opacity] motion-reduce:scale-100 motion-reduce:blur-none",
-  ],
-  shown: "scale-100 opacity-100 blur-none",
-  hidden: "scale-[0.25] opacity-0 blur-[4px]",
-}
-
-/**
  * The surface every tooltip on the site is drawn on, Base UI's and the chart's alike: the popup
  * panel at caption size under the lower tooltip shadow, so a tooltip reads as the same card as
  * a menu or a popover, only smaller and closer to the page. `tooltipLabelClasses` mutes a label
