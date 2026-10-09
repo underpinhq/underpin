@@ -266,11 +266,12 @@ function BarListHeader({
   return (
     <thead className={cn("text-muted-foreground text-xs", className)} {...props}>
       <tr>
-        {/* The label column goes unnamed — the card's title and tab already say what the
-            rows are — so its corner is a plain cell holding the column open, not a header
-            of nothing. `aria-hidden` marks the empty cell as decoration, as the skeleton's
-            filler cells do. */}
-        <td aria-hidden className={cn(labelCellClasses, stickyClasses)} />
+        {/* The label column goes unnamed (the card's title and tab already say what the
+            rows are), so its corner is a plain cell holding the column open, not a header
+            of nothing. It stays in the accessibility tree: a hidden cell in a header row can
+            shift which header a screen reader pairs with each column. */}
+        {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label */}
+        <td className={cn(labelCellClasses, stickyClasses)} />
         {secondary !== undefined && <th className={cellClasses}>{secondary}</th>}
         {extras?.map((extra, index) => (
           <th key={index} className={cn(cellClasses, extra.className)}>

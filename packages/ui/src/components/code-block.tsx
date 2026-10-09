@@ -24,7 +24,16 @@ const codeBlockVariants = variants({
 
 interface CodeBlockProps extends ComponentProps<"pre">, VariantProps<typeof codeBlockVariants> {}
 
-/** A block of code to read and copy, in the page's muted fill. */
+/**
+ * A block of code to read and copy, in the page's muted fill. A block that scrolls sideways
+ * takes focus, so a keyboard can scroll it too.
+ */
 export function CodeBlock({ wrap, className, ...props }: CodeBlockProps) {
-  return <pre className={codeBlockVariants({ wrap, className })} {...props} />
+  return (
+    <pre
+      tabIndex={wrap ? undefined : 0}
+      className={codeBlockVariants({ wrap, className })}
+      {...props}
+    />
+  )
 }

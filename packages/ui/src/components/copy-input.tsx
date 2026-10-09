@@ -27,8 +27,6 @@ export function CopyInput({
 
   return (
     <div className="relative w-full">
-      {/* A field that exists to be copied is never a credential to fill, and a password
-          manager's inline button would sit under the copy button. */}
       <Input
         readOnly
         value={shown}
@@ -48,9 +46,6 @@ export function CopyInput({
 
           onCopy?.(event)
         }}
-        data-1p-ignore
-        data-lpignore="true"
-        data-bwignore
         {...props}
       />
 
