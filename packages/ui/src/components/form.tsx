@@ -167,8 +167,10 @@ export function Field({
       </div>
     )
   }
+  // Not a live region: the message is in the control's `aria-describedby`, so it is read when
+  // the submit moves focus there, and a live role would fire one alert per invalid field.
   const messageNode = message && (
-    <p id={messageId} role="alert" className={cn(descriptionClasses, "text-danger-foreground")}>
+    <p id={messageId} className={cn(descriptionClasses, "text-danger-foreground")}>
       {message}
     </p>
   )
@@ -628,7 +630,7 @@ export function FormError({ className }: FormErrorProps) {
     <form.Subscribe selector={state => errorMessage(state.errorMap.onSubmit)}>
       {message =>
         message ? (
-          <Callout variant="danger" className={className}>
+          <Callout variant="danger" live="assertive" className={className}>
             <CalloutText>{message}</CalloutText>
           </Callout>
         ) : null

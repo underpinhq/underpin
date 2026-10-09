@@ -70,3 +70,18 @@ export async function resize(width: number) {
 
   await act(async () => window.happyDOM?.setViewport({ width }))
 }
+
+/**
+ * The ids of the axe rules a rendered tree breaks. Two rules are left out. Colour contrast:
+ * happy-dom does no layout or painting, so axe cannot compute the colours a reader sees. And
+ * `region`, which wants all content inside a landmark: a component rendered alone has no page
+ * around it.
+ */
+export async function findAxeViolations(root: Element = document.body) {
+  const { default: axe } = await import("axe-core")
+  const result = await axe.run(root, {
+    rules: { "color-contrast": { enabled: false }, region: { enabled: false } },
+  })
+
+  return result.violations.map(violation => violation.id)
+}

@@ -45,14 +45,14 @@ const calloutIconVariants = variants({
 type CalloutVariant = "soft" | "warning" | "success" | "danger"
 
 /**
- * How assistive tech should treat each tone: the two failure tones interrupt, a success
- * confirmation is announced politely, and a plain note is neither.
+ * The role for each way a callout is announced. A callout on screen from the start is a note
+ * whatever its tone: a live role there would interrupt a screen reader on page load and read the
+ * callout twice. Only a callout that appears in answer to an action is live.
  */
 const calloutRoles = {
-  soft: "note",
-  warning: "alert",
-  success: "status",
-  danger: "alert",
+  off: "note",
+  polite: "status",
+  assertive: "alert",
 } as const
 
 const calloutDisc = <circle cx="12" cy="12" r="10" />
@@ -140,16 +140,23 @@ type CalloutProps = Omit<ComponentProps<typeof Stack>, "prefix" | "suffix"> &
 
     /** The slot to be rendered after the content, such as a single trailing link. */
     suffix?: ReactNode
+
+    /**
+     * Announces the callout when it appears, for one shown in answer to an action: `assertive`
+     * for a failure, `polite` for a confirmation. Leave it off for a callout that renders with
+     * the page.
+     */
+    live?: "polite" | "assertive"
   }
 
-function Callout({ children, className, variant, prefix, suffix, ...props }: CalloutProps) {
+function Callout({ children, className, variant, prefix, suffix, live, ...props }: CalloutProps) {
   const tone = variant ?? "soft"
 
   return (
     <Stack
       size="sm"
       wrap={false}
-      role={calloutRoles[tone]}
+      role={calloutRoles[live ?? "off"]}
       className={calloutVariants({ variant, className })}
       {...props}
     >
