@@ -22,14 +22,14 @@ const SelectValue = SelectPrimitive.Value
 function SelectTrigger({
   children,
   className,
-  hover = true,
+  interactive = true,
   size,
   ...props
 }: SelectPrimitive.Trigger.Props & VariantProps<typeof inputVariants>) {
   return (
     <SelectPrimitive.Trigger
       className={inputVariants({
-        hover,
+        interactive,
         size,
         className: cn("flex items-center justify-between", className),
       })}

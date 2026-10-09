@@ -2,7 +2,7 @@ import { variants } from "./variants"
 
 /**
  * Shared chrome for every interactive surface (buttons, inputs, select triggers, switches,
- * tabs): a snappy colour transition, a pointer cursor when `hover`, and, when `bordered`, the
+ * tabs): a snappy colour transition, a pointer cursor when `interactive`, and, when `bordered`, the
  * 1px edge with a stronger one on hover. The edge is a ring outside the box (`shadow-edge`),
  * never a border, like every edge in the library: it takes no layout space, so a bordered and
  * a borderless control of the same size are the same box, and a control lines up edge to edge
@@ -17,7 +17,7 @@ export const interactiveVariants = variants({
   base: "transition-[color,background-color,box-shadow,opacity,filter] duration-75 ease-out aria-invalid:shadow-edge-invalid aria-invalid:focus:shadow-edge-invalid",
 
   variants: {
-    hover: {
+    interactive: {
       true: "not-disabled:cursor-pointer",
     },
     bordered: {
@@ -26,10 +26,10 @@ export const interactiveVariants = variants({
   },
 
   compoundVariants: [
-    { hover: true, bordered: true, class: "hover:not-disabled:shadow-edge-hover" },
+    { interactive: true, bordered: true, class: "hover:not-disabled:shadow-edge-hover" },
   ],
 
   defaultVariants: {
-    hover: true,
+    interactive: true,
   },
 })

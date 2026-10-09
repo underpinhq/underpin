@@ -25,7 +25,7 @@ function Radio({ className, ...props }: RadioPrimitive.Root.Props) {
   return (
     <RadioPrimitive.Root
       className={cn(
-        interactiveVariants({ hover: false, bordered: true }),
+        interactiveVariants({ interactive: false, bordered: true }),
         "inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-card",
         "data-checked:bg-foreground data-checked:shadow-[0_0_0_1px_var(--color-foreground)]",
         "not-data-disabled:cursor-pointer data-disabled:opacity-50",

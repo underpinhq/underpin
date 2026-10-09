@@ -19,7 +19,7 @@ const Autocomplete = AutocompletePrimitive.Root
  */
 function AutocompleteInput({
   className,
-  hover,
+  interactive,
   size,
   allowPasswordManager,
   ...props
@@ -28,7 +28,7 @@ function AutocompleteInput({
   // `className` as a function of its own state too, which `variants` cannot take.
   return (
     <AutocompletePrimitive.Input
-      className={cn(inputVariants({ hover, size }), className)}
+      className={cn(inputVariants({ interactive, size }), className)}
       {...passwordManagerAttributes(allowPasswordManager)}
       {...props}
     />

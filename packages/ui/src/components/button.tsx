@@ -20,8 +20,8 @@ const buttonSurfaceClasses = [
 ]
 
 // The shared chrome without its edge or cursor, which the button draws on its surface layer
-// and gates on `hover` below.
-const buttonInteractiveClasses = interactiveVariants({ hover: false })
+// and gates on `interactive` below.
+const buttonInteractiveClasses = interactiveVariants({ interactive: false })
 
 const buttonVariants = variants({
   base: [
@@ -59,10 +59,10 @@ const buttonVariants = variants({
       sm: "h-7 px-2 gap-1.5",
       md: "h-control px-3 gap-1.5",
     },
-    hover: {
+    interactive: {
       // A press insets the surface layer by 1px on every edge while the label holds still, so
       // a wide button squeezes as much as a small one; a percentage scale squeezed in
-      // proportion to the size. `styles.css` dims instead on a touch screen. Rides `hover`: a
+      // proportion to the size. `styles.css` dims instead on a touch screen. Rides `interactive`: a
       // disabled control does not answer.
       true: "not-disabled:cursor-pointer active:not-disabled:not-aria-disabled:before:inset-px",
     },
@@ -70,7 +70,7 @@ const buttonVariants = variants({
 
   compoundVariants: [
     {
-      hover: true,
+      interactive: true,
       bordered: true,
       class: "hover:not-disabled:before:shadow-edge-hover data-popup-open:before:shadow-edge-hover",
     },
@@ -79,7 +79,7 @@ const buttonVariants = variants({
   defaultVariants: {
     variant: "primary",
     size: "md",
-    hover: true,
+    interactive: true,
   },
 })
 
@@ -116,7 +116,7 @@ function Button({
   suffix,
   variant,
   size,
-  hover = true,
+  interactive = true,
   bordered,
   ...rest
 }: ButtonProps) {
@@ -129,7 +129,7 @@ function Button({
       className: buttonVariants({
         variant,
         size,
-        hover,
+        interactive,
         bordered: bordered ?? (variant === "secondary" || variant === "secondary-danger"),
         className: cn(square && buttonSquareClasses, className),
       }),

@@ -21,7 +21,7 @@ const inputVariants = variants({
   },
 
   defaultVariants: {
-    hover: false,
+    interactive: false,
     bordered: true,
     size: "md",
   },
@@ -54,10 +54,17 @@ type InputProps = Omit<ComponentProps<"input">, "size"> &
   VariantProps<typeof inputVariants> &
   PasswordManagerProps
 
-function Input({ className, hover, bordered, size, allowPasswordManager, ...props }: InputProps) {
+function Input({
+  className,
+  interactive,
+  bordered,
+  size,
+  allowPasswordManager,
+  ...props
+}: InputProps) {
   return (
     <input
-      className={inputVariants({ hover, bordered, size, className })}
+      className={inputVariants({ interactive, bordered, size, className })}
       {...passwordManagerAttributes(allowPasswordManager)}
       {...props}
     />

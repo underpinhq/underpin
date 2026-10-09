@@ -36,7 +36,8 @@ function NavButtonShell({
 }
 
 type NavButtonProps = NavButtonShellProps & {
-  title: string
+  /** The row's text, and the name its avatar takes initials from. */
+  label: string
   avatar?: string
 }
 
@@ -44,10 +45,10 @@ type NavButtonProps = NavButtonShellProps & {
  * Compact nav trigger: a 20px avatar, one line of text and whatever `suffix` the caller
  * passes (usually a chevron). Secondary text belongs in the menu it opens.
  */
-function NavButton({ avatar, title, ...props }: Omit<NavButtonProps, "leading" | "children">) {
+function NavButton({ avatar, label, ...props }: Omit<NavButtonProps, "leading" | "children">) {
   return (
-    <NavButtonShell leading={<EntityAvatar size="sm" src={avatar} name={title} />} {...props}>
-      {title}
+    <NavButtonShell leading={<EntityAvatar size="sm" src={avatar} name={label} />} {...props}>
+      {label}
     </NavButtonShell>
   )
 }

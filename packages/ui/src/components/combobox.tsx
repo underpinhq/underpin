@@ -35,14 +35,14 @@ const ComboboxGroup = ComboboxPrimitive.Group
  */
 function ComboboxInput({
   className,
-  hover,
+  interactive,
   size,
   ...props
 }: Omit<ComboboxPrimitive.Input.Props, "size"> & VariantProps<typeof inputVariants>) {
   return (
     <ComboboxPrimitive.Input
       className={inputVariants({
-        hover,
+        interactive,
         size,
         className: cn("focus:shadow-edge-focus", className),
       })}

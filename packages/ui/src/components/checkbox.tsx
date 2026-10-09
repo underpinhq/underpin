@@ -20,7 +20,7 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
   return (
     <CheckboxPrimitive.Root
       className={cn(
-        interactiveVariants({ hover: false }),
+        interactiveVariants({ interactive: false }),
         "inline-flex size-4 shrink-0 items-center justify-center rounded-sm bg-card text-background shadow-[0_0_0_1px_var(--color-input)]",
         "data-checked:bg-foreground data-checked:shadow-[0_0_0_1px_var(--color-foreground)]",
         "data-indeterminate:bg-foreground data-indeterminate:shadow-[0_0_0_1px_var(--color-foreground)]",

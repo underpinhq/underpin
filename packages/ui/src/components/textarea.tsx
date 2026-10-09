@@ -12,7 +12,7 @@ type TextareaProps = Omit<ComponentProps<"textarea">, "size"> &
  */
 function Textarea({
   className,
-  hover,
+  interactive,
   bordered,
   size,
   allowPasswordManager,
@@ -21,7 +21,7 @@ function Textarea({
   return (
     <textarea
       className={inputVariants({
-        hover,
+        interactive,
         bordered,
         size,
         className: cn(
