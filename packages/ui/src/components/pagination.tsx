@@ -50,21 +50,19 @@ export function Pagination({
           variant="secondary"
           size="sm"
           aria-label="Previous page"
+          prefix={<ChevronLeftIcon />}
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
-        >
-          <ChevronLeftIcon />
-        </Button>
+        />
 
         <Button
           variant="secondary"
           size="sm"
           aria-label="Next page"
+          prefix={<ChevronRightIcon />}
           disabled={page >= pageCount}
           onClick={() => onPageChange(page + 1)}
-        >
-          <ChevronRightIcon />
-        </Button>
+        />
       </div>
     </div>
   )
