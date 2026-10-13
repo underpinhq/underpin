@@ -38,7 +38,7 @@
     "@base-ui/react": "^1.8.0",
     "@happy-dom/global-registrator": "^20.14.5",
     "@tanstack/react-form": "1.33.5",
-    "@types/bun": "^1.4.2",
+    "@types/bun": "^1.4.3",
     "@types/d3-shape": "3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
