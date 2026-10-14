@@ -10,7 +10,7 @@ const pingVariants = variants({
       success: "text-success",
       warning: "text-warning",
       danger: "text-danger",
-      neutral: "text-muted-foreground",
+      neutral: "text-ink-muted",
     } satisfies Record<Tone, string>,
     size: {
       sm: "size-1.5",
@@ -21,7 +21,7 @@ const pingVariants = variants({
      * A ring in the surface colour, for a dot laid over an image or another element.
      */
     outline: {
-      true: "ring-2 ring-card",
+      true: "ring-2 ring-surface",
     },
   },
 

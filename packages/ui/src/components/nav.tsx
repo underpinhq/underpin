@@ -41,7 +41,7 @@ const navAffixClasses = "[&>*:first-child]:ml-0 [&>*:last-child]:mr-0"
  * `bordered` row is the 34px control height, so it lines up with the toolbar controls. Both
  * heights are fixed rather than padded, so a row leading with a taller visual keeps its size.
  *
- * `link`: a nav link or a settings tab, muted at rest, the muted fill on hover, and the same
+ * `link`: a nav link or a settings tab, muted at rest, the fill on hover, and the same
  * fill with dark text when active. A coarse pointer grows the row to 36px, a finger-sized target that keeps the rail compact.
  * The label is the control size, set here so it survives the merge with the Button's own text
  * class. The active state keys off `aria-current="page"`, which router links set on their own
@@ -65,13 +65,13 @@ export const navItem = variants({
   variants: {
     variant: {
       link: [
-        "h-8 pointer-coarse:h-9 text-muted-foreground hover:bg-muted hover:text-foreground",
+        "h-8 pointer-coarse:h-9 text-ink-muted hover:bg-fill hover:text-ink",
         controlTextClasses,
         // A 16px glyph drawn inside the 20px column an avatar fills.
         "[&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:p-0.5",
-        "aria-[current=page]:bg-muted aria-[current=page]:text-foreground",
+        "aria-[current=page]:bg-fill aria-[current=page]:text-ink",
       ],
-      bordered: "h-control py-0 bg-card hover:bg-card",
+      bordered: "h-control py-0 bg-surface hover:bg-surface",
       flat: "h-8",
     },
   },

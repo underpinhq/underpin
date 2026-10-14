@@ -54,7 +54,7 @@ export const popupBackdropClasses = "fixed inset-0 z-50 touch-none"
  * `shadow-popup`, which carries the 1px edge as its first layer. Menu, Combobox, Select,
  * Autocomplete and Popover share it so they read as the same card.
  */
-export const popupSurfaceClasses = "rounded-md bg-popover text-popover-foreground shadow-popup"
+export const popupSurfaceClasses = "rounded-md bg-overlay text-ink shadow-popup"
 
 /**
  * The distance from a popup to the trigger it opens from. Both edges are rings drawn a pixel
@@ -68,16 +68,15 @@ export const POPUP_SIDE_OFFSET = 8
  * a menu or a popover, only smaller and closer to the page. `tooltipLabelClasses` mutes a label
  * against it and `tooltipRuleClasses` draws a rule inside it.
  */
-export const tooltipSurfaceClasses =
-  "rounded-md bg-popover text-popover-foreground shadow-tooltip text-xs"
-export const tooltipLabelClasses = "text-muted-foreground"
-export const tooltipRuleClasses = "border-border"
+export const tooltipSurfaceClasses = "rounded-md bg-overlay text-ink shadow-tooltip text-xs"
+export const tooltipLabelClasses = "text-ink-muted"
+export const tooltipRuleClasses = "border-edge"
 
 /**
  * Small muted label over a group of items: sidebar sections, menu groups. One place so every
  * eyebrow in the app shares its size and weight.
  */
-export const eyebrowClasses = "text-[0.6875rem]/tight font-medium text-muted-foreground"
+export const eyebrowClasses = "text-[0.6875rem]/tight font-medium text-ink-muted"
 
 /**
  * The smallest label in the system: a chart axis tick, a calendar weekday header. Size only,
@@ -90,7 +89,7 @@ export const tickLabelClasses = "text-[0.6875rem]"
  * The caller sets the circle's size.
  */
 export const iconTileClasses =
-  "flex shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground [&_svg]:size-5"
+  "flex shrink-0 items-center justify-center rounded-full bg-fill text-ink-muted [&_svg]:size-5"
 
 /**
  * Muted supporting copy under a heading, label, or control: one step under the 14px label it
@@ -98,8 +97,7 @@ export const iconTileClasses =
  * description is a sentence to read rather than a label to scan. The `length:` hint is what
  * keeps it a font size through the class-merge engines (see `controlTextClasses`).
  */
-export const descriptionClasses =
-  "text-(length:--text-control) leading-normal text-muted-foreground"
+export const descriptionClasses = "text-(length:--text-control) leading-normal text-ink-muted"
 
 /**
  * The default control font size + line height (buttons, inputs, selects, menu items, tabs,
@@ -107,7 +105,7 @@ export const descriptionClasses =
  * a `text-control` theme utility on purpose: a *named* custom text size is invisible to the
  * class-merge engines (`cn` and tailwind-variants' twMerge), which fall back to treating
  * `text-control` as a text COLOR and drop it the moment a variant adds its own
- * `text-secondary-foreground`/`text-background`/... , leaving the control to inherit the
+ * `text-ink-secondary`/`text-ink-inverse`/... , leaving the control to inherit the
  * page's 16px. The `length:` hint keeps it classified as a font-size so it survives the merge.
  */
 export const controlTextClasses =
@@ -127,7 +125,7 @@ export const controlTextClasses =
 export const popupItemClasses = cn(
   "flex cursor-pointer select-none items-center rounded-sm py-1.5",
   controlTextClasses,
-  "text-secondary-foreground outline-none focus:bg-accent focus:text-accent-foreground data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:cursor-not-allowed data-disabled:opacity-50",
+  "text-ink-secondary outline-none focus:bg-fill-subtle focus:text-ink-secondary data-highlighted:bg-fill-subtle data-highlighted:text-ink-secondary data-disabled:cursor-not-allowed data-disabled:opacity-50",
 )
 
 /**
@@ -135,7 +133,7 @@ export const popupItemClasses = cn(
  * `p-1` so a separator's `-mx-1` reaches the panel edge.
  */
 export const popupGroupLabelClasses = cn("px-2 pt-1.5 pb-1", eyebrowClasses)
-export const popupSeparatorClasses = "-mx-1 my-1 h-px bg-border"
+export const popupSeparatorClasses = "-mx-1 my-1 h-px bg-edge"
 
 /**
  * The line that stands in for a floating list while nothing matches, or reports its loading
@@ -144,7 +142,7 @@ export const popupSeparatorClasses = "-mx-1 my-1 h-px bg-border"
 export const popupEmptyClasses = cn(
   "px-3 py-2",
   controlTextClasses,
-  "text-muted-foreground empty:m-0 empty:p-0",
+  "text-ink-muted empty:m-0 empty:p-0",
 )
 
 /**
@@ -172,6 +170,6 @@ export const separateTableClasses = "w-full table-fixed border-separate border-s
  * caller sets `top-*`, which depends on what else is pinned above the table.
  */
 export const groupHeadingClasses = [
-  "sticky z-10 h-8 border-b text-left font-semibold text-foreground text-xs",
-  "bg-[color-mix(in_oklab,var(--color-muted)_40%,var(--color-card))]",
+  "sticky z-10 h-8 border-b text-left font-semibold text-ink text-xs",
+  "bg-[color-mix(in_oklab,var(--color-fill)_40%,var(--color-surface))]",
 ].join(" ")

@@ -77,7 +77,7 @@ function SegmentedControl<Value>({
         className={cn(
           slots.root(),
           // The pill's fill on the checked option itself, until the pill has a box to take.
-          "[&:not([data-measured])_[data-checked]]:bg-muted",
+          "[&:not([data-measured])_[data-checked]]:bg-fill",
           className,
         )}
         onValueChange={(next, eventDetails) => {
@@ -116,7 +116,7 @@ const SegmentedControlItem = memo(function SegmentedControlItem<Value>({
     <RadioPrimitive.Root
       className={cn(
         segmentedVariants({ variant, size }).item(),
-        "not-data-disabled:cursor-pointer data-disabled:opacity-50 data-checked:text-foreground",
+        "not-data-disabled:cursor-pointer data-disabled:opacity-50 data-checked:text-ink",
         className,
       )}
       {...props}

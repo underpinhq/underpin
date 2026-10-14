@@ -60,7 +60,7 @@ const PLOT_HEIGHT = 256
 /** The `tickLabelClasses` size in px, as the chart renderer takes it. */
 const TICK_FONT_SIZE = 11
 const GRID: ChartGuideLineStyle = {
-  stroke: "var(--color-border)",
+  stroke: "var(--color-edge)",
   strokeOpacity: 1,
   strokeDasharray: "2 3",
 }
@@ -208,7 +208,7 @@ function SeriesLegend({ series, totals, formatValue }: SeriesLegendProps) {
             className="h-0.5 w-2.5 shrink-0 rounded-[1px] bg-(--color-swatch)"
             style={{ "--color-swatch": entry.color } as CSSProperties}
           />
-          <span className="text-secondary-foreground">{entry.label}</span>
+          <span className="text-ink-secondary">{entry.label}</span>
           {totals && (
             <span className="font-medium tabular-nums">
               {formatValue(totals.get(entry.key) ?? 0)}
@@ -222,7 +222,7 @@ function SeriesLegend({ series, totals, formatValue }: SeriesLegendProps) {
 
 /** The dot a line shows at the hovered bucket, ringed in the card's colour. */
 function focusMarker(color: string) {
-  return { radius: 4, fill: color, stroke: "var(--color-card)", strokeWidth: 2 }
+  return { radius: 4, fill: color, stroke: "var(--color-surface)", strokeWidth: 2 }
 }
 
 /** A bucket as the chart draws it: the point, where its bucket starts and ends, and its notes. */
@@ -262,7 +262,7 @@ function noteMarkers(times: number[], baseline: number, scaleId: string, color: 
               [cx, cy + NOTE_RADIUS],
               [cx - NOTE_RADIUS, cy],
             ],
-            style: { fill: color, stroke: "var(--color-card)", strokeWidth: 1.5 },
+            style: { fill: color, stroke: "var(--color-surface)", strokeWidth: 1.5 },
           }
         }),
       }
@@ -719,7 +719,7 @@ export function TimeSeriesChart({
         y: () => low,
         match: "x",
         // Solid: a focus guide's rule is dashed by default.
-        xRule: { stroke: "var(--color-foreground)", strokeOpacity: 0.25, strokeDasharray: "none" },
+        xRule: { stroke: "var(--color-ink)", strokeOpacity: 0.25, strokeDasharray: "none" },
         motion: false,
         marker: false,
       }),
@@ -851,9 +851,9 @@ export function TimeSeriesChart({
       },
     ],
     theme: {
-      foreground: "var(--color-foreground)",
-      muted: "var(--color-muted-foreground)",
-      grid: "var(--color-border)",
+      foreground: "var(--color-ink)",
+      muted: "var(--color-ink-muted)",
+      grid: "var(--color-edge)",
       background: "transparent",
     },
     // The value labels sit inside the plot, so neither side reserves room for them: an
@@ -925,7 +925,7 @@ export function TimeSeriesChart({
             "[&_[data-ts-key^=bar-tick-label]]:tracking-tighter [&_[data-ts-key^=bar-tick-label]]:tabular-nums [&_[data-ts-key^=y-tick-label]]:tracking-tighter [&_[data-ts-key^=y-tick-label]]:tabular-nums",
             // Value labels sit over the plot; a card-coloured outline keeps them legible where
             // the line or a bar passes under them.
-            "[&_[data-ts-key^=bar-tick-label]]:stroke-card [&_[data-ts-key^=bar-tick-label]]:stroke-3 [&_[data-ts-key^=bar-tick-label]]:[paint-order:stroke] [&_[data-ts-key^=y-tick-label]]:stroke-card [&_[data-ts-key^=y-tick-label]]:stroke-3 [&_[data-ts-key^=y-tick-label]]:[paint-order:stroke]",
+            "[&_[data-ts-key^=bar-tick-label]]:stroke-surface [&_[data-ts-key^=bar-tick-label]]:stroke-3 [&_[data-ts-key^=bar-tick-label]]:[paint-order:stroke] [&_[data-ts-key^=y-tick-label]]:stroke-surface [&_[data-ts-key^=y-tick-label]]:stroke-3 [&_[data-ts-key^=y-tick-label]]:[paint-order:stroke]",
             "[--ts-chart-tooltip-background:transparent] [--ts-chart-tooltip-border:none] [--ts-chart-tooltip-max-width:none] [--ts-chart-tooltip-padding:0] [--ts-chart-tooltip-shadow:none]",
           )}
           onSelect={point => {

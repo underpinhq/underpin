@@ -2,7 +2,7 @@ import type { ComponentProps } from "react"
 import { variants, type VariantProps } from "../lib/variants"
 
 const codeBlockVariants = variants({
-  base: "rounded-lg bg-muted p-4 font-mono text-xs",
+  base: "rounded-lg bg-fill p-4 font-mono text-xs",
 
   variants: {
     /**
@@ -25,7 +25,7 @@ const codeBlockVariants = variants({
 interface CodeBlockProps extends ComponentProps<"pre">, VariantProps<typeof codeBlockVariants> {}
 
 /**
- * A block of code to read and copy, in the page's muted fill. A block that scrolls sideways
+ * A block of code to read and copy, in the fill. A block that scrolls sideways
  * takes focus, so a keyboard can scroll it too.
  */
 export function CodeBlock({ wrap, className, ...props }: CodeBlockProps) {

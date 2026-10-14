@@ -26,7 +26,7 @@ function formatInitials(name: string, max = 0) {
 // a border, so it draws over the artwork instead of shrinking the box it sits in.
 const entityAvatar = variants({
   slots: {
-    root: "rounded-md outline outline-foreground/10 -outline-offset-1",
+    root: "rounded-md outline outline-ink/10 -outline-offset-1",
     image: "p-[7.5%]",
     fallback: "",
   },

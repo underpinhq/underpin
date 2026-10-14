@@ -11,7 +11,7 @@ import { SectionHeader } from "./section-header"
  * pointer. Every card, list card and stat strip is this recipe; change it here and it changes
  * everywhere.
  */
-export const cardSurfaceClasses = "overflow-clip rounded-lg bg-card shadow-card"
+export const cardSurfaceClasses = "overflow-clip rounded-lg bg-surface shadow-card"
 
 const cardVariants = variants({
   base: [
@@ -83,7 +83,7 @@ function CardFooter({ className, render, ...props }: useRender.ComponentProps<"d
     defaultTagName: "div",
     props: {
       className: cn(
-        "flex flex-wrap items-center justify-end gap-2 border-t bg-background p-4 md:px-5",
+        "flex flex-wrap items-center justify-end gap-2 border-t bg-canvas p-4 md:px-5",
         controlTextClasses,
         className,
       ),

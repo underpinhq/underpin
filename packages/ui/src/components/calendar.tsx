@@ -13,7 +13,7 @@ import { cn } from "../lib/variants"
 
 /** The month back/forward arrow, on both the single and the two-month layout. */
 const navButton =
-  "row-start-1 inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-secondary-foreground transition-colors hover:bg-muted hover:text-foreground aria-disabled:opacity-40"
+  "row-start-1 inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-ink-secondary transition-colors hover:bg-fill hover:text-ink aria-disabled:opacity-40"
 
 /**
  * The month navigation arrows, drawn from this package's own glyph set rather than
@@ -55,13 +55,13 @@ function DayButton({ day: _day, modifiers, className, ...props }: DayButtonProps
         "relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-xs transition-colors",
         "disabled:opacity-40",
         filled
-          ? "bg-foreground font-medium text-background"
-          : "text-secondary-foreground hover:bg-muted hover:text-foreground",
+          ? "bg-ink font-medium text-ink-inverse"
+          : "text-ink-secondary hover:bg-fill hover:text-ink",
         // Every day of a range is set in medium, so the span reads as one block at a glance.
-        modifiers.range_middle && "font-medium text-foreground",
+        modifiers.range_middle && "font-medium text-ink",
         // A neighbouring month's day is still a day that can be picked, so it is muted rather
         // than dimmed out of reach.
-        modifiers.outside && !filled && "text-muted-foreground",
+        modifiers.outside && !filled && "text-ink-muted",
         // A dot under the number, in whatever colour the number itself is.
         modifiers.today &&
           "font-medium after:absolute after:bottom-1 after:left-1/2 after:size-1 after:-translate-x-1/2 after:rounded-full after:bg-current",
@@ -133,15 +133,15 @@ export function Calendar({ className, classNames, fluid, ...props }: CalendarPro
           fluid && "w-full table-fixed",
         ),
         weekdays: "",
-        weekday: cn("pb-2 font-normal text-muted-foreground", tickLabelClasses, !fluid && "w-8"),
+        weekday: cn("pb-2 font-normal text-ink-muted", tickLabelClasses, !fluid && "w-8"),
         week: "",
         // The row's outer cells round the band where a range wraps onto the next week.
         day: "p-0 text-center first:rounded-l-md last:rounded-r-md",
         // The band behind a selected range. `range_start`/`range_end` round its outer edge; a
         // one-day range picks up both and rounds on both sides.
-        range_start: "rounded-l-md bg-muted",
-        range_middle: "bg-muted",
-        range_end: "rounded-r-md bg-muted",
+        range_start: "rounded-l-md bg-fill",
+        range_middle: "bg-fill",
+        range_end: "rounded-r-md bg-fill",
         // Left blank on purpose: `DayButton` draws these states from the modifiers instead,
         // where conflicting ones can be resolved in order.
         selected: "",

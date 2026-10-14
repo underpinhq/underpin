@@ -216,22 +216,22 @@ function StatStripItem({
         // Hairline divider before every neighbour: between the columns while the strip is
         // stacked, then between the cells of the single row. Hidden on whichever item starts
         // a row, which is every other one at two-up and every third at three-up.
-        "before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-border",
+        "before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-edge",
         "first:before:hidden max-sm:[&:nth-child(odd)]:before:hidden",
         "group-data-[row=lg]/strip:sm:max-lg:[&:nth-child(3n+1)]:before:hidden",
         "group-data-[row=wide]/strip:sm:max-[1360px]:[&:nth-child(3n+1)]:before:hidden",
         // And one above every row after the first while the strip is stacked: from the third
         // item at two-up, the fourth at three-up. The single row has nothing above it.
-        "after:absolute after:inset-x-0 after:top-0 after:hidden after:h-px after:bg-border",
+        "after:absolute after:inset-x-0 after:top-0 after:hidden after:h-px after:bg-edge",
         "max-sm:[&:nth-child(n+3)]:after:block",
         "group-data-[row=lg]/strip:sm:max-lg:[&:nth-child(n+4)]:after:block",
         "group-data-[row=wide]/strip:sm:max-[1360px]:[&:nth-child(n+4)]:after:block",
         // The cells run flush to the strip's edges, so the selected one is a soft fill over
         // the full cell with no radius, and the hairlines either side of it stay. The value
         // is full-strength whichever way; the label is muted until the cell is selected.
-        "data-selected:bg-muted data-selected:[&_[data-label]]:text-foreground",
+        "data-selected:bg-fill data-selected:[&_[data-label]]:text-ink",
         // A hovered cell takes half the fill, so the selected one still reads as the one on.
-        "[&:is(button)]:hover:not-data-selected:bg-muted/50",
+        "[&:is(button)]:hover:not-data-selected:bg-fill-subtle",
         // A surface that clips would cut a focus outline drawn past a flush cell, so the
         // outline sits inside the cell instead.
         "focus-visible:outline-offset-[-2px]",
@@ -241,7 +241,7 @@ function StatStripItem({
         <>
           <p
             data-label
-            className="flex items-baseline justify-between gap-2 text-muted-foreground text-sm"
+            className="flex items-baseline justify-between gap-2 text-ink-muted text-sm"
           >
             <span id={`${id}-label`} className="min-w-0 truncate">
               {name ? (
@@ -275,7 +275,7 @@ function StatStripItem({
               <p
                 id={`${id}-hint`}
                 className={cn(
-                  "truncate text-muted-foreground text-sm",
+                  "truncate text-ink-muted text-sm",
                   "transition-[translate,filter] duration-250 ease-out-expo motion-reduce:transition-none",
                   hintHidden && "-translate-y-1.5 blur-[4px]",
                 )}

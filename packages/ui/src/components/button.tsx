@@ -37,17 +37,17 @@ const buttonVariants = variants({
       // Each hover look also holds while the button's menu or popover is open (Base UI marks the
       // trigger `data-popup-open`), so the trigger reads as the thing that opened it.
       primary:
-        "text-background before:bg-foreground hover:not-aria-disabled:before:opacity-90 data-popup-open:before:opacity-90",
+        "text-ink-inverse before:bg-ink hover:not-aria-disabled:before:opacity-90 data-popup-open:before:opacity-90",
       secondary:
-        "before:bg-card text-secondary-foreground hover:not-aria-disabled:before:bg-muted hover:not-aria-disabled:text-foreground data-popup-open:before:bg-muted data-popup-open:text-foreground",
-      soft: "before:bg-muted text-secondary-foreground hover:not-aria-disabled:before:bg-muted/75 hover:not-aria-disabled:text-foreground data-popup-open:before:bg-muted/75 data-popup-open:text-foreground",
+        "before:bg-surface text-ink-secondary hover:not-aria-disabled:before:bg-fill hover:not-aria-disabled:text-ink data-popup-open:before:bg-fill data-popup-open:text-ink",
+      soft: "before:bg-fill text-ink-secondary hover:not-aria-disabled:before:bg-fill hover:not-aria-disabled:text-ink data-popup-open:before:bg-fill data-popup-open:text-ink",
       ghost:
-        "text-secondary-foreground hover:not-aria-disabled:before:bg-muted hover:not-aria-disabled:text-foreground data-popup-open:before:bg-muted data-popup-open:text-foreground",
+        "text-ink-secondary hover:not-aria-disabled:before:bg-fill hover:not-aria-disabled:text-ink data-popup-open:before:bg-fill data-popup-open:text-ink",
       danger:
         "before:bg-danger text-danger-on hover:not-aria-disabled:before:bg-danger/90 data-popup-open:before:bg-danger/90",
       // A page's trigger for a destructive action; the solid `danger` is for the confirm.
       "secondary-danger":
-        "before:bg-card text-danger-foreground hover:not-aria-disabled:before:bg-muted data-popup-open:before:bg-muted",
+        "before:bg-surface text-danger-ink hover:not-aria-disabled:before:bg-fill data-popup-open:before:bg-fill",
     },
     bordered: {
       true: "before:shadow-edge",

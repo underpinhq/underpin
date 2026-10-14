@@ -4,7 +4,7 @@ import { variants, type VariantProps } from "../lib/variants"
 const inlineActionVariants = variants({
   // The label carries the weight, so a control reads as one against the plain text beside it
   // at the same size. Size and colour are the surrounding strip's, never this component's.
-  base: "flex w-fit items-center gap-1.5 font-medium text-muted-foreground hover:text-foreground",
+  base: "flex w-fit items-center gap-1.5 font-medium text-ink-muted hover:text-ink",
 
   variants: {
     /**

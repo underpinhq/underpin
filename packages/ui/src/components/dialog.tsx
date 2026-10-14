@@ -139,7 +139,7 @@ const dialogContentVariants = variants({
   // The popup carries no padding of its own: every section owns its own band, a `DialogBody`
   // for the padded block, a `DialogHeader` and `DialogFooter` for the ones with a hairline.
   base: [
-    "fixed left-1/2 z-50 grid w-[calc(100vw-2rem)] -translate-x-1/2 overflow-y-auto rounded-xl bg-card shadow-modal outline-none",
+    "fixed left-1/2 z-50 grid w-[calc(100vw-2rem)] -translate-x-1/2 overflow-y-auto rounded-xl bg-surface shadow-modal outline-none",
     // The corner X is the fallback for a dialog with no header; a header hosts its own. Matched
     // on the content rather than as the header's sibling, so a header wrapped in a `contents`
     // form still retires it instead of leaving two X's stacked in the corner.
@@ -188,7 +188,7 @@ const dialogContentVariants = variants({
  * up once it is scrolled to the top, so a swipe on a scrolled list scrolls it.
  */
 const sheetPopup = [
-  "flex max-h-[calc(100dvh-3rem)] w-full touch-none flex-col overflow-hidden rounded-t-xl bg-card shadow-modal outline-none",
+  "flex max-h-[calc(100dvh-3rem)] w-full touch-none flex-col overflow-hidden rounded-t-xl bg-surface shadow-modal outline-none",
   "[transform:translateY(var(--drawer-swipe-movement-y))]",
   "transition-transform duration-[450ms] ease-[cubic-bezier(0.32,0.72,0,1)]",
   "data-swiping:select-none data-swiping:duration-0",
@@ -262,7 +262,7 @@ function DialogSurface({
         <Drawer.Viewport className="fixed inset-0 z-50 flex items-end">
           <Drawer.Popup className={cn(sheetPopup)} {...props}>
             {/* The grabber: says the sheet pulls down, and is the one part always in reach. */}
-            <div className="mx-auto my-2.5 h-1 w-9 shrink-0 rounded-full bg-border" />
+            <div className="mx-auto my-2.5 h-1 w-9 shrink-0 rounded-full bg-edge" />
 
             <Drawer.Content className={cn(sheetContent, className)}>{body}</Drawer.Content>
           </Drawer.Popup>
@@ -414,7 +414,7 @@ function DialogFooter({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "flex flex-col flex-wrap gap-2 border-t bg-background px-6 py-4 sm:flex-row sm:justify-end",
+        "flex flex-col flex-wrap gap-2 border-t bg-canvas px-6 py-4 sm:flex-row sm:justify-end",
         // The control type scale, as on a card's footer, so an `InlineAction` lines up with
         // the buttons beside it.
         controlTextClasses,
@@ -440,7 +440,7 @@ function DialogClose(props: ComponentProps<typeof Button>) {
  * panel's right hairline, so the panel carries no border of its own.
  */
 const sidePopup = [
-  "flex h-full w-70 touch-none flex-col bg-background shadow-drawer outline-none",
+  "flex h-full w-70 touch-none flex-col bg-canvas shadow-drawer outline-none",
   "[transform:translateX(var(--drawer-swipe-movement-x))]",
   "transition-transform duration-[450ms] ease-[cubic-bezier(0.32,0.72,0,1)]",
   "data-swiping:select-none data-swiping:duration-0",

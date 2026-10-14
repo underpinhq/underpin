@@ -138,8 +138,8 @@ export function CopyButton({
               value={clipboard.status}
               marks={{
                 idle: <CopyIcon className="size-3.5" />,
-                copied: <CheckIcon className="size-3.5 text-success-foreground" />,
-                failed: <XIcon className="size-3.5 text-danger-foreground" />,
+                copied: <CheckIcon className="size-3.5 text-success-ink" />,
+                failed: <XIcon className="size-3.5 text-danger-ink" />,
               }}
             />
           }

@@ -5,21 +5,25 @@
  * THIS stylesheet, so the same directive works in both consumption modes:
  *   - built:  node_modules/@dirstack/ui/dist/styles.css scans the sibling dist folder (.js)
  *   - source: @dirstack/ui/src/styles.css scans the sibling src folder (.ts, .tsx)
- * Either way the class names baked into the components (bg-background,
- * text-muted-foreground, the popover animation utilities, etc.) get generated.
+ * Either way the class names baked into the components (bg-canvas,
+ * text-ink-muted, the popover animation utilities, etc.) get generated.
  * The consuming app still owns the `@import "tailwindcss"` in its own entry.
  */
 @source "./";
 
 /*
- * Every color is a `light-dark()` pair, resolved by the element's `color-scheme`: unset
- * follows the OS, `[data-theme="dark"|"light"]` forces one (see the base layer below).
- * Every neutral sits on hue 80 with chroma scaled to lightness, so canvas, fills, hairlines
- * and ink read as one grey. The
- * `brand` tokens are the tenant accent (primary chart series, links, live ping); it never
- * fills a button, a heading or a focus ring. The rest of the set mirrors shadcn/ui
- * (background … sidebar-ring, chart-1…5) so app themes port over unchanged; the
- * success/warning/danger trios are this library's additions.
+ * Every colour is a `light-dark()` pair, resolved by the element's `color-scheme`: unset follows
+ * the OS, `[data-theme="dark"|"light"]` forces one (see the base layer below). The set has seven
+ * groups, and every token a component uses is one of them:
+ *   - surfaces (`canvas`, `surface`, `overlay`): opaque, one per height
+ *   - ink (`ink`, `ink-secondary`, `ink-muted`, `ink-inverse`): text and icons
+ *   - fills and edges (`fill-subtle` … `edge-strong`): backgrounds and 1px outlines
+ *   - brand (`brand`, `-ink`, `-subtle`, `-on`): checked controls, links, the first chart series
+ *   - focus: the keyboard focus ring alone
+ *   - status (`success`, `warning`, `danger`, each with `-ink`, `-subtle`, `-on`)
+ *   - chart series and the scrim
+ * Every coloured role takes the same suffixes: the solid, `-ink` for text on the canvas
+ * (>= 4.5:1 there), `-subtle` for a tinted fill, `-on` for text and icons on the solid.
  */
 @theme {
   --system-font:
@@ -27,81 +31,80 @@
     "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
     "Segoe UI Symbol", "Noto Color Emoji";
 
-  --color-background: light-dark(oklch(0.985 0.002 80), oklch(0.218 0.004 80));
-  --color-foreground: light-dark(oklch(0.21 0.006 80), oklch(0.985 0.002 80));
-  --color-card: light-dark(oklch(1 0 0), oklch(0.25 0.0045 80));
-  --color-card-foreground: var(--color-foreground);
-  --color-popover: light-dark(oklch(1 0 0), oklch(0.268 0.0045 80));
-  --color-popover-foreground: var(--color-foreground);
-  --color-primary: light-dark(oklch(0.21 0.006 80), oklch(0.97 0.001 80));
-  --color-primary-foreground: light-dark(oklch(0.985 0.002 80), oklch(0.218 0.004 80));
-  --color-secondary: light-dark(oklch(0.97 0.003 80), oklch(0.305 0.005 80));
-  --color-secondary-foreground: light-dark(oklch(0.37 0.006 80), oklch(0.94 0.003 80));
-  --color-muted: var(--color-secondary);
-  --color-muted-foreground: light-dark(oklch(0.556 0.006 80), oklch(0.77 0.004 80));
-  --color-accent: light-dark(oklch(0.97 0.003 80), oklch(0.285 0.005 80));
-  --color-accent-foreground: var(--color-secondary-foreground);
+  /*
+   * Surfaces, ink, fills and edges are all steps of one gray ramp (`--gray-1` … `--gray-12`,
+   * in the base layer), so every neutral in the interface shares one hue. Surfaces sit off the
+   * ramp on its hue: white in light, two lifts above the canvas in dark.
+   */
+  --color-canvas: var(--gray-1);
+  --color-surface: light-dark(oklch(1 0 0), oklch(0.245 0.005 80));
+  --color-overlay: light-dark(oklch(1 0 0), oklch(0.268 0.005 80));
+
+  --color-ink: var(--gray-12);
+  --color-ink-secondary: var(--gray-11);
+  --color-ink-muted: var(--gray-9);
+  /* The ink on a solid ink fill: a primary button, a tooltip, a checked neutral control. */
+  --color-ink-inverse: light-dark(oklch(0.985 0.002 80), oklch(0.218 0.004 80));
+
+  /* Hover, the track and the code block, pressed. Opaque, so a fill reads the same anywhere. */
+  --color-fill-subtle: var(--gray-2);
+  --color-fill: var(--gray-3);
+  --color-fill-strong: var(--gray-4);
 
   /*
-   * Status tones, this library's addition to the shadcn set.
-   * Each is a quartet: the solid (dots, filled chips, toasts),
-   * `-foreground` for text on the page canvas (>= 4.5:1 there; amber-600
-   * only reaches 3.19:1, hence amber-700), `-subtle` for tinted fills, and `-on` for text
-   * *on* the solid. `-on` exists because a fixed white does not survive both themes: it
-   * reaches 5.39:1 on light-mode danger but only 2.89:1 on dark-mode danger (which lightens
-   * to L 0.704) and 3.22:1 on success. The values below are >= 5.3:1 in every combination.
+   * Dividers, the edge of a card or a field, and the edge under the pointer or around a
+   * control. Every 1px outline is one of these, drawn as a ring (see `--shadow-edge`).
    */
-  --color-success: oklch(0.627 0.194 149.214);
-  --color-success-on: oklch(0.205 0 0);
-  --color-success-foreground: light-dark(oklch(0.527 0.154 150.069), oklch(0.78 0.15 152));
-  --color-success-subtle: light-dark(
-    oklch(0.527 0.154 150.069 / 5%),
-    oklch(0.871 0.15 154.449 / 10%)
-  );
-  --color-warning: oklch(0.769 0.188 70.08);
-  --color-warning-foreground: light-dark(oklch(0.555 0.163 48.998), oklch(0.828 0.189 84.429));
-  --color-warning-subtle: light-dark(
-    oklch(0.555 0.163 48.998 / 5%),
-    oklch(0.879 0.169 91.605 / 10%)
-  );
-  --color-danger: light-dark(oklch(0.545 0.167 25.73), oklch(0.704 0.191 22.216));
-  --color-danger-on: light-dark(oklch(1 0 0), oklch(0.205 0 0));
-  --color-danger-foreground: light-dark(oklch(0.505 0.213 27.518), oklch(0.704 0.191 22.216));
-  --color-danger-subtle: light-dark(
-    oklch(0.505 0.213 27.518 / 5%),
-    oklch(0.808 0.114 19.571 / 10%)
-  );
-  /* shadcn's name for the danger solid, so a shadcn theme ports unchanged. Never used directly. */
-  --color-destructive: var(--color-danger);
+  --color-edge-subtle: var(--gray-5);
+  --color-edge: var(--gray-6);
+  --color-edge-strong: var(--gray-7);
 
   /*
-   * The edge colours are the foreground at low alpha, not an opaque grey: an edge darkens
-   * whatever surface it sits on and keeps that surface's hue, so a card-coloured button inside
-   * a tinted callout wears a tinted edge rather than a grey one. The price is that two edges on
-   * the same pixel stack into a darker line, so a control whose rings meet (`ButtonGroup`) lets
-   * only one of them draw. On the card each alpha lands on the lightness the opaque edge had.
+   * The brand: the steel blue of the logo. Checked controls, links, the live ping and the first
+   * chart series take it; a site theme swaps these four and nothing else.
    */
-  --color-border: light-dark(oklch(0.21 0.006 80 / 11%), oklch(0.985 0.002 80 / 10%));
-  /* The soft badge fill: the hairline at half strength in light, a faint white lift in dark. */
-  --color-badge-soft: light-dark(oklch(0.21 0.006 80 / 6%), oklch(1 0 0 / 4%));
-  --color-input: light-dark(oklch(0.21 0.006 80 / 19%), oklch(0.985 0.002 80 / 17%));
-  --color-ring: light-dark(oklch(0.21 0.006 80 / 19%), oklch(0.985 0.002 80 / 23%));
+  --color-brand: light-dark(oklch(0.52 0.11 245), oklch(0.68 0.11 245));
+  --color-brand-ink: light-dark(oklch(0.46 0.11 245), oklch(0.74 0.1 245));
+  --color-brand-subtle: light-dark(oklch(0.52 0.11 245 / 10%), oklch(0.68 0.11 245 / 16%));
+  --color-brand-on: light-dark(oklch(1 0 0), oklch(0.21 0.006 80));
+
   /*
-   * The edge of a control that is nothing but its outline: a checkbox, a radio, a switch's off
-   * track. WCAG 1.4.11 asks 3:1 of that boundary, and these alphas reach 3.2:1 or more on the
-   * card, the page, the popover and the muted fill in both themes, so rounding never drops an
-   * edge under 3:1. An opaque grey cannot: in dark it falls to 2.65:1 on muted. Fields keep
-   * `--color-border`, since their label and fill already identify them.
+   * The keyboard focus ring. A vivid blue of its own, fixed across themes, so a focused
+   * control never reads as a checked one and a site theme never hides focus.
    */
-  --color-control-edge: light-dark(oklch(0.21 0.006 80 / 50%), oklch(0.985 0.002 80 / 38%));
-  /* Keyboard focus ring. Blue, so it never blends into a button or a border. */
   --color-focus: light-dark(oklch(0.58 0.2 255), oklch(0.72 0.16 255));
+
   /*
-   * The page behind a dialog or a sheet: the muted fill at 80%, unblurred. The page fades back
-   * rather than darkening, so the dialog stays the lightest surface and its own edge and shadow
-   * carry the separation. `--color-muted` has both theme values, so this needs none of its own.
+   * Status. `-on` is not a fixed white because white does not survive both themes: it falls
+   * under 3:1 on dark-mode danger, which lightens. Success and warning are light enough that
+   * dark ink reads on them in both themes.
    */
-  --color-scrim: color-mix(in oklab, var(--color-muted) 80%, transparent);
+  --color-success: light-dark(oklch(0.62 0.16 150), oklch(0.72 0.16 152));
+  --color-success-ink: light-dark(oklch(0.5 0.14 150), oklch(0.78 0.15 152));
+  --color-success-subtle: light-dark(oklch(0.62 0.16 150 / 10%), oklch(0.72 0.16 152 / 14%));
+  --color-success-on: oklch(0.21 0.006 80);
+  --color-warning: light-dark(oklch(0.77 0.17 70), oklch(0.8 0.16 75));
+  --color-warning-ink: light-dark(oklch(0.54 0.16 49), oklch(0.83 0.17 85));
+  --color-warning-subtle: light-dark(oklch(0.77 0.17 70 / 14%), oklch(0.8 0.16 75 / 14%));
+  --color-warning-on: oklch(0.21 0.006 80);
+  --color-danger: light-dark(oklch(0.56 0.19 25), oklch(0.7 0.19 22));
+  --color-danger-ink: light-dark(oklch(0.51 0.2 27), oklch(0.72 0.18 22));
+  --color-danger-subtle: light-dark(oklch(0.56 0.19 25 / 10%), oklch(0.7 0.19 22 / 14%));
+  --color-danger-on: light-dark(oklch(1 0 0), oklch(0.21 0.006 80));
+
+  /* Categorical chart palette: the brand first, then four hues far enough apart to read as different series. */
+  --color-chart-1: var(--color-brand);
+  --color-chart-2: light-dark(oklch(0.62 0.13 158), oklch(0.77 0.16 158));
+  --color-chart-3: light-dark(oklch(0.7 0.15 70), oklch(0.8 0.16 75));
+  --color-chart-4: light-dark(oklch(0.55 0.15 300), oklch(0.7 0.15 300));
+  --color-chart-5: light-dark(oklch(0.58 0.17 25), oklch(0.7 0.17 25));
+
+  /*
+   * The page behind a dialog or a sheet: the fill at 80%, unblurred. The page fades back
+   * rather than darkening, so the dialog stays the lightest surface and its own edge and shadow
+   * carry the separation.
+   */
+  --color-scrim: color-mix(in oklab, var(--color-fill) 80%, transparent);
 
   /*
    * The edge: every 1px outline in the library, on a control or a surface, is this ring drawn
@@ -112,17 +115,16 @@
    * the elevation. A one-sided line (under a header, between rows) is a divider and stays a
    * border.
    */
-  --shadow-edge: 0 0 0 1px var(--color-border);
-  --shadow-edge-hover: 0 0 0 1px var(--color-input);
-  --shadow-edge-focus: 0 0 0 1px var(--color-ring);
-  /* A checkbox's or a radio's edge at rest and under the pointer (see `--color-control-edge`). */
-  --shadow-edge-control: 0 0 0 1px var(--color-control-edge);
-  --shadow-edge-control-hover: 0 0 0 1px var(--color-muted-foreground);
+  --shadow-edge: 0 0 0 1px var(--color-edge);
+  --shadow-edge-hover: 0 0 0 1px var(--color-edge-strong);
+  --shadow-edge-focus: 0 0 0 1px var(--color-edge-strong);
+  /* A checkbox's or a radio's edge at rest and under the pointer. */
+  --shadow-edge-control: 0 0 0 1px var(--color-edge-strong);
+  --shadow-edge-control-hover: 0 0 0 1px var(--color-ink-muted);
   /* An invalid control, at rest and while focused alike. */
   --shadow-edge-invalid: 0 0 0 1px var(--color-danger);
   /* The edge of a card whose every row destroys something (a Danger zone). */
-  --shadow-edge-danger: 0 0 0 1px
-    color-mix(in oklab, var(--color-danger-foreground) 20%, transparent);
+  --shadow-edge-danger: 0 0 0 1px color-mix(in oklab, var(--color-danger-ink) 20%, transparent);
 
   /*
    * Surface elevations, after Vercel's Geist materials: pure black at low alpha, one shadow
@@ -146,35 +148,6 @@
   --shadow-drawer:
     var(--shadow-edge), 1px 0 1px rgb(0 0 0 / 2%), 8px 0 16px -4px rgb(0 0 0 / 4%),
     24px 0 32px -8px rgb(0 0 0 / 6%);
-
-  /*
-   * The tenant accent: primary chart series (`-subtle` as its area fill, `-muted` as the
-   * dashed comparison series), links and the live ping. `-foreground` is the accent as text
-   * on the canvas, one step darker for 4.5:1; `-on` is text on a solid accent fill. Chroma
-   * stays at or under 0.16 so a tenant's pick reads as a tint.
-   */
-  --color-brand: light-dark(oklch(0.52 0.11 245), oklch(0.68 0.11 245));
-  --color-brand-foreground: light-dark(oklch(0.46 0.11 245), oklch(0.62 0.11 245));
-  --color-brand-subtle: light-dark(oklch(0.52 0.11 245 / 8%), oklch(0.68 0.11 245 / 8%));
-  --color-brand-muted: light-dark(oklch(0.52 0.11 245 / 45%), oklch(0.68 0.11 245 / 45%));
-  --color-brand-on: light-dark(oklch(0.985 0.004 80), oklch(0.205 0.006 80));
-
-  /* Categorical chart palette: the accent first, then four hues far enough apart to read as different series. */
-  --color-chart-1: var(--color-brand);
-  --color-chart-2: light-dark(oklch(0.62 0.13 158), oklch(0.77 0.16 158));
-  --color-chart-3: light-dark(oklch(0.7 0.15 70), oklch(0.8 0.16 75));
-  --color-chart-4: light-dark(oklch(0.55 0.15 300), oklch(0.7 0.15 300));
-  --color-chart-5: light-dark(oklch(0.58 0.17 25), oklch(0.7 0.17 25));
-
-  /* Sidebar surface, mirrored from the shadcn set. The rail is the page canvas split off by a hairline. */
-  --color-sidebar: var(--color-background);
-  --color-sidebar-foreground: var(--color-foreground);
-  --color-sidebar-primary: var(--color-primary);
-  --color-sidebar-primary-foreground: var(--color-primary-foreground);
-  --color-sidebar-accent: var(--color-accent);
-  --color-sidebar-accent-foreground: var(--color-secondary-foreground);
-  --color-sidebar-border: var(--color-border);
-  --color-sidebar-ring: var(--color-ring);
 
   --tracking-micro: -0.0125em;
 
@@ -271,6 +244,28 @@
   }
 
   /*
+   * The gray ramp under every neutral token. One hue (80, a warm gray), chroma rising toward
+   * the middle and falling off at both ends, so all twelve steps read as one family. Step 1 is
+   * the canvas and step 12 the ink in both themes: 2–4 are fills, 5–7 edges, 8 a solid edge,
+   * 9 muted ink, 10 muted ink under the pointer, 11 secondary ink. Components never use a step
+   * directly; they use the token that names its job.
+   */
+  :root {
+    --gray-1: light-dark(oklch(0.985 0.002 80), oklch(0.218 0.004 80));
+    --gray-2: light-dark(oklch(0.97 0.003 80), oklch(0.295 0.005 80));
+    --gray-3: light-dark(oklch(0.955 0.004 80), oklch(0.315 0.006 80));
+    --gray-4: light-dark(oklch(0.935 0.005 80), oklch(0.335 0.006 80));
+    --gray-5: light-dark(oklch(0.915 0.005 80), oklch(0.345 0.006 80));
+    --gray-6: light-dark(oklch(0.89 0.006 80), oklch(0.375 0.007 80));
+    --gray-7: light-dark(oklch(0.84 0.007 80), oklch(0.445 0.007 80));
+    --gray-8: light-dark(oklch(0.72 0.008 80), oklch(0.55 0.007 80));
+    --gray-9: light-dark(oklch(0.52 0.009 80), oklch(0.77 0.006 80));
+    --gray-10: light-dark(oklch(0.45 0.009 80), oklch(0.83 0.005 80));
+    --gray-11: light-dark(oklch(0.37 0.008 80), oklch(0.88 0.004 80));
+    --gray-12: light-dark(oklch(0.21 0.006 80), oklch(0.985 0.002 80));
+  }
+
+  /*
    * No lone word on a paragraph's last line. The longhand leaves wrap modes (`nowrap`,
    * `truncate`) alone, and headings keep their `text-balance`. Browsers apply it to editable
    * text too, where it moves words between lines while typing, so fields and code opt out.
@@ -292,7 +287,7 @@
   *,
   ::before,
   ::after {
-    border-color: var(--color-border);
+    border-color: var(--color-edge);
   }
 
   /* No grey flash from the OS on tap; the `:active` rule below is the feedback instead. */

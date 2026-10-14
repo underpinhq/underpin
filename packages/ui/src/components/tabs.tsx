@@ -75,7 +75,7 @@ const TabsTrigger = memo(function TabsTrigger({ className, ...props }: TabsPrimi
     <TabsPrimitive.Tab
       className={cn(
         segmentedVariants({ variant, size }).item(),
-        "not-disabled:cursor-pointer disabled:opacity-50 data-active:text-foreground",
+        "not-disabled:cursor-pointer disabled:opacity-50 data-active:text-ink",
         className,
       )}
       {...props}

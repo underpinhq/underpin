@@ -134,17 +134,15 @@ function ComboboxItem({
       {...props}
     >
       {prefix != null && (
-        <span className="flex shrink-0 text-muted-foreground [&>svg]:size-4">{prefix}</span>
+        <span className="flex shrink-0 text-ink-muted [&>svg]:size-4">{prefix}</span>
       )}
       {/* Truncation belongs on a child: `text-overflow` has no effect on a flex container,
           so the same classes on the item itself clip a long label without an ellipsis. */}
       <span className="truncate">{children}</span>
-      {suffix != null && (
-        <span className="ml-auto text-muted-foreground tabular-nums">{suffix}</span>
-      )}
+      {suffix != null && <span className="ml-auto text-ink-muted tabular-nums">{suffix}</span>}
       <span
         aria-hidden
-        className="ml-auto hidden shrink-0 pl-4 text-muted-foreground group-data-selected/choice:flex"
+        className="ml-auto hidden shrink-0 pl-4 text-ink-muted group-data-selected/choice:flex"
       >
         <ComboboxPrimitive.ItemIndicator>
           <CheckIcon className="size-4" />

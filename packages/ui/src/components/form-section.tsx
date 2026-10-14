@@ -70,7 +70,7 @@ export function FormSection({
           {children}
 
           {footer && (
-            <div className="-mx-4 flex flex-wrap items-center justify-end gap-2 border-t bg-background px-4 py-4 md:-mx-5 md:px-5">
+            <div className="-mx-4 flex flex-wrap items-center justify-end gap-2 border-t bg-canvas px-4 py-4 md:-mx-5 md:px-5">
               {footer}
             </div>
           )}

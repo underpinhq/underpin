@@ -5,7 +5,7 @@ const textLinkVariants = variants({
   // Underlined and in the brand colour, because a link inside a sentence has no shape of its
   // own to mark it: colour alone fails for a reader who cannot separate the two hues. The
   // offset keeps the rule clear of the descenders.
-  base: "text-brand-foreground underline underline-offset-2 hover:text-foreground",
+  base: "text-brand-ink underline underline-offset-2 hover:text-ink",
 })
 
 export type TextLinkProps = useRender.ComponentProps<"a">

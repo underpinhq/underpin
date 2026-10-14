@@ -32,10 +32,10 @@ export function Steps({ className, current, total, ...props }: StepsProps) {
           aria-hidden
           className={cn(
             "h-1 flex-1 rounded-full transition-colors duration-300 ease-out-expo",
-            index < current - 1 && "bg-foreground",
+            index < current - 1 && "bg-ink",
             index === current - 1 &&
-              "origin-left animate-fill-bar bg-muted-foreground motion-reduce:animate-none",
-            index > current - 1 && "bg-border",
+              "origin-left animate-fill-bar bg-ink-muted motion-reduce:animate-none",
+            index > current - 1 && "bg-edge",
           )}
         />
       ))}

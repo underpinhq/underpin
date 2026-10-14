@@ -41,7 +41,7 @@ export function Pagination({
 
   return (
     <div className={cn("flex items-center justify-between gap-4 pt-1", className)} {...props}>
-      <p className="text-muted-foreground text-sm tabular-nums">
+      <p className="text-ink-muted text-sm tabular-nums">
         Showing {from}–{to} of {total}
       </p>
 

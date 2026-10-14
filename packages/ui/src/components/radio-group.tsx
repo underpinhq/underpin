@@ -20,8 +20,8 @@ function RadioGroup({ className, ...props }: RadioGroupPrimitive.Props) {
 }
 
 /**
- * The 16px round control, on `Checkbox`'s `--color-control-edge`: the 3:1 WCAG 1.4.11 asks of
- * a control's boundary. A `RadioCard` keeps its own lighter card edge around it. Base UI
+ * The 16px round control, on `Checkbox`'s strong edge. A `RadioCard` keeps its own lighter card
+ * edge around it. Base UI
  * renders a `<span role="radio">` beside a hidden input, so a disabled one carries
  * `data-disabled` rather than matching `:disabled`, as with `Checkbox`.
  */
@@ -31,15 +31,15 @@ function Radio({ className, ...props }: RadioPrimitive.Root.Props) {
     <RadioPrimitive.Root
       className={cn(
         interactiveVariants({ interactive: false }),
-        "inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-card shadow-edge-control",
-        "data-checked:bg-foreground data-checked:shadow-[0_0_0_1px_var(--color-foreground)]",
+        "inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-surface shadow-edge-control",
+        "data-checked:bg-ink data-checked:shadow-[0_0_0_1px_var(--color-ink)]",
         "hover:not-data-disabled:not-data-checked:shadow-edge-control-hover",
         "not-data-disabled:cursor-pointer data-disabled:opacity-50",
         className,
       )}
       {...props}
     >
-      <RadioPrimitive.Indicator className="size-1.5 rounded-full bg-card" />
+      <RadioPrimitive.Indicator className="size-1.5 rounded-full bg-surface" />
     </RadioPrimitive.Root>
   )
 }
@@ -60,7 +60,7 @@ interface RadioCardProps extends Omit<RadioPrimitive.Root.Props, "children"> {
 
 /**
  * A choice as a card: the radio, then its label and what it means. The whole card is the
- * `<label>`, so a click anywhere on it picks the choice; the chosen card takes the muted fill.
+ * `<label>`, so a click anywhere on it picks the choice; the chosen card takes the fill.
  */
 function RadioCard({
   label,
@@ -83,10 +83,10 @@ function RadioCard({
       {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- the radio inside takes the keyboard; the click only opens the reason for a tap */}
       <label
         className={cn(
-          "flex cursor-pointer items-start gap-2.5 rounded-lg bg-card px-3.5 py-3 shadow-edge transition-colors duration-75",
-          "has-data-checked:bg-muted",
+          "flex cursor-pointer items-start gap-2.5 rounded-lg bg-surface px-3.5 py-3 shadow-edge transition-colors duration-75",
+          "has-data-checked:bg-fill",
           "has-data-disabled:pointer-events-none has-data-disabled:opacity-50",
-          disabledReason ? "cursor-not-allowed opacity-50" : "hover:bg-muted/50",
+          disabledReason ? "cursor-not-allowed opacity-50" : "hover:bg-fill-subtle",
           className,
         )}
         onClick={disabledReason ? () => showTooltip(reason.triggerId) : undefined}

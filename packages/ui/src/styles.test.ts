@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
 type Rgb = [number, number, number]
+type Theme = "light" | "dark"
 
 interface Oklch {
   lightness: number
@@ -12,11 +13,13 @@ interface Oklch {
 }
 
 /**
- * WCAG 1.4.11 asks 3:1 of a control's boundary. axe cannot check it in happy-dom, which paints
- * nothing, so this reads the tokens straight from the stylesheet and does the colour maths.
+ * WCAG 1.4.3 asks 4.5:1 of body text. axe cannot check it in happy-dom, which paints nothing,
+ * so this reads the tokens straight from the stylesheet and does the colour maths.
  */
 const STYLES = readFileSync(join(import.meta.dir, "styles.css"), "utf8")
-const SURFACES = ["card", "background", "popover", "muted"]
+const THEMES: Theme[] = ["light", "dark"]
+// Every opaque surface body text sits on: the page, a card, a popup, a fill.
+const SURFACES = ["canvas", "surface", "overlay", "fill"]
 
 function parseOklch(value: string): Oklch {
   const [channels = "", alpha] = value.split("/")
@@ -25,16 +28,27 @@ function parseOklch(value: string): Oklch {
   return { lightness, chroma, hue, alpha: alpha ? Number.parseFloat(alpha) / 100 : 1 }
 }
 
-/** The light and dark sides of a `light-dark(oklch(…), oklch(…))` token. */
-function getToken(name: string) {
-  const match = STYLES.match(
-    new RegExp(
-      `--color-${name}:\\s*light-dark\\(\\s*oklch\\(([^)]+)\\),\\s*oklch\\(([^)]+)\\)\\s*\\)`,
-    ),
-  )
-  if (!match?.[1] || !match[2]) throw new Error(`--color-${name} is not a light-dark() oklch pair`)
+/** The light and dark sides of a `light-dark(oklch(…), oklch(…))` declaration. */
+function parsePair(name: string, value: string) {
+  const match = value.match(/^light-dark\(\s*oklch\(([^)]+)\),\s*oklch\(([^)]+)\)\s*\)$/)
+  if (!match?.[1] || !match[2]) throw new Error(`${name} is not a light-dark() oklch pair`)
 
   return { light: parseOklch(match[1]), dark: parseOklch(match[2]) }
+}
+
+/** A token's two sides, following `var()` to a gray step or another token. */
+function getToken(name: string): Record<Theme, Oklch> {
+  const value = STYLES.match(new RegExp(`--${name}:\\s*([^;]+);`))?.[1]?.trim()
+  if (!value) throw new Error(`--${name} is not declared`)
+
+  const alias = value.match(/^var\(--([a-z0-9-]+)\)$/)?.[1]
+  if (alias) return getToken(alias)
+
+  // A token with one value for both themes.
+  const single = value.match(/^oklch\(([^)]+)\)$/)?.[1]
+  if (single) return { light: parseOklch(single), dark: parseOklch(single) }
+
+  return parsePair(`--${name}`, value)
 }
 
 /** OKLCH to gamma-encoded sRGB in 0 to 1, clipped to the gamut. */
@@ -57,16 +71,6 @@ function toSrgb({ lightness, chroma, hue }: Oklch): Rgb {
   }) as Rgb
 }
 
-/** The colour a translucent edge paints over a surface: browsers blend in gamma-encoded sRGB. */
-function composite(edge: Oklch, surface: Oklch): Rgb {
-  const top = toSrgb(edge)
-  const bottom = toSrgb(surface)
-
-  return top.map(
-    (channel, index) => channel * edge.alpha + (bottom[index] ?? 0) * (1 - edge.alpha),
-  ) as Rgb
-}
-
 function luminance(rgb: Rgb) {
   const [red, green, blue] = rgb.map(channel =>
     channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
@@ -82,10 +86,23 @@ function contrast(first: Rgb, second: Rgb) {
   return (lighter + 0.05) / (darker + 0.05)
 }
 
-/** A surface token may alias another (`--color-muted` is `var(--color-secondary)`). */
-function getSurface(name: string) {
-  const alias = STYLES.match(new RegExp(`--color-${name}:\\s*var\\(--color-([a-z-]+)\\)`))
-  return getToken(alias?.[1] ?? name)
+/** Every pairing of a text token with the surfaces it is read on that falls under `minimum`. */
+function findFailures(texts: string[], surfaces: string[], minimum: number) {
+  const failures: string[] = []
+
+  for (const theme of THEMES) {
+    for (const text of texts) {
+      for (const surface of surfaces) {
+        const ratio = contrast(
+          toSrgb(getToken(`color-${text}`)[theme]),
+          toSrgb(getToken(`color-${surface}`)[theme]),
+        )
+        if (ratio < minimum) failures.push(`${theme} ${text} on ${surface}: ${ratio.toFixed(2)}`)
+      }
+    }
+  }
+
+  return failures
 }
 
 describe("styles.css", () => {
@@ -97,16 +114,24 @@ describe("styles.css", () => {
     expect(contrast(white, white)).toBe(1)
   })
 
-  test("--color-control-edge reaches 3:1 on every surface a control sits on, in both themes", () => {
-    const edge = getToken("control-edge")
+  test("every ink reaches 4.5:1 on every surface, in both themes", () => {
+    expect(findFailures(["ink", "ink-secondary", "ink-muted"], SURFACES, 4.5)).toEqual([])
+  })
 
-    for (const theme of ["light", "dark"] as const) {
-      for (const name of SURFACES) {
-        const surface = getSurface(name)[theme]
-        const ratio = contrast(composite(edge[theme], surface), toSrgb(surface))
+  test("every coloured -ink reaches 4.5:1 on the canvas and a card, in both themes", () => {
+    const inks = ["brand-ink", "success-ink", "warning-ink", "danger-ink"]
+    expect(findFailures(inks, ["canvas", "surface"], 4.5)).toEqual([])
+  })
 
-        expect({ theme, name, passes: ratio >= 3 }).toEqual({ theme, name, passes: true })
-      }
-    }
+  test("the ink on each solid reaches 4.5:1 against it, in both themes", () => {
+    const failures = [
+      ["ink-inverse", "ink"],
+      ["brand-on", "brand"],
+      ["success-on", "success"],
+      ["warning-on", "warning"],
+      ["danger-on", "danger"],
+    ].flatMap(([text = "", solid = ""]) => findFailures([text], [solid], 4.5))
+
+    expect(failures).toEqual([])
   })
 })

@@ -151,7 +151,7 @@ function BarListRow({
         <div
           aria-hidden
           data-bar
-          className="absolute inset-y-0 left-0 w-[calc(var(--bar-share)*100cqw)] min-w-1.5 origin-left animate-fill-bar rounded-md bg-muted transition-[width] duration-500 ease-out-expo motion-reduce:animate-none"
+          className="absolute inset-y-0 left-0 w-[calc(var(--bar-share)*100cqw)] min-w-1.5 origin-left animate-fill-bar rounded-md bg-fill transition-[width] duration-500 ease-out-expo motion-reduce:animate-none"
         />
 
         <div className="relative flex items-center gap-2">
@@ -178,7 +178,7 @@ function BarListRow({
               // with the negative margin keeping the row's layout. The -3px takes back the
               // inset its click target leaves around a 14px glyph, so the arrow sits the same
               // 8px off the label as the icon does on the other side.
-              className="relative z-10 -ml-[3px] flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground pointer-coarse:-mx-1 pointer-coarse:size-7"
+              className="relative z-10 -ml-[3px] flex size-5 shrink-0 items-center justify-center rounded-sm text-ink-muted hover:text-ink pointer-coarse:-mx-1 pointer-coarse:size-7"
             >
               <ArrowUpRightIcon className="size-3.5" />
             </a>
@@ -189,18 +189,18 @@ function BarListRow({
       </td>
 
       {secondaryValue !== undefined && (
-        <td className={cn(figureCellClasses, "text-muted-foreground", secondaryClassName)}>
+        <td className={cn(figureCellClasses, "text-ink-muted", secondaryClassName)}>
           <FormattedNumber value={secondaryValue} format={secondaryFormat} />
         </td>
       )}
 
       {extras?.map((extra, index) => (
-        <td key={index} className={cn(figureCellClasses, "text-muted-foreground", extra.className)}>
+        <td key={index} className={cn(figureCellClasses, "text-ink-muted", extra.className)}>
           {extra.value}
         </td>
       ))}
 
-      <td className={cn(figureCellClasses, lastCellClasses, "font-medium text-muted-foreground")}>
+      <td className={cn(figureCellClasses, lastCellClasses, "font-medium text-ink-muted")}>
         <FormattedNumber value={value} format={format} />
       </td>
     </tr>
@@ -254,7 +254,7 @@ function BarListHeader({
   // element is held inside its scroll container's padding, so padding there would leave a band
   // over the names that the rows pass through; the room above belongs outside the container.
   // `z-20`, over the rows' `z-10` arrows — same z, later in the DOM, and they paint over it.
-  const stickyClasses = sticky && "sticky top-0 z-20 bg-card"
+  const stickyClasses = sticky && "sticky top-0 z-20 bg-surface"
   // No top padding: the parent's padding is the room over the names. 8px plus the row gap
   // puts the first bar 12px under them, matching the 12px above.
   const cellClasses = cn(
@@ -264,7 +264,7 @@ function BarListHeader({
   )
 
   return (
-    <thead className={cn("text-muted-foreground text-xs", className)} {...props}>
+    <thead className={cn("text-ink-muted text-xs", className)} {...props}>
       <tr>
         {/* The label column goes unnamed (the card's title and tab already say what the
             rows are), so its corner is a plain cell holding the column open, not a header

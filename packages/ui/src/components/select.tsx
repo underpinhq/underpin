@@ -69,7 +69,7 @@ function SelectScrollDownButton({ className, ...props }: SelectPrimitive.ScrollD
 }
 
 const selectScrollButtonVariants = variants({
-  base: "absolute inset-x-0 z-10 bg-popover animate-in fade-in-0 duration-150 ease-out",
+  base: "absolute inset-x-0 z-10 bg-overlay animate-in fade-in-0 duration-150 ease-out",
   variants: {
     position: {
       top: "top-0 mask-b-from-0",
@@ -165,12 +165,12 @@ function SelectItem({
         }}
         className={cn(
           popupItemClasses,
-          "group/choice w-full gap-2 px-2 pointer-coarse:min-h-9 data-selected:font-medium data-selected:text-foreground",
+          "group/choice w-full gap-2 px-2 pointer-coarse:min-h-9 data-selected:font-medium data-selected:text-ink",
           className,
         )}
       >
         {prefix != null && (
-          <span className="flex shrink-0 text-muted-foreground [&>svg]:size-4">{prefix}</span>
+          <span className="flex shrink-0 text-ink-muted [&>svg]:size-4">{prefix}</span>
         )}
 
         <SelectPrimitive.ItemText className="truncate">{children}</SelectPrimitive.ItemText>
@@ -179,7 +179,7 @@ function SelectItem({
             `pl-4` on top of the row's gap keeps a floor between the label and the check. */}
         <span
           aria-hidden
-          className="ml-auto hidden shrink-0 pl-4 text-muted-foreground group-data-selected/choice:flex"
+          className="ml-auto hidden shrink-0 pl-4 text-ink-muted group-data-selected/choice:flex"
         >
           <SelectPrimitive.ItemIndicator>
             <CheckIcon className="size-4" />

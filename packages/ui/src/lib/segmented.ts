@@ -16,7 +16,7 @@ export interface SegmentedStyle {
  */
 export const segmentedVariants = variants({
   slots: {
-    root: "relative inline-flex items-center text-muted-foreground",
+    root: "relative inline-flex items-center text-ink-muted",
     // Positioned from the root's top-left corner rather than centred on it, so a row that
     // wraps onto a second line moves the pill down to the chosen option's line as well as
     // across. 200ms on the `--ease-out-expo` curve: a pill still travelling when the new
@@ -25,7 +25,7 @@ export const segmentedVariants = variants({
       "absolute top-0 left-0 z-0 rounded-md transition-[translate,width,height] duration-200 ease-out-expo",
     item: cn(
       interactiveVariants({ interactive: false }),
-      "relative z-10 inline-flex items-center justify-center whitespace-nowrap rounded-md font-medium hover:text-foreground",
+      "relative z-10 inline-flex items-center justify-center whitespace-nowrap rounded-md font-medium hover:text-ink",
       // A finger's 40px target, centred on the option and spilling into the row above and
       // below rather than growing the option: a `min-height` here would stretch the pill, and
       // with it the card header the row sits in. Check it on a real phone: a desktop
@@ -41,15 +41,15 @@ export const segmentedVariants = variants({
       // radius over a 3px inset (so the inner pill radius is 3px), with 2px between options.
       // Each option fills the track's height, so the pill meets the inset on every side.
       segmented: {
-        root: "justify-center gap-0.5 rounded-md bg-card p-[3px] shadow-edge",
-        indicator: "rounded-[3px] bg-muted",
+        root: "justify-center gap-0.5 rounded-md bg-surface p-[3px] shadow-edge",
+        indicator: "rounded-[3px] bg-fill",
         item: ["h-full rounded-[3px] px-2.5", controlTextClasses],
       },
       // Plain pills: no track, no gap and no padding around the row, so the first label sits
       // flush with whatever the row aligns to; the chosen option sits on a soft pill. For
       // in-card view switchers.
       plain: {
-        indicator: "bg-muted",
+        indicator: "bg-fill",
         item: "px-2.5 py-1.5 text-sm",
       },
     },

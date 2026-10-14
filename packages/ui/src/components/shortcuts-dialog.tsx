@@ -55,12 +55,12 @@ export function ShortcutsDialog({ open, onOpenChange }: ShortcutsDialogProps) {
             height, the popup does the scrolling, and the header rides along. */}
         <DialogHeader
           bordered
-          className="sticky top-0 z-20 bg-card"
+          className="sticky top-0 z-20 bg-surface"
           title="Keyboard shortcuts"
           description="Press ? anywhere to open this list."
         />
 
-        <div className="border-b bg-card px-6 py-3">
+        <div className="border-b bg-surface px-6 py-3">
           <SearchInput
             ref={searchRef}
             value={search}
@@ -83,9 +83,7 @@ export function ShortcutsDialog({ open, onOpenChange }: ShortcutsDialogProps) {
                     key={`${shortcut.keys} ${shortcut.label}`}
                     className="flex items-center justify-between gap-6 py-1.5 text-sm"
                   >
-                    <span className="min-w-0 truncate text-secondary-foreground">
-                      {shortcut.label}
-                    </span>
+                    <span className="min-w-0 truncate text-ink-secondary">{shortcut.label}</span>
 
                     <ShortcutKeys keys={shortcut.keys} />
                   </div>

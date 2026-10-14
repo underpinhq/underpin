@@ -36,17 +36,17 @@ export function Toaster({ className, ...props }: ComponentProps<typeof Sonner>) 
             "[&[data-expanded=false][data-front=false]>*]:opacity-0",
             className,
           ),
-          success: "[&>[data-icon]]:text-success-foreground",
-          error: "[&>[data-icon]]:text-danger-foreground",
-          info: "[&>[data-icon]]:text-muted-foreground",
-          loading: "[&>[data-icon]]:text-muted-foreground",
+          success: "[&>[data-icon]]:text-success-ink",
+          error: "[&>[data-icon]]:text-danger-ink",
+          info: "[&>[data-icon]]:text-ink-muted",
+          loading: "[&>[data-icon]]:text-ink-muted",
           content: "min-w-0 grow",
-          description: "mt-0.5 font-normal text-muted-foreground",
+          description: "mt-0.5 font-normal text-ink-muted",
           icon: "relative mt-px size-4 shrink-0",
           // Sonner renders the close button first and parks it in the corner with styles the
           // unstyled toast never loads, so it is ordered to the end of the row here instead.
           closeButton:
-            "order-last mt-px size-4 shrink-0 cursor-pointer text-muted-foreground transition-colors hover:text-foreground [&>svg]:size-full",
+            "order-last mt-px size-4 shrink-0 cursor-pointer text-ink-muted transition-colors hover:text-ink [&>svg]:size-full",
         },
       }}
       icons={{

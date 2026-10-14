@@ -5,17 +5,17 @@ import { Stack } from "./stack"
 
 const calloutVariants = variants({
   // The edge is a ring outside the box, in the tone at 30%, like every edge in the library.
-  base: "w-full gap-x-2.5 rounded-lg px-3.5 py-3 text-foreground",
+  base: "w-full gap-x-2.5 rounded-lg px-3.5 py-3 text-ink",
 
   variants: {
     variant: {
-      soft: "bg-muted shadow-edge",
+      soft: "bg-fill shadow-edge",
       warning:
-        "bg-warning-subtle shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-warning-foreground)_30%,transparent)]",
+        "bg-warning-subtle shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-warning-ink)_30%,transparent)]",
       success:
-        "bg-success-subtle shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-success-foreground)_30%,transparent)]",
+        "bg-success-subtle shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-success-ink)_30%,transparent)]",
       danger:
-        "bg-danger-subtle shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-danger-foreground)_30%,transparent)]",
+        "bg-danger-subtle shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-danger-ink)_30%,transparent)]",
     },
   },
 
@@ -30,10 +30,10 @@ const calloutIconVariants = variants({
 
   variants: {
     variant: {
-      soft: "text-muted-foreground",
-      warning: "text-warning-foreground",
-      success: "text-success-foreground",
-      danger: "text-danger-foreground",
+      soft: "text-ink-muted",
+      warning: "text-warning-ink",
+      success: "text-success-ink",
+      danger: "text-danger-ink",
     },
   },
 

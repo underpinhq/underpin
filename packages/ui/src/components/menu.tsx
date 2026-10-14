@@ -44,7 +44,7 @@ function MenuChoiceTrailing({ indicator, shortcut }: MenuChoiceTrailingProps) {
     >
       <span
         aria-hidden
-        className="flex size-4 items-center justify-center text-muted-foreground [&_svg]:size-4"
+        className="flex size-4 items-center justify-center text-ink-muted [&_svg]:size-4"
       >
         {indicator}
       </span>
@@ -143,8 +143,7 @@ function MenuItem({
           popupItemClasses,
           "relative m-0 gap-2 px-2 pointer-coarse:min-h-9 [&>svg]:size-4 [&>svg]:shrink-0",
           inset && "pl-8",
-          danger &&
-            "text-danger-foreground focus:text-danger-foreground data-highlighted:text-danger-foreground",
+          danger && "text-danger-ink focus:text-danger-ink data-highlighted:text-danger-ink",
           className,
         )}
       >
@@ -169,7 +168,7 @@ function MenuCheckboxItem({
     <MenuPrimitive.CheckboxItem
       className={cn(
         popupItemClasses,
-        "group/choice gap-2 px-2 pointer-coarse:min-h-9 data-checked:font-medium data-checked:text-foreground",
+        "group/choice gap-2 px-2 pointer-coarse:min-h-9 data-checked:font-medium data-checked:text-ink",
         className,
       )}
       checked={checked}
@@ -201,7 +200,7 @@ function MenuRadioItem({
     <MenuPrimitive.RadioItem
       className={cn(
         popupItemClasses,
-        "group/choice gap-2 px-2 pointer-coarse:min-h-9 data-checked:font-medium data-checked:text-foreground",
+        "group/choice gap-2 px-2 pointer-coarse:min-h-9 data-checked:font-medium data-checked:text-ink",
         className,
       )}
       {...props}
@@ -264,9 +263,7 @@ function MenuSeparator({ className, ...props }: MenuPrimitive.Separator.Props) {
  * wraps instead of widening the menu.
  */
 function MenuNote({ className, ...props }: ComponentProps<"p">) {
-  return (
-    <p className={cn("max-w-60 px-2 py-1.5 text-muted-foreground text-xs", className)} {...props} />
-  )
+  return <p className={cn("max-w-60 px-2 py-1.5 text-ink-muted text-xs", className)} {...props} />
 }
 
 function MenuShortcut({ className, ...props }: ComponentProps<typeof Kbd>) {

@@ -96,7 +96,7 @@ function FieldMessage({ id, message, className }: FieldMessageProps) {
   if (!message) return null
 
   return (
-    <p id={id} className={cn(descriptionClasses, "text-danger-foreground", className)}>
+    <p id={id} className={cn(descriptionClasses, "text-danger-ink", className)}>
       {message}
     </p>
   )

@@ -85,7 +85,7 @@ function NavIdentity({ name, detail, className, ...props }: NavIdentityProps) {
   return (
     <div className={cn("flex min-w-0 flex-col", className)} {...props}>
       <span className={cn("truncate font-medium", controlTextClasses)}>{name}</span>
-      <span className="truncate text-muted-foreground text-xs/tight">{detail}</span>
+      <span className="truncate text-ink-muted text-xs/tight">{detail}</span>
     </div>
   )
 }

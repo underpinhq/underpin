@@ -27,12 +27,12 @@ const detailRowVariants = variants({
       },
       comfortable: {
         root: "grid items-start gap-x-8 gap-y-1 py-3 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]",
-        label: "text-muted-foreground text-sm",
+        label: "text-ink-muted text-sm",
         value: "min-w-0 text-sm",
       },
       compact: {
         root: "flex items-baseline justify-between gap-4 py-2 first:pt-0 last:pb-0",
-        label: "text-muted-foreground",
+        label: "text-ink-muted",
         value: "tabular-nums",
       },
     },

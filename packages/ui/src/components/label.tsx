@@ -4,7 +4,7 @@ import type { ComponentProps } from "react"
 import { variants, type VariantProps } from "../lib/variants"
 
 const labelVariants = variants({
-  base: "self-start text-sm font-medium text-foreground [&[for]]:cursor-pointer",
+  base: "self-start text-sm font-medium text-ink [&[for]]:cursor-pointer",
 
   variants: {
     isRequired: {

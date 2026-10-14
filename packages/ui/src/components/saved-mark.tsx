@@ -9,7 +9,7 @@ import { cn } from "../lib/variants"
  * around. The exit is quicker and plainer than the enter; reduced motion keeps the fade alone.
  */
 const markClasses = [
-  "inline-flex items-center gap-1 font-medium text-success-foreground text-xs",
+  "inline-flex items-center gap-1 font-medium text-success-ink text-xs",
   "transition-[opacity,filter,translate] motion-reduce:transition-opacity",
 ]
 const markShownClasses =

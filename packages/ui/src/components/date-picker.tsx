@@ -99,7 +99,7 @@ export function DatePicker({
           {selected ? (
             TRIGGER_DATE.format(selected)
           ) : (
-            <span className="text-muted-foreground">{placeholder}</span>
+            <span className="text-ink-muted">{placeholder}</span>
           )}
         </PopoverTrigger>
       </DisabledReason>
