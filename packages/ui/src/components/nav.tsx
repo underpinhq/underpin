@@ -49,8 +49,9 @@ const navAffixClasses = "[&>*:first-child]:ml-0 [&>*:last-child]:mr-0"
  * looks it.
  *
  * `bordered`: a bordered row on a card surface, for a row that leads with its own visual and
- * opens a menu. The border and its hover come from the Button's `bordered` interactive variant;
- * this only keeps the card fill so the ghost hover tint does not show through.
+ * opens a menu, with the hover of a secondary button. The card fill sits on the Button's
+ * surface layer with its edge and its hover fill, as on a secondary button: a fill on the row
+ * itself, under that layer, shows as a light rim inside the edge while the hover fades out.
  *
  * `flat`: the same row without the border or the surface.
  */
@@ -74,7 +75,7 @@ export const navItem = variants({
         // hovering where you are never looks like leaving it.
         "aria-[current=page]:text-ink aria-[current=page]:before:bg-fill aria-[current=page]:hover:not-aria-disabled:before:bg-fill",
       ],
-      bordered: "h-control py-0 bg-surface hover:bg-surface",
+      bordered: "h-control py-0 before:bg-surface",
       flat: "h-8",
     },
   },
