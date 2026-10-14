@@ -40,7 +40,7 @@ const buttonVariants = variants({
         "text-ink-inverse before:bg-ink hover:not-aria-disabled:before:opacity-90 data-popup-open:before:opacity-90",
       secondary:
         "before:bg-surface text-ink-secondary hover:not-aria-disabled:before:bg-fill hover:not-aria-disabled:text-ink data-popup-open:before:bg-fill data-popup-open:text-ink",
-      soft: "before:bg-fill text-ink-secondary hover:not-aria-disabled:before:bg-fill hover:not-aria-disabled:text-ink data-popup-open:before:bg-fill data-popup-open:text-ink",
+      soft: "before:bg-fill text-ink-secondary hover:not-aria-disabled:before:bg-fill-strong hover:not-aria-disabled:text-ink data-popup-open:before:bg-fill-strong data-popup-open:text-ink",
       ghost:
         "text-ink-secondary hover:not-aria-disabled:before:bg-fill hover:not-aria-disabled:text-ink data-popup-open:before:bg-fill data-popup-open:text-ink",
       danger:
@@ -52,12 +52,13 @@ const buttonVariants = variants({
     bordered: {
       true: "before:shadow-edge",
     },
-    // A fixed height and no vertical padding, so a button lines up with the inputs and
-    // triggers beside it whatever it holds. `md` is the control height; `sm` fits inside a
-    // 30px row.
+    // A fixed height and no vertical padding, so a button lines up with the inputs, pickers
+    // and triggers beside it whatever it holds: the control scale in `styles.css`.
     size: {
+      xs: "h-6 px-2 gap-1 text-xs rounded",
       sm: "h-7 px-2 gap-1.5",
       md: "h-control px-3 gap-1.5",
+      lg: "h-9 px-3.5 gap-2 text-sm rounded-lg",
     },
     interactive: {
       // A press insets the surface layer by 1px on every edge while the label holds still, so

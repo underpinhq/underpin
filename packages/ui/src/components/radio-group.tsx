@@ -20,10 +20,10 @@ function RadioGroup({ className, ...props }: RadioGroupPrimitive.Props) {
 }
 
 /**
- * The 16px round control, on `Checkbox`'s strong edge. A `RadioCard` keeps its own lighter card
- * edge around it. Base UI
- * renders a `<span role="radio">` beside a hidden input, so a disabled one carries
- * `data-disabled` rather than matching `:disabled`, as with `Checkbox`.
+ * The 16px round control, raised on `Checkbox`'s strong edge and filled with the brand once
+ * chosen. A `RadioCard` keeps its own lighter card edge around it. Base UI renders a
+ * `<span role="radio">` beside a hidden input, so a disabled one carries `data-disabled` rather
+ * than matching `:disabled`, as with `Checkbox`.
  */
 function Radio({ className, ...props }: RadioPrimitive.Root.Props) {
   // Merged outside `variants`, which cannot take Base UI's state-function `className`.
@@ -31,15 +31,15 @@ function Radio({ className, ...props }: RadioPrimitive.Root.Props) {
     <RadioPrimitive.Root
       className={cn(
         interactiveVariants({ interactive: false }),
-        "inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-surface shadow-edge-control",
-        "data-checked:bg-ink data-checked:shadow-[0_0_0_1px_var(--color-ink)]",
-        "hover:not-data-disabled:not-data-checked:shadow-edge-control-hover",
+        "inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-surface shadow-control",
+        "data-checked:bg-brand data-checked:shadow-[0_0_0_1px_var(--color-brand)]",
+        "hover:not-data-disabled:not-data-checked:shadow-control-hover",
         "not-data-disabled:cursor-pointer data-disabled:opacity-50",
         className,
       )}
       {...props}
     >
-      <RadioPrimitive.Indicator className="size-1.5 rounded-full bg-surface" />
+      <RadioPrimitive.Indicator className="size-1.5 rounded-full bg-brand-on" />
     </RadioPrimitive.Root>
   )
 }

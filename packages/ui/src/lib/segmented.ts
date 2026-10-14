@@ -25,7 +25,7 @@ export const segmentedVariants = variants({
       "absolute top-0 left-0 z-0 rounded-md transition-[translate,width,height] duration-200 ease-out-expo",
     item: cn(
       interactiveVariants({ interactive: false }),
-      "relative z-10 inline-flex items-center justify-center whitespace-nowrap rounded-md font-medium hover:text-ink",
+      "relative z-10 inline-flex items-center justify-center whitespace-nowrap font-medium hover:text-ink",
       // A finger's 40px target, centred on the option and spilling into the row above and
       // below rather than growing the option: a `min-height` here would stretch the pill, and
       // with it the card header the row sits in. Check it on a real phone: a desktop
@@ -36,46 +36,30 @@ export const segmentedVariants = variants({
 
   variants: {
     variant: {
-      // Sized like an `md` Button so it sits flush beside one in a header: the same 13px
-      // text, the same `--spacing-control` height, the same outer edge, and a 6px outer
-      // radius over a 3px inset (so the inner pill radius is 3px), with 2px between options.
-      // Each option fills the track's height, so the pill meets the inset on every side.
+      // The chosen option is a raised key as tall as the track and flush with its edge, so
+      // the key's edge meets the track's and the two read as one control, the way a switch's
+      // thumb meets its track. No inset and no gap between options.
       segmented: {
-        root: "justify-center gap-0.5 rounded-md bg-surface p-[3px] shadow-edge",
-        indicator: "rounded-[3px] bg-fill",
-        item: ["h-full rounded-[3px] px-2.5", controlTextClasses],
+        root: "rounded-md bg-fill shadow-edge",
+        indicator: "rounded-md bg-surface shadow-control",
       },
-      // Plain pills: no track, no gap and no padding around the row, so the first label sits
-      // flush with whatever the row aligns to; the chosen option sits on a soft pill. For
-      // in-card view switchers.
+      // The same box with nothing drawn around it: no track and no edge, the chosen option on
+      // the fill. A plain row is as tall as a segmented one of its size, so its labels line
+      // up with any control beside it. For in-card view switchers.
       plain: {
-        indicator: "bg-fill",
-        item: "px-2.5 py-1.5 text-sm",
+        indicator: "rounded-md bg-fill",
       },
     },
-    // `sm` is a step down for a card header: a 28px track with 12px labels. `xs` fits a
-    // control inside a 28px menu row: 24px with its edge, over 18px pills that touch.
+    // The control scale, on the options rather than the row, so a row that wraps grows by
+    // whole lines and a row that pads itself keeps its options' height: md is 32px with 13px
+    // labels, sm 28px for a card header, xs 24px for a control inside a menu row, both with
+    // 12px labels.
     size: {
-      md: {},
-      sm: {
-        indicator: "rounded-sm",
-        item: "rounded-sm px-2 py-[3px] text-xs/tight",
-      },
-      xs: {
-        indicator: "rounded-sm",
-        item: "h-full rounded-sm px-1.5 text-xs/tight",
-      },
+      md: { item: ["h-control rounded-md px-2.5", controlTextClasses] },
+      sm: { item: "h-7 rounded-md px-2 text-xs" },
+      xs: { root: "rounded", indicator: "rounded", item: "h-6 rounded px-1.5 text-xs" },
     },
   },
-
-  // The track heights and the small track's inset live here: `h-control` is a custom
-  // spacing token the class merger can't pair with `h-7`, so setting both on the same slot
-  // keeps both, and the inset belongs to the track, not to the size.
-  compoundVariants: [
-    { variant: "segmented", size: "md", class: { root: "h-control" } },
-    { variant: "segmented", size: "sm", class: { root: "h-7 p-0.5" } },
-    { variant: "segmented", size: "xs", class: { root: "h-5.5 gap-0 p-0.5" } },
-  ],
 
   defaultVariants: {
     variant: "segmented",

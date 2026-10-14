@@ -11,12 +11,13 @@ const inputVariants = variants({
   ],
 
   variants: {
-    // The vertical padding carries the pixel a border would have taken, so a field is as tall
-    // as a button of the same size: the edge is a ring outside the box.
+    // Padding around one line puts a field on the control scale, so it is as tall as a
+    // button of the same size: 28, 32 and 36px. The edge is a ring outside the box and takes
+    // no height. A textarea shares the padding and grows by lines.
     size: {
-      sm: "px-2 py-[5px] font-normal rounded-md",
-      md: "px-3 py-[9px] rounded-md",
-      lg: "px-4 py-[11px] rounded-lg text-sm",
+      sm: "px-2 py-1.5 font-normal rounded-md",
+      md: "px-3 py-2 rounded-md",
+      lg: "px-3.5 py-2 rounded-lg text-sm",
     },
   },
 

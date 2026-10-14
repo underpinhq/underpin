@@ -76,8 +76,10 @@ function SegmentedControl<Value>({
         defaultValue={defaultValue}
         className={cn(
           slots.root(),
-          // The pill's fill on the checked option itself, until the pill has a box to take.
-          "[&:not([data-measured])_[data-checked]]:bg-fill",
+          // The key's look on the checked option itself, until the key has a box to take.
+          variant === "segmented"
+            ? "[&:not([data-measured])_[data-checked]]:bg-surface [&:not([data-measured])_[data-checked]]:shadow-control"
+            : "[&:not([data-measured])_[data-checked]]:bg-fill",
           className,
         )}
         onValueChange={(next, eventDetails) => {

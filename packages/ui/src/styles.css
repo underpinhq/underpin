@@ -118,9 +118,13 @@
   --shadow-edge: 0 0 0 1px var(--color-edge);
   --shadow-edge-hover: 0 0 0 1px var(--color-edge-strong);
   --shadow-edge-focus: 0 0 0 1px var(--color-edge-strong);
-  /* A checkbox's or a radio's edge at rest and under the pointer. */
-  --shadow-edge-control: 0 0 0 1px var(--color-edge-strong);
-  --shadow-edge-control-hover: 0 0 0 1px var(--color-ink-muted);
+  /*
+   * A raised control: a checkbox, a radio, a switch's thumb, a picker's chosen option. The
+   * strong edge, then a 1px drop that lifts it off the track or the surface. Under the pointer
+   * the edge darkens to the muted ink.
+   */
+  --shadow-control: 0 0 0 1px var(--color-edge-strong), 0 1px 2px rgb(0 0 0 / 8%);
+  --shadow-control-hover: 0 0 0 1px var(--color-ink-muted), 0 1px 2px rgb(0 0 0 / 8%);
   /* An invalid control, at rest and while focused alike. */
   --shadow-edge-invalid: 0 0 0 1px var(--color-danger);
   /* The edge of a card whose every row destroys something (a Danger zone). */
@@ -153,17 +157,20 @@
 
   /*
    * The text of a default control: buttons, inputs, select triggers, menu items, tabs,
-   * toasts. Spelled as `text-control` so the number lives in one place.
+   * toasts. Spelled as `text-control` so the number lives in one place. The line is a whole
+   * 16px, so a field's padding lands every size on the scale below: 6px for sm, 8px for md.
    */
   --text-control: 0.8125rem;
-  --text-control--line-height: 1.25;
+  --text-control--line-height: 1rem;
 
   /*
-   * The height of a default control: an `md` Button, a segmented Tabs track, and the
-   * skeletons that stand in for either. Spelled as `h-control` / `min-h-control` so the
-   * number lives in one place.
+   * The control scale, on the 4px grid and shared by every control, so two controls of one
+   * size always line up: xs 24px (inside a row or a menu), sm 28px (card headers, toolbars),
+   * md 32px (the default), lg 36px (auth forms, a page's main action). Text runs 12, 12, 13
+   * and 14px. md is spelled `h-control` / `min-h-control` so the number lives in one place;
+   * the others are `h-6`, `h-7` and `h-9`.
    */
-  --spacing-control: 34px;
+  --spacing-control: 32px;
 
   --font-sans: "Inter Variable", var(--system-font);
   --font-display: "Inter Variable", var(--system-font);
