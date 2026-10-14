@@ -12,9 +12,10 @@ interface CopyInputProps extends Omit<ComponentProps<typeof Input>, "value" | "r
 }
 
 /**
- * Read-only input with a copy-to-clipboard button pinned to its right edge. Props go to the
- * input itself so `ref`, `aria-label` and font classes land on the field. When the browser
- * refuses the copy, the field's text is selected for a copy by hand.
+ * Read-only input with a copy-to-clipboard button pinned to its right edge, 2px in on every
+ * side: the 28px button in the 32px field, its 4px corners concentric with the field's 6px.
+ * Props go to the input itself so `ref`, `aria-label` and font classes land on the field. When
+ * the browser refuses the copy, the field's text is selected for a copy by hand.
  */
 export function CopyInput({
   ref,
@@ -57,7 +58,7 @@ export function CopyInput({
       <CopyButton
         value={value}
         variant="ghost"
-        className="absolute top-1/2 right-1 -translate-y-1/2"
+        className="absolute top-1/2 right-0.5 -translate-y-1/2 rounded"
         onCopyError={() => {
           inputRef.current?.focus()
           inputRef.current?.select()
