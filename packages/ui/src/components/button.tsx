@@ -39,15 +39,15 @@ const buttonVariants = variants({
       primary:
         "text-ink-inverse before:bg-ink hover:not-aria-disabled:before:opacity-90 data-popup-open:before:opacity-90",
       secondary:
-        "before:bg-surface text-ink-secondary hover:not-aria-disabled:before:bg-fill hover:not-aria-disabled:text-ink data-popup-open:before:bg-fill data-popup-open:text-ink",
+        "before:bg-surface text-ink-secondary hover:not-aria-disabled:before:bg-fill-subtle hover:not-aria-disabled:text-ink data-popup-open:before:bg-fill-subtle data-popup-open:text-ink",
       soft: "before:bg-fill text-ink-secondary hover:not-aria-disabled:before:bg-fill-strong hover:not-aria-disabled:text-ink data-popup-open:before:bg-fill-strong data-popup-open:text-ink",
       ghost:
-        "text-ink-secondary hover:not-aria-disabled:before:bg-fill hover:not-aria-disabled:text-ink data-popup-open:before:bg-fill data-popup-open:text-ink",
+        "text-ink-secondary hover:not-aria-disabled:before:bg-fill-subtle hover:not-aria-disabled:text-ink data-popup-open:before:bg-fill-subtle data-popup-open:text-ink",
       danger:
         "before:bg-danger text-danger-on hover:not-aria-disabled:before:bg-danger/90 data-popup-open:before:bg-danger/90",
       // A page's trigger for a destructive action; the solid `danger` is for the confirm.
       "secondary-danger":
-        "before:bg-surface text-danger-ink hover:not-aria-disabled:before:bg-fill data-popup-open:before:bg-fill",
+        "before:bg-surface text-danger-ink hover:not-aria-disabled:before:bg-fill-subtle data-popup-open:before:bg-fill-subtle",
     },
     bordered: {
       true: "before:shadow-edge",
