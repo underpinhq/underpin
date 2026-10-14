@@ -65,12 +65,14 @@ export const navItem = variants({
   variants: {
     variant: {
       link: [
-        "h-8 pointer-coarse:h-9 text-ink-muted hover:text-ink hover:not-aria-[current=page]:bg-fill-subtle",
+        "h-8 pointer-coarse:h-9 text-ink-muted hover:text-ink",
         controlTextClasses,
         // A 16px glyph drawn inside the 20px column an avatar fills.
         "[&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:p-0.5",
-        // The current page keeps its fill under the pointer: hover never outranks where you are.
-        "aria-[current=page]:bg-fill aria-[current=page]:text-ink",
+        // The current page's fill sits on the Button's surface layer, where the ghost hover
+        // paints, and keeps it under the pointer: the longer selector outranks the hover, so
+        // hovering where you are never looks like leaving it.
+        "aria-[current=page]:text-ink aria-[current=page]:before:bg-fill aria-[current=page]:hover:not-aria-disabled:before:bg-fill",
       ],
       bordered: "h-control py-0 bg-surface hover:bg-surface",
       flat: "h-8",
