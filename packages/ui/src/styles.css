@@ -120,10 +120,11 @@
   /*
    * A raised control: a checkbox, a radio, a switch's thumb, a picker's chosen option. The
    * strong edge, then a 1px drop that lifts it off the track or the surface. Under the pointer
-   * the edge darkens to the muted ink.
+   * the edge darkens one step on the gray ramp, the solid edge: enough to answer the pointer,
+   * not so much that a hovered box looks checked.
    */
   --shadow-control: 0 0 0 1px var(--color-edge-strong), 0 1px 2px rgb(0 0 0 / 8%);
-  --shadow-control-hover: 0 0 0 1px var(--color-ink-muted), 0 1px 2px rgb(0 0 0 / 8%);
+  --shadow-control-hover: 0 0 0 1px var(--gray-8), 0 1px 2px rgb(0 0 0 / 8%);
   /* An invalid control, at rest and while focused alike. */
   --shadow-edge-invalid: 0 0 0 1px var(--color-danger);
   /* The edge of a card whose every row destroys something (a Danger zone). */
