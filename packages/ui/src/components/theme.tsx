@@ -60,14 +60,17 @@ function applyTheme(theme: Theme) {
 }
 
 /**
- * Turns every transition off until the next style pass is done. A theme change swaps every
- * token at once, and anything that transitions a colour (a card's edge, a button's fill) would
- * otherwise tween into the new scheme while the rest of the page flips. Called before the
- * change, or from the OS scheme's change event, which fires before the browser restyles.
+ * Narrows every transition to geometry until the next style pass is done. A theme change swaps
+ * every token at once, and anything that transitions a colour (a card's edge, a button's fill)
+ * would otherwise tween into the new scheme while the rest of the page flips. Movement keeps
+ * its transition: the theme picker's pill slides to the chosen option in the same frames.
+ * Called before the change, or from the OS scheme's change event, which fires before the
+ * browser restyles.
  */
-function suspendTransitions() {
+function suspendColorTransitions() {
   const style = document.createElement("style")
-  style.textContent = "*,*::before,*::after{transition:none!important}"
+  style.textContent =
+    "*,*::before,*::after{transition-property:translate,transform,width,height!important}"
   document.head.append(style)
 
   // Two frames: a callback queued from the media query event can still run before that
@@ -84,14 +87,14 @@ function onStorage(event: StorageEvent) {
   if (event.key !== null && event.key !== STORAGE_KEY) return
 
   current = readStored()
-  suspendTransitions()
+  suspendColorTransitions()
   applyTheme(current)
   emit()
 }
 
 function onSchemeChange() {
   // A pinned theme ignores the OS; only `system` repaints when it flips.
-  if (current === "system") suspendTransitions()
+  if (current === "system") suspendColorTransitions()
 }
 
 function getSnapshot(): Theme {
@@ -128,7 +131,7 @@ function setTheme(theme: Theme) {
 
   current = theme
   writeStored(theme)
-  suspendTransitions()
+  suspendColorTransitions()
   applyTheme(theme)
   emit()
 }
