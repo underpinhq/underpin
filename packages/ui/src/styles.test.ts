@@ -13,8 +13,9 @@ interface Oklch {
 }
 
 /**
- * WCAG 1.4.3 asks 4.5:1 of body text, which a badge's 11px label is. axe cannot check it in happy-dom, which paints nothing,
- * so this reads the tokens straight from the stylesheet and does the colour maths.
+ * WCAG 1.4.3 asks 4.5:1 of body text, which a badge's 11px label is. axe cannot check it in
+ * happy-dom, which paints nothing, so this reads the tokens straight from the stylesheet and
+ * does the colour maths.
  */
 const STYLES = readFileSync(join(import.meta.dir, "styles.css"), "utf8")
 const THEMES: Theme[] = ["light", "dark"]

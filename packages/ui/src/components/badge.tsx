@@ -35,7 +35,7 @@ const badgeVariants = variants({
   },
 
   compoundVariants: [
-    // A neutral badge takes the text colour around it.
+    // A soft or outline neutral badge takes the text colour around it.
     { tone: "neutral", variant: "soft", class: "bg-fill hover:[&[href],&[type]]:bg-fill-strong" },
     {
       tone: "neutral",
