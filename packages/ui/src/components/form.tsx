@@ -14,12 +14,12 @@ import {
 } from "react"
 import { formatIdList } from "../lib/aria"
 import { controlTextClasses, descriptionClasses } from "../lib/classes"
-import { CalendarIcon } from "../lib/icons"
 import { cn } from "../lib/variants"
 import { Button } from "./button"
 import { Callout, CalloutText } from "./callout"
 import { Checkbox } from "./checkbox"
 import type { DatePickerProps } from "./date-picker"
+import { DatePickerTrigger } from "./date-picker-trigger"
 import { DetailRow } from "./detail-row"
 import { DisabledReason } from "./disabled-reason"
 import { Input } from "./input"
@@ -418,15 +418,16 @@ export function DateField({
   return (
     <Field {...frame}>
       {({ name: _name, ...control }) => (
-        // The fallback is the picker's own trigger, empty, so the row keeps its size meanwhile.
+        // The fallback is the picker's own trigger, so nothing moves when the calendar arrives.
+        // `inert` rather than `disabled`, which would dim it for that moment.
         <Suspense
           fallback={
-            <Button
-              variant="secondary"
-              disabled
-              prefix={<CalendarIcon />}
+            <DatePickerTrigger
+              value={field.state.value}
               aria-hidden
-              className="w-full"
+              placeholder={placeholder}
+              disabled={disabled}
+              inert
             />
           }
         >

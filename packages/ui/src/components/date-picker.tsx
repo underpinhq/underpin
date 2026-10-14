@@ -2,18 +2,11 @@
 
 import { useState } from "react"
 import { dateToDay, dayToDate } from "../lib/day"
-import { CalendarIcon } from "../lib/icons"
-import { cn } from "../lib/variants"
 import { Button } from "./button"
 import { Calendar, useCalendarFocus } from "./calendar"
+import { DatePickerTrigger } from "./date-picker-trigger"
 import { DisabledReason } from "./disabled-reason"
 import { Popover, PopoverContent, PopoverTrigger } from "./popover"
-
-const TRIGGER_DATE = new Intl.DateTimeFormat(undefined, {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-})
 
 export interface DatePickerProps {
   /** The selected day as "YYYY-MM-DD", or empty for none. */
@@ -57,7 +50,7 @@ export function DatePicker({
   onChange,
   min,
   max,
-  placeholder = "Pick a date",
+  placeholder,
   clearable = false,
   id,
   disabled,
@@ -84,24 +77,14 @@ export function DatePicker({
           id={id}
           {...props}
           render={
-            <Button
-              variant="secondary"
+            <DatePickerTrigger
+              value={value}
+              placeholder={placeholder}
               disabled={disabled}
-              prefix={<CalendarIcon />}
-              className={cn(
-                "w-full justify-start tabular-nums",
-                !selected && "font-normal",
-                className,
-              )}
+              className={className}
             />
           }
-        >
-          {selected ? (
-            TRIGGER_DATE.format(selected)
-          ) : (
-            <span className="text-ink-muted">{placeholder}</span>
-          )}
-        </PopoverTrigger>
+        />
       </DisabledReason>
 
       <PopoverContent
