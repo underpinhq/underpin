@@ -12,7 +12,8 @@ import { cn } from "../lib/variants"
  *
  * Unchecked, it is a raised box on the strong edge (`shadow-control`), a step above the plain
  * `shadow-edge`, which is too faint to find a 16px box by; under the pointer the edge darkens
- * to the muted ink. Checked or mixed, it fills with the brand. Base UI renders a `<span role="checkbox">` beside a hidden
+ * to the muted ink. Checked or mixed, it fills with the brand at 80%, a shade lighter than its
+ * edge, as a switch's track does. Base UI renders a `<span role="checkbox">` beside a hidden
  * input, so a disabled one carries `data-disabled` rather than matching `:disabled`, as with
  * `Switch`. Wrap it in a `<label>` with its text, or point `aria-labelledby` at the text.
  */
@@ -23,8 +24,8 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
       className={cn(
         interactiveVariants({ interactive: false }),
         "inline-flex size-4 shrink-0 items-center justify-center rounded-sm bg-surface text-brand-on shadow-control",
-        "data-checked:bg-brand data-checked:shadow-[0_0_0_1px_var(--color-brand)]",
-        "data-indeterminate:bg-brand data-indeterminate:shadow-[0_0_0_1px_var(--color-brand)]",
+        "data-checked:bg-brand/80 data-checked:shadow-[0_0_0_1px_var(--color-brand)]",
+        "data-indeterminate:bg-brand/80 data-indeterminate:shadow-[0_0_0_1px_var(--color-brand)]",
         "not-data-disabled:cursor-pointer",
         "hover:not-data-disabled:not-data-checked:not-data-indeterminate:shadow-control-hover",
         "data-disabled:opacity-50",

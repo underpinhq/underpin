@@ -32,7 +32,7 @@ function Radio({ className, ...props }: RadioPrimitive.Root.Props) {
       className={cn(
         interactiveVariants({ interactive: false }),
         "inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-surface shadow-control",
-        "data-checked:bg-brand data-checked:shadow-[0_0_0_1px_var(--color-brand)]",
+        "data-checked:bg-brand/80 data-checked:shadow-[0_0_0_1px_var(--color-brand)]",
         "hover:not-data-disabled:not-data-checked:shadow-control-hover",
         "not-data-disabled:cursor-pointer data-disabled:opacity-50",
         className,
