@@ -65,10 +65,11 @@ export const navItem = variants({
   variants: {
     variant: {
       link: [
-        "h-8 pointer-coarse:h-9 text-ink-muted hover:bg-fill-subtle hover:text-ink",
+        "h-8 pointer-coarse:h-9 text-ink-muted hover:text-ink hover:not-aria-[current=page]:bg-fill-subtle",
         controlTextClasses,
         // A 16px glyph drawn inside the 20px column an avatar fills.
         "[&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:p-0.5",
+        // The current page keeps its fill under the pointer: hover never outranks where you are.
         "aria-[current=page]:bg-fill aria-[current=page]:text-ink",
       ],
       bordered: "h-control py-0 bg-surface hover:bg-surface",

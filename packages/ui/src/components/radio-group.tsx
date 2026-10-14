@@ -86,7 +86,9 @@ function RadioCard({
           "flex cursor-pointer items-start gap-2.5 rounded-lg bg-surface px-3.5 py-3 shadow-edge transition-colors duration-75",
           "has-data-checked:bg-fill",
           "has-data-disabled:pointer-events-none has-data-disabled:opacity-50",
-          disabledReason ? "cursor-not-allowed opacity-50" : "hover:bg-fill-subtle",
+          disabledReason
+            ? "cursor-not-allowed opacity-50"
+            : "hover:not-has-data-checked:bg-fill-subtle",
           className,
         )}
         onClick={disabledReason ? () => showTooltip(reason.triggerId) : undefined}
