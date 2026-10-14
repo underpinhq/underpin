@@ -52,7 +52,7 @@
   --color-fill-strong: var(--gray-4);
 
   /*
-   * Dividers, the edge of a card or a field, and the edge under the pointer or around a
+   * Dividers, the edge of a card or a field, and the edge of a focused field or around a
    * control. Every 1px outline is one of these, drawn as a ring (see `--shadow-edge`).
    */
   --color-edge-subtle: var(--gray-5);
@@ -133,10 +133,10 @@
   /*
    * Surface elevations, after Vercel's Geist materials: pure black at low alpha, one shadow
    * per height, each behind the edge. `card` is a resting panel; `card-hover` a clickable
-   * card under the pointer, its edge unchanged and a second, longer layer under it. `popup` holds a
-   * menu, select or popover a few millimetres over the page; `tooltip` is the same idea at
-   * caption size; `modal` a dialog or bottom sheet; `drawer` the modal shadow cast sideways
-   * for a panel on the left edge of the screen.
+   * card under the pointer, its edge unchanged and a second, longer layer under it. `popup`
+   * holds a menu, select or popover a few millimetres over the page; `tooltip` is the same
+   * idea at caption size; `modal` a dialog or bottom sheet; `drawer` the modal shadow cast
+   * sideways for a panel on the left edge of the screen.
    */
   --shadow-card: var(--shadow-edge), 0 2px 2px rgb(0 0 0 / 4%);
   --shadow-card-hover:

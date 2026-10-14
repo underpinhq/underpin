@@ -38,11 +38,12 @@ const navAffixClasses = "[&>*:first-child]:ml-0 [&>*:last-child]:mr-0"
 /**
  * The one nav row, applied to a `ghost` `Button`: every item starts from the same width, inset
  * and gap, and each variant is the shape on top of it. A `link` or `flat` row is 32px tall; the
- * `bordered` row is the 34px control height, so it lines up with the toolbar controls. Both
+ * `bordered` row is the 32px control height, so it lines up with the toolbar controls. Both
  * heights are fixed rather than padded, so a row leading with a taller visual keeps its size.
  *
- * `link`: a nav link or a settings tab, muted at rest, the fill on hover, and the same
- * fill with dark text when active. A coarse pointer grows the row to 36px, a finger-sized target that keeps the rail compact.
+ * `link`: a nav link or a settings tab, muted at rest, the subtle fill on hover, and the fill
+ * with dark text when active. A coarse pointer grows the row to 36px, a finger-sized target
+ * that keeps the rail compact.
  * The label is the control size, set here so it survives the merge with the Button's own text
  * class. The active state keys off `aria-current="page"`, which router links set on their own
  * and a plain button sets by hand, so the row a screen reader hears as current is the one that
@@ -50,8 +51,8 @@ const navAffixClasses = "[&>*:first-child]:ml-0 [&>*:last-child]:mr-0"
  *
  * `bordered`: a bordered row on a card surface, for a row that leads with its own visual and
  * opens a menu, with the hover of a secondary button. The card fill sits on the Button's
- * surface layer with its edge and its hover fill, as on a secondary button: a fill on the row
- * itself, under that layer, shows as a light rim inside the edge while the hover fades out.
+ * surface layer beside its edge and hover fill: a fill on the row itself, under that layer,
+ * shows as a light rim inside the edge while the hover fades out.
  *
  * `flat`: the same row without the border or the surface.
  */
@@ -73,7 +74,8 @@ export const navItem = variants({
         // The current page's fill sits on the Button's surface layer, where the ghost hover
         // paints, and keeps it under the pointer: the longer selector outranks the hover, so
         // hovering where you are never looks like leaving it.
-        "aria-[current=page]:text-ink aria-[current=page]:before:bg-fill aria-[current=page]:hover:not-aria-disabled:before:bg-fill",
+        "aria-[current=page]:text-ink aria-[current=page]:before:bg-fill",
+        "aria-[current=page]:hover:not-aria-disabled:before:bg-fill",
       ],
       bordered: "h-control py-0 before:bg-surface",
       flat: "h-8",
