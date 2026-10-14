@@ -5,18 +5,18 @@ import { cn, variants, type VariantProps } from "../lib/variants"
 import { Stack } from "./stack"
 
 const calloutVariants = variants({
-  // The edge is a ring outside the box, in the tone at 30%, like every edge in the library.
+  // The edge is a ring outside the box, in the tone at 20%, the same edge an outline badge draws.
   base: "w-full gap-x-2.5 rounded-lg px-3.5 py-3 text-ink",
 
   variants: {
     tone: {
       neutral: "bg-fill shadow-edge",
       warning:
-        "bg-warning-subtle shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-warning-ink)_30%,transparent)]",
+        "bg-warning-subtle shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-warning-ink)_20%,transparent)]",
       success:
-        "bg-success-subtle shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-success-ink)_30%,transparent)]",
+        "bg-success-subtle shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-success-ink)_20%,transparent)]",
       danger:
-        "bg-danger-subtle shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-danger-ink)_30%,transparent)]",
+        "bg-danger-subtle shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-danger-ink)_20%,transparent)]",
     },
   },
 
