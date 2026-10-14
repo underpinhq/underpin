@@ -69,15 +69,6 @@ const buttonVariants = variants({
     },
   },
 
-  compoundVariants: [
-    {
-      interactive: true,
-      bordered: true,
-      class:
-        "hover:not-disabled:not-aria-disabled:before:shadow-edge-hover data-popup-open:before:shadow-edge-hover",
-    },
-  ],
-
   defaultVariants: {
     variant: "primary",
     size: "md",
