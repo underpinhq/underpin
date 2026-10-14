@@ -8,7 +8,7 @@ describe("Callout", () => {
     const { Callout, CalloutText } = await import("./callout")
 
     const view = await render(
-      <Callout variant="danger">
+      <Callout tone="danger">
         <CalloutText>This cannot be undone.</CalloutText>
       </Callout>,
     )
@@ -25,10 +25,10 @@ describe("Callout", () => {
 
     const view = await render(
       <>
-        <Callout variant="danger" live="assertive">
+        <Callout tone="danger" live="assertive">
           <CalloutText>The invite has expired.</CalloutText>
         </Callout>
-        <Callout variant="success" live="polite">
+        <Callout tone="success" live="polite">
           <CalloutText>Saved.</CalloutText>
         </Callout>
       </>,

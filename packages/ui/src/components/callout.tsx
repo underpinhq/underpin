@@ -1,5 +1,6 @@
 import { type ComponentProps, type ReactNode, useId } from "react"
 import { slot } from "../lib/slot"
+import type { Tone } from "../lib/tone"
 import { cn, variants, type VariantProps } from "../lib/variants"
 import { Stack } from "./stack"
 
@@ -8,8 +9,8 @@ const calloutVariants = variants({
   base: "w-full gap-x-2.5 rounded-lg px-3.5 py-3 text-ink",
 
   variants: {
-    variant: {
-      soft: "bg-fill shadow-edge",
+    tone: {
+      neutral: "bg-fill shadow-edge",
       warning:
         "bg-warning-subtle shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-warning-ink)_30%,transparent)]",
       success:
@@ -20,7 +21,7 @@ const calloutVariants = variants({
   },
 
   defaultVariants: {
-    variant: "soft",
+    tone: "neutral",
   },
 })
 
@@ -29,8 +30,8 @@ const calloutIconVariants = variants({
   base: "mt-0.5 size-4 shrink-0 self-start",
 
   variants: {
-    variant: {
-      soft: "text-ink-muted",
+    tone: {
+      neutral: "text-ink-muted",
       warning: "text-warning-ink",
       success: "text-success-ink",
       danger: "text-danger-ink",
@@ -38,11 +39,9 @@ const calloutIconVariants = variants({
   },
 
   defaultVariants: {
-    variant: "soft",
+    tone: "neutral",
   },
 })
-
-type CalloutVariant = "soft" | "warning" | "success" | "danger"
 
 /**
  * The role for each way a callout is announced. A callout on screen from the start is a note
@@ -62,8 +61,8 @@ const calloutDisc = <circle cx="12" cy="12" r="10" />
  * whatever the callout is filled with rather than a colour that would have to be kept in
  * step with the fill. Drawn on a 24px grid and rendered at 16px.
  */
-const calloutGlyphs: Record<CalloutVariant, { body: ReactNode; mark: ReactNode }> = {
-  soft: {
+const calloutGlyphs: Record<Tone, { body: ReactNode; mark: ReactNode }> = {
+  neutral: {
     body: calloutDisc,
     mark: (
       <>
@@ -113,12 +112,12 @@ const calloutGlyphs: Record<CalloutVariant, { body: ReactNode; mark: ReactNode }
 }
 
 interface CalloutGlyphProps extends ComponentProps<"svg"> {
-  variant: CalloutVariant
+  tone: Tone
 }
 
-function CalloutGlyph({ variant, ...props }: CalloutGlyphProps) {
+function CalloutGlyph({ tone, ...props }: CalloutGlyphProps) {
   const maskId = useId()
-  const { body, mark } = calloutGlyphs[variant]
+  const { body, mark } = calloutGlyphs[tone]
 
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>
@@ -149,19 +148,17 @@ type CalloutProps = Omit<ComponentProps<typeof Stack>, "prefix" | "suffix"> &
     live?: "polite" | "assertive"
   }
 
-function Callout({ children, className, variant, prefix, suffix, live, ...props }: CalloutProps) {
-  const tone = variant ?? "soft"
-
+function Callout({ children, className, tone, prefix, suffix, live, ...props }: CalloutProps) {
   return (
     <Stack
       size="sm"
       wrap={false}
       role={calloutRoles[live ?? "off"]}
-      className={calloutVariants({ variant, className })}
+      className={calloutVariants({ tone, className })}
       {...props}
     >
-      {slot(prefix ?? <CalloutGlyph variant={tone} />, {
-        className: calloutIconVariants({ variant }),
+      {slot(prefix ?? <CalloutGlyph tone={tone ?? "neutral"} />, {
+        className: calloutIconVariants({ tone }),
       })}
       {children}
       {slot(suffix, { className: "shrink-0 self-center" })}

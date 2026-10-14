@@ -13,7 +13,7 @@ interface Oklch {
 }
 
 /**
- * WCAG 1.4.3 asks 4.5:1 of body text. axe cannot check it in happy-dom, which paints nothing,
+ * WCAG 1.4.3 asks 4.5:1 of body text, which a badge's 11px label is. axe cannot check it in happy-dom, which paints nothing,
  * so this reads the tokens straight from the stylesheet and does the colour maths.
  */
 const STYLES = readFileSync(join(import.meta.dir, "styles.css"), "utf8")
@@ -131,6 +131,29 @@ describe("styles.css", () => {
       ["warning-on", "warning"],
       ["danger-on", "danger"],
     ].flatMap(([text = "", solid = ""]) => findFailures([text], [solid], 4.5))
+
+    expect(failures).toEqual([])
+  })
+
+  test("each -ink reaches 4.5:1 on its own -subtle tint over a card, in both themes", () => {
+    const failures: string[] = []
+
+    for (const theme of THEMES) {
+      const card = toSrgb(getToken("color-surface")[theme])
+
+      for (const tone of ["brand", "success", "warning", "danger"]) {
+        const tint = getToken(`color-${tone}-subtle`)[theme]
+        const ink = toSrgb(getToken(`color-${tone}-ink`)[theme])
+        // A translucent fill paints over the card: browsers blend in gamma-encoded sRGB.
+        const fill = toSrgb(tint).map(
+          (channel, index) => channel * tint.alpha + (card[index] ?? 0) * (1 - tint.alpha),
+        ) as Rgb
+        const ratio = contrast(ink, fill)
+        if (ratio < 4.5) {
+          failures.push(`${theme} ${tone}-ink on ${tone}-subtle: ${ratio.toFixed(2)}`)
+        }
+      }
+    }
 
     expect(failures).toEqual([])
   })

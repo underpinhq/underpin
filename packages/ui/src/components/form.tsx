@@ -699,7 +699,7 @@ export function FormError({ className }: FormErrorProps) {
     <form.Subscribe selector={state => errorMessage(state.errorMap.onSubmit)}>
       {message =>
         message ? (
-          <Callout variant="danger" live="assertive" className={className}>
+          <Callout tone="danger" live="assertive" className={className}>
             <CalloutText>{message}</CalloutText>
           </Callout>
         ) : null
