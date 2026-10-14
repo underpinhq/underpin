@@ -131,6 +131,7 @@ export function CopyButton({
       <Tooltip tooltip={tooltip && (outcome ?? tooltip)}>
         <Button
           type="button"
+          variant="secondary"
           size="sm"
           aria-label={label ? undefined : "Copy to clipboard"}
           prefix={

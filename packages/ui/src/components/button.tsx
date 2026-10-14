@@ -43,11 +43,12 @@ const buttonVariants = variants({
       soft: "before:bg-fill text-ink-secondary hover:not-aria-disabled:before:bg-fill-strong hover:not-aria-disabled:text-ink data-popup-open:before:bg-fill-strong data-popup-open:text-ink",
       ghost:
         "text-ink-secondary hover:not-aria-disabled:before:bg-fill-subtle hover:not-aria-disabled:text-ink data-popup-open:before:bg-fill-subtle data-popup-open:text-ink",
-      danger:
-        "before:bg-danger text-danger-on hover:not-aria-disabled:before:bg-danger/90 data-popup-open:before:bg-danger/90",
-      // A page's trigger for a destructive action; the solid `danger` is for the confirm.
-      "secondary-danger":
-        "before:bg-surface text-danger-ink hover:not-aria-disabled:before:bg-fill-subtle data-popup-open:before:bg-fill-subtle",
+    },
+    // What the action means, apart from how loud it is. Danger is for a loss: a primary danger
+    // button confirms one, a secondary danger button starts one from a page.
+    tone: {
+      neutral: "",
+      danger: "",
     },
     bordered: {
       true: "before:shadow-edge",
@@ -69,8 +70,24 @@ const buttonVariants = variants({
     },
   },
 
+  compoundVariants: [
+    {
+      variant: "primary",
+      tone: "danger",
+      class:
+        "text-danger-on before:bg-danger hover:not-aria-disabled:before:opacity-90 data-popup-open:before:opacity-90",
+    },
+    {
+      variant: ["secondary", "soft", "ghost"],
+      tone: "danger",
+      class:
+        "text-danger-ink hover:not-aria-disabled:text-danger-ink data-popup-open:text-danger-ink",
+    },
+  ],
+
   defaultVariants: {
     variant: "primary",
+    tone: "neutral",
     size: "md",
     interactive: true,
   },
@@ -108,6 +125,7 @@ function Button({
   prefix,
   suffix,
   variant,
+  tone,
   size,
   interactive = true,
   bordered,
@@ -121,9 +139,10 @@ function Button({
       "aria-busy": isPending ? true : undefined,
       className: buttonVariants({
         variant,
+        tone,
         size,
         interactive,
-        bordered: bordered ?? (variant === "secondary" || variant === "secondary-danger"),
+        bordered: bordered ?? variant === "secondary",
         className: cn(square && buttonSquareClasses, className),
       }),
       children: (

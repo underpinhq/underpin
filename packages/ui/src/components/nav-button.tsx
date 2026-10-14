@@ -23,9 +23,9 @@ function NavButtonShell({
 }: NavButtonShellProps) {
   return (
     <Button
-      size={variant === "bordered" ? "md" : "sm"}
+      size={variant === "outline" ? "md" : "sm"}
       variant="ghost"
-      bordered={variant === "bordered"}
+      bordered={variant === "outline"}
       prefix={leading}
       className={navItem({ variant, className })}
       {...props}

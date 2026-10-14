@@ -14,12 +14,12 @@ const kbdVariants = variants({
       soft: "bg-fill-subtle",
       // An outline only, with no fill: a cap sits beside a label in a menu, a tooltip or a
       // field, and a filled box down a column of rows outweighs the labels it annotates.
-      secondary: "shadow-edge",
+      outline: "shadow-edge",
     },
   },
 
   defaultVariants: {
-    variant: "secondary",
+    variant: "outline",
   },
 })
 

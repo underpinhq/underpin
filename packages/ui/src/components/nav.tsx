@@ -38,7 +38,7 @@ const navAffixClasses = "[&>*:first-child]:ml-0 [&>*:last-child]:mr-0"
 /**
  * The one nav row, applied to a `ghost` `Button`: every item starts from the same width, inset
  * and gap, and each variant is the shape on top of it. A `link` or `flat` row is 32px tall; the
- * `bordered` row is the 32px control height, so it lines up with the toolbar controls. Both
+ * `outline` row is the 32px control height, so it lines up with the toolbar controls. Both
  * heights are fixed rather than padded, so a row leading with a taller visual keeps its size.
  *
  * `link`: a nav link or a settings tab, muted at rest, the subtle fill on hover, and the fill
@@ -49,7 +49,7 @@ const navAffixClasses = "[&>*:first-child]:ml-0 [&>*:last-child]:mr-0"
  * and a plain button sets by hand, so the row a screen reader hears as current is the one that
  * looks it.
  *
- * `bordered`: a bordered row on a card surface, for a row that leads with its own visual and
+ * `outline`: an edged row on a card surface, for a row that leads with its own visual and
  * opens a menu, with the hover of a secondary button. The card fill sits on the Button's
  * surface layer beside its edge and hover fill: a fill on the row itself, under that layer,
  * shows as a light rim inside the edge while the hover fades out.
@@ -77,7 +77,7 @@ export const navItem = variants({
         "aria-[current=page]:text-ink aria-[current=page]:before:bg-fill",
         "aria-[current=page]:hover:not-aria-disabled:before:bg-fill",
       ],
-      bordered: "h-control py-0 before:bg-surface",
+      outline: "h-control py-0 before:bg-surface",
       flat: "h-8",
     },
   },

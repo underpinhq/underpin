@@ -4,26 +4,28 @@ import type { ReactNode } from "react"
 import { slot } from "../lib/slot"
 import { variants, type VariantProps } from "../lib/variants"
 
+/**
+ * Three independent axes, as most design systems split a badge: `tone` is what it means (the
+ * `Tone` vocabulary plus the brand), `variant` how loud it is, `size` how big. Soft is a tinted
+ * fill alone, outline adds an edge in the tone, solid fills with the tone itself for a count or
+ * a "New". A badge rendered as a link or a button answers the pointer.
+ */
 const badgeVariants = variants({
-  // The edge is a ring outside the box, as on every control. Only the edged variants set it.
+  // The edge is a ring outside the box, as on every control. Only outline badges draw it.
   base: "inline-flex items-center rounded-sm font-display font-medium leading-tight whitespace-nowrap",
 
   variants: {
+    tone: {
+      neutral: "",
+      brand: "",
+      success: "",
+      warning: "",
+      danger: "",
+    },
     variant: {
-      secondary: "bg-canvas shadow-edge hover:[&[href],&[type]]:bg-fill-subtle",
-      soft: "bg-fill hover:[&[href],&[type]]:bg-fill-strong",
-      // The edge takes the `-foreground` hue, the same one the label is set in, so a badge
-      // and a callout of the same tone draw one colour rather than two.
-      success:
-        "bg-success-subtle shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-success-ink)_20%,transparent)] text-success-ink hover:[&[href],&[type]]:opacity-75",
-      warning:
-        "bg-warning-subtle shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-warning-ink)_20%,transparent)] text-warning-ink hover:[&[href],&[type]]:opacity-75",
-      danger:
-        "bg-danger-subtle shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-danger-ink)_20%,transparent)] text-danger-ink hover:[&[href],&[type]]:opacity-75",
-      // The neutral member of the `Tone` vocabulary, so a tone can map straight
-      // to a variant. Renders like `secondary`; kept distinct because its
-      // meaning (a muted status) is not `secondary`'s (a generic chip).
-      neutral: "bg-canvas shadow-edge hover:[&[href],&[type]]:bg-fill-subtle",
+      soft: "",
+      outline: "",
+      solid: "",
     },
     size: {
       sm: "px-1 py-px gap-1 text-[0.6875rem]",
@@ -32,7 +34,88 @@ const badgeVariants = variants({
     },
   },
 
+  compoundVariants: [
+    // A neutral badge takes the text colour around it.
+    { tone: "neutral", variant: "soft", class: "bg-fill hover:[&[href],&[type]]:bg-fill-strong" },
+    {
+      tone: "neutral",
+      variant: "outline",
+      class: "bg-canvas shadow-edge hover:[&[href],&[type]]:bg-fill-subtle",
+    },
+    {
+      tone: "neutral",
+      variant: "solid",
+      class: "bg-ink text-ink-inverse hover:[&[href],&[type]]:opacity-90",
+    },
+    // An outline edge is the tone's ink at 20%, so the edge and the label draw one colour.
+    {
+      tone: "brand",
+      variant: "soft",
+      class: "bg-brand-subtle text-brand-ink hover:[&[href],&[type]]:opacity-75",
+    },
+    {
+      tone: "brand",
+      variant: "outline",
+      class:
+        "bg-brand-subtle text-brand-ink shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-brand-ink)_20%,transparent)] hover:[&[href],&[type]]:opacity-75",
+    },
+    {
+      tone: "brand",
+      variant: "solid",
+      class: "bg-brand text-brand-on hover:[&[href],&[type]]:opacity-90",
+    },
+    {
+      tone: "success",
+      variant: "soft",
+      class: "bg-success-subtle text-success-ink hover:[&[href],&[type]]:opacity-75",
+    },
+    {
+      tone: "success",
+      variant: "outline",
+      class:
+        "bg-success-subtle text-success-ink shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-success-ink)_20%,transparent)] hover:[&[href],&[type]]:opacity-75",
+    },
+    {
+      tone: "success",
+      variant: "solid",
+      class: "bg-success text-success-on hover:[&[href],&[type]]:opacity-90",
+    },
+    {
+      tone: "warning",
+      variant: "soft",
+      class: "bg-warning-subtle text-warning-ink hover:[&[href],&[type]]:opacity-75",
+    },
+    {
+      tone: "warning",
+      variant: "outline",
+      class:
+        "bg-warning-subtle text-warning-ink shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-warning-ink)_20%,transparent)] hover:[&[href],&[type]]:opacity-75",
+    },
+    {
+      tone: "warning",
+      variant: "solid",
+      class: "bg-warning text-warning-on hover:[&[href],&[type]]:opacity-90",
+    },
+    {
+      tone: "danger",
+      variant: "soft",
+      class: "bg-danger-subtle text-danger-ink hover:[&[href],&[type]]:opacity-75",
+    },
+    {
+      tone: "danger",
+      variant: "outline",
+      class:
+        "bg-danger-subtle text-danger-ink shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-danger-ink)_20%,transparent)] hover:[&[href],&[type]]:opacity-75",
+    },
+    {
+      tone: "danger",
+      variant: "solid",
+      class: "bg-danger text-danger-on hover:[&[href],&[type]]:opacity-90",
+    },
+  ],
+
   defaultVariants: {
+    tone: "neutral",
     variant: "soft",
     size: "md",
   },
@@ -53,6 +136,7 @@ function Badge({
   children,
   className,
   render,
+  tone,
   variant,
   size,
   prefix,
@@ -61,7 +145,7 @@ function Badge({
 }: BadgeProps) {
   const props = mergeProps<"span">(
     {
-      className: badgeVariants({ variant, size, className }),
+      className: badgeVariants({ tone, variant, size, className }),
       children: (
         <>
           {slot(prefix, { className: badgeAffixClasses })}
