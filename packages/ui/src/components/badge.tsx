@@ -10,7 +10,7 @@ const badgeVariants = variants({
 
   variants: {
     variant: {
-      secondary: "bg-canvas shadow-edge hover:[&[href],&[type]]:bg-fill",
+      secondary: "bg-canvas shadow-edge hover:[&[href],&[type]]:bg-fill-subtle",
       soft: "bg-fill hover:[&[href],&[type]]:bg-fill-strong",
       // The edge takes the `-foreground` hue, the same one the label is set in, so a badge
       // and a callout of the same tone draw one colour rather than two.
@@ -23,7 +23,7 @@ const badgeVariants = variants({
       // The neutral member of the `Tone` vocabulary, so a tone can map straight
       // to a variant. Renders like `secondary`; kept distinct because its
       // meaning (a muted status) is not `secondary`'s (a generic chip).
-      neutral: "bg-canvas shadow-edge hover:[&[href],&[type]]:bg-fill",
+      neutral: "bg-canvas shadow-edge hover:[&[href],&[type]]:bg-fill-subtle",
     },
     size: {
       sm: "px-1 py-px gap-1 text-[0.6875rem]",

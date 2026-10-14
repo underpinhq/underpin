@@ -116,7 +116,6 @@
    * border.
    */
   --shadow-edge: 0 0 0 1px var(--color-edge);
-  --shadow-edge-hover: 0 0 0 1px var(--color-edge-strong);
   --shadow-edge-focus: 0 0 0 1px var(--color-edge-strong);
   /*
    * A raised control: a checkbox, a radio, a switch's thumb, a picker's chosen option. The
@@ -133,14 +132,14 @@
   /*
    * Surface elevations, after Vercel's Geist materials: pure black at low alpha, one shadow
    * per height, each behind the edge. `card` is a resting panel; `card-hover` a clickable
-   * card under the pointer, with a darker edge and a second, longer layer. `popup` holds a
+   * card under the pointer, its edge unchanged and a second, longer layer under it. `popup` holds a
    * menu, select or popover a few millimetres over the page; `tooltip` is the same idea at
    * caption size; `modal` a dialog or bottom sheet; `drawer` the modal shadow cast sideways
    * for a panel on the left edge of the screen.
    */
   --shadow-card: var(--shadow-edge), 0 2px 2px rgb(0 0 0 / 4%);
   --shadow-card-hover:
-    var(--shadow-edge-hover), 0 2px 2px rgb(0 0 0 / 4%), 0 8px 8px -8px rgb(0 0 0 / 4%);
+    var(--shadow-edge), 0 2px 2px rgb(0 0 0 / 4%), 0 8px 8px -8px rgb(0 0 0 / 4%);
   --shadow-card-danger: var(--shadow-edge-danger), 0 2px 2px rgb(0 0 0 / 4%);
   --shadow-popup:
     var(--shadow-edge), 0 1px 1px rgb(0 0 0 / 2%), 0 4px 8px -4px rgb(0 0 0 / 4%),

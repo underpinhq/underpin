@@ -65,7 +65,7 @@ export const navItem = variants({
   variants: {
     variant: {
       link: [
-        "h-8 pointer-coarse:h-9 text-ink-muted hover:bg-fill hover:text-ink",
+        "h-8 pointer-coarse:h-9 text-ink-muted hover:bg-fill-subtle hover:text-ink",
         controlTextClasses,
         // A 16px glyph drawn inside the 20px column an avatar fills.
         "[&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:p-0.5",
