@@ -27,7 +27,7 @@ import {
   useState,
 } from "react"
 import { CHART_TRANSITION } from "../lib/animation"
-import { tickLabelClasses, tooltipLabelClasses, tooltipRuleClasses } from "../lib/classes"
+import { tooltipLabelClasses, tooltipRuleClasses } from "../lib/classes"
 import { useElementWidth } from "../lib/media"
 import {
   bucketNotes,
@@ -57,7 +57,7 @@ const LABEL_RISE = 8
  */
 const PLOT_INSET = 40
 const PLOT_HEIGHT = 256
-/** The `tickLabelClasses` size in px, as the chart renderer takes it. */
+/** The `text-2xs` size in px, as the chart renderer takes it. */
 const TICK_FONT_SIZE = 11
 const GRID: ChartGuideLineStyle = {
   stroke: "var(--color-edge)",
@@ -118,9 +118,7 @@ interface EyebrowProps {
 function Eyebrow({ parts }: EyebrowProps) {
   const shown = parts.filter(Boolean)
   if (!shown.length) return null
-  return (
-    <div className={cn(tooltipLabelClasses, tickLabelClasses, "truncate")}>{shown.join(" · ")}</div>
-  )
+  return <div className={cn(tooltipLabelClasses, "truncate text-2xs")}>{shown.join(" · ")}</div>
 }
 
 interface NotesFooterProps {

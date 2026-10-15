@@ -12,7 +12,7 @@ import { variants, type VariantProps } from "../lib/variants"
  */
 const badgeVariants = variants({
   // The edge is a ring outside the box, as on every control. Only outline badges draw it.
-  base: "inline-flex items-center rounded-sm font-display font-medium leading-tight whitespace-nowrap",
+  base: "inline-flex items-center rounded-sm font-display font-medium whitespace-nowrap",
 
   variants: {
     tone: {
@@ -28,9 +28,9 @@ const badgeVariants = variants({
       solid: "",
     },
     size: {
-      sm: "px-1 py-px gap-1 text-[0.6875rem]",
-      md: "px-1.5 py-0.75 gap-1.5 text-xs",
-      lg: "px-2 py-1 gap-2 text-sm rounded-md",
+      sm: "px-1 py-px gap-1 text-2xs/tight",
+      md: "px-1.5 py-0.75 gap-1.5 text-xs/tight",
+      lg: "px-2 py-1 gap-2 text-sm/tight rounded-md",
     },
   },
 

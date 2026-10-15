@@ -1,6 +1,5 @@
 import { useRender } from "@base-ui/react/use-render"
 import type { ComponentProps } from "react"
-import { controlTextClasses } from "../lib/classes"
 import { cn, variants, type VariantProps } from "../lib/variants"
 import { SectionHeader } from "./section-header"
 
@@ -84,7 +83,7 @@ function CardFooter({ className, render, ...props }: useRender.ComponentProps<"d
     props: {
       className: cn(
         "flex flex-wrap items-center justify-end gap-2 border-t bg-canvas p-4 md:px-5",
-        controlTextClasses,
+        "text-control",
         className,
       ),
       ...props,

@@ -70,10 +70,10 @@ export function BreakdownCard({
       </CardPanel>
 
       {/* A fixed band: 12px over a 20px line and 12px under it, whatever the body is showing.
-          The line is `leading-5`, not the 16px one this size carries by default, so the band
+          The line is `text-xs/5`, not the 16px one this size carries by default, so the band
           is 44px for a footer that passes plain text as much as for one that pins its own row. */}
       {footer && (
-        <CardPanel size="none" className="px-4 py-3 text-xs leading-5 md:px-5">
+        <CardPanel size="none" className="px-4 py-3 text-xs/5 md:px-5">
           {footer}
         </CardPanel>
       )}

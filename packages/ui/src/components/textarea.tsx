@@ -25,7 +25,7 @@ function Textarea({
         bordered,
         size,
         className: cn(
-          "max-h-80 overflow-y-auto leading-normal resize-none field-sizing-content",
+          "max-h-80 overflow-y-auto text-copy resize-none field-sizing-content",
           className,
         ),
       })}

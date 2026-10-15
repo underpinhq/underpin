@@ -1,3 +1,14 @@
-export { cn } from "cn"
-export { tv as variants } from "tailwind-variants"
+import { createCn } from "cn/config"
+import { createTV } from "tailwind-variants"
+
+/*
+ * The theme's own text sizes. Both class-merge engines only know Tailwind's steps, so without
+ * this they read `text-control` as a colour and drop it beside `text-ink-muted`.
+ */
+const MERGE_CONFIG = {
+  extend: { theme: { text: ["2xs", "control", "copy", "figure"] } },
+}
+
+export const cn = createCn(MERGE_CONFIG)
+export const variants = createTV({ twMergeConfig: MERGE_CONFIG })
 export type { VariantProps } from "tailwind-variants"

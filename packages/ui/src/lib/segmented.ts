@@ -1,4 +1,3 @@
-import { controlTextClasses } from "./classes"
 import { interactiveVariants } from "./interactive"
 import { cn, variants, type VariantProps } from "./variants"
 
@@ -55,7 +54,7 @@ export const segmentedVariants = variants({
     // labels, sm 28px for a card header, xs 24px for a control inside a menu row, both with
     // 12px labels.
     size: {
-      md: { item: ["h-control rounded-md px-2.5", controlTextClasses] },
+      md: { item: "h-control rounded-md px-2.5 text-control" },
       sm: { item: "h-7 rounded-md px-2 text-xs" },
       xs: { root: "rounded", indicator: "rounded", item: "h-6 rounded px-1.5 text-xs" },
     },

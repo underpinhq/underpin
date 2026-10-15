@@ -167,12 +167,7 @@ function Callout({ children, className, tone, prefix, suffix, live, ...props }: 
 }
 
 function CalloutText({ className, ...props }: ComponentProps<"p">) {
-  return (
-    <p
-      className={cn("text-(length:--text-control) font-medium leading-normal", className)}
-      {...props}
-    />
-  )
+  return <p className={cn("text-copy font-medium", className)} {...props} />
 }
 
 export { Callout, CalloutText }

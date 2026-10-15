@@ -76,13 +76,13 @@ export const tooltipRuleClasses = "border-edge"
  * Small muted label over a group of items: sidebar sections, menu groups. One place so every
  * eyebrow in the app shares its size and weight.
  */
-export const eyebrowClasses = "text-[0.6875rem]/tight font-medium text-ink-muted"
+export const eyebrowClasses = "text-2xs font-medium text-ink-muted"
 
 /**
- * The smallest label in the system: a chart axis tick, a calendar weekday header. Size only,
- * since the colour is `fill-*` inside an SVG and `text-*` outside one.
+ * A headline number: a stat, a usage total, a site's visitors. Every figure shares the weight
+ * and tracking; the caller sets the size, `text-figure` or a fluid one with `leading-figure`.
  */
-export const tickLabelClasses = "text-[0.6875rem]"
+export const figureClasses = "font-display font-semibold tracking-figure tabular-nums"
 
 /**
  * A 20px glyph in a muted circle over a heading: an empty state, a step reached from a link.
@@ -93,23 +93,10 @@ export const iconTileClasses =
 
 /**
  * Muted supporting copy under a heading, label, or control: one step under the 14px label it
- * sits beneath, at the control size the rest of the chrome uses, on the 1.5 prose line, since a
- * description is a sentence to read rather than a label to scan. The `length:` hint is what
- * keeps it a font size through the class-merge engines (see `controlTextClasses`).
+ * sits beneath, on the 20px reading line, since a description is a sentence to read rather
+ * than a label to scan.
  */
-export const descriptionClasses = "text-(length:--text-control) leading-normal text-ink-muted"
-
-/**
- * The default control font size + line height (buttons, inputs, selects, menu items, tabs,
- * toasts). Written as an arbitrary `length:` font-size plus a paired `leading-*` rather than
- * a `text-control` theme utility on purpose: a *named* custom text size is invisible to the
- * class-merge engines (`cn` and tailwind-variants' twMerge), which fall back to treating
- * `text-control` as a text COLOR and drop it the moment a variant adds its own
- * `text-ink-secondary`/`text-ink-inverse`/... , leaving the control to inherit the
- * page's 16px. The `length:` hint keeps it classified as a font-size so it survives the merge.
- */
-export const controlTextClasses =
-  "text-(length:--text-control) leading-(--text-control--line-height)"
+export const descriptionClasses = "text-copy text-ink-muted"
 
 /**
  * One row in any floating list. Vertical padding, control text, secondary foreground,
@@ -124,7 +111,7 @@ export const controlTextClasses =
  */
 export const popupItemClasses = cn(
   "flex cursor-pointer select-none items-center rounded-sm py-1.5",
-  controlTextClasses,
+  "text-control",
   "text-ink-secondary outline-none focus:bg-fill-subtle focus:text-ink-secondary data-highlighted:bg-fill-subtle data-highlighted:text-ink-secondary data-disabled:cursor-not-allowed data-disabled:opacity-50",
 )
 
@@ -141,7 +128,7 @@ export const popupSeparatorClasses = "-mx-1 my-1 h-px bg-edge"
  */
 export const popupEmptyClasses = cn(
   "px-3 py-2",
-  controlTextClasses,
+  "text-control",
   "text-ink-muted empty:m-0 empty:p-0",
 )
 

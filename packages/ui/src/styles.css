@@ -156,12 +156,30 @@
   --tracking-micro: -0.0125em;
 
   /*
-   * The text of a default control: buttons, inputs, select triggers, menu items, tabs,
-   * toasts. Spelled as `text-control` so the number lives in one place. The line is a whole
-   * 16px, so a field's padding lands every size on the scale below: 6px for sm, 8px for md.
+   * The type scale. Every size carries its line height, so `text-copy` alone is the agreed
+   * pair and a `/leading` suffix marks a deliberate exception (`text-xs/5`). Tailwind's own
+   * steps keep their pairs: xs 12/16, sm 14/20, base 16/24, xl 20/28, 2xl 24/32, 3xl 30/36,
+   * 4xl 36/40.
+   *
+   * 13px has two jobs and a line for each. `control` (13/16) is a single line inside a
+   * control: buttons, inputs, select triggers, menu items, tabs, toasts. Its whole 16px line
+   * lands a field's padding on the control scale below, 6px for sm and 8px for md. `copy`
+   * (13/20) is text to read: a description, a callout, a textarea.
+   *
+   * `2xs` (11/14) is the smallest label: an eyebrow, a chart tick, a weekday, a count.
+   * `figure` (28px, 1.3) is a headline number; `figureClasses` carries its weight and
+   * tracking, and a fluid or smaller figure keeps those and sets its own size.
    */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 0.875rem;
   --text-control: 0.8125rem;
   --text-control--line-height: 1rem;
+  --text-copy: 0.8125rem;
+  --text-copy--line-height: 1.25rem;
+  --text-figure: 1.75rem;
+  --text-figure--line-height: 1.3;
+  --leading-figure: 1.3;
+  --tracking-figure: -0.02em;
 
   /*
    * The control scale, on the 4px grid and shared by every control, so two controls of one

@@ -1,5 +1,4 @@
 import type { ComponentProps, ReactNode } from "react"
-import { controlTextClasses } from "../lib/classes"
 import { cn, type VariantProps } from "../lib/variants"
 import { Button } from "./button"
 import { EntityAvatar } from "./entity-avatar"
@@ -30,7 +29,7 @@ function NavButtonShell({
       className={navItem({ variant, className })}
       {...props}
     >
-      <span className={cn("font-medium", controlTextClasses)}>{children}</span>
+      <span className="font-medium text-control">{children}</span>
     </Button>
   )
 }
@@ -84,8 +83,8 @@ type NavIdentityProps = ComponentProps<"div"> & {
 function NavIdentity({ name, detail, className, ...props }: NavIdentityProps) {
   return (
     <div className={cn("flex min-w-0 flex-col", className)} {...props}>
-      <span className={cn("truncate font-medium", controlTextClasses)}>{name}</span>
-      <span className="truncate text-ink-muted text-xs/tight">{detail}</span>
+      <span className="truncate font-medium text-control">{name}</span>
+      <span className="truncate text-ink-muted text-xs">{detail}</span>
     </div>
   )
 }

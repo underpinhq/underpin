@@ -11,6 +11,7 @@ import {
   useRef,
 } from "react"
 import { formatIdList } from "../lib/aria"
+import { figureClasses } from "../lib/classes"
 import { cn, variants, type VariantProps } from "../lib/variants"
 import { cardSurfaceClasses } from "./card"
 import { Collapse } from "./collapse"
@@ -142,7 +143,8 @@ function StatStrip({ className, variant, row, ...props }: StatStripProps) {
 const valueClasses = cn(
   // Tabular, so a figure that repolls in place or steps on a range change does not nudge
   // what sits beside it.
-  "mt-0.5 truncate font-display font-semibold tracking-[-0.01em] text-[calc(clamp(1.125rem,8cqw,1.75rem)*var(--stat-fit,1))] leading-[1.3] tabular-nums sm:mt-1",
+  figureClasses,
+  "mt-0.5 truncate text-[calc(clamp(1.125rem,8cqw,1.75rem)*var(--stat-fit,1))] leading-figure sm:mt-1",
   "sm:text-[calc(clamp(1.125rem,5cqw,1.75rem)*var(--stat-fit,1))]",
   "group-data-[row=lg]/strip:lg:text-[calc(clamp(1.125rem,3.3cqw,1.75rem)*var(--stat-fit,1))]",
   "group-data-[row=wide]/strip:min-[1360px]:text-[calc(clamp(1.125rem,2.2cqw,1.75rem)*var(--stat-fit,1))]",

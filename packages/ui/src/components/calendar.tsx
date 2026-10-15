@@ -7,7 +7,6 @@ import {
   type DayButtonProps,
   type DayPickerProps,
 } from "react-day-picker"
-import { tickLabelClasses } from "../lib/classes"
 import { ChevronLeftIcon, ChevronRightIcon } from "../lib/icons"
 import { cn } from "../lib/variants"
 
@@ -133,7 +132,7 @@ export function Calendar({ className, classNames, fluid, ...props }: CalendarPro
           fluid && "w-full table-fixed",
         ),
         weekdays: "",
-        weekday: cn("pb-2 font-normal text-ink-muted", tickLabelClasses, !fluid && "w-8"),
+        weekday: cn("pb-2 font-normal text-2xs text-ink-muted", !fluid && "w-8"),
         week: "",
         // The row's outer cells round the band where a range wraps onto the next week.
         day: "p-0 text-center first:rounded-l-md last:rounded-r-md",

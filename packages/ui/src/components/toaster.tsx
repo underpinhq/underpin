@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react"
 import { Toaster as Sonner } from "sonner"
-import { controlTextClasses, popupSurfaceClasses } from "../lib/classes"
+import { popupSurfaceClasses } from "../lib/classes"
 import { CircleCheckIcon, CircleHelpIcon, CircleXIcon, LoaderIcon } from "../lib/icons"
 import { cn } from "../lib/variants"
 
@@ -31,7 +31,7 @@ export function Toaster({ className, ...props }: ComponentProps<typeof Sonner>) 
            */
           toast: cn(
             "flex w-full items-start gap-2.5 px-3.5 py-3 font-medium",
-            controlTextClasses,
+            "text-control",
             popupSurfaceClasses,
             "[&[data-expanded=false][data-front=false]>*]:opacity-0",
             className,

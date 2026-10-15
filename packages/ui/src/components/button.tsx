@@ -1,7 +1,6 @@
 import { mergeProps } from "@base-ui/react"
 import { useRender } from "@base-ui/react/use-render"
 import { Children, isValidElement, type ReactNode } from "react"
-import { controlTextClasses } from "../lib/classes"
 import { LoaderIcon } from "../lib/icons"
 import { interactiveVariants } from "../lib/interactive"
 import { slot } from "../lib/slot"
@@ -27,7 +26,7 @@ const buttonVariants = variants({
   base: [
     buttonInteractiveClasses,
     "group/button inline-flex items-center justify-center font-medium text-start rounded-md hover:z-10",
-    controlTextClasses,
+    "text-control",
     "disabled:opacity-60 aria-disabled:opacity-60",
     ...buttonSurfaceClasses,
   ],

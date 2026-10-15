@@ -1,5 +1,4 @@
 import type { ComponentProps } from "react"
-import { controlTextClasses } from "../lib/classes"
 import { interactiveVariants } from "../lib/interactive"
 import { variants, type VariantProps } from "../lib/variants"
 
@@ -7,7 +6,7 @@ const inputVariants = variants({
   extend: interactiveVariants,
   base: [
     "appearance-none min-h-0 w-full self-stretch bg-surface text-ink break-words focus:shadow-edge-focus disabled:text-ink-muted aria-disabled:text-ink-muted",
-    controlTextClasses,
+    "text-control",
   ],
 
   variants: {

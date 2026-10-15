@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react"
-import { controlTextClasses, eyebrowClasses } from "../lib/classes"
+import { eyebrowClasses } from "../lib/classes"
 import { cn, variants } from "../lib/variants"
 
 export function Nav({ className, ...props }: ComponentProps<"nav">) {
@@ -68,7 +68,7 @@ export const navItem = variants({
     variant: {
       link: [
         "h-8 pointer-coarse:h-9 text-ink-muted hover:text-ink",
-        controlTextClasses,
+        "text-control",
         // A 16px glyph drawn inside the 20px column an avatar fills.
         "[&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:p-0.5",
         // The current page's fill sits on the Button's surface layer, where the ghost hover

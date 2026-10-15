@@ -13,7 +13,7 @@ import {
   useId,
 } from "react"
 import { formatIdList } from "../lib/aria"
-import { controlTextClasses, descriptionClasses } from "../lib/classes"
+import { descriptionClasses } from "../lib/classes"
 import { cn } from "../lib/variants"
 import { Button } from "./button"
 import { Callout, CalloutText } from "./callout"
@@ -183,7 +183,7 @@ export function Field({
     labelNode = (
       <div className="flex items-center justify-between gap-2">
         {labelNode}
-        <div className={cn("flex shrink-0 items-center", controlTextClasses)}>{trailing}</div>
+        <div className="flex shrink-0 items-center text-control">{trailing}</div>
       </div>
     )
   }
