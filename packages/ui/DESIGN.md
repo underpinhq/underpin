@@ -60,9 +60,10 @@ then in the library, then gets published.
   only one agent edits the library at a time.
 - **Look at the canvas, not an export.** A plugin's `exportAsync` draws semi-transparent
   variable-bound paints solid; `use_figma` screenshots and the app are right.
-- **A shadow's spread needs clip content.** Figma draws the spread of a frame's shadow only
-  when the frame clips its content, so a frame wearing a `shadow/*` style without it shows no
-  edge. Turn clip content on with the style.
+- **A shadow's spread needs clip content and a fill.** Figma draws the spread of a frame's
+  shadow only when the frame clips its content and has a fill, so a frame wearing a `shadow/*`
+  style without both shows no edge. Turn clip content on with the style; a frame with no fill
+  (an outline keycap) keeps a 1px outside stroke instead.
 - Bind every colour, radius, spacing and shadow to a variable or style. A paint bound to a
   variable keeps its resolved Light value as the fallback colour, or Figma renders it black.
 - Icons keep the stroke code renders: Hugeicons draws 1.75 in a 24px grid, which is about
