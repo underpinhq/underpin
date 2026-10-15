@@ -8,13 +8,10 @@ design work happens.
 
 Figma, team "Piotr Kulpinski's team" (Professional plan):
 
-- **Dirstack UI** (folder Libraries, `qSk2ZbuEa4iZLQqgqQvuzV`): the published library. The
-  "Dirstack" variable collection (Light and Dark modes) mirrors `src/styles.css`. Components
-  mirror `src/components`: the controls sit on the Controls page, the rest on the
-  `Components · …` pages. Text styles (`heading/*`, `body/*`, `control/*`, `badge/*`,
-  `code/mono`) mirror the type scale, and `shadow/*` effect styles mirror the shadow tokens. The
-  Foundations board sits on the Boards page. Only components that exist in this package belong
-  here.
+- **Dirstack UI** (folder Libraries, `qSk2ZbuEa4iZLQqgqQvuzV`): the published library. Its
+  variables and styles mirror `src/tokens.json` (see below). Components mirror `src/components`:
+  the controls sit on the Controls page, the rest on the `Components · …` pages. The Foundations
+  board sits on the Boards page. Only components that exist in this package belong here.
 - **Highseat · App** (folder Highseat, `qpyQM1TLZSe5HuoHR8Kxz8`): every Highseat screen, one
   numbered page per product area (`15 · Auth` to `99 · Proposals`). The components only
   `apps/web` has sit on its own `Components · …` pages. It uses the library and has no
@@ -24,6 +21,26 @@ Figma, team "Piotr Kulpinski's team" (Professional plan):
 
 Code is the source of truth. A change to a token or a component lands in this package first,
 then in the library, then gets published.
+
+## How the library mirrors code
+
+- **Tokens come from one file.** `bun run tokens` writes `src/tokens.json` from `styles.css`
+  and Tailwind's theme: every colour in both themes, every shadow layer, the type scale,
+  tracking, radii and spacing. The library takes every value from that file; nobody types a
+  value into Figma by hand.
+- **Names follow code by one rule**: the CSS prefix becomes the group. `--color-ink-muted` is
+  the variable `color/ink-muted`, `--radius-md` is `radius/md`, `--shadow-card` is the effect
+  style `shadow/card`. Each variable's code syntax is its CSS name, so Dev Mode shows what the
+  code writes.
+- **Two collections**: `Color` (Light and Dark modes) and `Scale` (one mode: radius and
+  spacing). The `gray/*` steps sit in `Color`, hidden from publishing, so a design reaches a
+  step only through the token that names its job, as code does.
+- **Shadow styles include the edge.** Every shadow in code starts with its 1px edge ring, and so
+  does its effect style. A surface takes its shadow style alone, never a separate stroke.
+- **Every component, variable and style has a code twin under the same name**: a component is
+  named after its export (`StatStripItem` is "Stat strip item"), a text style after its
+  utility (`text/control-medium`). The `doc/*` text styles, which only the documentation boards
+  use, are the one exception.
 
 ## Working in Figma
 
@@ -41,6 +58,8 @@ then in the library, then gets published.
   variable-bound paints solid; `use_figma` screenshots and the app are right.
 - Bind every colour, radius, spacing and shadow to a variable or style. A paint bound to a
   variable keeps its resolved Light value as the fallback colour, or Figma renders it black.
+- Icons keep the stroke code renders: Hugeicons draws 1.75 in a 24px grid, which is about
+  1.17px at 16px and 1.02px at 14px.
 
 ## Principles
 
