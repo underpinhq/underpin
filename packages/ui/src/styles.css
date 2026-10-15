@@ -133,6 +133,12 @@
    */
   --shadow-control: 0 0 0 1px var(--color-edge-strong), 0 1px 2px rgb(0 0 0 / 8%);
   --shadow-control-hover: 0 0 0 1px var(--color-edge-solid), 0 1px 2px rgb(0 0 0 / 8%);
+  /*
+   * A checked control: the brand fill inside the brand solid's own edge, so the box reads as one
+   * shape. A switch's thumb on a checked track keeps its drop.
+   */
+  --shadow-edge-checked: 0 0 0 1px var(--color-brand);
+  --shadow-control-checked: var(--shadow-edge-checked), 0 1px 2px rgb(0 0 0 / 8%);
   /* An invalid control, at rest and while focused alike. */
   --shadow-edge-invalid: 0 0 0 1px var(--color-danger);
   /*

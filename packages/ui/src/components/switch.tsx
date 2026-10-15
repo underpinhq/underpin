@@ -22,7 +22,7 @@ function Switch({ className, ...props }: SwitchPrimitive.Root.Props) {
       className={cn(
         interactiveVariants({ interactive: false }),
         "group/switch inline-flex h-5 w-9 shrink-0 items-center rounded-md shadow-edge",
-        "data-unchecked:bg-fill data-checked:bg-brand/80 data-checked:shadow-[0_0_0_1px_var(--color-brand)]",
+        "data-unchecked:bg-fill data-checked:bg-brand/80 data-checked:shadow-edge-checked",
         "not-data-disabled:not-aria-disabled:cursor-pointer",
         "data-disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
         className,
@@ -33,7 +33,7 @@ function Switch({ className, ...props }: SwitchPrimitive.Root.Props) {
         className={cn(
           "pointer-events-none block size-5 rounded-md bg-surface shadow-control transition-[translate,box-shadow] duration-200 ease-out-expo",
           "group-hover/switch:not-data-checked:not-data-disabled:shadow-control-hover",
-          "data-checked:translate-x-4 data-checked:shadow-[0_0_0_1px_var(--color-brand),0_1px_2px_rgb(0_0_0/8%)]",
+          "data-checked:translate-x-4 data-checked:shadow-control-checked",
         )}
       />
     </SwitchPrimitive.Root>

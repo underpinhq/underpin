@@ -24,8 +24,8 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
       className={cn(
         interactiveVariants({ interactive: false }),
         "inline-flex size-4 shrink-0 items-center justify-center rounded-sm bg-surface text-brand-on shadow-control",
-        "data-checked:bg-brand/80 data-checked:shadow-[0_0_0_1px_var(--color-brand)]",
-        "data-indeterminate:bg-brand/80 data-indeterminate:shadow-[0_0_0_1px_var(--color-brand)]",
+        "data-checked:bg-brand/80 data-checked:shadow-edge-checked",
+        "data-indeterminate:bg-brand/80 data-indeterminate:shadow-edge-checked",
         "not-data-disabled:cursor-pointer",
         "hover:not-data-disabled:not-data-checked:not-data-indeterminate:shadow-control-hover",
         "data-disabled:opacity-50",
