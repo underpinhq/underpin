@@ -56,8 +56,7 @@ const badgeVariants = variants({
     {
       tone: "brand",
       variant: "outline",
-      class:
-        "bg-brand-subtle text-brand-ink shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-brand-ink)_20%,transparent)] hover:[&[href],&[type]]:opacity-75",
+      class: "bg-brand-subtle text-brand-ink shadow-edge-brand hover:[&[href],&[type]]:opacity-75",
     },
     {
       tone: "brand",
@@ -73,7 +72,7 @@ const badgeVariants = variants({
       tone: "success",
       variant: "outline",
       class:
-        "bg-success-subtle text-success-ink shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-success-ink)_20%,transparent)] hover:[&[href],&[type]]:opacity-75",
+        "bg-success-subtle text-success-ink shadow-edge-success hover:[&[href],&[type]]:opacity-75",
     },
     {
       tone: "success",
@@ -89,7 +88,7 @@ const badgeVariants = variants({
       tone: "warning",
       variant: "outline",
       class:
-        "bg-warning-subtle text-warning-ink shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-warning-ink)_20%,transparent)] hover:[&[href],&[type]]:opacity-75",
+        "bg-warning-subtle text-warning-ink shadow-edge-warning hover:[&[href],&[type]]:opacity-75",
     },
     {
       tone: "warning",
@@ -105,7 +104,7 @@ const badgeVariants = variants({
       tone: "danger",
       variant: "outline",
       class:
-        "bg-danger-subtle text-danger-ink shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-danger-ink)_20%,transparent)] hover:[&[href],&[type]]:opacity-75",
+        "bg-danger-subtle text-danger-ink shadow-edge-danger hover:[&[href],&[type]]:opacity-75",
     },
     {
       tone: "danger",

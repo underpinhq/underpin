@@ -11,12 +11,9 @@ const calloutVariants = variants({
   variants: {
     tone: {
       neutral: "bg-fill shadow-edge",
-      warning:
-        "bg-warning-subtle shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-warning-ink)_20%,transparent)]",
-      success:
-        "bg-success-subtle shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-success-ink)_20%,transparent)]",
-      danger:
-        "bg-danger-subtle shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-danger-ink)_20%,transparent)]",
+      warning: "bg-warning-subtle shadow-edge-warning",
+      success: "bg-success-subtle shadow-edge-success",
+      danger: "bg-danger-subtle shadow-edge-danger",
     },
   },
 
