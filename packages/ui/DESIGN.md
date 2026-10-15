@@ -28,6 +28,10 @@ then in the library, then gets published.
   and Tailwind's theme: every colour in both themes, every shadow layer, the type scale,
   tracking, radii and spacing. The library takes every value from that file; nobody types a
   value into Figma by hand.
+- **Syncing is one MCP call.** After `bun run tokens`, `bun run figma:sync` in this package
+  prints a script for the `use_figma` tool on Dirstack UI. It renames, creates and deletes
+  variables and styles until they match the file, and returns what it changed. The script
+  carries a checksum of its payload and stops before changing anything if a copy altered it.
 - **Names follow code by one rule**: the CSS prefix becomes the group. `--color-ink-muted` is
   the variable `color/ink-muted`, `--radius-md` is `radius/md`, `--shadow-card` is the effect
   style `shadow/card`. Each variable's code syntax is its CSS name, so Dev Mode shows what the
@@ -56,6 +60,9 @@ then in the library, then gets published.
   only one agent edits the library at a time.
 - **Look at the canvas, not an export.** A plugin's `exportAsync` draws semi-transparent
   variable-bound paints solid; `use_figma` screenshots and the app are right.
+- **A shadow's spread needs clip content.** Figma draws the spread of a frame's shadow only
+  when the frame clips its content, so a frame wearing a `shadow/*` style without it shows no
+  edge. Turn clip content on with the style.
 - Bind every colour, radius, spacing and shadow to a variable or style. A paint bound to a
   variable keeps its resolved Light value as the fallback colour, or Figma renders it black.
 - Icons keep the stroke code renders: Hugeicons draws 1.75 in a 24px grid, which is about

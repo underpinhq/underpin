@@ -23,7 +23,8 @@
   },
   "scripts": {
     "check-types": "tsc --noEmit",
-    "tokens": "bun scripts/tokens.ts"
+    "tokens": "bun scripts/tokens.ts",
+    "figma:sync": "bun scripts/figma-sync.ts"
   },
   "dependencies": {
     "@hugeicons/core-free-icons": "^4.3.2",
