@@ -1,4 +1,4 @@
-import { readToken, THEMES, toSrgb, type Oklch, type Theme } from "./color"
+import { formatHex, readToken, THEMES, toSrgb, type Oklch, type Rgb, type Theme } from "./color"
 
 /*
  * The stylesheet's tokens as one JSON document for the Figma library: every colour per theme,
@@ -54,6 +54,11 @@ interface NumberToken {
   value: number
 }
 
+interface Declaration {
+  value: string
+  description?: string
+}
+
 export interface DesignTokens {
   fonts: { sans: string; mono: string }
   colors: ColorToken[]
@@ -69,11 +74,6 @@ const REM = 16
 const TAILWIND_TEXT = ["xs", "sm", "base", "lg", "xl", "2xl", "3xl", "4xl"]
 const RADIUS_STEPS = ["xs", "sm", "md", "lg", "xl"]
 const SPACING_STEPS = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 8, 10, 12]
-
-interface Declaration {
-  value: string
-  description?: string
-}
 
 /**
  * Every custom property in a stylesheet, in source order, with the comment above its group.
@@ -102,17 +102,8 @@ function readDeclarations(css: string) {
   return declarations
 }
 
-function formatHex(oklch: Oklch) {
-  const channels = toSrgb(oklch).map(channel =>
-    Math.round(channel * 255)
-      .toString(16)
-      .padStart(2, "0"),
-  )
-  return `#${channels.join("")}`
-}
-
 function toPaint(oklch: Oklch): Paint {
-  return { hex: formatHex(oklch), alpha: Math.round(oklch.alpha * 1000) / 1000 }
+  return { hex: formatHex(toSrgb(oklch)), alpha: Math.round(oklch.alpha * 1000) / 1000 }
 }
 
 function toFigmaName(name: string) {
@@ -148,7 +139,9 @@ function splitTopLevel(value: string) {
     if (character === "," && depth === 0) {
       parts.push(current.trim())
       current = ""
-    } else current += character
+    } else {
+      current += character
+    }
   }
   parts.push(current.trim())
   return parts
@@ -192,8 +185,8 @@ function readShadowLayers(
 
     const [red = 0, green = 0, blue = 0, alpha = "100%"] =
       color.match(/^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+%)\)$/)?.slice(1) ?? []
-    const hex = `#${[red, green, blue].map(channel => Number(channel).toString(16).padStart(2, "0")).join("")}`
-    const paint = { hex, alpha: Number.parseFloat(alpha) / 100 }
+    const rgb = [red, green, blue].map(channel => Number(channel) / 255) as Rgb
+    const paint = { hex: formatHex(rgb), alpha: Number.parseFloat(alpha) / 100 }
     return [{ offsetX, offsetY, blur, spread, light: paint, dark: paint }]
   })
 }

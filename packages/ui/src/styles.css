@@ -18,9 +18,10 @@
  *   - surfaces (`canvas`, `surface`, `overlay`): opaque, one per height
  *   - ink (`ink`, `ink-secondary`, `ink-muted`, `ink-inverse`): text and icons
  *   - fills and edges (`fill-subtle` … `edge-solid`): backgrounds and 1px outlines
- *   - brand (`brand`, `-ink`, `-subtle`, `-on`): checked controls, links, the first chart series
+ *   - brand (`brand`, `-ink`, `-subtle`, `-edge`, `-on`): checked controls, links, the first
+ *     chart series
  *   - focus: the keyboard focus ring alone
- *   - status (`success`, `warning`, `danger`, each with `-ink`, `-subtle`, `-on`)
+ *   - status (`success`, `warning`, `danger`, each with `-ink`, `-subtle`, `-edge`, `-on`)
  *   - chart series and the scrim
  * Every coloured role takes the same suffixes: the solid, `-ink` for text on the canvas
  * (>= 4.5:1 there), `-subtle` for a tinted fill, `-edge` for the 1px edge around that fill, `-on`

@@ -26,10 +26,10 @@ then in the library, then gets published.
 
 - **Tokens come from one file.** `bun run tokens` writes `src/tokens.json` from `styles.css`
   and Tailwind's theme: every colour in both themes, every shadow layer, the type scale,
-  tracking, radii and spacing. The library takes every value from that file; nobody types a
+  tracking, radii and spacing. The library takes every value from that file, and nobody types a
   value into Figma by hand.
 - **Syncing is one MCP call.** After `bun run tokens`, `bun run figma:sync` in this package
-  prints a script for the `use_figma` tool on Dirstack UI. It renames, creates and deletes
+  prints a script for the `use_figma` tool on Dirstack UI. It creates, updates and deletes
   variables and styles until they match the file, and returns what it changed. The script
   carries a checksum of its payload and stops before changing anything if a copy altered it.
 - **Names follow code by one rule**: the CSS prefix becomes the group. `--color-ink-muted` is
@@ -54,21 +54,18 @@ then in the library, then gets published.
   (Updates button at the bottom of the left rail, "Show updates for all pages" on, Update all).
   The API can do neither.
 - **The MCP budget is 200 calls a day for the whole plan**, shared by every agent and every
-  product. Batch the work of one page into one `use_figma` call; anything bulk (a token change
-  across files, rebuilding many screens) goes through a development plugin, which is not
-  metered.
+  product. Batch the work of one page into one `use_figma` call. Work too big for a few calls
+  (rebuilding many screens) goes through a development plugin, which is not metered.
 - **One agent per page.** Agents editing the same page overwrite each other without warning;
   only one agent edits the library at a time.
 - **Look at the canvas, not an export.** A plugin's `exportAsync` draws semi-transparent
   variable-bound paints solid; `use_figma` screenshots and the app are right.
 - **A shadow's spread needs clip content and a fill.** Figma draws the spread of a frame's
   shadow only when the frame clips its content and has a fill, so a frame wearing a `shadow/*`
-  style without both shows no edge. Turn clip content on with the style; a frame with no fill
+  style without both shows no edge. Turn clip content on with the style. A frame with no fill
   (an outline keycap) keeps a 1px outside stroke instead.
 - Bind every colour, radius, spacing and shadow to a variable or style. A paint bound to a
   variable keeps its resolved Light value as the fallback colour, or Figma renders it black.
-- Icons keep the stroke code renders: Hugeicons draws 1.75 in a 24px grid, which is about
-  1.17px at 16px and 1.02px at 14px.
 
 ## Principles
 
@@ -107,8 +104,7 @@ then in the library, then gets published.
 
 - **Compare control**: every toolbar with deltas uses the same compare picker, a secondary button
   with the compare icon, the name of the comparison it is on ("vs. previous period", off
-  included) and a chevron. Full width under the range
-  picker on a phone. The funnel detail pages have none, because nothing on them shows a delta.
+  included) and a chevron. Full width under the range picker on a phone. The funnel detail pages have none, because nothing on them shows a delta.
 - **Breakdown rows** are 30px (`h-7.5`) everywhere, the bar behind the label spans the full row,
   numeric columns are tabular-nums at fixed widths. No taller rows in Details dialogs, reports or
   lists.
@@ -127,6 +123,7 @@ then in the library, then gets published.
 
 ## Icons
 
-Hugeicons at stroke 1.75: 16px in rows and menus, 14px inside buttons. `bun .docs/design/hugesvg.mjs
-Settings02Icon Add01Icon` (from the repo root) prints the SVGs for a design file. Code imports
-them through the app's icon registry.
+Hugeicons at stroke 1.75 in their 24px grid: 16px in rows and menus, 14px inside buttons. The
+stroke scales with the icon, so a Figma icon draws about 1.17px at 16px and 1.02px at 14px.
+`bun .docs/design/hugesvg.mjs Settings02Icon Add01Icon` (from the repo root) prints the SVGs for
+a design file. Code imports them through the app's icon registry.

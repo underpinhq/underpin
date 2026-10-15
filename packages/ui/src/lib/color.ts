@@ -60,7 +60,7 @@ export function toSrgb({ lightness, chroma, hue }: Oklch): Rgb {
   }) as Rgb
 }
 
-function formatHex(rgb: Rgb) {
+export function formatHex(rgb: Rgb) {
   return `#${rgb
     .map(channel =>
       Math.round(channel * 255)
