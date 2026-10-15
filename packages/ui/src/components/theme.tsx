@@ -188,7 +188,7 @@ export function ThemeSelect({ compact, ...props }: ThemeSelectProps) {
     >
       {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
         <SegmentedControlItem key={value} value={value} aria-label={compact ? label : undefined}>
-          {compact ? <Icon className="size-3" /> : label}
+          {compact ? <Icon /> : label}
         </SegmentedControlItem>
       ))}
     </SegmentedControl>

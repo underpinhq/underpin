@@ -58,7 +58,14 @@ export const segmentedVariants = variants({
       sm: { item: "h-7 rounded-md px-2 text-xs" },
       xs: { root: "rounded", indicator: "rounded", item: "h-6 rounded px-1.5 text-xs" },
     },
+    // An option that is only an icon: a square of the option's height, the icon 14px, or 12px
+    // in an xs row. `SegmentedControlItem` sets it for an option labelled by `aria-label` alone.
+    icon: {
+      true: { item: "aspect-square px-0 [&_svg]:size-3.5" },
+    },
   },
+
+  compoundVariants: [{ size: "xs", icon: true, class: { item: "[&_svg]:size-3" } }],
 
   defaultVariants: {
     variant: "segmented",

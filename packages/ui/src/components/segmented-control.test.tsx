@@ -81,4 +81,24 @@ describe("SegmentedControl", () => {
 
     await view.unmount()
   })
+
+  test("draws an option named by aria-label and showing one element as a square", async () => {
+    const { SegmentedControl, SegmentedControlItem } = await import("./segmented-control")
+    const view = await render(
+      <SegmentedControl defaultValue="grid" aria-label="Layout" size="xs">
+        <SegmentedControlItem value="grid" aria-label="Grid">
+          <svg aria-hidden />
+        </SegmentedControlItem>
+        <SegmentedControlItem value="list">List</SegmentedControlItem>
+      </SegmentedControl>,
+    )
+
+    const [icon, label] = getRadios()
+    expect(icon?.className).toContain("aspect-square")
+    expect(icon?.className).toContain("[&_svg]:size-3")
+    expect(icon?.className).not.toContain("[&_svg]:size-3.5")
+    expect(label?.className).not.toContain("aspect-square")
+
+    await view.unmount()
+  })
 })

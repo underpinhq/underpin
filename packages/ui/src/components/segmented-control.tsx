@@ -2,7 +2,16 @@
 
 import { Radio as RadioPrimitive } from "@base-ui/react/radio"
 import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group"
-import { createContext, type JSX, memo, use, useLayoutEffect, useRef, useState } from "react"
+import {
+  createContext,
+  isValidElement,
+  type JSX,
+  memo,
+  use,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react"
 import { type SegmentedStyle, segmentedVariants } from "../lib/segmented"
 import { cn, type VariantProps } from "../lib/variants"
 
@@ -113,11 +122,13 @@ const SegmentedControlItem = memo(function SegmentedControlItem<Value>({
   ...props
 }: SegmentedControlItemProps<Value>) {
   const { variant, size } = use(SegmentedControlContext)
+  // Named by `aria-label` and showing one element: an icon, drawn as a square.
+  const icon = Boolean(props["aria-label"]) && isValidElement(props.children)
 
   return (
     <RadioPrimitive.Root
       className={cn(
-        segmentedVariants({ variant, size }).item(),
+        segmentedVariants({ variant, size, icon }).item(),
         "not-data-disabled:cursor-pointer data-disabled:opacity-50 data-checked:text-ink",
         className,
       )}
