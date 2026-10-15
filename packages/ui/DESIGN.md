@@ -43,8 +43,9 @@ then in the library, then gets published.
   does its effect style. A surface takes its shadow style alone, never a separate stroke.
 - **Every component, variable and style has a code twin under the same name**: a component is
   named after its export (`StatStripItem` is "Stat strip item"), a text style after its
-  utility (`text/control-medium`). The `doc/*` text styles, which only the documentation boards
-  use, are the one exception.
+  utility (`text/control-medium`). A part takes its parent's name first (`Calendar day button`,
+  `Segmented control item`). Toast is named after `toast()`, the call that shows one. The
+  `doc/*` text styles, which only the documentation boards use, are the one exception.
 
 ## Working in Figma
 
