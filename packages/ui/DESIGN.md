@@ -1,0 +1,90 @@
+# Designing with @dirstack/ui
+
+The rules every design follows, in Figma and in code. Token, type and class rules live in
+[`AGENTS.md`](AGENTS.md) beside this file; this file covers what a screen looks like and how
+design work happens.
+
+## Where the designs live
+
+Figma, team "Piotr Kulpinski's team" (Professional plan):
+
+- **Dirstack UI** (folder Libraries, `qSk2ZbuEa4iZLQqgqQvuzV`): the published library. Variables
+  (one collection, Light and Dark modes) mirror `src/styles.css`; components mirror
+  `src/components`, documented on the Controls page; text and effect styles mirror the type
+  scale and the shadow tokens. Only components that exist in this package belong here.
+- **Highseat · App** (folder Highseat, `qpyQM1TLZSe5HuoHR8Kxz8`): every Highseat screen, one
+  page per product area, plus the components only `apps/web` has. It uses the library.
+- **Sandbox** folder: explorations and throwaway tests.
+
+Code is the source of truth. A change to a token or a component lands in this package first,
+then in the library, then gets published.
+
+## Working in Figma
+
+- **Publishing is manual.** An edit to Dirstack UI reaches Highseat · App only after someone
+  publishes the library and accepts the update in the app file (Updates button at the bottom of
+  the left rail, "Show updates for all pages" on, Update all). The API can do neither.
+- **The MCP budget is 200 calls a day for the whole plan**, shared by every agent and every
+  product. Batch the work of one page into one `use_figma` call; anything bulk (a token change
+  across files, rebuilding many screens) goes through a development plugin, which is not
+  metered.
+- **One agent per page.** Agents editing the same page overwrite each other without warning;
+  only one agent edits the library at a time.
+- **Look at the canvas, not an export.** A plugin's `exportAsync` draws semi-transparent
+  variable-bound paints solid; `use_figma` screenshots and the app are right.
+- Bind every colour, radius, spacing and shadow to a variable or style. A paint bound to a
+  variable keeps its resolved Light value as the fallback colour, or Figma renders it black.
+
+## Principles
+
+- Flat, near-neutral, one soft accent. Colour is rationed: the brand on charts, links and the
+  ping; status colours on deltas and badges; nothing else.
+- The fewest elements that do the job. No decorative gradients, glows, icon-tile grids or
+  illustrations. An empty state is a muted icon, a title, a sentence and at most one button.
+- Edges are hairlines, not heavy shadows; a selected row or option is a muted fill.
+- Spacing sits on the 4px grid. Every list of figures aligns into columns, and every column of
+  figures is tabular-nums.
+- Mobile is one column, 16px page padding, 40px hit targets; a dialog becomes a bottom sheet.
+- Keep the dashboard's anatomy: the stat strip with the value and "vs" line under it, dashed
+  gridlines, revenue bars with the visitors line on two axes, breakdown rows with a bar behind
+  the label and fixed numeric columns.
+
+## Copy in mocks
+
+- Sentence case, plain words, no em dashes.
+- Realistic data from the fleet's own sites (OpenAlternative, Dirstarter and similar).
+- Money in US dollars with English formatting ("$1,234.56", compact "$9.2K"), every other figure
+  in English formatting too ("12.6K", "1.8%"). The app formats in the reader's locale; a mock
+  never needs to show that.
+- No line ends on a lone word. Code balances wrapping (`text-pretty`, `text-balance`); a mock
+  rewrites the line until it wraps evenly.
+- Create flows use one set of words: the trigger reads "New X…" when it opens a dialog and "New
+  X" when it links to a page, the title "New X", the submit "Create X", the toast "X created".
+  Editing is "Edit X", "Save X", "X saved". "Add X" only appends to a list already on screen.
+
+## Recipes
+
+- **Compare control**: every toolbar with deltas uses the same compare picker (compare icon,
+  "vs. previous period", chevron), at the toolbar's control size. Full width under the range
+  picker on a phone. The funnel detail pages have none, because nothing on them shows a delta.
+- **Breakdown rows** are 30px (`h-7.5`) everywhere, the bar behind the label spans the full row,
+  numeric columns are tabular-nums at fixed widths. No taller rows in Details dialogs, reports or
+  lists.
+- **Card footers** are a fixed band: hairline above, one `text-xs/5` line, the Details link at
+  the start and any note at the end. In loading, error and empty states the band keeps its
+  height (the Details link is laid out but invisible).
+- **Details dialogs** have a search field under the header, then the column names, then rows.
+  The footer band holds "Download CSV" at the start and Done at the end; the phone sheet has no
+  footer.
+- **Dialog footers** are a band on every dialog with actions: hairline above, buttons at the
+  end, secondary then primary. A destructive dialog puts the danger button in the primary slot.
+  On a phone sheet the buttons go full width and stack in reading order, primary nearest the
+  thumb.
+- **Chart tooltip notes** are one line each, truncated with an ellipsis; at most two notes, then
+  "and N more".
+
+## Icons
+
+Hugeicons, stroke 1.5: 16px in rows, 14px inside buttons. `bun .docs/design/hugesvg.mjs
+Settings02Icon Add01Icon` (from the repo root) prints the SVGs for a design file. Code imports
+them through the app's icon registry.
