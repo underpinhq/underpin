@@ -37,14 +37,20 @@ then in the library, then gets published.
 
 ## Principles
 
-- Flat, near-neutral, one soft accent. Colour is rationed: the brand on charts, links and the
-  ping; status colours on deltas and badges; nothing else.
+- Flat, near-neutral, one accent. Colour is rationed: the brand (steel blue, swapped per site
+  later) on charts, links, the ping and checked controls; status colours on deltas, badges and
+  callouts; the focus ring is its own fixed blue. Nothing else is coloured.
 - The fewest elements that do the job. No decorative gradients, glows, icon-tile grids or
   illustrations. An empty state is a muted icon, a title, a sentence and at most one button.
-- Edges are hairlines, not heavy shadows; a selected row or option is a muted fill.
+- Edges are 1px edge tokens; depth comes only from the shadow tokens (control, card, tooltip,
+  popup, modal, drawer). A selected row or radio card is a grey fill; the chosen segment and a
+  switch thumb are raised keys flush with the track.
+- Controls sit on one height scale: 24, 28, 32 (the default) and 36px. Type is Inter, with
+  Geist Mono for machine strings (keys, IDs, snippets).
 - Spacing sits on the 4px grid. Every list of figures aligns into columns, and every column of
   figures is tabular-nums.
-- Mobile is one column, 16px page padding, 40px hit targets; a dialog becomes a bottom sheet.
+- Mobile is one column with 16px page padding, and a dialog becomes a bottom sheet. Touch
+  targets grow on a coarse pointer (menu rows 36px, icon-only buttons 40px).
 - Keep the dashboard's anatomy: the stat strip with the value and "vs" line under it, dashed
   gridlines, revenue bars with the visitors line on two axes, breakdown rows with a bar behind
   the label and fixed numeric columns.
@@ -64,8 +70,9 @@ then in the library, then gets published.
 
 ## Recipes
 
-- **Compare control**: every toolbar with deltas uses the same compare picker (compare icon,
-  "vs. previous period", chevron), at the toolbar's control size. Full width under the range
+- **Compare control**: every toolbar with deltas uses the same compare picker, a secondary button
+  with the compare icon, the name of the comparison it is on ("vs. previous period", off
+  included) and a chevron. Full width under the range
   picker on a phone. The funnel detail pages have none, because nothing on them shows a delta.
 - **Breakdown rows** are 30px (`h-7.5`) everywhere, the bar behind the label spans the full row,
   numeric columns are tabular-nums at fixed widths. No taller rows in Details dialogs, reports or
@@ -85,6 +92,6 @@ then in the library, then gets published.
 
 ## Icons
 
-Hugeicons, stroke 1.5: 16px in rows, 14px inside buttons. `bun .docs/design/hugesvg.mjs
+Hugeicons at stroke 1.75: 16px in rows and menus, 14px inside buttons. `bun .docs/design/hugesvg.mjs
 Settings02Icon Add01Icon` (from the repo root) prints the SVGs for a design file. Code imports
 them through the app's icon registry.
