@@ -8,12 +8,18 @@ design work happens.
 
 Figma, team "Piotr Kulpinski's team" (Professional plan):
 
-- **Dirstack UI** (folder Libraries, `qSk2ZbuEa4iZLQqgqQvuzV`): the published library. Variables
-  (one collection, Light and Dark modes) mirror `src/styles.css`; components mirror
-  `src/components`, documented on the Controls page; text and effect styles mirror the type
-  scale and the shadow tokens. Only components that exist in this package belong here.
+- **Dirstack UI** (folder Libraries, `qSk2ZbuEa4iZLQqgqQvuzV`): the published library. The
+  "Dirstack" variable collection (Light and Dark modes) mirrors `src/styles.css`. Components
+  mirror `src/components`: the controls sit on the Controls page, the rest on the
+  `Components · …` pages. Text styles (`heading/*`, `body/*`, `control/*`, `badge/*`,
+  `code/mono`) mirror the type scale, and `shadow/*` effect styles mirror the shadow tokens. The
+  Foundations board sits on the Boards page. Only components that exist in this package belong
+  here.
 - **Highseat · App** (folder Highseat, `qpyQM1TLZSe5HuoHR8Kxz8`): every Highseat screen, one
-  page per product area, plus the components only `apps/web` has. It uses the library.
+  numbered page per product area (`15 · Auth` to `99 · Proposals`). The components only
+  `apps/web` has sit on its own `Components · …` pages. It uses the library and has no
+  variables or styles of its own.
+- **Highseat · Brand** (folder Highseat, `z6UT7EovtJ21S0DdrO9ya3`): the logo and brand assets.
 - **Sandbox** folder: explorations and throwaway tests.
 
 Code is the source of truth. A change to a token or a component lands in this package first,
@@ -22,8 +28,9 @@ then in the library, then gets published.
 ## Working in Figma
 
 - **Publishing is manual.** An edit to Dirstack UI reaches Highseat · App only after someone
-  publishes the library and accepts the update in the app file (Updates button at the bottom of
-  the left rail, "Show updates for all pages" on, Update all). The API can do neither.
+  publishes the library (Assets, Libraries, Publish) and accepts the update in the app file
+  (Updates button at the bottom of the left rail, "Show updates for all pages" on, Update all).
+  The API can do neither.
 - **The MCP budget is 200 calls a day for the whole plan**, shared by every agent and every
   product. Batch the work of one page into one `use_figma` call; anything bulk (a token change
   across files, rebuilding many screens) goes through a development plugin, which is not
