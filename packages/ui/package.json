@@ -18,10 +18,12 @@
     "./shortcuts": "./src/lib/shortcuts.ts",
     "./media": "./src/lib/media.ts",
     "./time-series": "./src/lib/time-series.ts",
+    "./tokens": "./src/tokens.ts",
     "./*": "./src/components/*.tsx"
   },
   "scripts": {
-    "check-types": "tsc --noEmit"
+    "check-types": "tsc --noEmit",
+    "tokens": "bun scripts/tokens.ts"
   },
   "dependencies": {
     "@hugeicons/core-free-icons": "^4.3.2",
