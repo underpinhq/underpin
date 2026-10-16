@@ -103,6 +103,8 @@ interface CopyButtonProps extends Omit<
    */
   failedLabel?: ReactNode
   tooltip?: ReactNode
+  /** Runs once the value is on the clipboard, e.g. to say where to paste it. */
+  onCopy?: () => void
   /** Runs when the browser refuses the copy, e.g. to select the text for a copy by hand. */
   onCopyError?: () => void
 }
@@ -118,6 +120,7 @@ export function CopyButton({
   copiedLabel = "Copied",
   failedLabel = "Copy failed",
   tooltip = label ? undefined : "Copy to clipboard",
+  onCopy,
   onCopyError,
   className,
   ...props
@@ -146,7 +149,8 @@ export function CopyButton({
           }
           onClick={() => {
             void clipboard.copy(value).then(copied => {
-              if (!copied) onCopyError?.()
+              if (copied) onCopy?.()
+              else onCopyError?.()
             })
           }}
           className={cn(!label && "pointer-coarse:size-10", className)}

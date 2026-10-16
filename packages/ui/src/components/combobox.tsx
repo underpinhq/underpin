@@ -11,7 +11,7 @@ import {
   popupSeparatorClasses,
   popupSurfaceClasses,
 } from "../lib/classes"
-import { CheckIcon } from "../lib/icons"
+import { CheckIcon, ChevronsUpDownIcon } from "../lib/icons"
 import { cn, type VariantProps } from "../lib/variants"
 import { inputVariants, passwordManagerAttributes, type PasswordManagerProps } from "./input"
 
@@ -27,6 +27,36 @@ import { inputVariants, passwordManagerAttributes, type PasswordManagerProps } f
  */
 const Combobox = ComboboxPrimitive.Root
 const ComboboxGroup = ComboboxPrimitive.Group
+const ComboboxCollection = ComboboxPrimitive.Collection
+const ComboboxValue = ComboboxPrimitive.Value
+
+/**
+ * The button that opens the list, for a searchable select: the field lives inside the popup and
+ * the trigger shows the committed value. Styled as the package's Select trigger, so the two read
+ * as one control with and without search.
+ */
+function ComboboxTrigger({
+  children,
+  className,
+  size,
+  ...props
+}: ComboboxPrimitive.Trigger.Props & Pick<VariantProps<typeof inputVariants>, "size">) {
+  return (
+    <ComboboxPrimitive.Trigger
+      className={cn(
+        inputVariants({ interactive: true, size }),
+        "flex items-center justify-between",
+        className,
+      )}
+      {...props}
+    >
+      <span className="flex min-w-0 items-center gap-2 truncate">{children}</span>
+      <ComboboxPrimitive.Icon
+        render={<ChevronsUpDownIcon className="ml-1 size-4 shrink-0 opacity-50" />}
+      />
+    </ComboboxPrimitive.Trigger>
+  )
+}
 
 /**
  * The text field. Styled as the package's Input, so a combobox sitting next to a plain field in
@@ -178,6 +208,7 @@ function ComboboxStatus({ className, ...props }: ComboboxPrimitive.Status.Props)
 
 export {
   Combobox,
+  ComboboxCollection,
   ComboboxContent,
   ComboboxEmpty,
   ComboboxGroup,
@@ -187,4 +218,6 @@ export {
   ComboboxList,
   ComboboxSeparator,
   ComboboxStatus,
+  ComboboxTrigger,
+  ComboboxValue,
 }
