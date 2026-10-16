@@ -10,7 +10,7 @@ const textLinkVariants = variants({
   variants: {
     tone: {
       brand: "text-brand-ink",
-      // Takes the sentence's colour, for fine print where a brand-coloured link would shout.
+      // Takes the sentence's colour, for fine print that should not draw the eye.
       muted: "",
     },
   },
