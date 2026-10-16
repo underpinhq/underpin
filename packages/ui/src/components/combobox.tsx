@@ -28,19 +28,16 @@ import { inputVariants, passwordManagerAttributes, type PasswordManagerProps } f
 const Combobox = ComboboxPrimitive.Root
 const ComboboxGroup = ComboboxPrimitive.Group
 const ComboboxCollection = ComboboxPrimitive.Collection
-const ComboboxValue = ComboboxPrimitive.Value
+
+interface ComboboxTriggerProps
+  extends ComboboxPrimitive.Trigger.Props, Pick<VariantProps<typeof inputVariants>, "size"> {}
 
 /**
  * The button that opens the list, for a searchable select: the field lives inside the popup and
  * the trigger shows the committed value. Styled as the package's Select trigger, so the two read
  * as one control with and without search.
  */
-function ComboboxTrigger({
-  children,
-  className,
-  size,
-  ...props
-}: ComboboxPrimitive.Trigger.Props & Pick<VariantProps<typeof inputVariants>, "size">) {
+function ComboboxTrigger({ children, className, size, ...props }: ComboboxTriggerProps) {
   return (
     <ComboboxPrimitive.Trigger
       className={cn(
@@ -219,5 +216,4 @@ export {
   ComboboxSeparator,
   ComboboxStatus,
   ComboboxTrigger,
-  ComboboxValue,
 }
