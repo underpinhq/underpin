@@ -67,6 +67,30 @@ then in the library, then gets published.
 - Bind every colour, radius, spacing and shadow to a variable or style. A paint bound to a
   variable keeps its resolved Light value as the fallback colour, or Figma renders it black.
 
+## Notes on screens
+
+A screen's notes are Figma's own annotations, not note cards on the canvas. They stay attached
+to the layer when it moves or is duplicated, they never show in a screenshot or an export, and
+Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the worked example.
+
+- **Write only what the frame cannot show**: what a click does, what changes the state, what
+  stays enabled, what happens off screen (an email, a server check). Leave out what the frame
+  already shows, why the design was chosen, and how the code builds it; those belong to the
+  frame itself, Linear and the code.
+- **Pin a note to the layer it is about.** A note about one control goes on that control, even
+  inside an instance. A frame takes one note for the screen as a whole.
+- **One shape**: a bold title, then short bullets. A note about a single control may be one
+  sentence with no title.
+- **Every note has a category**: Interaction (behaviour and state), Content (what the words or
+  data must say), Accessibility, or Development (a constraint the build must meet). A note
+  whose bullets span two categories becomes two notes.
+- **Annotate where a state is not obvious, not everywhere.** A frame named "loading" needs no
+  note. A mobile or dark frame takes a note only where it behaves differently from its desktop
+  or light twin.
+- A board on `99 · Proposals` may keep one note card for its decision log, the options compared
+  and the choice made. When the proposal is promoted, its decisions become annotations on the
+  promoted screens and the card goes.
+
 ## Principles
 
 - Flat, near-neutral, one accent. Colour is rationed: the brand (steel blue, swapped per site
