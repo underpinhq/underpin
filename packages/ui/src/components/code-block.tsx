@@ -2,7 +2,7 @@ import type { ComponentProps } from "react"
 import { variants, type VariantProps } from "../lib/variants"
 
 const codeBlockVariants = variants({
-  base: "rounded-lg bg-fill p-4 font-mono text-xs",
+  base: "rounded-lg bg-fill-subtle p-4 font-mono text-xs text-ink-secondary",
 
   variants: {
     /**
