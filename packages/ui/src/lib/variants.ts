@@ -3,9 +3,10 @@ import { createTV } from "tailwind-variants"
 
 /*
  * The theme's own text sizes. Both class-merge engines only know Tailwind's steps, so without
- * this they read `text-control` as a colour and drop it beside `text-ink-muted`.
+ * this they read `text-control` as a colour and drop it beside `text-ink-muted`. An app with
+ * sizes of its own extends this list in its own `cn`.
  */
-const MERGE_CONFIG = {
+export const MERGE_CONFIG = {
   extend: { theme: { text: ["2xs", "control", "copy", "figure"] } },
 }
 
