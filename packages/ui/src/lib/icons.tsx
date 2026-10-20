@@ -19,43 +19,11 @@ import {
   Tick02Icon,
   UnfoldMoreIcon,
 } from "@hugeicons/core-free-icons"
-import { HugeiconsIcon, type HugeiconsProps, type IconSvgElement } from "@hugeicons/react"
-import type { ComponentType } from "react"
+import { icon } from "./icon"
 
-type IconProps = Omit<HugeiconsProps, "icon" | "altIcon" | "showAlt">
-export type IconComponent = ComponentType<IconProps>
-
-/**
- * Internal, non-exported icon helper. The package deliberately ships no public icon registry
- * (icon choice is product-specific and lives in each consuming app); this file only carries the
- * handful of structural glyphs the package's own components render. It lives in `lib/` rather
- * than `components/` so the `"./*"` wildcard export, which maps into `components/`, never
- * exposes it.
- *
- * Wraps a Hugeicons definition as a plain icon component, so call sites render `<CheckIcon />`.
- * Sizes to `1em` so a `size-*` class or the surrounding font size drives it. Decorative by
- * default, since an icon almost always sits beside the label that already names it; an icon
- * that carries the meaning on its own overrides with `aria-hidden={false}`, `role="img"` and
- * an `aria-label`.
- */
-function icon(def: IconSvgElement, name: string): IconComponent {
-  function Icon(props: IconProps) {
-    return (
-      <HugeiconsIcon
-        icon={def}
-        size="1em"
-        strokeWidth={1.75}
-        aria-hidden={true}
-        focusable="false"
-        {...props}
-      />
-    )
-  }
-
-  Icon.displayName = name
-
-  return Icon
-}
+// The handful of structural glyphs the package's own components render. This file lives in
+// `lib/` rather than `components/` so the `"./*"` wildcard export, which maps into
+// `components/`, never exposes it.
 
 export const ArrowUpRightIcon = icon(ArrowUpRight01Icon, "ArrowUpRightIcon")
 export const CalendarIcon = icon(Calendar03Icon, "CalendarIcon")
