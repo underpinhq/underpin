@@ -918,6 +918,10 @@ export function TimeSeriesChart({
           className={cn(
             // A sideways drag scrubs through the buckets; an upright one still scrolls the page.
             "w-full touch-pan-y text-xs [&_svg]:overflow-visible",
+            // The plot takes focus on a click as well as a key press, and Chrome then draws the
+            // focus ring around all of it. Focus already shows as the guide and the tooltip on
+            // the focused bucket, which a key press moves to straight away.
+            "[&_svg]:outline-none",
             // Value labels set tight on even digits, so a column of figures lines up; the
             // dates keep the text's own spacing.
             "[&_[data-ts-key^=bar-tick-label]]:tracking-tighter [&_[data-ts-key^=bar-tick-label]]:tabular-nums [&_[data-ts-key^=y-tick-label]]:tracking-tighter [&_[data-ts-key^=y-tick-label]]:tabular-nums",
