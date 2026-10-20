@@ -435,7 +435,7 @@
       scroll-behavior: auto !important;
     }
 
-    /* The view-transition pseudo-elements sit outside `*`; without animations they end at once */
+    /* The view-transition pseudo-elements sit outside `*`; without animations they end at once. */
     ::view-transition-group(*),
     ::view-transition-old(*),
     ::view-transition-new(*) {
