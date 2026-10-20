@@ -19,7 +19,12 @@ describe("DatePicker", () => {
     const changes: string[] = []
 
     const view = await render(
-      <DatePicker clearable value="2026-10-01" onChange={value => changes.push(value)} />,
+      <DatePicker
+        clearable
+        value="2026-10-01"
+        formatDay={day => day}
+        onChange={value => changes.push(value)}
+      />,
     )
     const clear = await openPicker()
     await act(async () => clear?.click())
@@ -32,7 +37,9 @@ describe("DatePicker", () => {
   test("a picker that is not clearable offers no Clear button", async () => {
     const { DatePicker } = await import("./date-picker")
 
-    const view = await render(<DatePicker value="2026-10-01" onChange={() => {}} />)
+    const view = await render(
+      <DatePicker value="2026-10-01" formatDay={day => day} onChange={() => {}} />,
+    )
 
     expect(await openPicker()).toBeUndefined()
 

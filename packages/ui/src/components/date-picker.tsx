@@ -22,6 +22,12 @@ export interface DatePickerProps {
   placeholder?: string
 
   /**
+   * Names the selected "YYYY-MM-DD" day on the trigger. The app supplies it, so the day reads
+   * in the app's own locale and time zone like every other date beside it.
+   */
+  formatDay: (day: string) => string
+
+  /**
    * Lets the reader remove the date: a second click on the selected day, or the Clear button
    * under the calendar. Set it on an optional date; a required one only ever changes.
    */
@@ -51,6 +57,7 @@ export function DatePicker({
   min,
   max,
   placeholder,
+  formatDay,
   clearable = false,
   id,
   disabled,
@@ -80,6 +87,7 @@ export function DatePicker({
             <DatePickerTrigger
               value={value}
               placeholder={placeholder}
+              formatDay={formatDay}
               disabled={disabled}
               className={className}
             />

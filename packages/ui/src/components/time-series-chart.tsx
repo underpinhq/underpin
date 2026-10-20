@@ -76,16 +76,6 @@ const PAIR_PADDING = 0.08
 const NOTE_RADIUS = 6.4
 const RENDERER = motion({ transition: CHART_TRANSITION })
 
-// Built once: constructing Intl formatters is the expensive part, formatting is cheap.
-const compactNumber = new Intl.NumberFormat(undefined, { notation: "compact" })
-const wholeNumber = new Intl.NumberFormat(undefined)
-const shortDate = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" })
-const longDate = new Intl.DateTimeFormat(undefined, {
-  month: "long",
-  day: "numeric",
-  year: "numeric",
-})
-
 /**
  * Room for one date label. Ticks are thinned to what the plot can hold at this pitch, so a
  * week shows every day on a wide card and a 180-day range still reads on a narrow one.
@@ -291,26 +281,28 @@ export interface TimeSeriesChartProps extends Omit<ComponentProps<"div">, "child
    */
   seriesTotals?: boolean
   /**
-   * Value-axis tick: compact by default ("5.9K").
+   * Value-axis tick, usually compact ("5.9K"). The chart builds no formatter of its own: the
+   * app supplies every reading, so the axis follows the same locale and time zone as the
+   * figures around it.
    */
-  formatTick?: (value: number) => string
+  formatTick: (value: number) => string
   /**
-   * Tooltip value: grouped by default ("5,912").
+   * Tooltip value, usually grouped ("5,912").
    */
-  formatValue?: (value: number) => string
+  formatValue: (value: number) => string
   /**
-   * Date-axis tick: short by default ("Sep 6").
+   * Date-axis tick, usually short ("Sep 6").
    */
-  formatDate?: (date: Date) => string
+  formatDate: (date: Date) => string
   /**
-   * A note's day in the tooltip: short by default ("Sep 6"). Separate from `formatDate`, which
-   * follows the bucket size and drops the day on a monthly axis.
+   * A note's day in the tooltip; `formatDate` by default. Set it where `formatDate` follows
+   * the bucket size and drops the day on a monthly axis.
    */
   formatNoteDate?: (date: Date) => string
   /**
-   * Tooltip heading: long by default ("September 6, 2026").
+   * Tooltip heading, usually long ("September 6, 2026").
    */
-  formatTooltipDate?: (date: Date) => string
+  formatTooltipDate: (date: Date) => string
   /**
    * A fixed scale (a rate pinned to `[0, 100]`) instead of a rounded top over the data.
    */
@@ -338,11 +330,11 @@ export interface TimeSeriesChartProps extends Omit<ComponentProps<"div">, "child
    */
   barColor?: string
   /**
-   * Bar-axis tick, on the left; compact by default.
+   * Bar-axis tick, on the left; `formatTick` by default.
    */
   formatBarTick?: (value: number) => string
   /**
-   * Bar tooltip value; grouped by default.
+   * Bar tooltip value; `formatValue` by default.
    */
   formatBarValue?: (value: number) => string
   /**
@@ -386,19 +378,19 @@ export function TimeSeriesChart({
   color = DEFAULT_COLOR,
   series,
   seriesTotals = true,
-  formatTick = value => compactNumber.format(value),
-  formatValue = value => wholeNumber.format(value),
-  formatDate = date => shortDate.format(date),
-  formatNoteDate = date => shortDate.format(date),
-  formatTooltipDate = date => longDate.format(date),
+  formatTick,
+  formatValue,
+  formatDate,
+  formatNoteDate = formatDate,
+  formatTooltipDate,
   domain,
   curve = "smooth",
   shape = "line",
   barLabel = "",
   outlineLabel = "",
   barColor = BAR_COLOR,
-  formatBarTick = value => compactNumber.format(value),
-  formatBarValue = value => wholeNumber.format(value),
+  formatBarTick = formatTick,
+  formatBarValue = formatValue,
   notes = [],
   noteColor = NOTE_COLOR,
   bucketEnd,

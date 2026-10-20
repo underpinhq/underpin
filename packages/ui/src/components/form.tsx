@@ -396,7 +396,7 @@ export function SelectField({
 }
 
 type DateFieldProps = FrameProps &
-  Pick<DatePickerProps, "min" | "max" | "placeholder" | "disabled" | "clearable">
+  Pick<DatePickerProps, "min" | "max" | "placeholder" | "formatDay" | "disabled" | "clearable">
 
 // Every form hook registers `DateField`, so a direct import would put the calendar and its
 // popover on every page with a form, sign-in included. It loads when a date field first renders.
@@ -409,6 +409,7 @@ export function DateField({
   min,
   max,
   placeholder,
+  formatDay,
   disabled = false,
   clearable,
   ...frame
@@ -426,6 +427,7 @@ export function DateField({
               value={field.state.value}
               aria-hidden
               placeholder={placeholder}
+              formatDay={formatDay}
               disabled={disabled}
               inert
             />
@@ -437,6 +439,7 @@ export function DateField({
             min={min}
             max={max}
             placeholder={placeholder}
+            formatDay={formatDay}
             clearable={clearable}
             disabled={disabled}
             disabledReason={frame.disabledReason}

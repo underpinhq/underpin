@@ -1,31 +1,20 @@
 import { memo } from "react"
 
-export type NumberFormat = Intl.NumberFormatOptions
-
 /**
- * One formatter per options object, which callers pass as a shared constant. Building the
- * formatter is the costly part, and `toLocaleString` with options builds a new one each call.
+ * Turns a number into the text a reader sees. The app supplies it, so every figure on a page
+ * follows the app's own locale and rules: the library builds no number formatter of its own.
  */
-const FORMATTERS = new WeakMap<NumberFormat, Intl.NumberFormat>()
-
-function formatNumber(value: number, format?: NumberFormat, locales?: Intl.LocalesArgument) {
-  if (!format || locales !== undefined) return value.toLocaleString(locales, format)
-  const cached = FORMATTERS.get(format)
-  if (cached) return cached.format(value)
-  const formatter = new Intl.NumberFormat(undefined, format)
-  FORMATTERS.set(format, formatter)
-  return formatter.format(value)
-}
+export type NumberFormat = (value: number) => string
 
 interface FormattedNumberProps {
   /**
    * Strings (empty-value dashes like "—") render as-is.
    */
   value: number | string
+  /** Without one, the number renders as its plain digits. */
   format?: NumberFormat
   prefix?: string
   suffix?: string
-  locales?: Intl.LocalesArgument
 }
 
 /**
@@ -37,8 +26,7 @@ export const FormattedNumber = memo(function FormattedNumber({
   format,
   prefix = "",
   suffix = "",
-  locales,
 }: FormattedNumberProps) {
   if (typeof value === "string") return value
-  return `${prefix}${formatNumber(value, format, locales)}${suffix}`
+  return `${prefix}${format ? format(value) : String(value)}${suffix}`
 })
