@@ -33,15 +33,14 @@ const buttonVariants = variants({
 
   variants: {
     variant: {
-      // Each hover look also holds while the button's menu or popover is open (Base UI marks the
-      // trigger `data-popup-open`), so the trigger reads as the thing that opened it.
-      primary:
-        "text-ink-inverse before:bg-ink hover:not-aria-disabled:before:opacity-90 data-popup-open:before:opacity-90",
+      // The open look holds while the button's menu or popover is open (Base UI marks the
+      // trigger `data-popup-open`), so the trigger reads as the thing that opened it. The same
+      // look on hover rides `interactive`, below.
+      primary: "text-ink-inverse before:bg-ink data-popup-open:before:opacity-90",
       secondary:
-        "before:bg-surface text-ink-secondary hover:not-aria-disabled:before:bg-fill-subtle hover:not-aria-disabled:text-ink data-popup-open:before:bg-fill-subtle data-popup-open:text-ink",
-      soft: "before:bg-fill text-ink-secondary hover:not-aria-disabled:before:bg-fill-strong hover:not-aria-disabled:text-ink data-popup-open:before:bg-fill-strong data-popup-open:text-ink",
-      ghost:
-        "text-ink-secondary hover:not-aria-disabled:before:bg-fill-subtle hover:not-aria-disabled:text-ink data-popup-open:before:bg-fill-subtle data-popup-open:text-ink",
+        "before:bg-surface text-ink-secondary data-popup-open:before:bg-fill-subtle data-popup-open:text-ink",
+      soft: "before:bg-fill text-ink-secondary data-popup-open:before:bg-fill-strong data-popup-open:text-ink",
+      ghost: "text-ink-secondary data-popup-open:before:bg-fill-subtle data-popup-open:text-ink",
     },
     // What the action means, apart from how loud it is. Danger is for a loss: a primary danger
     // button confirms one, a secondary danger button starts one from a page.
@@ -70,11 +69,27 @@ const buttonVariants = variants({
   },
 
   compoundVariants: [
+    // Only a button that does something answers the pointer. A reading drawn as a button, with
+    // `interactive` off, keeps its resting look under the cursor.
+    {
+      variant: "primary",
+      interactive: true,
+      class: "hover:not-aria-disabled:before:opacity-90",
+    },
+    {
+      variant: ["secondary", "ghost"],
+      interactive: true,
+      class: "hover:not-aria-disabled:before:bg-fill-subtle hover:not-aria-disabled:text-ink",
+    },
+    {
+      variant: "soft",
+      interactive: true,
+      class: "hover:not-aria-disabled:before:bg-fill-strong hover:not-aria-disabled:text-ink",
+    },
     {
       variant: "primary",
       tone: "danger",
-      class:
-        "text-danger-on before:bg-danger hover:not-aria-disabled:before:opacity-90 data-popup-open:before:opacity-90",
+      class: "text-danger-on before:bg-danger data-popup-open:before:opacity-90",
     },
     {
       variant: ["secondary", "soft", "ghost"],
