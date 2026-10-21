@@ -32,8 +32,11 @@ export function TooltipFigures({
             <Fragment key={index}>
               <span className={tooltipLabelClasses}>{figure.label}</span>
               {/* The figures carry the weight and the labels are muted, so the eye runs down
-                  the numbers and reads a label only where it stops. */}
-              <span className="text-right font-medium tabular-nums">{figure.value}</span>
+                  the numbers and reads a label only where it stops. A figure never wraps: the
+                  label beside it gives way instead. */}
+              <span className="text-right font-medium tabular-nums whitespace-nowrap">
+                {figure.value}
+              </span>
             </Fragment>
           ))}
         </div>

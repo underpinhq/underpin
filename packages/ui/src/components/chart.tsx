@@ -46,7 +46,9 @@ function ChartTooltipContent({
   if (!items.length) return null
 
   return (
-    <TooltipPanel variant="rich" className={className}>
+    // TanStack Charts renders this panel inside an element with `overflow-wrap: anywhere`, which
+    // lets a long label break mid-word. `wrap-break-word` restores breaks between words.
+    <TooltipPanel variant="rich" className={cn("wrap-break-word", className)}>
       {/* The same composition a row's tooltip uses, from the same component: a heading over
           labelled figures. A chart point and a breakdown row are the same kind of report, and
           two tooltips side by side that differ in their spacing read as an accident. */}
