@@ -17,6 +17,8 @@ Figma, team "Piotr Kulpinski's team" (Professional plan):
   `apps/web` has sit on its own `Components · …` pages. It uses the library and has no
   variables or styles of its own.
 - **Highseat · Brand** (folder Highseat, `z6UT7EovtJ21S0DdrO9ya3`): the logo and brand assets.
+- **Highseat · Icons** (folder Highseat, `D0pHKy5Dw65KSlRZ4iZyPo`): the published icon library,
+  one `Icon / <Name>` component per export of `@highseat/icons`. The App and Marketing files use it.
 - **Sandbox** folder: explorations and throwaway tests.
 
 Code is the source of truth. A change to a token or a component lands in this package first,
@@ -150,4 +152,6 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
 Hugeicons at stroke 1.75 in their 24px grid: 16px in rows and menus, 14px inside buttons. The
 stroke scales with the icon, so a Figma icon draws about 1.17px at 16px and 1.02px at 14px.
 `bun .docs/design/hugesvg.mjs Settings02Icon Add01Icon` (from the repo root) prints the SVGs for
-a design file. Code imports them through the app's icon registry.
+a design file. Code imports them from `@highseat/icons`, and the Highseat · Icons library
+(`D0pHKy5Dw65KSlRZ4iZyPo`) holds one `Icon / <Name>` component per export: `Icon / Funnel` is
+`FunnelIcon`. A new glyph goes into both together.
