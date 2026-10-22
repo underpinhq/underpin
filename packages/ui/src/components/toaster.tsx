@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react"
 import { Toaster as Sonner } from "sonner"
 import { popupSurfaceClasses } from "../lib/classes"
-import { CircleCheckIcon, CircleHelpIcon, CircleXIcon, LoaderIcon } from "../lib/icons"
+import { CancelCircleIcon, CheckCircleIcon, HelpIcon, LoadingIcon } from "../lib/icons"
 import { cn } from "../lib/variants"
 
 export function Toaster({ className, ...props }: ComponentProps<typeof Sonner>) {
@@ -50,10 +50,10 @@ export function Toaster({ className, ...props }: ComponentProps<typeof Sonner>) 
         },
       }}
       icons={{
-        info: <CircleHelpIcon className="size-4" />,
-        success: <CircleCheckIcon className="size-4" />,
-        error: <CircleXIcon className="size-4" />,
-        loading: <LoaderIcon className="size-4 animate-spin" />,
+        info: <HelpIcon className="size-4" />,
+        success: <CheckCircleIcon className="size-4" />,
+        error: <CancelCircleIcon className="size-4" />,
+        loading: <LoadingIcon className="size-4 animate-spin" />,
       }}
       {...props}
     />

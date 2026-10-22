@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react"
-import { CheckIcon, CopyIcon, XIcon } from "../lib/icons"
+import { CancelIcon, CheckIcon, CopyIcon } from "../lib/icons"
 import { cn } from "../lib/variants"
 import { Button } from "./button"
 import { IconSwap } from "./icon-swap"
@@ -143,7 +143,7 @@ export function CopyButton({
               marks={{
                 idle: <CopyIcon className="size-3.5" />,
                 copied: <CheckIcon className="size-3.5 text-success-ink" />,
-                failed: <XIcon className="size-3.5 text-danger-ink" />,
+                failed: <CancelIcon className="size-3.5 text-danger-ink" />,
               }}
             />
           }

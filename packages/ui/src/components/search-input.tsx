@@ -1,7 +1,7 @@
 "use client"
 
 import { type ComponentProps, useImperativeHandle, useRef } from "react"
-import { SearchIcon, XIcon } from "../lib/icons"
+import { CancelIcon, SearchIcon } from "../lib/icons"
 import { cn } from "../lib/variants"
 import { Button } from "./button"
 import { Input } from "./input"
@@ -37,7 +37,7 @@ export function SearchInput({ ref, value, onValueChange, className, ...props }: 
           variant="ghost"
           size="sm"
           aria-label="Clear search"
-          prefix={<XIcon />}
+          prefix={<CancelIcon />}
           className="absolute top-1/2 right-0.5 -translate-y-1/2 rounded"
           onClick={() => {
             onValueChange("")

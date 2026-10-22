@@ -11,7 +11,7 @@ import {
   use,
   useState,
 } from "react"
-import { XIcon } from "../lib/icons"
+import { CancelIcon } from "../lib/icons"
 import { usePopupSheet } from "../lib/media"
 import { cn, variants, type VariantProps } from "../lib/variants"
 import { Button } from "./button"
@@ -68,7 +68,7 @@ const DialogCloseContext = createContext(false)
 function DialogX({ className, ...props }: ComponentProps<"button">) {
   return (
     <DialogPrimitive.Close
-      render={<Button variant="ghost" aria-label="Close" prefix={<XIcon />} />}
+      render={<Button variant="ghost" aria-label="Close" prefix={<CancelIcon />} />}
       className={className}
       {...props}
     />

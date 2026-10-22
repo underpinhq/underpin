@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from "react"
 import type { IconComponent } from "../lib/icon"
-import { CircleAlertIcon, CircleCheckIcon, InfoIcon, TriangleAlertIcon } from "../lib/icons"
+import { AlertCircleIcon, AlertIcon, CheckCircleIcon, InfoIcon } from "../lib/icons"
 import { slot } from "../lib/slot"
 import type { Tone } from "../lib/tone"
 import { cn, variants, type VariantProps } from "../lib/variants"
@@ -56,9 +56,9 @@ const calloutRoles = {
 /** The outline icon for each tone, from the same set as every other icon in the interface. */
 const calloutIcons: Record<Tone, IconComponent> = {
   neutral: InfoIcon,
-  warning: TriangleAlertIcon,
-  success: CircleCheckIcon,
-  danger: CircleAlertIcon,
+  warning: AlertIcon,
+  success: CheckCircleIcon,
+  danger: AlertCircleIcon,
 }
 
 type CalloutProps = Omit<ComponentProps<typeof Stack>, "prefix" | "suffix"> &

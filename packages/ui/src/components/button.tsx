@@ -1,7 +1,7 @@
 import { mergeProps } from "@base-ui/react"
 import { useRender } from "@base-ui/react/use-render"
 import { Children, isValidElement, type ReactNode } from "react"
-import { LoaderIcon } from "../lib/icons"
+import { LoadingIcon } from "../lib/icons"
 import { interactiveVariants } from "../lib/interactive"
 import { slot } from "../lib/slot"
 import { cn, variants, type VariantProps } from "../lib/variants"
@@ -161,7 +161,7 @@ function Button({
       }),
       children: (
         <>
-          {slot(prefix && isPending ? <LoaderIcon className="animate-spin" /> : prefix, {
+          {slot(prefix && isPending ? <LoadingIcon className="animate-spin" /> : prefix, {
             className: affixClasses,
           })}
 
@@ -178,7 +178,9 @@ function Button({
 
           {slot(suffix, { className: cn(affixClasses, buttonPendingClasses) })}
 
-          {!prefix && !!isPending && <LoaderIcon className="absolute size-[1.25em] animate-spin" />}
+          {!prefix && !!isPending && (
+            <LoadingIcon className="absolute size-[1.25em] animate-spin" />
+          )}
         </>
       ),
     },
