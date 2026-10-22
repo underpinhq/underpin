@@ -94,9 +94,10 @@ export const iconTileClasses =
 /**
  * Muted supporting copy under a heading, label, or control: one step under the 14px label it
  * sits beneath, on the 20px reading line, since a description is a sentence to read rather
- * than a label to scan.
+ * than a label to scan. It stops at a readable line length, however wide its row grows; a
+ * container that borrows the type sets `max-w-none`.
  */
-export const descriptionClasses = "text-copy text-ink-muted"
+export const descriptionClasses = "max-w-prose text-copy text-ink-muted"
 
 /**
  * One row in any floating list. Vertical padding, control text, secondary foreground,

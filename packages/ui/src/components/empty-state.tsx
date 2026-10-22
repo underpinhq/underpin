@@ -39,7 +39,7 @@ const emptyStateVariants = variants({
     {
       variant: "block",
       size: "sm",
-      class: { root: "py-7", icon: "size-9 [&_svg]:size-4.5", description: "max-w-2xl" },
+      class: { root: "py-7", icon: "size-9 [&_svg]:size-4.5", description: "max-w-md" },
     },
   ],
 
