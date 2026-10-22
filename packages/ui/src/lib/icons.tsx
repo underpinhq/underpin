@@ -1,4 +1,6 @@
 import {
+  Alert02Icon,
+  AlertCircleIcon,
   ArrowDown01Icon,
   ArrowLeft01Icon,
   ArrowRight01Icon,
@@ -11,6 +13,7 @@ import {
   ComputerIcon as ComputerDef,
   Copy01Icon,
   HelpCircleIcon,
+  InformationCircleIcon,
   Loading03Icon,
   Moon02Icon,
   Remove01Icon,
@@ -33,14 +36,17 @@ export const ChevronLeftIcon = icon(ArrowLeft01Icon, "ChevronLeftIcon")
 export const ChevronRightIcon = icon(ArrowRight01Icon, "ChevronRightIcon")
 export const ChevronUpIcon = icon(ArrowUp01Icon, "ChevronUpIcon")
 export const ChevronsUpDownIcon = icon(UnfoldMoreIcon, "ChevronsUpDownIcon")
+export const CircleAlertIcon = icon(AlertCircleIcon, "CircleAlertIcon")
 export const CircleCheckIcon = icon(CheckmarkCircle02Icon, "CircleCheckIcon")
 export const CircleHelpIcon = icon(HelpCircleIcon, "CircleHelpIcon")
 export const CircleXIcon = icon(CancelCircleIcon, "CircleXIcon")
 export const ComputerIcon = icon(ComputerDef, "ComputerIcon")
 export const CopyIcon = icon(Copy01Icon, "CopyIcon")
 export const DashIcon = icon(Remove01Icon, "DashIcon")
+export const InfoIcon = icon(InformationCircleIcon, "InfoIcon")
 export const LoaderIcon = icon(Loading03Icon, "LoaderIcon")
 export const MoonIcon = icon(Moon02Icon, "MoonIcon")
 export const SearchIcon = icon(Search01Icon, "SearchIcon")
 export const SunIcon = icon(Sun03Icon, "SunIcon")
+export const TriangleAlertIcon = icon(Alert02Icon, "TriangleAlertIcon")
 export const XIcon = icon(Cancel01Icon, "XIcon")

@@ -39,4 +39,51 @@ describe("Callout", () => {
 
     await view.unmount()
   })
+
+  test("each tone draws an outline icon, coloured by the tone", async () => {
+    const { Callout, CalloutText } = await import("./callout")
+    const tones = ["neutral", "warning", "success", "danger"] as const
+
+    const view = await render(
+      <>
+        {tones.map(tone => (
+          <Callout key={tone} tone={tone}>
+            <CalloutText>{tone}</CalloutText>
+          </Callout>
+        ))}
+      </>,
+    )
+
+    const icons = [...document.querySelectorAll('[role="note"] > svg')]
+
+    expect(icons).toHaveLength(tones.length)
+    expect(document.querySelector("mask")).toBeNull()
+    expect(icons.every(icon => icon.getAttribute("stroke-width") === "1.75")).toBe(true)
+    expect(icons.map(icon => icon.getAttribute("class"))).toEqual([
+      expect.stringContaining("text-ink-muted"),
+      expect.stringContaining("text-warning-ink"),
+      expect.stringContaining("text-success-ink"),
+      expect.stringContaining("text-danger-ink"),
+    ])
+    expect(new Set(icons.map(icon => icon.innerHTML)).size).toBe(tones.length)
+
+    await view.unmount()
+  })
+
+  test("a prefix replaces the tone's icon and keeps the tone's colour", async () => {
+    const { Callout, CalloutText } = await import("./callout")
+
+    const view = await render(
+      <Callout tone="warning" prefix={<span data-testid="prefix" />}>
+        <CalloutText>Paused.</CalloutText>
+      </Callout>,
+    )
+
+    expect(document.querySelector('[role="note"] > svg')).toBeNull()
+    expect(document.querySelector('[data-testid="prefix"]')?.className).toContain(
+      "text-warning-ink",
+    )
+
+    await view.unmount()
+  })
 })
