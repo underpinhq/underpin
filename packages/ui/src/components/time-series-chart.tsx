@@ -16,6 +16,7 @@ import { RendererChart } from "@tanstack/charts/react/tooltip"
 import { scaleBand } from "@tanstack/charts/scales/band"
 import { scaleLinear } from "@tanstack/charts/scales/linear"
 import { tooltip } from "@tanstack/charts/tooltip"
+import { portal } from "@tanstack/charts/tooltip/portal"
 import { curveLinear, curveMonotoneX } from "d3-shape"
 import {
   type ComponentProps,
@@ -855,6 +856,11 @@ export function TimeSeriesChart({
     focusRing: false,
     tooltip: {
       use: tooltip,
+      // Pinned to the plot's top, a tooltip with notes grows past the card's bottom edge, and
+      // the card clips its content. The top layer lets it overhang the card instead.
+      portal,
+      // A popover scrolls its overflow by default, which clips the panel's shadow border.
+      className: "overflow-visible",
       // A click runs the caller's action, so it never pins the tooltip.
       sticky: false,
       motion: false,

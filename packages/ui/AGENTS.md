@@ -28,3 +28,4 @@ What a screen looks like and how design work happens in Figma: [`DESIGN.md`](DES
 - A click pins the built-in tooltip unless the definition sets `tooltip.sticky: false`, which a chart with its own click action needs
 - A chart declares gradients but not SVG patterns: a pattern lives in a sibling hidden `<svg>` and a mark reaches it with `fill: "url(#id)"`
 - On a touch screen a tap leaves the bucket focused and its tooltip open; `TimeSeriesChart` dismisses it on lift through the `dismiss` the tooltip body receives
+- The `portal` extension opens the tooltip as a popover, and the browser gives a popover `overflow: auto`, which clips a panel's shadow border. `tooltip.className: "overflow-visible"` restores it, in the `<body>` fallback as well
