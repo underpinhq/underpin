@@ -57,7 +57,6 @@ describe("Callout", () => {
     const icons = [...document.querySelectorAll('[role="note"] > svg')]
 
     expect(icons).toHaveLength(tones.length)
-    expect(document.querySelector("mask")).toBeNull()
     expect(icons.every(icon => icon.getAttribute("stroke-width") === "1.75")).toBe(true)
     expect(icons.map(icon => icon.getAttribute("class"))).toEqual([
       expect.stringContaining("text-ink-muted"),

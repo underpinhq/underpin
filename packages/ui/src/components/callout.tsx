@@ -88,9 +88,7 @@ function Callout({ children, className, tone, prefix, suffix, live, ...props }: 
       className={calloutVariants({ tone, className })}
       {...props}
     >
-      {slot(prefix ?? <ToneIcon />, {
-        className: calloutIconVariants({ tone }),
-      })}
+      {slot(prefix ?? <ToneIcon />, { className: calloutIconVariants({ tone }) })}
       {children}
       {slot(suffix, { className: "shrink-0 self-center" })}
     </Stack>
