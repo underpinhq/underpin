@@ -115,6 +115,12 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
 
 ## Copy in mocks
 
+Code owns the words, and they change with every release, so a frame never tracks the live copy.
+Its copy is representative: the right shape and roughly the right length. Sync layout,
+components and states with code, never wording for its own sake. A text layer changes only when
+its length or structure changes the layout (a heading that wraps differently, a missing footnote,
+a table where the frame has prose), and only as part of design work on that screen.
+
 - Sentence case, plain words, no em dashes.
 - Realistic data from the fleet's own sites (OpenAlternative, Dirstarter and similar).
 - Money in US dollars with English formatting ("$1,234.56", compact "$9.2K"), every other figure
