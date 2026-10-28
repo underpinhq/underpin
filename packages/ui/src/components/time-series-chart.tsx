@@ -214,6 +214,11 @@ function focusMarker(color: string) {
   return { radius: 4, fill: color, stroke: "var(--color-surface)", strokeWidth: 2 }
 }
 
+/** Whether a bucket has an outline segment to stack on its bar. */
+function isOutlined(point: TimeSeriesPoint) {
+  return (point.outline ?? 0) > 0
+}
+
 /** A bucket as the chart draws it: the point, where its bucket starts and ends, and its notes. */
 interface PlotPoint extends TimeSeriesPoint {
   time: number
@@ -413,7 +418,7 @@ export function TimeSeriesChart({
   const multi = lines.length > 0
   const compared = !multi && data.some(point => point.previous !== undefined)
   const hasBars = asBars || data.some(point => (point.bar ?? 0) > 0)
-  const hasOutline = data.some(point => (point.outline ?? 0) > 0)
+  const hasOutline = data.some(isOutlined)
   // The plot mounts one render after the rest of the chart, in a render React can interrupt,
   // so the page's first render does not also build the chart's scene. Its box keeps its
   // height meanwhile, so nothing around it moves.
@@ -672,7 +677,7 @@ export function TimeSeriesChart({
               fill: barColor,
               fillOpacity: 0.9,
               // Rounded on top, except where the outline stacks on it and rounds instead.
-              radius: point => ((point.outline ?? 0) > 0 ? 0 : [...BAR_RADIUS]),
+              radius: point => (isOutlined(point) ? 0 : [...BAR_RADIUS]),
               maxThickness: BAR_MAX_WIDTH,
               ...(pairs && { layout: pairLayout }),
             }),
@@ -689,7 +694,9 @@ export function TimeSeriesChart({
               yScale: "bar",
               fill: barColor,
               fillOpacity: 0.15,
-              stroke: barColor,
+              // A bucket with nothing to outline would still stroke a dashed line along its bar's
+              // top. The mark keeps every bucket, since it sizes its bars by their spacing.
+              stroke: point => (isOutlined(point) ? barColor : "transparent"),
               strokeOpacity: 0.7,
               strokeDasharray: "3 2",
               strokeWidth: 1,
