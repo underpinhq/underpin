@@ -1,6 +1,8 @@
 # packages/ui: @dirstack/ui
 
-`apps/web` is built on `@dirstack/ui`, which now lives **in this repo** at `packages/ui`: Base UI + Tailwind v4, consumed straight from source, no build step. It is a vendored fork of the published `@dirstack/ui` (`~/sites/dirstack/ui`, also used by Revinel), forked here for the duration of active development; changes flow back upstream in one batch later, so **keep the diff portable**: no imports of `@highseat/*` packages, no product-specific code. It deliberately keeps the published name so imports read the same on both sides; `apps/web` pins it as `"workspace:*"`, which makes a silent fall-back to the npm copy impossible.
+This package is the only source of `@dirstack/ui`, the component library on Base UI and Tailwind v4 that `apps/web` is built on and that other products, Revinel among them, install from npm. The old repository at `~/Sites/dirstack/ui` takes no more changes: the `dirstack/ui` GitHub repository is a read-only mirror of this folder, and an edit made in either place is lost at the next sync. `apps/web` pins the package as `"workspace:*"` and reads its source, so a silent fall-back to the npm copy is impossible and the dashboard needs no build of it.
+
+Everything here ships to strangers, so the package stays standalone: no `@highseat/*` import, no import of itself by name, no `~` alias, no product logic. `oxlint.config.ts` rejects those imports in `src` and `scripts`. Its exports, component names and props are a public API: a rename or a removed prop is a major release with a line in [`MIGRATION.md`](MIGRATION.md).
 
 What a screen looks like and how design work happens in Figma: [`DESIGN.md`](DESIGN.md).
 
@@ -20,8 +22,18 @@ What a screen looks like and how design work happens in Figma: [`DESIGN.md`](DES
 - **Under `sm` only a dialog is a sheet.** A dialog is a task of its own (fields and actions), so on a phone it rises from the bottom edge as a Base UI Drawer you can swipe away, its shape read once as it opens (`usePopupSheet`). A menu, select, popover, combobox and autocomplete is a quick pick off a trigger, so it hangs off that trigger at every width, where the finger already is; it flips to whichever side has room and scrolls within it. A pick that grows into a small form of its own (the custom date range) renders a `Dialog` on a phone instead, through `useSheetWhileOpen`
 - A media query goes through `useMediaQuery` in `lib/media.ts`, or `matchesMedia` for a one-off read inside a callback; do not add another `useSyncExternalStore` listener. Oxlint rejects a bare `matchMedia` in `apps/web` and `packages/ui`, and `localStorage` anywhere in `apps/web` but `lib/prefs.ts`
 - Inter loads from `src/fonts.css` and the files in `src/fonts/`, which `scripts/fonts.py` at the repo root cuts from Google Fonts' source. Never edit them by hand and never load Inter from `@fontsource-variable/inter`: fontsource drops the alternates (`cv01`, `cv11`, `ss03`) that `--font-sans--font-feature-settings` turns on, so the setting would do nothing. `apps/web/index.html` preloads `inter-latin.woff2` by its path
-- The package is consumed as source but published for a Next.js product too, so the `"use client"` directives stay
-- The public surface (components, exported prop types) is not pruned here even when nothing in `apps/web` uses it; the upstream product might
+- A component that uses state, an effect, a browser API or a Base UI part opens with `"use client"`, so a Next.js server component can render it. One that renders only markup or `useRender` has none, and a server component renders it directly
+- The public surface (components, exported prop types) is not pruned here even when nothing in `apps/web` uses it: another product installs it
+
+## Building and releasing
+
+`apps/web` never builds the package. npm receives `dist`, built the way `packages/highseat` is (see its `AGENTS.md` for the mirror, the changesets and the kodeks pins, which work the same here):
+
+- `bun run build` runs tsdown with `unbundle`, one built file per source module at the same path, then `kodeks prepare-package`, which writes `dist/package.json` with the exports pointing at the built files. One file per module is what keeps each `"use client"` on the component it belongs to. Each `exports` entry is `{ types, default }`, so `require` reaches it too, and the `./*` wildcard maps a subpath to `components/<name>`
+- `styles.css`, `fonts.css` and `fonts/` (the Inter files and their OFL licence) are copied to the root of `dist`. The stylesheet's `@source "./"` scans the folder it sits in, so it must stay beside the built `components` and `lib`, or a consumer's Tailwind generates none of their classes. A new file that `styles.css` imports goes into tsdown's `copy` list too
+- `bun run check-exports` (after the build) fails a built module that lost its `"use client"`, an import of a package that is not a dependency or peer (a devDependency a consumer never installs), a stylesheet `url()` or relative `@import` with no file behind it, and an entry that does not load in Node. `bun run check-next` builds the Next.js app in `fixtures/next-app` against the packed tarball, with Turbopack and with webpack: its server page renders every component without `"use client"`, and its CSS must hold classes only the built components use. `package-ui.yml` runs both on every pull request that touches the package
+- A dependency only some components use is an optional peer (`peerDependenciesMeta`), as `@tanstack/react-form` is for `form.tsx`
+- **Releasing**: a change a consumer sees carries a changeset (`bunx changeset`, pick `@dirstack/ui`). The "Version Packages" pull request bumps the version, `sync-ui.yml` mirrors this folder and `.github/mirror-ui` into `dirstack/ui` with the `UI_MIRROR_DEPLOY_KEY` deploy key, and the mirror's `release.yml` publishes with provenance through npm trusted publishing. Never publish from here. `sync-ui.yml` repeats the steps of kodeks's reusable sync workflow because that one reads the root `kodeks.release.json`, which belongs to the `highseat` mirror
 
 ## TanStack Charts
 
