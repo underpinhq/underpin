@@ -1,29 +1,102 @@
 {
   "name": "@dirstack/ui",
-  "version": "0.0.0",
-  "private": true,
+  "version": "1.15.0",
+  "description": "React components on Base UI and Tailwind CSS v4: controls, overlays, forms, charts and the design tokens they share.",
+  "keywords": [
+    "base-ui",
+    "components",
+    "design-system",
+    "react",
+    "tailwind",
+    "ui"
+  ],
+  "homepage": "https://github.com/dirstack/ui#readme",
+  "bugs": "https://github.com/dirstack/ui/issues",
+  "license": "MIT",
+  "author": {
+    "name": "Piotr Kulpinski",
+    "email": "piotr@kulpinski.pl",
+    "url": "https://kulpinski.pl"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dirstack/ui.git",
+    "directory": "packages/ui"
+  },
+  "files": [
+    "dist"
+  ],
   "type": "module",
   "sideEffects": [
     "**/*.css"
   ],
   "exports": {
     "./styles.css": "./src/styles.css",
-    "./variants": "./src/lib/variants.ts",
-    "./classes": "./src/lib/classes.ts",
-    "./interactive": "./src/lib/interactive.ts",
-    "./slot": "./src/lib/slot.ts",
-    "./tone": "./src/lib/tone.ts",
-    "./animation": "./src/lib/animation.ts",
-    "./icon": "./src/lib/icon.tsx",
-    "./day": "./src/lib/day.ts",
-    "./shortcuts": "./src/lib/shortcuts.ts",
-    "./media": "./src/lib/media.ts",
-    "./time-series": "./src/lib/time-series.ts",
-    "./chart-curve": "./src/lib/chart-curve.ts",
-    "./tokens": "./src/tokens.ts",
-    "./*": "./src/components/*.tsx"
+    "./variants": {
+      "types": "./src/lib/variants.ts",
+      "default": "./src/lib/variants.ts"
+    },
+    "./classes": {
+      "types": "./src/lib/classes.ts",
+      "default": "./src/lib/classes.ts"
+    },
+    "./interactive": {
+      "types": "./src/lib/interactive.ts",
+      "default": "./src/lib/interactive.ts"
+    },
+    "./slot": {
+      "types": "./src/lib/slot.ts",
+      "default": "./src/lib/slot.ts"
+    },
+    "./tone": {
+      "types": "./src/lib/tone.ts",
+      "default": "./src/lib/tone.ts"
+    },
+    "./animation": {
+      "types": "./src/lib/animation.ts",
+      "default": "./src/lib/animation.ts"
+    },
+    "./icon": {
+      "types": "./src/lib/icon.tsx",
+      "default": "./src/lib/icon.tsx"
+    },
+    "./day": {
+      "types": "./src/lib/day.ts",
+      "default": "./src/lib/day.ts"
+    },
+    "./shortcuts": {
+      "types": "./src/lib/shortcuts.ts",
+      "default": "./src/lib/shortcuts.ts"
+    },
+    "./media": {
+      "types": "./src/lib/media.ts",
+      "default": "./src/lib/media.ts"
+    },
+    "./time-series": {
+      "types": "./src/lib/time-series.ts",
+      "default": "./src/lib/time-series.ts"
+    },
+    "./chart-curve": {
+      "types": "./src/lib/chart-curve.ts",
+      "default": "./src/lib/chart-curve.ts"
+    },
+    "./tokens": {
+      "types": "./src/tokens.ts",
+      "default": "./src/tokens.ts"
+    },
+    "./*": {
+      "types": "./src/components/*.tsx",
+      "default": "./src/components/*.tsx"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "directory": "dist"
   },
   "scripts": {
+    "build": "tsdown && kodeks prepare-package",
+    "check-exports": "node scripts/check-exports.ts",
+    "check-next": "node scripts/check-next.ts",
     "check-types": "tsc --noEmit",
     "tokens": "bun scripts/tokens.ts",
     "figma:sync": "bun scripts/figma-sync.ts"
@@ -42,6 +115,7 @@
   },
   "devDependencies": {
     "@base-ui/react": "^1.9.0",
+    "@dirstack/kodeks": "1.9.2",
     "@happy-dom/global-registrator": "^21.0.4",
     "@tanstack/react-form": "1.33.5",
     "@types/bun": "^1.4.4",
@@ -51,6 +125,7 @@
     "axe-core": "^4.14.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "tsdown": "^0.23.1",
     "typescript": "^7.0.2"
   },
   "peerDependencies": {
@@ -60,6 +135,11 @@
     "react-dom": ">=19",
     "tailwindcss": ">=4",
     "tailwindcss-animate": ">=1"
+  },
+  "peerDependenciesMeta": {
+    "@tanstack/react-form": {
+      "optional": true
+    }
   },
   "_sideEffects": "The stylesheet is a real side effect: `false` let a bundler tree-shake away a consumer's `import \"@dirstack/ui/styles.css\"` and ship an unstyled app."
 }

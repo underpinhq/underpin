@@ -17,5 +17,5 @@
     "strictNullChecks": true,
     "strict": true
   },
-  "include": ["src"]
+  "include": ["src", "scripts", "*.config.ts"]
 }

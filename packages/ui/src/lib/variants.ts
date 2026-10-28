@@ -1,3 +1,4 @@
+import type { CnFunction } from "cn"
 import { createCn } from "cn/config"
 import { createTV } from "tailwind-variants/config"
 
@@ -10,6 +11,6 @@ export const MERGE_CONFIG = {
   extend: { theme: { text: ["2xs", "control", "copy", "figure"] } },
 }
 
-export const cn = createCn(MERGE_CONFIG)
+export const cn: CnFunction = createCn(MERGE_CONFIG)
 export const variants = createTV({ twMergeConfig: MERGE_CONFIG })
 export type { VariantProps } from "tailwind-variants"
