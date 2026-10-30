@@ -665,6 +665,47 @@ export function TimeSeriesChart({
             }),
           ]
         : []),
+      // The outline spans the whole stack from zero, under the bar: the renderer grows a bar from
+      // its `y1`, so one starting at the bar's top would float above a bar still in motion. The
+      // mask paints the card's colour under an outlined bar, which is translucent, so the
+      // outline's dashed sides do not show through it.
+      ...(hasOutline
+        ? [
+            barY(points, {
+              id: "outline",
+              x: "time",
+              y1: 0,
+              y2: point => (point.bar ?? 0) + (point.outline ?? 0),
+              z: () => "bar",
+              yScale: "bar",
+              fill: barColor,
+              fillOpacity: 0.15,
+              // The mark keeps every bucket, since it sizes its bars by their spacing, so a bucket
+              // with nothing to outline hides its stroke.
+              stroke: point => (isOutlined(point) ? barColor : "transparent"),
+              strokeOpacity: 0.7,
+              strokeDasharray: "3 2",
+              strokeWidth: 1,
+              // Inset by half the stroke, so the dashes sit inside the bar's width. A bar at its
+              // cap is not inset, so the cap shrinks by the whole stroke.
+              inset: 0.5,
+              radius: [...BAR_RADIUS],
+              maxThickness: BAR_MAX_WIDTH - 1,
+              ...(pairs && { layout: pairLayout }),
+            }),
+            barY(points, {
+              id: "outline-mask",
+              x: "time",
+              y1: 0,
+              y2: point => point.bar ?? 0,
+              z: () => "bar",
+              yScale: "bar",
+              fill: point => (isOutlined(point) ? "var(--color-surface)" : "transparent"),
+              maxThickness: BAR_MAX_WIDTH,
+              ...(pairs && { layout: pairLayout }),
+            }),
+          ]
+        : []),
       ...(hasBars
         ? [
             barY(points, {
@@ -678,31 +719,6 @@ export function TimeSeriesChart({
               fillOpacity: 0.9,
               // Rounded on top, except where the outline stacks on it and rounds instead.
               radius: point => (isOutlined(point) ? 0 : [...BAR_RADIUS]),
-              maxThickness: BAR_MAX_WIDTH,
-              ...(pairs && { layout: pairLayout }),
-            }),
-          ]
-        : []),
-      ...(hasOutline
-        ? [
-            barY(points, {
-              id: "outline",
-              x: "time",
-              y1: point => point.bar ?? 0,
-              y2: point => (point.bar ?? 0) + (point.outline ?? 0),
-              z: () => "bar",
-              yScale: "bar",
-              fill: barColor,
-              fillOpacity: 0.15,
-              // A bucket with nothing to outline would still stroke a dashed line along its bar's
-              // top. The mark keeps every bucket, since it sizes its bars by their spacing.
-              stroke: point => (isOutlined(point) ? barColor : "transparent"),
-              strokeOpacity: 0.7,
-              strokeDasharray: "3 2",
-              strokeWidth: 1,
-              // Inset by half the stroke, so the dashes sit inside the bar's width.
-              inset: 0.5,
-              radius: [...BAR_RADIUS],
               maxThickness: BAR_MAX_WIDTH,
               ...(pairs && { layout: pairLayout }),
             }),
