@@ -1,3 +1,4 @@
+import { type RefObject, useLayoutEffect, useRef } from "react"
 import { interactiveVariants } from "./interactive"
 import { cn, variants, type VariantProps } from "./variants"
 
@@ -72,3 +73,49 @@ export const segmentedVariants = variants({
     size: "md",
   },
 })
+
+/** The pill's box, read from what `useSegmentedIndicator` wrote, hidden until it is measured. */
+export const SEGMENTED_INDICATOR_BOX =
+  "hidden h-(--indicator-height) w-(--indicator-width) translate-x-(--indicator-left) translate-y-(--indicator-top) in-data-measured:block"
+
+/** A segmented row's raised key on the checked option itself, until the pill has a box to take. */
+export const SEGMENTED_UNMEASURED_KEY =
+  "[&:not([data-measured])_[data-checked]]:bg-surface [&:not([data-measured])_[data-checked]]:shadow-control"
+
+/** Writes the checked option's box onto the row, where the pill reads it. */
+function measure(root: HTMLElement) {
+  const checked = root.querySelector<HTMLElement>(
+    '[role="radio"][data-checked], [role="menuitemradio"][data-checked]',
+  )
+
+  root.style.setProperty("--indicator-left", `${checked?.offsetLeft ?? 0}px`)
+  root.style.setProperty("--indicator-top", `${checked?.offsetTop ?? 0}px`)
+  root.style.setProperty("--indicator-width", `${checked?.offsetWidth ?? 0}px`)
+  root.style.setProperty("--indicator-height", `${checked?.offsetHeight ?? 0}px`)
+  root.dataset.measured = ""
+}
+
+/**
+ * Keeps a row's pill on its checked option: measures again when `value` changes and when the
+ * row resizes, as a label that wraps, a font that loads, or an option added later moves the
+ * checked one. The returned ref goes on the row.
+ */
+export function useSegmentedIndicator(value: unknown): RefObject<HTMLDivElement | null> {
+  const ref = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    if (ref.current) measure(ref.current)
+  }, [value])
+
+  useLayoutEffect(() => {
+    const root = ref.current
+    if (!root) return
+
+    const observer = new ResizeObserver(() => measure(root))
+    observer.observe(root)
+
+    return () => observer.disconnect()
+  }, [])
+
+  return ref
+}

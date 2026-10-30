@@ -2,17 +2,14 @@
 
 import { Radio as RadioPrimitive } from "@base-ui/react/radio"
 import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group"
+import { createContext, isValidElement, type JSX, memo, use, useState } from "react"
 import {
-  createContext,
-  isValidElement,
-  type JSX,
-  memo,
-  use,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react"
-import { type SegmentedStyle, segmentedVariants } from "../lib/segmented"
+  SEGMENTED_INDICATOR_BOX,
+  SEGMENTED_UNMEASURED_KEY,
+  type SegmentedStyle,
+  segmentedVariants,
+  useSegmentedIndicator,
+} from "../lib/segmented"
 import { cn, type VariantProps } from "../lib/variants"
 
 // The parts below merge `className` outside the variants call, unlike everywhere else: Base UI
@@ -22,17 +19,6 @@ const SegmentedControlContext = createContext<SegmentedStyle>({
   variant: "segmented",
   size: "md",
 })
-
-/** Writes the checked option's box onto the root, where the pill reads it. */
-function measure(root: HTMLElement) {
-  const checked = root.querySelector<HTMLElement>('[role="radio"][data-checked]')
-
-  root.style.setProperty("--indicator-left", `${checked?.offsetLeft ?? 0}px`)
-  root.style.setProperty("--indicator-top", `${checked?.offsetTop ?? 0}px`)
-  root.style.setProperty("--indicator-width", `${checked?.offsetWidth ?? 0}px`)
-  root.style.setProperty("--indicator-height", `${checked?.offsetHeight ?? 0}px`)
-  root.dataset.measured = ""
-}
 
 export type SegmentedControlProps<Value> = RadioGroupPrimitive.Props<Value> &
   VariantProps<typeof segmentedVariants>
@@ -56,24 +42,9 @@ function SegmentedControl<Value>({
   onValueChange,
   ...props
 }: SegmentedControlProps<Value>) {
-  const ref = useRef<HTMLDivElement>(null)
   // Followed here only to know when to measure again; Base UI still owns the value.
   const [uncontrolled, setUncontrolled] = useState(defaultValue)
-
-  useLayoutEffect(() => {
-    if (ref.current) measure(ref.current)
-  }, [value, uncontrolled])
-
-  // A label that wraps, a font that loads, or an option added later moves the checked one.
-  useLayoutEffect(() => {
-    const root = ref.current
-    if (!root) return
-
-    const observer = new ResizeObserver(() => measure(root))
-    observer.observe(root)
-
-    return () => observer.disconnect()
-  }, [])
+  const ref = useSegmentedIndicator(value ?? uncontrolled)
 
   const slots = segmentedVariants({ variant, size })
 
@@ -85,9 +56,8 @@ function SegmentedControl<Value>({
         defaultValue={defaultValue}
         className={cn(
           slots.root(),
-          // The key's look on the checked option itself, until the key has a box to take.
           variant === "segmented"
-            ? "[&:not([data-measured])_[data-checked]]:bg-surface [&:not([data-measured])_[data-checked]]:shadow-control"
+            ? SEGMENTED_UNMEASURED_KEY
             : "[&:not([data-measured])_[data-checked]]:bg-fill",
           className,
         )}
@@ -97,13 +67,7 @@ function SegmentedControl<Value>({
         }}
         {...props}
       >
-        <span
-          aria-hidden
-          className={slots.indicator({
-            className:
-              "hidden h-(--indicator-height) w-(--indicator-width) translate-x-(--indicator-left) translate-y-(--indicator-top) in-data-measured:block",
-          })}
-        />
+        <span aria-hidden className={slots.indicator({ className: SEGMENTED_INDICATOR_BOX })} />
         {children}
       </RadioGroupPrimitive>
     </SegmentedControlContext>

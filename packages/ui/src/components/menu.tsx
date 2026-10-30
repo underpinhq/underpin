@@ -12,6 +12,12 @@ import {
   popupSurfaceClasses,
 } from "../lib/classes"
 import { CheckIcon } from "../lib/icons"
+import {
+  SEGMENTED_INDICATOR_BOX,
+  SEGMENTED_UNMEASURED_KEY,
+  segmentedVariants,
+  useSegmentedIndicator,
+} from "../lib/segmented"
 import { cn } from "../lib/variants"
 import { useDisabledReason } from "./disabled-reason"
 import { Kbd } from "./kbd"
@@ -218,6 +224,43 @@ function MenuRadioItem({
   )
 }
 
+const SEGMENTED = segmentedVariants({ size: "xs" })
+
+/**
+ * A few short choices on one line, drawn as a segmented row inside a menu row: a chart's bucket
+ * size under its range presets. Its options are radio items of the menu, so the arrow keys reach
+ * them like any other row and the menu's opening focus never lands on one, which a plain
+ * `SegmentedControl` would take. The pill slides between them as it does in that control.
+ */
+function MenuSegmentedGroup({ className, children, ...props }: MenuPrimitive.RadioGroup.Props) {
+  const ref = useSegmentedIndicator(props.value)
+
+  return (
+    <MenuPrimitive.RadioGroup
+      ref={ref}
+      className={cn(SEGMENTED.root(), SEGMENTED_UNMEASURED_KEY, className)}
+      {...props}
+    >
+      <span aria-hidden className={SEGMENTED.indicator({ className: SEGMENTED_INDICATOR_BOX })} />
+      {children}
+    </MenuPrimitive.RadioGroup>
+  )
+}
+
+/** One option in a `MenuSegmentedGroup`; its children are its label. Picking it leaves the menu open. */
+function MenuSegmentedItem({ className, ...props }: MenuPrimitive.RadioItem.Props) {
+  return (
+    <MenuPrimitive.RadioItem
+      className={cn(
+        SEGMENTED.item(),
+        "cursor-pointer select-none data-checked:text-ink data-highlighted:text-ink",
+        className,
+      )}
+      {...props}
+    />
+  )
+}
+
 interface MenuGroupHeaderProps {
   /** The group's heading, drawn as its `MenuGroupLabel`. */
   label: ReactNode
@@ -281,6 +324,8 @@ export {
   MenuNote,
   MenuRadioGroup,
   MenuRadioItem,
+  MenuSegmentedGroup,
+  MenuSegmentedItem,
   MenuSeparator,
   MenuShortcut,
   MenuTrigger,
