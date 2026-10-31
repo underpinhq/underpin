@@ -34,11 +34,10 @@ interface MenuChoiceTrailingProps {
 }
 
 /**
- * The end of a checkbox or radio row: a 16px check slot, then the shortcut, so labels keep the
- * row's inset like any other menu row. Beside a shortcut the slot is kept on every row, so the
- * shortcuts line up in one column, and `pl-4` on top of the row's gap is the floor between the
- * label and the shortcut on the widest row of a menu sized to its content. With no shortcut
- * there is no column to hold, so an unchecked row gives the slot back to its label.
+ * The end of a checkbox or radio row: a 16px check slot, then the shortcut. Only a checked row
+ * takes the slot, so an unchecked label runs up to its shortcut; the shortcuts still line up,
+ * since the row ends on them. `pl-4` on top of the row's gap is the floor between the label and
+ * the shortcut on the widest row of a menu sized to its content.
  */
 function MenuChoiceTrailing({ indicator, shortcut }: MenuChoiceTrailingProps) {
   return (
@@ -50,7 +49,7 @@ function MenuChoiceTrailing({ indicator, shortcut }: MenuChoiceTrailingProps) {
     >
       <span
         aria-hidden
-        className="flex size-4 items-center justify-center text-ink-muted [&_svg]:size-4"
+        className="flex size-4 items-center justify-center text-ink-muted group-data-unchecked/choice:hidden [&_svg]:size-4"
       >
         {indicator}
       </span>
