@@ -15,6 +15,11 @@ export type SparklineProps = Omit<ComponentProps<"div">, "children"> & {
    * Line weight in px.
    */
   strokeWidth?: number
+  /**
+   * Whether the line wipes in when the element enters the page. Off for a copy of one already
+   * drawn, and for one the page moves: moving an element restarts its CSS animation.
+   */
+  animated?: boolean
 }
 
 /**
@@ -52,6 +57,7 @@ export function Sparkline({
   data,
   color = "var(--color-chart-1)",
   strokeWidth = 1.5,
+  animated = true,
   className,
   ...props
 }: SparklineProps) {
@@ -75,7 +81,10 @@ export function Sparkline({
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         preserveAspectRatio="none"
-        className="size-full overflow-visible animate-wipe-in motion-reduce:animate-none"
+        className={cn(
+          "size-full overflow-visible",
+          animated && "animate-wipe-in motion-reduce:animate-none",
+        )}
       >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
