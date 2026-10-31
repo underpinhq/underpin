@@ -20,11 +20,12 @@ export function NavLabel({ className, ...props }: ComponentProps<"p">) {
 }
 
 /**
- * The hairline between two runs of nav links, inset from the rail edge by the group padding
- * plus the row inset so it spans the labels rather than the rail.
+ * The hairline between two runs of nav links. It spans the whole rail, edge to edge, so it
+ * reads as a boundary between regions of the rail and meets the rail's own border, as a
+ * menu's separator spans its popup.
  */
 export function NavSeparator({ className, ...props }: ComponentProps<"hr">) {
-  return <hr className={cn("mx-5 border-t", className)} {...props} />
+  return <hr className={cn("border-t", className)} {...props} />
 }
 
 /**
