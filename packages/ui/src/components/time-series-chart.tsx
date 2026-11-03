@@ -369,6 +369,18 @@ export interface TimeSeriesChartProps extends Omit<ComponentProps<"div">, "child
    * `onPointClick`.
    */
   pointClickHint?: string
+  /**
+   * Draw no value labels, on either side, and let the data run to the plot's edges. The grid
+   * stays. For a plot too narrow to give the labels their room.
+   */
+  hideValueAxis?: boolean
+}
+
+/**
+ * A value tick with no label. The axis itself stays, because the grid lines follow its ticks.
+ */
+function formatNoTick() {
+  return ""
 }
 
 /**
@@ -402,6 +414,7 @@ export function TimeSeriesChart({
   bucketEnd,
   onPointClick,
   pointClickHint,
+  hideValueAxis = false,
   className,
   ...props
 }: TimeSeriesChartProps) {
@@ -434,8 +447,8 @@ export function TimeSeriesChart({
   // their bars reach, so the outermost bar, not its middle, lines up with the inset. The
   // bars are sized from the space between buckets, which the reach itself takes from, so it
   // is measured twice.
-  const insetLeft = hasBars && !asBars ? PLOT_INSET : 0
-  const insetRight = PLOT_INSET
+  const insetLeft = hasBars && !asBars && !hideValueAxis ? PLOT_INSET : 0
+  const insetRight = hideValueAxis ? 0 : PLOT_INSET
   const times = data.map(point => point.date.getTime())
   const first = times[0] ?? 0
   const last = times[times.length - 1] ?? first
@@ -799,10 +812,16 @@ export function TimeSeriesChart({
             fontSize: TICK_FONT_SIZE,
             opacity: 1,
             thin: false,
-            // With no inset on the left the first date would hang past the plot, so it starts
-            // where the data does.
-            anchor: ({ value }) => (value === first && !insetLeft ? "start" : "middle"),
-            dx: ({ value }) => (value === first && !insetLeft ? -reach : 0),
+            // With no inset on a side the date there would hang past the plot, so it lines up
+            // with where the data starts or stops.
+            anchor: ({ value }) => {
+              if (value === first && !insetLeft) return "start"
+              return value === last && !insetRight ? "end" : "middle"
+            },
+            dx: ({ value }) => {
+              if (value === first && !insetLeft) return -reach
+              return value === last && !insetRight ? reach : 0
+            },
           },
         },
       },
@@ -816,7 +835,12 @@ export function TimeSeriesChart({
           : {
               motion: false,
               line: false,
-              ticks: { values: yTicks, size: 0, padding: 0, format: formatTick },
+              ticks: {
+                values: yTicks,
+                size: 0,
+                padding: 0,
+                format: hideValueAxis ? formatNoTick : formatTick,
+              },
               tickLabels: {
                 fontSize: TICK_FONT_SIZE,
                 opacity: 1,
@@ -837,7 +861,12 @@ export function TimeSeriesChart({
           axis: {
             motion: false,
             line: false,
-            ticks: { values: barTicks, size: 0, padding: 0, format: formatBarTick },
+            ticks: {
+              values: barTicks,
+              size: 0,
+              padding: 0,
+              format: hideValueAxis ? formatNoTick : formatBarTick,
+            },
             tickLabels: {
               fontSize: TICK_FONT_SIZE,
               opacity: 1,
