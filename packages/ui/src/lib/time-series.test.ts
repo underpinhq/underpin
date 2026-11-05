@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import {
   bucketNotes,
   domainTicks,
+  getLonePoints,
   niceTicks,
   seriesTotal,
   type TimeSeriesPoint,
@@ -206,5 +207,28 @@ describe("seriesTotal", () => {
 
   test("a single-series point has no values to sum", () => {
     expect(seriesTotal([{ date: new Date(2026, 8, 7), value: 9 }], "visitors")).toBe(0)
+  })
+})
+
+describe("getLonePoints", () => {
+  function lone(values: (number | null | undefined)[]) {
+    return getLonePoints(values, value => value)
+  }
+
+  test("finds a figure between two gaps", () => {
+    expect(lone([null, 40, null])).toEqual([40])
+  })
+
+  test("finds a figure at either end of the range", () => {
+    expect(lone([40, null, 50])).toEqual([40, 50])
+  })
+
+  test("leaves figures a line can join", () => {
+    expect(lone([40, 50, null, 60, 70])).toEqual([])
+  })
+
+  test("counts 0 as a figure and undefined as a gap", () => {
+    expect(lone([0, 0])).toEqual([])
+    expect(lone([undefined, 0, undefined])).toEqual([0])
   })
 })
