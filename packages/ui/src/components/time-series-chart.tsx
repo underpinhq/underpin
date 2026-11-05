@@ -6,7 +6,6 @@ import {
   type ChartGuideLineStyle,
   createMark,
   defineChart,
-  dot,
   group,
   lineY,
 } from "@tanstack/charts"
@@ -34,9 +33,7 @@ import { useElementWidth } from "../lib/media"
 import {
   bucketNotes,
   domainTicks,
-  getLonePoints,
   niceTicks,
-  NO_FIGURE,
   pickTicks,
   SERIES_COLORS,
   seriesTotal,
@@ -74,8 +71,6 @@ const BAR_MAX_WIDTH = 18
 const BAR_SHARE = 0.8
 /** The band a lone bucket's bars get, with no neighbour to measure the space against. */
 const LONE_BANDWIDTH = 48
-/** A bucket between two gaps, as a dot about as wide as the line it would have joined. */
-const LONE_POINT_RADIUS = 2.5
 /** The gaps around a compared pair's two bars, as a share of the pair's band. */
 const PAIR_PADDING = 0.08
 /** Half the diagonal of the 9px square a note marker is, stood on its corner. */
@@ -512,9 +507,10 @@ export function TimeSeriesChart({
     ? [0]
     : multi
       ? data.flatMap(point => lines.map(line => point.values?.[line.key] ?? 0))
-      : data
-          .flatMap(point => [point.value, point.previous])
-          .filter(value => typeof value === "number")
+      : data.flatMap(point => [
+          point.value,
+          ...(point.previous === undefined ? [] : [point.previous]),
+        ])
   const max = Math.max(...values, 0)
   const totals = seriesTotals
     ? new Map(lines.map(line => [line.key, seriesTotal(data, line.key)]))
@@ -529,7 +525,7 @@ export function TimeSeriesChart({
   // over it; as the main series it is the chart's scale.
   const bars = data.flatMap(point => [
     (point.bar ?? 0) + (point.outline ?? 0),
-    ...(asBars && typeof point.previous === "number" ? [point.previous] : []),
+    ...(asBars && point.previous !== undefined ? [point.previous] : []),
   ])
   const barMax = Math.max(...bars, 0)
   const barTicks = niceTicks(asBars ? barMax : barMax * 2, {
@@ -553,7 +549,7 @@ export function TimeSeriesChart({
             {
               key: "bar",
               label: asBars ? label : barLabel,
-              value: asBars && point.value === null ? NO_FIGURE : formatBarValue(bar),
+              value: formatBarValue(bar),
               color: barColor,
             },
           ]
@@ -574,24 +570,14 @@ export function TimeSeriesChart({
 
     const valueRow: ChartTooltipItem[] = asBars
       ? []
-      : [
-          {
-            key: "value",
-            label,
-            value: point.value === null ? NO_FIGURE : formatValue(point.value),
-            color,
-          },
-        ]
+      : [{ key: "value", label, value: formatValue(point.value), color }]
     const previousRow: ChartTooltipItem[] =
       compared && point.previous !== undefined
         ? [
             {
               key: "previous",
               label: previousLabel,
-              value:
-                point.previous === null
-                  ? NO_FIGURE
-                  : (asBars ? formatBarValue : formatValue)(point.previous),
+              value: (asBars ? formatBarValue : formatValue)(point.previous),
               color: asBars ? previousColor : color,
               indicator: "outline",
             },
@@ -648,16 +634,6 @@ export function TimeSeriesChart({
               strokeWidth: 2,
               curve: lineCurve,
             }),
-            dot(
-              getLonePoints(points, point => point.value),
-              {
-                id: "value-lone",
-                x: "time",
-                y: "value",
-                r: LONE_POINT_RADIUS,
-                fill: color,
-              },
-            ),
           ]
         : []),
       ...(compared && !asBars
@@ -673,17 +649,6 @@ export function TimeSeriesChart({
               strokeOpacity: 0.45,
               curve: lineCurve,
             }),
-            dot(
-              getLonePoints(points, point => point.previous),
-              {
-                id: "previous-lone",
-                x: "time",
-                y: point => point.previous,
-                r: LONE_POINT_RADIUS,
-                fill: color,
-                fillOpacity: 0.45,
-              },
-            ),
           ]
         : []),
       ...lines.map(line =>

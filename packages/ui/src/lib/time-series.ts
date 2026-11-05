@@ -19,17 +19,13 @@ export const SERIES_COLORS = [
   "var(--color-chart-3)",
 ]
 
-/** What the tooltip shows for a bucket with no figure. */
-export const NO_FIGURE = "–"
-
 export interface TimeSeriesPoint {
   date: Date
-  /** Null for a bucket with no figure, such as a rate over no session: the line breaks there. */
-  value: number | null
+  value: number
   /**
-   * The same bucket in a compared period, drawn as a dashed, unfilled line. Null breaks it too.
+   * The same bucket in a compared period, drawn as a dashed, unfilled line.
    */
-  previous?: number | null
+  previous?: number
   /**
    * An optional second series drawn as bars behind the line, on its own left-hand axis
    * (a different unit, e.g. revenue against a traffic line). Shown when any point is above zero.
@@ -59,20 +55,6 @@ export interface TimeSeriesNote {
 /** The sum of one series over the range, for the legend; a point without the key counts as zero. */
 export function seriesTotal(data: TimeSeriesPoint[], key: string): number {
   return data.reduce((sum, point) => sum + (point.values?.[key] ?? 0), 0)
-}
-
-/**
- * The points with a figure and no neighbour holding one. A line needs two points to draw, so the
- * chart marks these with a dot, or a lone bucket between two gaps would not show.
- */
-export function getLonePoints<T>(points: T[], read: (point: T) => number | null | undefined) {
-  function hasFigure(point: T | undefined) {
-    return point !== undefined && typeof read(point) === "number"
-  }
-  return points.filter(
-    (point, index) =>
-      hasFigure(point) && !hasFigure(points[index - 1]) && !hasFigure(points[index + 1]),
-  )
 }
 
 /** Plainest tick steps, tried first: one of these times a power of ten. */
