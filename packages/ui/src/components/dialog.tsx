@@ -187,7 +187,7 @@ const dialogContentVariants = variants({
  * up once it is scrolled to the top, so a swipe on a scrolled list scrolls it.
  */
 const sheetPopup = [
-  "flex max-h-[calc(100dvh-3rem)] w-full touch-none flex-col overflow-hidden rounded-t-xl border-t bg-surface shadow-modal outline-none",
+  "flex max-h-[calc(100dvh-3rem)] w-full touch-none flex-col overflow-hidden rounded-t-xl border border-b-0 bg-surface shadow-modal outline-none",
   "[transform:translateY(var(--drawer-swipe-movement-y))]",
   "transition-transform duration-[450ms] ease-drawer",
   "data-swiping:select-none data-swiping:duration-0",
