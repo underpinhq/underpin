@@ -59,7 +59,7 @@ export const navItem = variants({
   // A row runs the rail's full width, so the Button's press would read as the layout moving;
   // the fill is the press feedback here.
   base: [
-    "w-full justify-start gap-2 px-2 active:not-disabled:not-aria-disabled:translate-y-0",
+    "w-full justify-start gap-2 px-2 active:not-disabled:not-aria-disabled:translate-y-0 active:not-disabled:not-aria-disabled:bg-fill",
     navAffixClasses,
   ],
 
