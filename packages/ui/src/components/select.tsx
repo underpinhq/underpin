@@ -33,7 +33,12 @@ function SelectTrigger({
       className={inputVariants({
         interactive,
         size,
-        className: cn("flex items-center justify-between", className),
+        className: cn(
+          "flex items-center justify-between",
+          "data-popup-open:bg-fill-subtle",
+          interactive && "active:not-disabled:bg-fill-subtle",
+          className,
+        ),
       })}
       {...props}
     >

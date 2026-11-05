@@ -15,7 +15,7 @@ import { cn, variants, type VariantProps } from "../lib/variants"
  */
 const buttonSurfaceClasses = [
   "relative isolate before:absolute before:inset-0 before:-z-10 before:rounded-[inherit]",
-  "before:transition-[inset,background-color,box-shadow,opacity] before:duration-75 before:ease-out",
+  "before:transition-[inset,background-color,box-shadow,opacity] before:duration-150 before:ease-out-expo",
 ]
 
 // The shared chrome without its edge or cursor, which the button draws on its surface layer
@@ -36,7 +36,8 @@ const buttonVariants = variants({
       // The open look holds while the button's menu or popover is open (Base UI marks the
       // trigger `data-popup-open`), so the trigger reads as the thing that opened it. The same
       // look on hover rides `interactive`, below.
-      primary: "text-ink-inverse before:bg-ink data-popup-open:before:opacity-90",
+      primary:
+        "text-ink-inverse before:bg-ink before:shadow-button-solid data-popup-open:before:opacity-90 data-popup-open:before:shadow-none",
       secondary:
         "before:bg-surface text-ink-secondary data-popup-open:before:bg-fill-subtle data-popup-open:text-ink",
       soft: "before:bg-fill text-ink-secondary data-popup-open:before:bg-fill-strong data-popup-open:text-ink",
@@ -49,7 +50,7 @@ const buttonVariants = variants({
       danger: "",
     },
     bordered: {
-      true: "before:shadow-edge",
+      true: "before:shadow-button data-popup-open:before:shadow-edge",
     },
     // A fixed height and no vertical padding, so a button lines up with the inputs, pickers
     // and triggers beside it whatever it holds: the control scale in `styles.css`.
@@ -62,9 +63,10 @@ const buttonVariants = variants({
     interactive: {
       // A press insets the surface layer by 1px on every edge while the label holds still, so
       // a wide button squeezes as much as a small one; a percentage scale squeezed in
-      // proportion to the size. `styles.css` dims instead on a touch screen. Rides `interactive`: a
-      // disabled control does not answer.
-      true: "not-disabled:not-aria-disabled:cursor-pointer aria-disabled:cursor-not-allowed active:not-disabled:not-aria-disabled:before:inset-px",
+      // proportion to the size. It goes down at twice the speed it comes back, and the compound
+      // variants below take the drop away with it. Rides `interactive`: a disabled control
+      // does not answer.
+      true: "not-disabled:not-aria-disabled:cursor-pointer aria-disabled:cursor-not-allowed active:not-disabled:not-aria-disabled:before:inset-px active:not-disabled:not-aria-disabled:before:duration-75",
     },
   },
 
@@ -74,7 +76,13 @@ const buttonVariants = variants({
     {
       variant: "primary",
       interactive: true,
-      class: "hover:not-aria-disabled:before:opacity-90",
+      class:
+        "hover:not-aria-disabled:before:opacity-90 active:not-disabled:not-aria-disabled:before:shadow-none",
+    },
+    {
+      bordered: true,
+      interactive: true,
+      class: "active:not-disabled:not-aria-disabled:before:shadow-edge",
     },
     {
       variant: ["secondary", "ghost"],
@@ -109,6 +117,10 @@ const buttonVariants = variants({
 
 // A 14px icon, drawn 2px closer to the edge than the text is.
 const buttonAffixClasses = "shrink-0 first:-ml-0.5 last:-mr-0.5 [svg]:size-3.5"
+// What comes after the label turns over while the button's menu is open, so a chevron points at
+// the popup it opened.
+const buttonSuffixClasses =
+  "transition-[rotate] duration-150 ease-out-expo group-data-popup-open/button:rotate-180"
 // Nothing but an icon: a square of the button's height, the icon centred in it.
 const buttonSquareClasses = "px-0 aspect-square"
 const buttonSquareAffixClasses = "shrink-0 [svg]:size-3.5"
@@ -176,7 +188,9 @@ function Button({
               ),
             })}
 
-          {slot(suffix, { className: cn(affixClasses, buttonPendingClasses) })}
+          {slot(suffix, {
+            className: cn(affixClasses, buttonSuffixClasses, buttonPendingClasses),
+          })}
 
           {!prefix && !!isPending && (
             <LoadingIcon className="absolute size-[1.25em] animate-spin" />
@@ -201,6 +215,7 @@ function Button({
     render,
     props: {
       "data-pending": isPending ? true : undefined,
+      "data-squeeze": interactive ? "" : undefined,
       ...(isButton && { type: "button" }),
       ...props,
     },

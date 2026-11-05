@@ -748,7 +748,7 @@ export function TimeSeriesChart({
         y: () => low,
         match: "x",
         // Solid: a focus guide's rule is dashed by default.
-        xRule: { stroke: "var(--color-ink)", strokeOpacity: 0.25, strokeDasharray: "none" },
+        xRule: { stroke: "var(--chart-rule)", strokeOpacity: 1, strokeDasharray: "none" },
         motion: false,
         marker: false,
       }),
@@ -927,7 +927,12 @@ export function TimeSeriesChart({
   return (
     <div
       ref={setElement}
-      className={cn("flex flex-col", onPointClick && "cursor-pointer", className)}
+      className={cn(
+        // The hover rule, a quarter of the ink, darkens under a press on a chart that acts on one.
+        "flex flex-col [--chart-rule:color-mix(in_oklab,var(--color-ink)_25%,transparent)]",
+        onPointClick && "cursor-pointer active:[--chart-rule:var(--color-ink-secondary)]",
+        className,
+      )}
       {...props}
       onPointerUp={onLift}
       onPointerCancel={onLift}

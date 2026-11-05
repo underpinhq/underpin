@@ -10,15 +10,15 @@ import { cn } from "./variants"
  * The `data-closed` animation is essential: Base UI keeps the popup mounted until the
  * exit animation finishes, so without it there is no close animation at all.
  *
- * Feel: a barely-there 98% zoom and an 8px directional slide. Enter is 100ms on
- * `--ease-out-expo`; exit is a plainer 150ms ease-out, since a popup on its way out has nothing
- * to announce. `data-instant` collapses the duration to 0 so Base UI's instant transitions
+ * Feel: a 97% zoom out of the trigger and an 8px directional slide. Enter is 150ms on
+ * `--ease-out-expo`; exit is a plainer, faster 100ms ease-out, since a popup on its way out has
+ * nothing to announce. `data-instant` collapses the duration to 0 so Base UI's instant transitions
  * (keyboard nav between items, grouped tooltips) don't stutter.
  */
 export const popoverAnimationClasses = [
   "origin-(--transform-origin) data-instant:duration-0",
-  "data-open:duration-100 data-open:animate-in data-open:ease-out-expo data-open:fade-in-0 data-open:zoom-in-98",
-  "data-closed:duration-150 data-closed:animate-out data-closed:ease-out data-closed:fade-out-0 data-closed:zoom-out-98",
+  "data-open:duration-150 data-open:animate-in data-open:ease-out-expo data-open:fade-in-0 data-open:zoom-in-97",
+  "data-closed:duration-100 data-closed:animate-out data-closed:ease-out data-closed:fade-out-0 data-closed:zoom-out-97",
   "data-[side=bottom]:slide-in-from-top-2 data-[side=bottom]:slide-out-to-top-2",
   "data-[side=left]:slide-in-from-right-2 data-[side=left]:slide-out-to-right-2",
   "data-[side=right]:slide-in-from-left-2 data-[side=right]:slide-out-to-left-2",
@@ -100,6 +100,12 @@ export const iconTileClasses =
 export const descriptionClasses = "max-w-prose text-copy text-ink-muted"
 
 /**
+ * A row of a table or a list, pressed: a step past its hover fill. The row's link or button
+ * carries `data-press-target`, so a press on a smaller control in the row leaves the row alone.
+ */
+export const rowPressClasses = "has-[[data-press-target]:active]:bg-fill-strong"
+
+/**
  * One row in any floating list. Vertical padding, control text, secondary foreground,
  * disabled state, and the highlight. The highlight covers both `focus` (Menu, Select) and
  * `data-highlighted` (Combobox, Autocomplete) because Base UI drives those primitives
@@ -114,6 +120,10 @@ export const popupItemClasses = cn(
   "flex cursor-pointer select-none items-center rounded-sm py-1.5",
   "text-control",
   "text-ink-secondary outline-none focus:bg-fill-subtle focus:text-ink-secondary data-highlighted:bg-fill-subtle data-highlighted:text-ink-secondary data-disabled:cursor-not-allowed data-disabled:opacity-50",
+  // A press goes two steps past the highlight and sinks, so the row answers before the menu
+  // closes. A disabled row does not answer.
+  "transition-colors duration-75 ease-out not-data-disabled:active:bg-fill-strong not-data-disabled:active:text-ink",
+  "not-data-disabled:active:shadow-well",
 )
 
 /**

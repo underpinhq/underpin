@@ -100,9 +100,12 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
   callouts; the focus ring is its own fixed blue. Nothing else is coloured.
 - The fewest elements that do the job. No decorative gradients, glows, icon-tile grids or
   illustrations. An empty state is a muted icon, a title, a sentence and at most one button.
-- Edges are 1px edge tokens; depth comes only from the shadow tokens (control, card, tooltip,
-  popup, modal, drawer). A selected row or radio card is a grey fill; the chosen segment and a
-  switch thumb are raised keys flush with the track.
+- Edges are 1px edge tokens; depth comes only from the shadow tokens (button, control, card,
+  tooltip, popup, modal, drawer, well). A selected row or radio card is a grey fill; the chosen
+  segment and a switch thumb are raised keys flush with the track.
+- A control answers a press. A raised surface loses its drop and sits on the page: a button
+  insets its surface by 1px, a card with one link drops 1px, a menu row or a selected stat sinks
+  into a well. Shadows stay crisp, a 1px drop and one short layer, never a long soft blur.
 - Controls sit on one height scale: 24, 28, 32 (the default) and 36px. Type is Inter, with
   Geist Mono for machine strings (keys, IDs, snippets).
 - Spacing sits on the 4px grid. Every list of figures aligns into columns, and every column of

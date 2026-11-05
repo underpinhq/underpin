@@ -266,8 +266,17 @@ function DialogSurface({
 
         <Drawer.Viewport className="fixed inset-0 z-50 flex items-end">
           <Drawer.Popup className={cn(sheetPopup)} {...props}>
-            {/* The grabber: says the sheet pulls down, and is the one part always in reach. */}
-            <div className="mx-auto my-2.5 h-1 w-9 shrink-0 rounded-full bg-edge" />
+            {/* The grabber: says the sheet pulls down, and is the one part always in reach. A
+                raised key rather than a line, and a tap on it closes the sheet. Its `::before`
+                spills past the 24px band to a 44px target. Out of the tab order, since the
+                header's X is the keyboard's way out. */}
+            <Drawer.Close
+              aria-label="Close"
+              tabIndex={-1}
+              className="group/grabber relative mx-auto flex h-6 w-11 shrink-0 cursor-pointer items-center justify-center outline-none before:absolute before:inset-x-0 before:-inset-y-2.5"
+            >
+              <span className="h-1.25 w-9 rounded-full bg-surface shadow-button transition-[scale,box-shadow] duration-150 ease-out-expo group-active/grabber:scale-x-94 group-active/grabber:shadow-edge" />
+            </Drawer.Close>
 
             <Drawer.Content className={cn(sheetContent, className)}>{body}</Drawer.Content>
           </Drawer.Popup>

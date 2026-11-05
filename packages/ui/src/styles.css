@@ -120,6 +120,15 @@
   --color-scrim: color-mix(in oklab, var(--color-fill) 80%, transparent);
 
   /*
+   * The shadow under a raised surface and inside a sunken one. Black at both themes, stronger in
+   * dark, where a drop must stay darker than the surface it falls on. `drop` is the crisp 1px
+   * contact shadow; `drop-soft` is the short second layer under a surface, and a well's inner
+   * shadow.
+   */
+  --color-drop: light-dark(oklch(0 0 0 / 12%), oklch(0 0 0 / 50%));
+  --color-drop-soft: light-dark(oklch(0 0 0 / 8%), oklch(0 0 0 / 40%));
+
+  /*
    * The edge: every 1px outline in the library, on a control or a surface, is this ring drawn
    * outside the box, never a `border`. A border sits inside the box and a ring 1px outside it,
    * so mixing the two leaves a button and a card that line up with edges a pixel apart; a ring
@@ -137,14 +146,27 @@
    * the edge darkens one step on the gray ramp, the solid edge: enough to answer the pointer,
    * not so much that a hovered box looks checked.
    */
-  --shadow-control: 0 0 0 1px var(--color-edge-strong), 0 1px 2px rgb(0 0 0 / 8%);
-  --shadow-control-hover: 0 0 0 1px var(--color-edge-solid), 0 1px 2px rgb(0 0 0 / 8%);
+  --shadow-control: 0 0 0 1px var(--color-edge-strong), 0 1px 2px var(--color-drop);
+  --shadow-control-hover: 0 0 0 1px var(--color-edge-solid), 0 1px 2px var(--color-drop);
+  /*
+   * A button at rest. `button` is the edge and the drop, for a surface with an outline;
+   * `button-solid` is the drop alone, for a solid fill. A press takes the drop away, so the
+   * button sits on the page instead of above it.
+   */
+  --shadow-button: var(--shadow-edge), 0 1px 2px var(--color-drop);
+  --shadow-button-solid: 0 1px 2px var(--color-drop);
+  /*
+   * Anything sunk into its surface: a chosen cell, a pressed row, and with the edge around it, a
+   * segmented row's track. Light falls from above, so a well's top edge is the dark one.
+   */
+  --shadow-well: inset 0 1px 2px var(--color-drop-soft);
+  --shadow-track: var(--shadow-edge), var(--shadow-well);
   /*
    * A checked control: the brand fill inside the brand solid's own edge, so the box reads as one
    * shape. A switch's thumb on a checked track keeps its drop.
    */
   --shadow-edge-checked: 0 0 0 1px var(--color-brand);
-  --shadow-control-checked: var(--shadow-edge-checked), 0 1px 2px rgb(0 0 0 / 8%);
+  --shadow-control-checked: var(--shadow-edge-checked), 0 1px 2px var(--color-drop);
   /* An invalid control, at rest and while focused alike. */
   --shadow-edge-invalid: 0 0 0 1px var(--color-danger);
   /*
@@ -157,27 +179,26 @@
   --shadow-edge-danger: 0 0 0 1px var(--color-danger-edge);
 
   /*
-   * Surface elevations, after Vercel's Geist materials: pure black at low alpha, one shadow
-   * per height, each behind the edge. `card` is a resting panel; `card-hover` a clickable
-   * card under the pointer, its edge unchanged and a second, longer layer under it. `popup`
-   * holds a menu, select or popover a few millimetres over the page; `tooltip` is the same
-   * idea at caption size; `modal` a dialog or bottom sheet; `drawer` the modal shadow cast
-   * sideways for a panel on the left edge of the screen.
+   * Surface elevations, one shadow per height: the edge, the crisp 1px drop, and one short
+   * layer whose negative spread keeps it under the surface. No long soft blur, which reads as
+   * a glow rather than as an object resting on the page. `card` is a resting panel; `card-hover`
+   * a clickable card under the pointer, its edge unchanged and its short layer longer. `popup`
+   * holds a menu, select or popover over the page; `tooltip` is the same idea at caption size;
+   * `modal` a dialog or bottom sheet; `drawer` the modal shadow cast sideways for a panel on the
+   * left edge of the screen.
    */
-  --shadow-card: var(--shadow-edge), 0 2px 2px rgb(0 0 0 / 4%);
+  --shadow-card:
+    var(--shadow-edge), 0 1px 2px var(--color-drop), 0 3px 4px -2px var(--color-drop-soft);
   --shadow-card-hover:
-    var(--shadow-edge), 0 2px 2px rgb(0 0 0 / 4%), 0 8px 8px -8px rgb(0 0 0 / 4%);
-  --shadow-card-danger: var(--shadow-edge-danger), 0 2px 2px rgb(0 0 0 / 4%);
-  --shadow-popup:
-    var(--shadow-edge), 0 1px 1px rgb(0 0 0 / 2%), 0 4px 8px -4px rgb(0 0 0 / 4%),
-    0 16px 24px -8px rgb(0 0 0 / 6%);
-  --shadow-tooltip: var(--shadow-edge), 0 1px 1px rgb(0 0 0 / 2%), 0 4px 8px rgb(0 0 0 / 4%);
-  --shadow-modal:
-    var(--shadow-edge), 0 1px 1px rgb(0 0 0 / 2%), 0 8px 16px -4px rgb(0 0 0 / 4%),
-    0 24px 32px -8px rgb(0 0 0 / 6%);
+    var(--shadow-edge), 0 1px 2px var(--color-drop), 0 5px 6px -3px var(--color-drop-soft);
+  --shadow-card-danger:
+    var(--shadow-edge-danger), 0 1px 2px var(--color-drop), 0 3px 4px -2px var(--color-drop-soft);
+  --shadow-popup: var(--shadow-edge), 0 1px 2px var(--color-drop), 0 4px 8px -4px var(--color-drop);
+  --shadow-tooltip:
+    var(--shadow-edge), 0 1px 2px var(--color-drop), 0 3px 6px -3px var(--color-drop-soft);
+  --shadow-modal: var(--shadow-edge), 0 1px 2px var(--color-drop), 0 6px 8px -4px var(--color-drop);
   --shadow-drawer:
-    var(--shadow-edge), 1px 0 1px rgb(0 0 0 / 2%), 8px 0 16px -4px rgb(0 0 0 / 4%),
-    24px 0 32px -8px rgb(0 0 0 / 6%);
+    var(--shadow-edge), 1px 0 2px var(--color-drop), 6px 0 8px -4px var(--color-drop);
 
   --tracking-micro: -0.0125em;
 
@@ -387,6 +408,7 @@
   /*
    * Tap feedback. `hover:` is gated behind `@media (hover: hover)`, so on a touch screen a
    * press would look inert; one rule dims every control the same amount, whatever its size.
+   * A control that squeezes under a press (`data-squeeze`) already answers, so it stays solid.
    */
   @media (pointer: coarse) {
     :is(
@@ -397,7 +419,7 @@
         [role="option"],
         a[href],
         label[for]
-      ):active:not(:disabled, [aria-disabled="true"], [data-disabled]) {
+      ):active:not(:disabled, [aria-disabled="true"], [data-disabled], [data-squeeze]) {
       opacity: 0.6;
     }
   }

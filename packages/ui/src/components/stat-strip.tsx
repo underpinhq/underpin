@@ -232,8 +232,13 @@ function StatStripItem({
         // the full cell with no radius, and the hairlines either side of it stay. The value
         // is full-strength whichever way; the label is muted until the cell is selected.
         "data-selected:bg-fill data-selected:[&_[data-label]]:text-ink",
-        // A hovered cell takes half the fill, so the selected one still reads as the one on.
-        "[&:is(button)]:hover:not-data-selected:bg-fill-subtle",
+        // The selected cell is a key held down: sunk into the card, as a pressed one is.
+        "data-selected:shadow-well",
+        // A hovered cell takes half the fill, so the selected one still reads as the one on. A
+        // press takes the whole of it and sinks, on the way to being selected.
+        "[&:is(button)]:transition-[background-color,box-shadow] [&:is(button)]:duration-150 [&:is(button)]:ease-out-expo",
+        "[&:is(button)]:hover:not-data-selected:bg-fill-subtle [&:is(button)]:active:bg-fill-strong",
+        "[&:is(button)]:active:shadow-well",
         // A surface that clips would cut a focus outline drawn past a flush cell, so the
         // outline sits inside the cell instead.
         "focus-visible:outline-offset-[-2px]",

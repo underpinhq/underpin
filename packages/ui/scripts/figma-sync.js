@@ -198,14 +198,14 @@ for (const token of TOKENS.shadows) {
   }
   const effects = token.layers.map(layer => {
     const effect = {
-      type: "DROP_SHADOW",
+      type: layer.inset ? "INNER_SHADOW" : "DROP_SHADOW",
       color: toRgba(layer.light),
       offset: { x: layer.offsetX, y: layer.offsetY },
       radius: layer.blur,
       spread: layer.spread,
       visible: true,
       blendMode: "NORMAL",
-      showShadowBehindNode: false,
+      ...(!layer.inset && { showShadowBehindNode: false }),
     }
     const variable = layer.variable && colorVariables.get(layer.variable)
     return variable ? figma.variables.setBoundVariableForEffect(effect, "color", variable) : effect

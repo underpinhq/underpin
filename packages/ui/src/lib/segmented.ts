@@ -26,6 +26,9 @@ export const segmentedVariants = variants({
     item: cn(
       interactiveVariants({ interactive: false }),
       "relative z-10 inline-flex items-center justify-center whitespace-nowrap font-medium hover:text-ink",
+      // An option that is not chosen yet darkens under a press; the chosen one already sits on
+      // its raised key.
+      "active:not-data-checked:not-data-active:bg-fill-strong active:text-ink",
       // A finger's 40px target, centred on the option and spilling into the row above and
       // below rather than growing the option: a `min-height` here would stretch the pill, and
       // with it the card header the row sits in. Check it on a real phone: a desktop
@@ -40,7 +43,7 @@ export const segmentedVariants = variants({
       // the key's edge meets the track's and the two read as one control, the way a switch's
       // thumb meets its track. No inset and no gap between options.
       segmented: {
-        root: "rounded-md bg-fill shadow-edge",
+        root: "rounded-md bg-fill shadow-track",
         indicator: "rounded-md bg-surface shadow-control",
       },
       // The same box with nothing drawn around it: no track and no edge, the chosen option on

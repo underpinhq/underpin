@@ -28,6 +28,8 @@ interface ShadowLayer {
   offsetY: number
   blur: number
   spread: number
+  /** Drawn inside the box rather than under it. */
+  inset?: boolean
   /** The colour variable the layer is bound to; `light` and `dark` are its resolved values. */
   variable?: string
   light: Paint
@@ -162,7 +164,9 @@ function readShadowLayers(
     const nested = layer.match(/^var\(--(shadow-[a-z0-9-]+)\)$/)?.[1]
     if (nested) return readShadowLayers(css, nested, declarations)
 
-    const [, lengths = "", color = ""] = layer.match(/^([-\d.px ]+?)\s+((?:var|rgb)\(.+\))$/) ?? []
+    const inset = layer.startsWith("inset ")
+    const [, lengths = "", color = ""] =
+      layer.replace(/^inset /, "").match(/^([-\d.px ]+?)\s+((?:var|rgb)\(.+\))$/) ?? []
     const [offsetX = 0, offsetY = 0, blur = 0, spread = 0] = lengths
       .trim()
       .split(/\s+/)
@@ -176,6 +180,7 @@ function readShadowLayers(
           offsetY,
           blur,
           spread,
+          ...(inset && { inset }),
           variable: toFigmaName(variable),
           light: toPaint(resolved.light),
           dark: toPaint(resolved.dark),
@@ -187,7 +192,7 @@ function readShadowLayers(
       color.match(/^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+%)\)$/)?.slice(1) ?? []
     const rgb = [red, green, blue].map(channel => Number(channel) / 255) as Rgb
     const paint = { hex: formatHex(rgb), alpha: Number.parseFloat(alpha) / 100 }
-    return [{ offsetX, offsetY, blur, spread, light: paint, dark: paint }]
+    return [{ offsetX, offsetY, blur, spread, ...(inset && { inset }), light: paint, dark: paint }]
   })
 }
 
