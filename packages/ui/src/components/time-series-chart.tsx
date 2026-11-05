@@ -76,7 +76,6 @@ const BAR_SHARE = 0.8
 const LONE_BANDWIDTH = 48
 /** A bucket between two gaps, as a dot about as wide as the line it would have joined. */
 const LONE_POINT_RADIUS = 2.5
-
 /** The gaps around a compared pair's two bars, as a share of the pair's band. */
 const PAIR_PADDING = 0.08
 /** Half the diagonal of the 9px square a note marker is, stood on its corner. */
