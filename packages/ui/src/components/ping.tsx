@@ -18,10 +18,10 @@ const pingVariants = variants({
       lg: "size-2.5",
     },
     /**
-     * A ring in the surface colour, for a dot laid over an image or another element.
+     * An outline in the surface colour, for a dot laid over an image or another element.
      */
     outline: {
-      true: "ring-2 ring-surface",
+      true: "outline-2 outline-surface",
     },
   },
 
