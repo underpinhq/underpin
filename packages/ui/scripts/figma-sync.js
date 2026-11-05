@@ -61,6 +61,7 @@ function getScopes(name) {
   if (name.startsWith("gray/")) return []
   if (name.startsWith("color/chart-")) return ["ALL_FILLS", "STROKE_COLOR"]
   if (name === "color/focus") return ["STROKE_COLOR", "EFFECT_COLOR"]
+  if (name.startsWith("color/drop")) return ["EFFECT_COLOR"]
   if (/^color\/(edge|[a-z]+-edge)/.test(name)) return ["SHAPE_FILL", "STROKE_COLOR", "EFFECT_COLOR"]
   if (/^color\/ink|-(ink|on)$/.test(name)) return ["SHAPE_FILL", "TEXT_FILL", "STROKE_COLOR"]
   if (/^color\/(canvas|surface|overlay|fill|scrim)|-subtle$/.test(name)) {
@@ -226,6 +227,15 @@ for (const token of TOKENS.shadows) {
   if (style.description !== description) style.description = description
 }
 
+// A shadow style left over has no token in code. Move every node off it first: a deleted style
+// leaves its nodes with a copy that no sync can reach.
+const shadowNames = new Set(TOKENS.shadows.map(token => token.name))
+for (const style of effectStyles) {
+  if (!style.name.startsWith("shadow/") || shadowNames.has(style.name)) continue
+  changes.push(`effect style ${style.name} deleted`)
+  style.remove()
+}
+
 const textStyles = await figma.getLocalTextStylesAsync()
 const steps = new Map(TOKENS.text.map(step => [step.name.replace("text/", ""), step]))
 const tracking = new Map(TOKENS.tracking.map(token => [token.name.replace("tracking/", ""), token]))
@@ -248,7 +258,12 @@ for (const spec of TEXT_STYLES) {
   const letterSpacing = { unit: "PERCENT", value: (tracking.get(spec.tracking)?.value ?? 0) * 100 }
   const next = { fontName, fontSize: step.size, lineHeight, letterSpacing }
   for (const [key, value] of Object.entries(next)) {
-    if (serialize(style[key]) === serialize(value)) continue
+    // Figma adds `variationSettings` to a font it reads back, so only the name is compared.
+    const current =
+      key === "fontName"
+        ? { family: style.fontName.family, style: style.fontName.style }
+        : style[key]
+    if (serialize(current) === serialize(value)) continue
     style[key] = value
     changes.push(`text style ${spec.name} ${key}`)
   }
