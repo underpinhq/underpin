@@ -127,7 +127,7 @@ export const popupItemClasses = cn(
   "text-ink-secondary outline-none focus:bg-fill-subtle focus:text-ink-secondary data-highlighted:bg-fill-subtle data-highlighted:text-ink-secondary data-disabled:cursor-not-allowed data-disabled:opacity-50",
   // A press goes two steps past the highlight and sinks, so the row answers before the menu
   // closes. A disabled row does not answer.
-  "transition-colors duration-75 ease-out not-data-disabled:active:bg-fill-strong not-data-disabled:active:text-ink",
+  "transition-[background-color,color,box-shadow] duration-75 ease-out not-data-disabled:active:bg-fill-strong not-data-disabled:active:text-ink",
   "not-data-disabled:active:shadow-well",
 )
 
