@@ -220,4 +220,53 @@ describe("Form fields", () => {
 
     await view.unmount()
   })
+
+  test("a card under its own reason reads it and cannot be picked, beside one that can", async () => {
+    const { Form, useAppForm } = await loadForm()
+    const { TooltipProvider } = await import("./tooltip")
+    const { act } = await import("react")
+    const reason = "Only an admin can give write access."
+
+    function Access() {
+      const form = useAppForm({ defaultValues: { access: "read" } })
+
+      return (
+        <Form form={form}>
+          <form.AppField name="access">
+            {field => (
+              <field.RadioCardField
+                label="Access"
+                options={[
+                  { value: "read", label: "Read only" },
+                  { value: "write", label: "Read and write", disabledReason: reason },
+                ]}
+              />
+            )}
+          </form.AppField>
+        </Form>
+      )
+    }
+
+    const view = await render(
+      <TooltipProvider>
+        <Access />
+      </TooltipProvider>,
+    )
+
+    const [read, write] = document.querySelectorAll<HTMLElement>('[role="radio"]')
+    function readDescription(radio?: HTMLElement) {
+      const ids = radio?.getAttribute("aria-describedby")?.split(" ") ?? []
+      return ids.map(id => document.getElementById(id)?.textContent)
+    }
+    expect(readDescription(write)).toContain(reason)
+    expect(readDescription(read)).not.toContain(reason)
+
+    await act(async () => {
+      write?.click()
+    })
+    expect(read?.getAttribute("aria-checked")).toBe("true")
+    expect(write?.getAttribute("aria-checked")).toBe("false")
+
+    await view.unmount()
+  })
 })

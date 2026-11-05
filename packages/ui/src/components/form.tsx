@@ -556,6 +556,8 @@ export interface RadioCardOption {
   label: ReactNode
   description?: ReactNode
   badge?: ReactNode
+  /** Why this card alone cannot be chosen, as `disabledReason` says it for all of them. */
+  disabledReason?: string
 }
 
 interface RadioCardFieldProps {
@@ -611,11 +613,11 @@ export function RadioCardField({
         aria-invalid={message ? true : undefined}
         onValueChange={value => field.handleChange(value)}
       >
-        {options.map(({ value, ...option }) => (
+        {options.map(({ value, disabledReason: optionReason, ...option }) => (
           <RadioCard
             key={value}
             value={value}
-            disabledReason={disabledReason}
+            disabledReason={disabledReason ?? optionReason}
             onBlur={field.handleBlur}
             {...option}
           />
