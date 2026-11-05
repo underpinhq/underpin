@@ -51,8 +51,10 @@ const buttonVariants = variants({
       // A press sets the button down: it drops 1px and loses its shadow, as a card does. A fixed
       // 1px, so a wide button moves as far as a small one, and a move rather than a scale, which
       // would re-rasterise the label on every frame. It goes down at twice the speed it comes
-      // back. Rides `interactive`: a disabled control does not answer.
-      true: "not-disabled:not-aria-disabled:cursor-pointer aria-disabled:cursor-not-allowed active:not-disabled:not-aria-disabled:translate-y-px active:not-disabled:not-aria-disabled:shadow-none active:not-disabled:not-aria-disabled:duration-75",
+      // back. The `::after` strip stays over the row the button left, or a press on its top pixel
+      // would release outside it and lose the click. Rides `interactive`: a disabled control does
+      // not answer.
+      true: "not-disabled:not-aria-disabled:cursor-pointer aria-disabled:cursor-not-allowed active:not-disabled:not-aria-disabled:translate-y-px active:not-disabled:not-aria-disabled:shadow-none active:not-disabled:not-aria-disabled:duration-75 active:not-disabled:not-aria-disabled:after:absolute active:not-disabled:not-aria-disabled:after:inset-x-0 active:not-disabled:not-aria-disabled:after:-top-0.5 active:not-disabled:not-aria-disabled:after:h-0.5",
     },
   },
 
