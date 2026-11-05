@@ -102,16 +102,16 @@ describe("styles.css", () => {
 
     expect(failures).toEqual([])
   })
-})
 
-/**
- * An edge is a `border`. A shadow with a positive spread is the ring this library drew edges with:
- * it sits outside the box, a parent's clip cuts it off, and every state has to restate the shadow
- * beside it. `scripts/shadow-edges.test.ts` holds the classes to the same rule.
- */
-test("no shadow token draws a ring", () => {
-  const declarations = STYLES.match(/--shadow-[a-z-]+:[^;]+;/g) ?? []
+  /**
+   * An edge is a `border`. A shadow with a spread and no offset or blur is a ring: it sits outside
+   * the box, a parent's clip cuts it off, and every state has to restate the shadow beside it.
+   * `scripts/shadow-edges.test.ts` holds the classes to the same rule.
+   */
+  test("no shadow token draws a ring", () => {
+    const declarations = STYLES.match(/--shadow-[a-z-]+:[^;]+;/g) ?? []
 
-  expect(declarations.length).toBeGreaterThan(0)
-  expect(declarations.filter(value => /\b0 0 0 [1-9]/.test(value))).toEqual([])
+    expect(declarations.length).toBeGreaterThan(0)
+    expect(declarations.filter(value => /\b0 0 0 [1-9]/.test(value))).toEqual([])
+  })
 })

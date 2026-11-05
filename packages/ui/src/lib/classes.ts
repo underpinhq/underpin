@@ -105,10 +105,12 @@ export const iconTileClasses =
 export const descriptionClasses = "max-w-prose text-copy text-ink-muted"
 
 /**
- * A row of a table or a list, pressed: past its hover fill. The row's link or button
- * carries `data-press-target`, so a press on a smaller control in the row leaves the row alone.
+ * A row of a table or a list, pressed: past its hover fill, and fading between the two. The row's
+ * link or button carries `data-press-target`, so a press on a smaller control in the row leaves
+ * the row alone.
  */
-export const rowPressClasses = "has-[[data-press-target]:active]:bg-fill-strong"
+export const rowPressClasses =
+  "transition-colors duration-150 ease-out has-[[data-press-target]:active]:bg-fill-strong"
 
 /**
  * One row in any floating list. Vertical padding, control text, secondary foreground,
