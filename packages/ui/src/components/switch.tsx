@@ -9,11 +9,10 @@ import { cn } from "../lib/variants"
  * `data-disabled` and never matches `:disabled`: the state and hover rules key off the data
  * attribute, and the shared pointer cursor is set here for the same reason.
  *
- * The thumb is a raised square key as tall as the track and flush with its edge, so the two
- * edges meet and the switch reads as one control. Off, the track is the fill and the thumb
- * carries the strong edge, which darkens under the pointer as a checkbox's does. On, the
- * track and the thumb's edge take the brand, the track at 80% so it sits a shade lighter than
- * the edge around it.
+ * The thumb is a raised square key as tall as the track, which is a well with no edge of its own,
+ * so the switch reads as one control. Off, the track is the fill and the thumb carries the strong
+ * edge, which darkens under the pointer as a checkbox's does. On, the track and the thumb's edge
+ * take the brand, the track at 80% so it sits a shade lighter than the thumb's edge.
  */
 function Switch({ className, ...props }: SwitchPrimitive.Root.Props) {
   // Merged outside `variants`, which cannot take Base UI's state-function `className`.

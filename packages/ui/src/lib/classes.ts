@@ -50,9 +50,9 @@ export const tooltipAnimationClasses = [
 export const popupBackdropClasses = "fixed inset-0 z-50 touch-none"
 
 /**
- * The panel every floating list and popover is drawn on: popover fill, rounded corners, and
- * a 1px border over `shadow-popup`. Menu, Combobox, Select,
- * Autocomplete and Popover share it so they read as the same card.
+ * The panel every floating list and popover is drawn on: popover fill, rounded corners, and a 1px
+ * border over `shadow-popup`. Menu, Combobox, Select, Autocomplete and Popover share it so they
+ * read as the same card.
  */
 export const popupSurfaceClasses = "rounded-md border bg-overlay text-ink shadow-popup"
 
@@ -65,9 +65,6 @@ export const popupSurfaceClasses = "rounded-md border bg-overlay text-ink shadow
 export const chevronTurnClasses =
   "transition-[rotate] duration-200 ease-out group-data-popup-open/button:rotate-180"
 
-/**
- * The distance from a popup to the trigger it opens from.
- */
 export const POPUP_SIDE_OFFSET = 6
 
 /**
@@ -108,7 +105,7 @@ export const iconTileClasses =
 export const descriptionClasses = "max-w-prose text-copy text-ink-muted"
 
 /**
- * A row of a table or a list, pressed: a step past its hover fill. The row's link or button
+ * A row of a table or a list, pressed: past its hover fill. The row's link or button
  * carries `data-press-target`, so a press on a smaller control in the row leaves the row alone.
  */
 export const rowPressClasses = "has-[[data-press-target]:active]:bg-fill-strong"

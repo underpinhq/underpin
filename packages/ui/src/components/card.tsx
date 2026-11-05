@@ -4,17 +4,17 @@ import { cn, variants, type VariantProps } from "../lib/variants"
 import { SectionHeader } from "./section-header"
 
 /**
- * The one raised surface in the app: a white panel on the canvas, 8px radius, clipping
- * whatever sits in its corners. a 1px border and `shadow-card` under it; a card that links somewhere lifts to `shadow-card-hover` under the
- * pointer and sinks onto the page under a press (`cardPressClasses`). Every card, list card and
- * stat strip is this recipe; change it here and it changes everywhere.
+ * The one raised surface in the app: a white panel on the canvas, 8px radius, clipping whatever
+ * sits in its corners, with a 1px border and `shadow-card` under it. A card that links somewhere
+ * lifts to `shadow-card-hover` under the pointer and sinks onto the page under a press. Every
+ * card, list card and stat strip is this recipe; change it here and it changes everywhere.
  */
 export const cardSurfaceClasses = "overflow-clip rounded-lg border bg-surface shadow-card"
 
 /**
- * A card with one link across it, pressed: it drops 1px and loses its shadow.
- * The link carries `data-press-target`, so a press on a button inside the card leaves the card
- * alone. A fixed 1px rather than a scale, since a card's text would re-rasterise in a scale.
+ * A card with one link across it, pressed: it drops 1px and loses its shadow. The link carries
+ * `data-press-target`, so a press on a button inside the card leaves the card alone. A fixed 1px
+ * rather than a scale, since a card's text would re-rasterise in a scale.
  */
 export const cardPressClasses =
   "transition-[box-shadow,translate] duration-150 ease-out-expo has-[[data-press-target]:active]:translate-y-px has-[[data-press-target]:active]:shadow-none has-[[data-press-target]:active]:duration-75"

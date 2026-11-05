@@ -27,7 +27,7 @@
  *     chart series
  *   - focus: the keyboard focus ring alone
  *   - status (`success`, `warning`, `danger`, each with `-ink`, `-subtle`, `-edge`, `-on`)
- *   - chart series and the scrim
+ *   - chart series, the scrim and the drops under a shadow
  * Every coloured role takes the same suffixes: the solid, `-ink` for text on the canvas
  * (>= 4.5:1 there), `-subtle` for a tinted fill, `-edge` for the 1px edge around that fill, `-on`
  * for text and icons on the solid.
@@ -358,7 +358,7 @@
   /*
    * Tap feedback. `hover:` is gated behind `@media (hover: hover)`, so on a touch screen a
    * press would look inert; one rule dims every control the same amount, whatever its size.
-   * A control that squeezes under a press (`data-squeeze`) already answers, so it stays solid.
+   * A control that moves under a press (`data-pressable`) already answers, so it stays solid.
    */
   @media (pointer: coarse) {
     :is(
@@ -369,7 +369,7 @@
         [role="option"],
         a[href],
         label[for]
-      ):active:not(:disabled, [aria-disabled="true"], [data-disabled], [data-squeeze]) {
+      ):active:not(:disabled, [aria-disabled="true"], [data-disabled], [data-pressable]) {
       opacity: 0.6;
     }
   }

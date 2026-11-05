@@ -10,7 +10,7 @@ const inputVariants = variants({
   ],
 
   variants: {
-    // A field without an edge keeps the border in the page's colour, so it stays the same box.
+    // A field without an edge keeps a transparent border, so it stays the same box.
     bordered: {
       false: "border-transparent",
     },

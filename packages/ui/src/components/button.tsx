@@ -190,7 +190,7 @@ function Button({
     render,
     props: {
       "data-pending": isPending ? true : undefined,
-      "data-squeeze": interactive ? "" : undefined,
+      "data-pressable": interactive ? "" : undefined,
       ...(isButton && { type: "button" }),
       ...props,
     },
