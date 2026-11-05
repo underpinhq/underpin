@@ -57,6 +57,15 @@ export const popupBackdropClasses = "fixed inset-0 z-50 touch-none"
 export const popupSurfaceClasses = "rounded-md border bg-overlay text-ink shadow-popup"
 
 /**
+ * A single chevron in a button's suffix, turning over while the button's menu is open so it
+ * points at what it opened. Never on a two-way chevron, which looks the same turned over and only
+ * spins. A plain ease-out: the half turn is long, and `--ease-out-expo` covers nearly all of it
+ * in the first few frames, which reads as a flicker.
+ */
+export const chevronTurnClasses =
+  "transition-[rotate] duration-200 ease-out group-data-popup-open/button:rotate-180"
+
+/**
  * The distance from a popup to the trigger it opens from.
  */
 export const POPUP_SIDE_OFFSET = 6

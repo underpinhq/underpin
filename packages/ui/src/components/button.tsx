@@ -98,10 +98,6 @@ const buttonVariants = variants({
 
 // A 14px icon, drawn 2px closer to the edge than the text is.
 const buttonAffixClasses = "shrink-0 first:-ml-0.5 last:-mr-0.5 [svg]:size-3.5"
-// What comes after the label turns over while the button's menu is open, so a chevron points at
-// the popup it opened.
-const buttonSuffixClasses =
-  "transition-[rotate] duration-150 ease-out-expo group-data-popup-open/button:rotate-180"
 // Nothing but an icon: a square of the button's height, the icon centred in it.
 const buttonSquareClasses = "px-0 aspect-square"
 const buttonSquareAffixClasses = "shrink-0 [svg]:size-3.5"
@@ -169,9 +165,7 @@ function Button({
               ),
             })}
 
-          {slot(suffix, {
-            className: cn(affixClasses, buttonSuffixClasses, buttonPendingClasses),
-          })}
+          {slot(suffix, { className: cn(affixClasses, buttonPendingClasses) })}
 
           {!prefix && !!isPending && (
             <LoadingIcon className="absolute size-[1.25em] animate-spin" />
