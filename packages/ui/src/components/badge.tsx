@@ -11,7 +11,7 @@ import { variants, type VariantProps } from "../lib/variants"
  * a "New". A badge rendered as a link or a button answers the pointer.
  */
 const badgeVariants = variants({
-  // The edge is a ring outside the box, as on every control. Only outline badges draw it.
+  // Only outline badges draw an edge.
   base: "inline-flex items-center rounded-sm font-display font-medium whitespace-nowrap",
 
   variants: {
@@ -40,7 +40,7 @@ const badgeVariants = variants({
     {
       tone: "neutral",
       variant: "outline",
-      class: "bg-canvas shadow-edge hover:[&[href],&[type]]:bg-fill-subtle",
+      class: "border bg-canvas hover:[&[href],&[type]]:bg-fill-subtle",
     },
     {
       tone: "neutral",
@@ -56,7 +56,8 @@ const badgeVariants = variants({
     {
       tone: "brand",
       variant: "outline",
-      class: "bg-brand-subtle text-brand-ink shadow-edge-brand hover:[&[href],&[type]]:opacity-75",
+      class:
+        "border border-brand-edge bg-brand-subtle text-brand-ink hover:[&[href],&[type]]:opacity-75",
     },
     {
       tone: "brand",
@@ -72,7 +73,7 @@ const badgeVariants = variants({
       tone: "success",
       variant: "outline",
       class:
-        "bg-success-subtle text-success-ink shadow-edge-success hover:[&[href],&[type]]:opacity-75",
+        "border border-success-edge bg-success-subtle text-success-ink hover:[&[href],&[type]]:opacity-75",
     },
     {
       tone: "success",
@@ -88,7 +89,7 @@ const badgeVariants = variants({
       tone: "warning",
       variant: "outline",
       class:
-        "bg-warning-subtle text-warning-ink shadow-edge-warning hover:[&[href],&[type]]:opacity-75",
+        "border border-warning-edge bg-warning-subtle text-warning-ink hover:[&[href],&[type]]:opacity-75",
     },
     {
       tone: "warning",
@@ -104,7 +105,7 @@ const badgeVariants = variants({
       tone: "danger",
       variant: "outline",
       class:
-        "bg-danger-subtle text-danger-ink shadow-edge-danger hover:[&[href],&[type]]:opacity-75",
+        "border border-danger-edge bg-danger-subtle text-danger-ink hover:[&[href],&[type]]:opacity-75",
     },
     {
       tone: "danger",

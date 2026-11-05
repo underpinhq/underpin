@@ -7,14 +7,14 @@ const kbdVariants = variants({
   // A single-key cap is square: its minimum width is its height (the 1.25em line plus
   // 0.088em above and below), and the 0.22em side padding is what still fits `W`, the widest
   // letter, inside it (measured), so a column of letter caps lines up. A chord grows wider.
-  base: "inline-flex min-w-[1.426em] justify-center gap-[0.1em] -my-0.5 px-[0.22em] py-[0.088em] whitespace-nowrap tabular-nums rounded-sm font-system text-xs/tight text-ink-muted",
+  base: "inline-flex min-w-[calc(1.426em+2px)] justify-center gap-[0.1em] -my-0.5 px-[0.22em] py-[0.088em] whitespace-nowrap tabular-nums rounded-sm font-system text-xs/tight text-ink-muted",
 
   variants: {
     variant: {
       soft: "bg-fill-subtle",
       // An outline only, with no fill: a cap sits beside a label in a menu, a tooltip or a
       // field, and a filled box down a column of rows outweighs the labels it annotates.
-      outline: "shadow-edge",
+      outline: "border",
     },
   },
 

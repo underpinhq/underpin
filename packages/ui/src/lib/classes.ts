@@ -51,16 +51,15 @@ export const popupBackdropClasses = "fixed inset-0 z-50 touch-none"
 
 /**
  * The panel every floating list and popover is drawn on: popover fill, rounded corners, and
- * `shadow-popup`, which carries the 1px edge as its first layer. Menu, Combobox, Select,
+ * a 1px border over `shadow-popup`. Menu, Combobox, Select,
  * Autocomplete and Popover share it so they read as the same card.
  */
-export const popupSurfaceClasses = "rounded-md bg-overlay text-ink shadow-popup"
+export const popupSurfaceClasses = "rounded-md border bg-overlay text-ink shadow-popup"
 
 /**
- * The distance from a popup to the trigger it opens from. Both edges are rings drawn a pixel
- * outside their boxes, so the gap a reader sees is two pixels narrower than this.
+ * The distance from a popup to the trigger it opens from.
  */
-export const POPUP_SIDE_OFFSET = 8
+export const POPUP_SIDE_OFFSET = 6
 
 /**
  * The surface every tooltip on the site is drawn on, Base UI's and the chart's alike: the popup
@@ -68,7 +67,7 @@ export const POPUP_SIDE_OFFSET = 8
  * a menu or a popover, only smaller and closer to the page. `tooltipLabelClasses` mutes a label
  * against it and `tooltipRuleClasses` draws a rule inside it.
  */
-export const tooltipSurfaceClasses = "rounded-md bg-overlay text-ink shadow-tooltip text-xs"
+export const tooltipSurfaceClasses = "rounded-md border bg-overlay text-ink shadow-tooltip text-xs"
 export const tooltipLabelClasses = "text-ink-muted"
 export const tooltipRuleClasses = "border-edge"
 

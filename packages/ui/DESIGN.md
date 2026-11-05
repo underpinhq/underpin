@@ -41,8 +41,9 @@ then in the library, then gets published.
 - **Two collections**: `Color` (Light and Dark modes) and `Scale` (one mode: radius and
   spacing). The `gray/*` steps sit in `Color`, hidden from publishing, so a design reaches a
   step only through the token that names its job, as code does.
-- **Shadow styles include the edge.** Every shadow in code starts with its 1px edge ring, and so
-  does its effect style. A surface takes its shadow style alone, never a separate stroke.
+- **Shadow styles carry depth only.** An outline is a 1px `border` in code and a 1px inside
+  stroke bound to an edge variable in Figma. A surface takes its stroke and its shadow style
+  separately, so a state that changes one leaves the other alone.
 - **Every component, variable and style has a code twin under the same name**: a component is
   named after its export (`StatStripItem` is "Stat strip item"), a text style after its
   utility (`text/control-medium`). A part takes its parent's name first (`Calendar day button`,
@@ -62,10 +63,6 @@ then in the library, then gets published.
   only one agent edits the library at a time.
 - **Look at the canvas, not an export.** A plugin's `exportAsync` draws semi-transparent
   variable-bound paints solid; `use_figma` screenshots and the app are right.
-- **A shadow's spread needs clip content and a fill.** Figma draws the spread of a frame's
-  shadow only when the frame clips its content and has a fill, so a frame wearing a `shadow/*`
-  style without both shows no edge. Turn clip content on with the style. A frame with no fill
-  (an outline keycap) keeps a 1px outside stroke instead.
 - Bind every colour, radius, spacing and shadow to a variable or style. A paint bound to a
   variable keeps its resolved Light value as the fallback colour, or Figma renders it black.
 
@@ -100,12 +97,11 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
   callouts; the focus ring is its own fixed blue. Nothing else is coloured.
 - The fewest elements that do the job. No decorative gradients, glows, icon-tile grids or
   illustrations. An empty state is a muted icon, a title, a sentence and at most one button.
-- Edges are 1px edge tokens; depth comes only from the shadow tokens (button, control, card,
-  tooltip, popup, modal, drawer, well). A selected row or radio card is a grey fill; the chosen
-  segment and a switch thumb are raised keys flush with the track.
+- Edges are 1px borders in the edge tokens; depth comes only from the shadow tokens (control,
+  card, tooltip, popup, modal, drawer, well). A selected row or radio card is a grey fill; the chosen
+  segment and a switch thumb are raised keys flush with a track, a well with no edge of its own.
 - A control answers a press. A raised surface loses its drop and sits on the page: a button
-  insets its surface by 1px, a card with one link drops 1px, a menu row or a selected stat sinks
-  into a well. Shadows stay crisp, a 1px drop and one short layer, never a long soft blur.
+  or a card with one link drops 1px, a menu row or a selected stat sinks into a well. Shadows stay crisp, a 1px drop and one short layer, never a long soft blur.
 - Controls sit on one height scale: 24, 28, 32 (the default) and 36px. Type is Inter, with
   Geist Mono for machine strings (keys, IDs, snippets).
 - Spacing sits on the 4px grid. Every list of figures aligns into columns, and every column of

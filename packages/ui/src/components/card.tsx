@@ -5,25 +5,24 @@ import { SectionHeader } from "./section-header"
 
 /**
  * The one raised surface in the app: a white panel on the canvas, 8px radius, clipping
- * whatever sits in its corners. `shadow-card` is its 1px edge, drawn outside the box, plus a
- * small shadow under it; a card that links somewhere lifts to `shadow-card-hover` under the
+ * whatever sits in its corners. a 1px border and `shadow-card` under it; a card that links somewhere lifts to `shadow-card-hover` under the
  * pointer and sinks onto the page under a press (`cardPressClasses`). Every card, list card and
  * stat strip is this recipe; change it here and it changes everywhere.
  */
-export const cardSurfaceClasses = "overflow-clip rounded-lg bg-surface shadow-card"
+export const cardSurfaceClasses = "overflow-clip rounded-lg border bg-surface shadow-card"
 
 /**
- * A card with one link across it, pressed: it drops 1px and loses its shadow down to the edge.
+ * A card with one link across it, pressed: it drops 1px and loses its shadow.
  * The link carries `data-press-target`, so a press on a button inside the card leaves the card
  * alone. A fixed 1px rather than a scale, since a card's text would re-rasterise in a scale.
  */
 export const cardPressClasses =
-  "transition-[box-shadow,translate] duration-150 ease-out-expo has-[[data-press-target]:active]:translate-y-px has-[[data-press-target]:active]:shadow-edge has-[[data-press-target]:active]:duration-75"
+  "transition-[box-shadow,translate] duration-150 ease-out-expo has-[[data-press-target]:active]:translate-y-px has-[[data-press-target]:active]:shadow-none has-[[data-press-target]:active]:duration-75"
 
 const cardVariants = variants({
   base: [
     cardSurfaceClasses,
-    "relative flex flex-col transition-[box-shadow,translate] duration-150 ease-out-expo hover:[&[href]]:z-10 hover:[&[href]]:shadow-card-hover active:[&[href]]:translate-y-px active:[&[href]]:shadow-edge active:[&[href]]:duration-75",
+    "relative flex flex-col transition-[box-shadow,translate] duration-150 ease-out-expo hover:[&[href]]:z-10 hover:[&[href]]:shadow-card-hover active:[&[href]]:translate-y-px active:[&[href]]:shadow-none active:[&[href]]:duration-75",
   ],
 
   variants: {
@@ -35,7 +34,7 @@ const cardVariants = variants({
     },
     /** The edge in the danger tone, for a card whose every action destroys something. */
     danger: {
-      true: "shadow-card-danger",
+      true: "border-danger-edge",
     },
   },
 })

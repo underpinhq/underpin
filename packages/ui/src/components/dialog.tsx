@@ -138,7 +138,7 @@ const dialogContentVariants = variants({
   // The popup carries no padding of its own: every section owns its own band, a `DialogBody`
   // for the padded block, a `DialogHeader` and `DialogFooter` for the ones with a hairline.
   base: [
-    "fixed left-1/2 z-50 grid w-[calc(100vw-2rem)] -translate-x-1/2 overflow-y-auto rounded-xl bg-surface shadow-modal outline-none",
+    "fixed left-1/2 z-50 grid w-[calc(100vw-2rem)] -translate-x-1/2 overflow-y-auto rounded-xl border bg-surface shadow-modal outline-none",
     // The corner X is the fallback for a dialog with no header; a header hosts its own. Matched
     // on the content rather than as the header's sibling, so a header wrapped in a `contents`
     // form still retires it instead of leaving two X's stacked in the corner.
@@ -187,7 +187,7 @@ const dialogContentVariants = variants({
  * up once it is scrolled to the top, so a swipe on a scrolled list scrolls it.
  */
 const sheetPopup = [
-  "flex max-h-[calc(100dvh-3rem)] w-full touch-none flex-col overflow-hidden rounded-t-xl bg-surface shadow-modal outline-none",
+  "flex max-h-[calc(100dvh-3rem)] w-full touch-none flex-col overflow-hidden rounded-t-xl border-t bg-surface shadow-modal outline-none",
   "[transform:translateY(var(--drawer-swipe-movement-y))]",
   "transition-transform duration-[450ms] ease-drawer",
   "data-swiping:select-none data-swiping:duration-0",
@@ -275,7 +275,7 @@ function DialogSurface({
               tabIndex={-1}
               className="group/grabber relative mx-auto flex h-6 w-11 shrink-0 cursor-pointer items-center justify-center outline-none before:absolute before:inset-x-0 before:-inset-y-2.5"
             >
-              <span className="h-1.25 w-9 rounded-full bg-surface shadow-button transition-[scale,box-shadow] duration-150 ease-out-expo group-active/grabber:scale-x-94 group-active/grabber:shadow-edge" />
+              <span className="h-1.25 w-9 rounded-full border bg-surface shadow-control transition-[scale,box-shadow] duration-150 ease-out-expo group-active/grabber:scale-x-94 group-active/grabber:shadow-none" />
             </Drawer.Close>
 
             <Drawer.Content className={cn(sheetContent, className)}>{body}</Drawer.Content>
@@ -454,7 +454,7 @@ function DialogClose(props: ComponentProps<typeof Button>) {
  * panel's right hairline, so the panel carries no border of its own.
  */
 const sidePopup = [
-  "flex h-full w-70 touch-none flex-col bg-canvas shadow-drawer outline-none",
+  "flex h-full w-70 touch-none flex-col border-r bg-canvas shadow-drawer outline-none",
   "[transform:translateX(var(--drawer-swipe-movement-x))]",
   "transition-transform duration-[450ms] ease-drawer",
   "data-swiping:select-none data-swiping:duration-0",

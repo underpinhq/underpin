@@ -7,15 +7,15 @@ import { cn, variants, type VariantProps } from "../lib/variants"
 import { Stack } from "./stack"
 
 const calloutVariants = variants({
-  // The edge is a ring outside the box, in the tone at 20%, the same edge an outline badge draws.
+  // The edge is in the tone at 20%, the same edge an outline badge draws.
   base: "w-full gap-x-2.5 rounded-lg px-3.5 py-3 text-ink",
 
   variants: {
     tone: {
-      neutral: "bg-fill shadow-edge",
-      warning: "bg-warning-subtle shadow-edge-warning",
-      success: "bg-success-subtle shadow-edge-success",
-      danger: "bg-danger-subtle shadow-edge-danger",
+      neutral: "border bg-fill",
+      warning: "border border-warning-edge bg-warning-subtle",
+      success: "border border-success-edge bg-success-subtle",
+      danger: "border border-danger-edge bg-danger-subtle",
     },
   },
 

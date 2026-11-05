@@ -5,18 +5,22 @@ import { variants, type VariantProps } from "../lib/variants"
 const inputVariants = variants({
   extend: interactiveVariants,
   base: [
-    "appearance-none min-h-0 w-full self-stretch bg-surface text-ink break-words focus:shadow-edge-strong disabled:text-ink-muted aria-disabled:text-ink-muted",
+    "appearance-none min-h-0 w-full self-stretch border bg-surface text-ink break-words focus:border-edge-strong disabled:text-ink-muted aria-disabled:text-ink-muted",
     "text-control",
   ],
 
   variants: {
-    // Padding around one line puts a field on the control scale, so it is as tall as a
-    // button of the same size: 28, 32 and 36px. The edge is a ring outside the box and takes
-    // no height. A textarea shares the padding and grows by lines.
+    // A field without an edge keeps the border in the page's colour, so it stays the same box.
+    bordered: {
+      false: "border-transparent",
+    },
+    // Padding and the border around one line put a field on the control scale, so it is as tall
+    // as a button of the same size: 28, 32 and 36px. A textarea shares the padding and grows by
+    // lines.
     size: {
-      sm: "px-2 py-1.5 font-normal rounded-md",
-      md: "px-3 py-2 rounded-md",
-      lg: "px-3.5 py-2 rounded-lg text-sm",
+      sm: "px-2 py-1.25 font-normal rounded-md",
+      md: "px-3 py-1.75 rounded-md",
+      lg: "px-3.5 py-1.75 rounded-lg text-sm",
     },
   },
 

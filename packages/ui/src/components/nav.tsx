@@ -51,17 +51,15 @@ const navAffixClasses = "[&>*:first-child]:ml-0 [&>*:last-child]:mr-0"
  * looks it.
  *
  * `outline`: an edged row on a card surface, for a row that leads with its own visual and
- * opens a menu, with the hover of a secondary button. The card fill sits on the Button's
- * surface layer beside its edge and hover fill: a fill on the row itself, under that layer,
- * shows as a light rim inside the edge while the hover fades out.
+ * opens a menu, with the hover of a secondary button.
  *
  * `flat`: the same row without the border or the surface.
  */
 export const navItem = variants({
-  // A row runs the rail's full width, so the Button's press squeeze would read as the layout
-  // moving; the fill is the press feedback here.
+  // A row runs the rail's full width, so the Button's press would read as the layout moving;
+  // the fill is the press feedback here.
   base: [
-    "w-full justify-start gap-2 px-2 active:not-disabled:not-aria-disabled:before:inset-0",
+    "w-full justify-start gap-2 px-2 active:not-disabled:not-aria-disabled:translate-y-0",
     navAffixClasses,
   ],
 
@@ -72,13 +70,12 @@ export const navItem = variants({
         "text-control",
         // A 16px glyph drawn inside the 20px column an avatar fills.
         "[&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:p-0.5",
-        // The current page's fill sits on the Button's surface layer, where the ghost hover
-        // paints, and keeps it under the pointer: the longer selector outranks the hover, so
-        // hovering where you are never looks like leaving it.
-        "aria-[current=page]:text-ink aria-[current=page]:before:bg-fill",
-        "aria-[current=page]:hover:not-aria-disabled:before:bg-fill",
+        // The current page keeps its fill under the pointer: the longer selector outranks the
+        // ghost hover, so hovering where you are never looks like leaving it.
+        "aria-[current=page]:text-ink aria-[current=page]:bg-fill",
+        "aria-[current=page]:hover:not-aria-disabled:bg-fill",
       ],
-      outline: "h-control py-0 before:bg-surface",
+      outline: "h-control py-0 bg-surface",
       flat: "h-8",
     },
   },

@@ -31,9 +31,9 @@ function Radio({ className, ...props }: RadioPrimitive.Root.Props) {
     <RadioPrimitive.Root
       className={cn(
         interactiveVariants({ interactive: false }),
-        "inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-surface shadow-control",
-        "data-checked:bg-brand/80 data-checked:shadow-edge-checked",
-        "hover:not-data-disabled:not-data-checked:shadow-control-hover",
+        "inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-edge-strong bg-surface shadow-control",
+        "data-checked:border-brand data-checked:bg-brand/80",
+        "hover:not-data-disabled:not-data-checked:border-edge-solid",
         "not-data-disabled:cursor-pointer data-disabled:opacity-50",
         className,
       )}
@@ -83,7 +83,7 @@ function RadioCard({
       {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- the radio inside takes the keyboard; the click only opens the reason for a tap */}
       <label
         className={cn(
-          "flex cursor-pointer items-start gap-2.5 rounded-lg bg-surface px-3.5 py-3 shadow-edge transition-colors duration-75",
+          "flex cursor-pointer items-start gap-2.5 rounded-lg border bg-surface px-3.5 py-3 transition-colors duration-75",
           "has-data-checked:bg-fill",
           "has-data-disabled:pointer-events-none has-data-disabled:opacity-50",
           disabledReason

@@ -21,8 +21,8 @@ function Switch({ className, ...props }: SwitchPrimitive.Root.Props) {
     <SwitchPrimitive.Root
       className={cn(
         interactiveVariants({ interactive: false }),
-        "group/switch inline-flex h-5 w-9 shrink-0 items-center rounded-md shadow-edge",
-        "data-unchecked:bg-fill data-checked:bg-brand/80 data-checked:shadow-edge-checked",
+        "group/switch inline-flex h-5 w-9 shrink-0 items-center rounded-md shadow-well",
+        "data-unchecked:bg-fill data-checked:bg-brand/80",
         "not-data-disabled:not-aria-disabled:cursor-pointer",
         "data-disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
         className,
@@ -31,9 +31,9 @@ function Switch({ className, ...props }: SwitchPrimitive.Root.Props) {
     >
       <SwitchPrimitive.Thumb
         className={cn(
-          "pointer-events-none block size-5 rounded-md bg-surface shadow-control transition-[translate,box-shadow] duration-200 ease-out-expo",
-          "group-hover/switch:not-data-checked:not-data-disabled:shadow-control-hover",
-          "data-checked:translate-x-4 data-checked:shadow-control-checked",
+          "pointer-events-none block size-5 rounded-md border border-edge-strong bg-surface shadow-control transition-[translate,border-color] duration-200 ease-out-expo",
+          "group-hover/switch:not-data-checked:not-data-disabled:border-edge-solid",
+          "data-checked:translate-x-4 data-checked:border-brand",
         )}
       />
     </SwitchPrimitive.Root>

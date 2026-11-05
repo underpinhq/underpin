@@ -39,17 +39,19 @@ export const segmentedVariants = variants({
 
   variants: {
     variant: {
-      // The chosen option is a raised key as tall as the track and flush with its edge, so
-      // the key's edge meets the track's and the two read as one control, the way a switch's
-      // thumb meets its track. No inset and no gap between options.
+      // The chosen option is a raised key as tall as the track, which is a well with no edge of
+      // its own, so the two read as one control, the way a switch's thumb meets its track. No
+      // inset and no gap between options.
       segmented: {
-        root: "rounded-md bg-fill shadow-track",
-        indicator: "rounded-md bg-surface shadow-control",
+        root: "rounded-md bg-fill shadow-well",
+        indicator: "rounded-md border border-edge-strong bg-surface shadow-control",
       },
       // The same box with nothing drawn around it: no track and no edge, the chosen option on
       // the fill. A plain row is as tall as a segmented one of its size, so its labels line
-      // up with any control beside it. For in-card view switchers.
+      // up with any control beside it. For in-card view switchers. Options sit 2px apart, so a
+      // pressed option's fill never touches the chosen one's.
       plain: {
+        root: "gap-0.5",
         indicator: "rounded-md bg-fill",
       },
     },
@@ -83,7 +85,7 @@ export const SEGMENTED_INDICATOR_BOX =
 
 /** A segmented row's raised key on the checked option itself, until the pill has a box to take. */
 export const SEGMENTED_UNMEASURED_KEY =
-  "[&:not([data-measured])_[data-checked]]:bg-surface [&:not([data-measured])_[data-checked]]:shadow-control"
+  "[&:not([data-measured])_[data-checked]]:bg-surface [&:not([data-measured])_[data-checked]]:shadow-control [&:not([data-measured])_[data-checked]]:outline [&:not([data-measured])_[data-checked]]:-outline-offset-1 [&:not([data-measured])_[data-checked]]:outline-edge-strong"
 
 /** Writes the checked option's box onto the row, where the pill reads it. */
 function measure(root: HTMLElement) {

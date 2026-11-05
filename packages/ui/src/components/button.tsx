@@ -6,20 +6,7 @@ import { interactiveVariants } from "../lib/interactive"
 import { slot } from "../lib/slot"
 import { cn, variants, type VariantProps } from "../lib/variants"
 
-/*
- * The fill and the edge are a `::before` layer under the content, so a press can squeeze the
- * surface while the label holds still (a transform on text re-rasterises the glyphs every
- * frame and flickers). The edge is the layer's ring, drawn a pixel outside it like every edge
- * in the library, so it squeezes with the fill. Nothing clips the button, or the ring would
- * be cut off.
- */
-const buttonSurfaceClasses = [
-  "relative isolate before:absolute before:inset-0 before:-z-10 before:rounded-[inherit]",
-  "before:transition-[inset,background-color,box-shadow,opacity] before:duration-150 before:ease-out-expo",
-]
-
-// The shared chrome without its edge or cursor, which the button draws on its surface layer
-// and gates on `interactive` below.
+// The shared chrome without its edge or cursor, which the button gates on its own variants.
 const buttonInteractiveClasses = interactiveVariants({ interactive: false })
 
 const buttonVariants = variants({
@@ -28,7 +15,7 @@ const buttonVariants = variants({
     "group/button inline-flex items-center justify-center font-medium text-start rounded-md hover:z-10",
     "text-control",
     "disabled:opacity-60 aria-disabled:opacity-60",
-    ...buttonSurfaceClasses,
+    "relative transition-[color,background-color,border-color,box-shadow,opacity,translate] duration-150 ease-out-expo",
   ],
 
   variants: {
@@ -37,11 +24,11 @@ const buttonVariants = variants({
       // trigger `data-popup-open`), so the trigger reads as the thing that opened it. The same
       // look on hover rides `interactive`, below.
       primary:
-        "text-ink-inverse before:bg-ink before:shadow-button-solid data-popup-open:before:opacity-90 data-popup-open:before:shadow-none",
+        "bg-ink text-ink-inverse shadow-control data-popup-open:bg-ink/90 data-popup-open:shadow-none",
       secondary:
-        "before:bg-surface text-ink-secondary data-popup-open:before:bg-fill-subtle data-popup-open:text-ink",
-      soft: "before:bg-fill text-ink-secondary data-popup-open:before:bg-fill-strong data-popup-open:text-ink",
-      ghost: "text-ink-secondary data-popup-open:before:bg-fill-subtle data-popup-open:text-ink",
+        "bg-surface text-ink-secondary data-popup-open:bg-fill-subtle data-popup-open:text-ink",
+      soft: "bg-fill text-ink-secondary data-popup-open:bg-fill-strong data-popup-open:text-ink",
+      ghost: "text-ink-secondary data-popup-open:bg-fill-subtle data-popup-open:text-ink",
     },
     // What the action means, apart from how loud it is. Danger is for a loss: a primary danger
     // button confirms one, a secondary danger button starts one from a page.
@@ -50,7 +37,7 @@ const buttonVariants = variants({
       danger: "",
     },
     bordered: {
-      true: "before:shadow-button data-popup-open:before:shadow-edge",
+      true: "border shadow-control data-popup-open:shadow-none",
     },
     // A fixed height and no vertical padding, so a button lines up with the inputs, pickers
     // and triggers beside it whatever it holds: the control scale in `styles.css`.
@@ -61,12 +48,11 @@ const buttonVariants = variants({
       lg: "h-9 px-3.5 gap-2 text-sm rounded-lg",
     },
     interactive: {
-      // A press insets the surface layer by 1px on every edge while the label holds still, so
-      // a wide button squeezes as much as a small one; a percentage scale squeezed in
-      // proportion to the size. It goes down at twice the speed it comes back, and the compound
-      // variants below take the drop away with it. Rides `interactive`: a disabled control
-      // does not answer.
-      true: "not-disabled:not-aria-disabled:cursor-pointer aria-disabled:cursor-not-allowed active:not-disabled:not-aria-disabled:before:inset-px active:not-disabled:not-aria-disabled:before:duration-75",
+      // A press sets the button down: it drops 1px and loses its shadow, as a card does. A fixed
+      // 1px, so a wide button moves as far as a small one, and a move rather than a scale, which
+      // would re-rasterise the label on every frame. It goes down at twice the speed it comes
+      // back. Rides `interactive`: a disabled control does not answer.
+      true: "not-disabled:not-aria-disabled:cursor-pointer aria-disabled:cursor-not-allowed active:not-disabled:not-aria-disabled:translate-y-px active:not-disabled:not-aria-disabled:shadow-none active:not-disabled:not-aria-disabled:duration-75",
     },
   },
 
@@ -76,28 +62,23 @@ const buttonVariants = variants({
     {
       variant: "primary",
       interactive: true,
-      class:
-        "hover:not-aria-disabled:before:opacity-90 active:not-disabled:not-aria-disabled:before:shadow-none",
-    },
-    {
-      bordered: true,
-      interactive: true,
-      class: "active:not-disabled:not-aria-disabled:before:shadow-edge",
+      class: "hover:not-aria-disabled:bg-ink/90",
     },
     {
       variant: ["secondary", "ghost"],
       interactive: true,
-      class: "hover:not-aria-disabled:before:bg-fill-subtle hover:not-aria-disabled:text-ink",
+      class: "hover:not-aria-disabled:bg-fill-subtle hover:not-aria-disabled:text-ink",
     },
     {
       variant: "soft",
       interactive: true,
-      class: "hover:not-aria-disabled:before:bg-fill-strong hover:not-aria-disabled:text-ink",
+      class: "hover:not-aria-disabled:bg-fill-strong hover:not-aria-disabled:text-ink",
     },
     {
       variant: "primary",
       tone: "danger",
-      class: "text-danger-on before:bg-danger data-popup-open:before:opacity-90",
+      class:
+        "bg-danger text-danger-on hover:not-aria-disabled:bg-danger/90 data-popup-open:bg-danger/90",
     },
     {
       variant: ["secondary", "soft", "ghost"],

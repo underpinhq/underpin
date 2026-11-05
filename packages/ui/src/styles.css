@@ -60,7 +60,7 @@
 
   /*
    * Dividers, the edge of a card or a field, and the edge of a focused field or around a
-   * control. Every 1px outline is one of these, drawn as a ring (see `--shadow-edge`).
+   * control. Every 1px outline is a `border` in one of these; `border` alone draws `edge`.
    */
   --color-edge-subtle: var(--gray-5);
   --color-edge: var(--gray-6);
@@ -122,83 +122,33 @@
   /*
    * The shadow under a raised surface and inside a sunken one. Black at both themes, stronger in
    * dark, where a drop must stay darker than the surface it falls on. `drop` is the crisp 1px
-   * contact shadow; `drop-soft` is the short second layer under a surface, and a well's inner
-   * shadow.
+   * contact shadow, kept light so it does not read as a second line under the border. `drop-soft`
+   * is the short second layer under a card, and a well's inner shadow. `drop-strong` is the second
+   * layer under anything that floats over the page.
    */
-  --color-drop: light-dark(oklch(0 0 0 / 12%), oklch(0 0 0 / 50%));
-  --color-drop-soft: light-dark(oklch(0 0 0 / 8%), oklch(0 0 0 / 40%));
+  --color-drop: light-dark(oklch(0 0 0 / 7%), oklch(0 0 0 / 50%));
+  --color-drop-soft: light-dark(oklch(0 0 0 / 5%), oklch(0 0 0 / 40%));
+  --color-drop-strong: light-dark(oklch(0 0 0 / 14%), oklch(0 0 0 / 50%));
 
   /*
-   * The edge: every 1px outline in the library, on a control or a surface, is this ring drawn
-   * outside the box, never a `border`. A border sits inside the box and a ring 1px outside it,
-   * so mixing the two leaves a button and a card that line up with edges a pixel apart; a ring
-   * also takes no layout space, so a state that changes the edge moves nothing. Controls wear
-   * `shadow-edge` alone. A surface puts the edge first in its own shadow, so it paints over
-   * the elevation. A one-sided line (under a header, between rows) is a divider and stays a
-   * border.
+   * Depth only. An outline is a `border` in an edge colour, so a state that changes one never
+   * restates the other. Every shadow is the crisp 1px drop and at most one short layer, whose
+   * negative spread keeps it under the surface: no long soft blur, which reads as a glow rather
+   * than as an object resting on the page. `control` lifts a button, a checkbox, a radio, a
+   * switch's thumb or a picker's chosen option, and a press takes it away. `well` is anything
+   * sunk into its surface, and light falls from above, so its top edge is the dark one. `card`
+   * is a resting panel and `card-hover` a clickable card under the pointer. `popup` holds a menu,
+   * select or popover over the page, `tooltip` is the same idea at caption size, `modal` a dialog
+   * or bottom sheet, and `drawer` the modal shadow cast sideways.
    */
-  --shadow-edge: 0 0 0 1px var(--color-edge);
-  /* The edge of a focused field, under the focus ring. */
-  --shadow-edge-strong: 0 0 0 1px var(--color-edge-strong);
-  /*
-   * A raised control: a checkbox, a radio, a switch's thumb, a picker's chosen option. The
-   * strong edge, then a 1px drop that lifts it off the track or the surface. Under the pointer
-   * the edge darkens one step on the gray ramp, the solid edge: enough to answer the pointer,
-   * not so much that a hovered box looks checked.
-   */
-  --shadow-control: 0 0 0 1px var(--color-edge-strong), 0 1px 2px var(--color-drop);
-  --shadow-control-hover: 0 0 0 1px var(--color-edge-solid), 0 1px 2px var(--color-drop);
-  /*
-   * A button at rest. `button` is the edge and the drop, for a surface with an outline;
-   * `button-solid` is the drop alone, for a solid fill. A press takes the drop away, so the
-   * button sits on the page instead of above it.
-   */
-  --shadow-button: var(--shadow-edge), 0 1px 2px var(--color-drop);
-  --shadow-button-solid: 0 1px 2px var(--color-drop);
-  /*
-   * Anything sunk into its surface: a chosen cell, a pressed row, and with the edge around it, a
-   * segmented row's track. Light falls from above, so a well's top edge is the dark one.
-   */
+  --shadow-control: 0 1px 2px var(--color-drop);
   --shadow-well: inset 0 1px 2px var(--color-drop-soft);
-  --shadow-track: var(--shadow-edge), var(--shadow-well);
-  /*
-   * A checked control: the brand fill inside the brand solid's own edge, so the box reads as one
-   * shape. A switch's thumb on a checked track keeps its drop.
-   */
-  --shadow-edge-checked: 0 0 0 1px var(--color-brand);
-  --shadow-control-checked: var(--shadow-edge-checked), 0 1px 2px var(--color-drop);
-  /* An invalid control, at rest and while focused alike. */
-  --shadow-edge-invalid: 0 0 0 1px var(--color-danger);
-  /*
-   * The edge of a tinted fill: a badge or a callout in a status colour, and a card whose every
-   * row destroys something (a Danger zone).
-   */
-  --shadow-edge-brand: 0 0 0 1px var(--color-brand-edge);
-  --shadow-edge-success: 0 0 0 1px var(--color-success-edge);
-  --shadow-edge-warning: 0 0 0 1px var(--color-warning-edge);
-  --shadow-edge-danger: 0 0 0 1px var(--color-danger-edge);
-
-  /*
-   * Surface elevations, one shadow per height: the edge, the crisp 1px drop, and one short
-   * layer whose negative spread keeps it under the surface. No long soft blur, which reads as
-   * a glow rather than as an object resting on the page. `card` is a resting panel; `card-hover`
-   * a clickable card under the pointer, its edge unchanged and its short layer longer. `popup`
-   * holds a menu, select or popover over the page; `tooltip` is the same idea at caption size;
-   * `modal` a dialog or bottom sheet; `drawer` the modal shadow cast sideways for a panel on the
-   * left edge of the screen.
-   */
-  --shadow-card:
-    var(--shadow-edge), 0 1px 2px var(--color-drop), 0 3px 4px -2px var(--color-drop-soft);
-  --shadow-card-hover:
-    var(--shadow-edge), 0 1px 2px var(--color-drop), 0 5px 6px -3px var(--color-drop-soft);
-  --shadow-card-danger:
-    var(--shadow-edge-danger), 0 1px 2px var(--color-drop), 0 3px 4px -2px var(--color-drop-soft);
-  --shadow-popup: var(--shadow-edge), 0 1px 2px var(--color-drop), 0 4px 8px -4px var(--color-drop);
-  --shadow-tooltip:
-    var(--shadow-edge), 0 1px 2px var(--color-drop), 0 3px 6px -3px var(--color-drop-soft);
-  --shadow-modal: var(--shadow-edge), 0 1px 2px var(--color-drop), 0 6px 8px -4px var(--color-drop);
-  --shadow-drawer:
-    var(--shadow-edge), 1px 0 2px var(--color-drop), 6px 0 8px -4px var(--color-drop);
+  --shadow-card: 0 1px 2px var(--color-drop), 0 3px 4px -2px var(--color-drop-soft);
+  --shadow-card-hover: 0 1px 2px var(--color-drop), 0 5px 6px -3px var(--color-drop-soft);
+  --shadow-popup: 0 1px 2px var(--color-drop), 0 4px 8px -4px var(--color-drop-strong);
+  --shadow-tooltip: 0 1px 2px var(--color-drop), 0 3px 6px -3px var(--color-drop-strong);
+  --shadow-modal: 0 1px 2px var(--color-drop), 0 6px 8px -4px var(--color-drop-strong);
+  --shadow-drawer: 1px 0 2px var(--color-drop), 6px 0 8px -4px var(--color-drop-strong);
 
   --tracking-micro: -0.0125em;
 

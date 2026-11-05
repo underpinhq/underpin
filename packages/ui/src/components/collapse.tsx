@@ -10,8 +10,8 @@ interface CollapseProps extends ComponentProps<"div"> {
  * so closing animates too, and the `0fr`/`1fr` grid row is what makes an unknown height
  * animatable at all. It is `inert` while folded, since zero height hides it from the eye and
  * nothing else. Reduced motion keeps the fade and snaps the height. The clipping box reaches
- * one pixel past the content on every side, since an edge in this library is a ring drawn
- * outside its box, and a flush clip would cut it off.
+ * one pixel past the content on every side, since a focus outline is drawn past a control's box
+ * and a flush clip would cut it off.
  */
 export function Collapse({ open, className, children, ...props }: CollapseProps) {
   return (
