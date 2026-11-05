@@ -431,8 +431,9 @@ export function TimeSeriesChart({
   }))
   const multi = lines.length > 0
   const compared = !multi && data.some(point => point.previous !== undefined)
-  const hasBars = asBars || data.some(point => (point.bar ?? 0) > 0)
   const hasOutline = data.some(isOutlined)
+  // An outline rides the bars' scale, so a range that holds refunds and no sales still needs it.
+  const hasBars = asBars || hasOutline || data.some(point => (point.bar ?? 0) > 0)
   // The plot mounts one render after the rest of the chart, in a render React can interrupt,
   // so the page's first render does not also build the chart's scene. Its box keeps its
   // height meanwhile, so nothing around it moves.
