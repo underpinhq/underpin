@@ -18,7 +18,7 @@ export function Collapse({ open, className, children, ...props }: CollapseProps)
     <div
       inert={!open}
       className={cn(
-        "grid transition-[grid-template-rows,opacity] duration-400 ease-out-expo",
+        "grid transition-[grid-template-rows,opacity] duration-250 ease-out-expo",
         "motion-reduce:transition-[opacity] motion-reduce:duration-150",
         open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
         className,

@@ -10,7 +10,7 @@ interface IconSwapProps<T extends string> {
 
 const swap = [
   "col-start-1 row-start-1 grid place-items-center",
-  "transition-[opacity,filter,scale] duration-200 ease-[cubic-bezier(0.2,0,0,1)]",
+  "transition-[opacity,filter,scale] duration-200 ease-swap",
   "motion-reduce:transition-[opacity] motion-reduce:scale-100 motion-reduce:blur-none",
 ]
 const shown = "scale-100 opacity-100 blur-none"

@@ -227,8 +227,12 @@
      are part of SF Pro's job on a Mac, and Inter's arrows sit light and small beside a letter. */
   --font-system: var(--system-font);
 
-  /* The one motion curve: popups, tab pills, number spins, chart draws, step bars. */
+  /* The main motion curve: popups, tab pills, chart updates, step bars. */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  /* A small mark changing state in place: an icon swap, a saved tick. */
+  --ease-swap: cubic-bezier(0.2, 0, 0, 1);
+  /* A sheet or side panel, which rides the same curve as the swipe that moves it. */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
   --animate-fill-bar: fill-bar 0.5s var(--ease-out-expo);
   --animate-slide-up-and-fade: slide-up-and-fade 0.5s var(--ease-out-expo);

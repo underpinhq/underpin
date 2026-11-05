@@ -107,7 +107,7 @@ const dialogOverlayAnimationClasses = [
  */
 const drawerBackdropClasses = [
   "opacity-[calc(1-var(--drawer-swipe-progress,0))]",
-  "transition-opacity duration-[450ms] ease-[cubic-bezier(0.32,0.72,0,1)] data-swiping:duration-0",
+  "transition-opacity duration-[450ms] ease-drawer data-swiping:duration-0",
   "data-starting-style:opacity-0 data-ending-style:opacity-0",
   "data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)]",
 ]
@@ -189,7 +189,7 @@ const dialogContentVariants = variants({
 const sheetPopup = [
   "flex max-h-[calc(100dvh-3rem)] w-full touch-none flex-col overflow-hidden rounded-t-xl bg-surface shadow-modal outline-none",
   "[transform:translateY(var(--drawer-swipe-movement-y))]",
-  "transition-transform duration-[450ms] ease-[cubic-bezier(0.32,0.72,0,1)]",
+  "transition-transform duration-[450ms] ease-drawer",
   "data-swiping:select-none data-swiping:duration-0",
   "data-starting-style:[transform:translateY(100%)] data-ending-style:[transform:translateY(100%)]",
   "data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)]",
@@ -221,6 +221,9 @@ interface DialogContentProps
    * through one of its own actions.
    */
   hideClose?: boolean
+
+  /** Open and close at once, for a dialog a shortcut summons. A sheet still slides. */
+  instant?: boolean
 }
 
 /**
@@ -234,9 +237,12 @@ function DialogSurface({
   size,
   fixed,
   hideClose,
+  instant,
   ...props
 }: DialogContentProps) {
   const sheet = usePopupSheet()
+  // Important, because `tailwindcss-animate` emits `animate-in` after `animate-none`.
+  const instantClasses = instant ? "data-open:animate-none! data-closed:animate-none!" : undefined
 
   const body = (
     <>
@@ -272,10 +278,10 @@ function DialogSurface({
 
   return (
     <>
-      <DialogOverlay />
+      <DialogOverlay className={instantClasses} />
 
       <DialogPrimitive.Popup
-        className={dialogContentVariants({ size, fixed, className })}
+        className={dialogContentVariants({ size, fixed, className: cn(instantClasses, className) })}
         {...props}
       >
         {body}
@@ -441,7 +447,7 @@ function DialogClose(props: ComponentProps<typeof Button>) {
 const sidePopup = [
   "flex h-full w-70 touch-none flex-col bg-canvas shadow-drawer outline-none",
   "[transform:translateX(var(--drawer-swipe-movement-x))]",
-  "transition-transform duration-[450ms] ease-[cubic-bezier(0.32,0.72,0,1)]",
+  "transition-transform duration-[450ms] ease-drawer",
   "data-swiping:select-none data-swiping:duration-0",
   "data-starting-style:[transform:translateX(-100%)] data-ending-style:[transform:translateX(-100%)]",
   "data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)]",

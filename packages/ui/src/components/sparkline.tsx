@@ -16,8 +16,8 @@ export type SparklineProps = Omit<ComponentProps<"div">, "children"> & {
    */
   strokeWidth?: number
   /**
-   * Whether the line wipes in when the element enters the page. Off for a copy of one already
-   * drawn, and for one the page moves: moving an element restarts its CSS animation.
+   * Whether the line wipes in when the element enters the page. Off by default: a line on a
+   * page people return to all day would redraw on every visit.
    */
   animated?: boolean
 }
@@ -49,15 +49,14 @@ const LINE = line<Plotted>()
 /**
  * A trend at a glance: the smooth gradient area of `TimeSeriesChart` with no axes, grid,
  * tooltip or hover, filling whatever box it is given. Plain SVG rather than a chart, so the
- * pages that list sites never load the chart runtime for it; a CSS wipe draws it in from the
- * left. Purely a picture, so it takes no pointer events and whatever sits under it stays
- * clickable.
+ * pages that list sites never load the chart runtime for it. Purely a picture, so it takes no
+ * pointer events and whatever sits under it stays clickable.
  */
 export function Sparkline({
   data,
   color = "var(--color-chart-1)",
   strokeWidth = 1.5,
-  animated = true,
+  animated = false,
   className,
   ...props
 }: SparklineProps) {

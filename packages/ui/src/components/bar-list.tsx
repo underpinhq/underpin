@@ -147,11 +147,12 @@ function BarListRow({
     >
       <td className={labelCellClasses}>
         {/* The bar spans the whole row, so a 100% share runs edge to edge behind label and
-            value alike; the text sits above it. */}
+            value alike; the text sits above it. A clip draws the share, since a list changes
+            every bar at once and animating their widths would lay the rows out on each frame. */}
         <div
           aria-hidden
           data-bar
-          className="absolute inset-y-0 left-0 w-[calc(var(--bar-share)*100cqw)] min-w-1.5 origin-left animate-fill-bar rounded-md bg-fill transition-[width] duration-500 ease-out-expo motion-reduce:animate-none"
+          className="absolute inset-y-0 left-0 w-[100cqw] bg-fill transition-[clip-path] duration-250 ease-out-expo [clip-path:inset(0_calc(100%-max(var(--bar-share)*100%,0.375rem))_0_0_round_var(--radius-md))]"
         />
 
         <div className="relative flex items-center gap-2">

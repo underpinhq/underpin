@@ -46,6 +46,7 @@ export function ShortcutsDialog({ open, onOpenChange }: ShortcutsDialogProps) {
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         size="2xl"
+        instant
         // The sheet on a phone is a coarse-pointer surface: focusing the field there throws up
         // the on-screen keyboard over the list it is meant to filter.
         initialFocus={() => (matchesMedia(POINTER_FINE) ? searchRef.current : true)}

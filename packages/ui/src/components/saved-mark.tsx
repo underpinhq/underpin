@@ -12,15 +12,13 @@ const markClasses = [
   "inline-flex items-center gap-1 font-medium text-success-ink text-xs",
   "transition-[opacity,filter,translate] motion-reduce:transition-opacity",
 ]
-const markShownClasses =
-  "opacity-100 blur-none translate-x-0 duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
+const markShownClasses = "opacity-100 blur-none translate-x-0 duration-200 ease-swap"
 const markHiddenClasses = [
   "pointer-events-none opacity-0 blur-[4px] -translate-x-1 duration-150 ease-out",
   "motion-reduce:blur-none motion-reduce:translate-x-0",
 ]
 
-const iconClasses =
-  "size-3.5 transition-[scale] duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:scale-100"
+const iconClasses = "size-3.5 transition-[scale] duration-200 ease-swap motion-reduce:scale-100"
 
 interface SavedMarkProps {
   /** A count the caller bumps after each save; every change shows the mark again. */

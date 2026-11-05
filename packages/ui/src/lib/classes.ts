@@ -10,7 +10,7 @@ import { cn } from "./variants"
  * The `data-closed` animation is essential: Base UI keeps the popup mounted until the
  * exit animation finishes, so without it there is no close animation at all.
  *
- * Feel: a barely-there 98% zoom and a 2px directional slide. Enter is 100ms on
+ * Feel: a barely-there 98% zoom and an 8px directional slide. Enter is 100ms on
  * `--ease-out-expo`; exit is a plainer 150ms ease-out, since a popup on its way out has nothing
  * to announce. `data-instant` collapses the duration to 0 so Base UI's instant transitions
  * (keyboard nav between items, grouped tooltips) don't stutter.

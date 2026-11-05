@@ -273,7 +273,7 @@ function StatStripItem({
           </p>
 
           {hint && (
-            <Collapse open={!hintHidden} className={hintHidden ? "duration-200" : "duration-250"}>
+            <Collapse open={!hintHidden} className={hintHidden ? "duration-200" : undefined}>
               <p
                 id={`${id}-hint`}
                 className={cn(

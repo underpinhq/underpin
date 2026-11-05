@@ -75,7 +75,8 @@ const LONE_BANDWIDTH = 48
 const PAIR_PADDING = 0.08
 /** Half the diagonal of the 9px square a note marker is, stood on its corner. */
 const NOTE_RADIUS = 6.4
-const RENDERER = motion({ transition: CHART_TRANSITION })
+/** A chart moves when its numbers change. Its first draw is not a change, so it lands at once. */
+const RENDERER = motion({ initial: false, transition: CHART_TRANSITION })
 
 /**
  * Room for one date label. Ticks are thinned to what the plot can hold at this pitch, so a
