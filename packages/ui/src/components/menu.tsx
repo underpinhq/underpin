@@ -23,7 +23,15 @@ import { useDisabledReason } from "./disabled-reason"
 import { Kbd } from "./kbd"
 import { Tooltip } from "./tooltip"
 
-const Menu = MenuPrimitive.Root
+/**
+ * Not modal: the page keeps scrolling under an open menu, and one press outside both closes it
+ * and reaches what is underneath, so moving to the next control takes one click. Base UI's own
+ * default is modal.
+ */
+function Menu<Payload>(props: MenuPrimitive.Root.Props<Payload>) {
+  return <MenuPrimitive.Root modal={false} {...props} />
+}
+
 const MenuTrigger = MenuPrimitive.Trigger
 const MenuGroup = MenuPrimitive.Group
 const MenuRadioGroup = MenuPrimitive.RadioGroup

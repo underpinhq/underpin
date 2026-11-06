@@ -17,7 +17,13 @@ import { useDisabledReason } from "./disabled-reason"
 import { inputVariants } from "./input"
 import { Tooltip } from "./tooltip"
 
-const Select = SelectPrimitive.Root
+/** Not modal, as a menu is. Base UI's own default is modal. */
+function Select<Value, Multiple extends boolean | undefined = false>(
+  props: SelectPrimitive.Root.Props<Value, Multiple>,
+) {
+  return <SelectPrimitive.Root modal={false} {...props} />
+}
+
 const SelectGroup = SelectPrimitive.Group
 const SelectValue = SelectPrimitive.Value
 

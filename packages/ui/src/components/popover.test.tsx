@@ -11,7 +11,7 @@ function isPageLocked() {
 }
 
 describe("Popover", () => {
-  test("locks the page's scroll while open, and covers the page with its backdrop", async () => {
+  test("leaves the page scrolling, and lets a mouse through its backdrop", async () => {
     const { Popover, PopoverContent, PopoverTrigger } = await import("./popover")
 
     const view = await render(
@@ -21,8 +21,8 @@ describe("Popover", () => {
       </Popover>,
     )
 
-    expect(isPageLocked()).toBe(true)
-    expect(document.querySelector('[role="presentation"].touch-none')).not.toBeNull()
+    expect(isPageLocked()).toBe(false)
+    expect(document.querySelector('[role="presentation"].pointer-events-none')).not.toBeNull()
 
     await view.unmount()
   })

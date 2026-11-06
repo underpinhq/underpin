@@ -9,14 +9,7 @@ import {
 } from "../lib/classes"
 import { cn } from "../lib/variants"
 
-/**
- * Modal, as a menu is: the page under an open popover does not scroll, and a press outside it
- * only closes it. Base UI's own default is non-modal.
- */
-function Popover(props: PopoverPrimitive.Root.Props) {
-  return <PopoverPrimitive.Root modal {...props} />
-}
-
+const Popover = PopoverPrimitive.Root
 const PopoverTrigger = PopoverPrimitive.Trigger
 
 function PopoverContent({
