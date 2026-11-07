@@ -1,5 +1,5 @@
 import { createCn } from "cn/config"
-import { createTV } from "tailwind-variants"
+import { createTV } from "tailwind-variants/config"
 
 /*
  * The theme's own text sizes. Both class-merge engines only know Tailwind's steps, so without
