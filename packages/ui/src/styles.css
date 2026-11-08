@@ -33,8 +33,8 @@
  * for text and icons on the solid.
  *
  * A product built on the package sets its own look in its stylesheet, after this one's import,
- * with two kinds of declaration on `:root`: the gray as two numbers (`--gray-hue` and
- * `--gray-chroma`, in the base layer below), and the accent as the brand tokens (`--color-brand`,
+ * in its own `@theme` block or a `:root` rule: the gray as two numbers (`--gray-hue` and
+ * `--gray-chroma`, first in the theme below), and the accent as the brand tokens (`--color-brand`,
  * `--color-brand-ink`, `--color-brand-subtle`, and `--color-brand-on` for an accent light enough
  * to need dark text). The edge around a brand tint and the first chart series follow the brand.
  */
@@ -43,6 +43,15 @@
     ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
     "Segoe UI Symbol", "Noto Color Emoji";
+
+  /*
+   * The gray, in two numbers that the ramp and every neutral token read: `--gray-hue`, and
+   * `--gray-chroma`, which scales the ramp's chroma (1 is the ladder as written, 0 a neutral
+   * gray). The default is a warm gray. `--gray-chroma: 0` gives a neutral one, and as a number
+   * rather than a colour it passes `lint:colors`.
+   */
+  --gray-hue: 80;
+  --gray-chroma: 1;
 
   /*
    * Surfaces, ink and fills are steps of one gray ramp (`--gray-1` … `--gray-12`, in the base
@@ -128,8 +137,8 @@
 
   /*
    * The brand: the steel blue of the logo. Checked controls, links, the live ping and the first
-   * chart series take it. A product sets its own accent by declaring these on `:root`; the edge
-   * and `--color-chart-1` follow from them.
+   * chart series take it. A product swaps the solid, `-ink`, `-subtle` and `-on` for its own
+   * accent; the edge and `--color-chart-1` follow them.
    */
   --color-brand: light-dark(oklch(0.52 0.11 245), oklch(0.68 0.11 245));
   --color-brand-ink: light-dark(oklch(0.46 0.11 245), oklch(0.78 0.1 245));
@@ -340,18 +349,6 @@
 
   [data-theme="dark"] {
     color-scheme: dark;
-  }
-
-  /*
-   * The gray, in two numbers that the ramp below and every neutral token read: `--gray-hue`, and
-   * `--gray-chroma`, which scales the ramp's chroma (1 is the ladder as written, 0 a neutral
-   * gray). The default is a warm gray. A product sets its own by declaring them on `:root` in its
-   * stylesheet, after this one: `:root { --gray-chroma: 0; }` gives a neutral gray. They are
-   * numbers rather than colours, so the line passes `lint:colors`.
-   */
-  :root {
-    --gray-hue: 80;
-    --gray-chroma: 1;
   }
 
   /*

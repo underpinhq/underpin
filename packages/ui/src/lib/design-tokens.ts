@@ -153,7 +153,6 @@ function readShadowLayers(
       .map(readPixels)
     const variable = color.match(/^var\(--([a-z0-9-]+)\)$/)?.[1]
     if (variable) {
-      const resolved = readToken(css, variable)
       return [
         {
           offsetX,
@@ -162,8 +161,7 @@ function readShadowLayers(
           spread,
           ...(inset && { inset }),
           variable: toFigmaName(variable),
-          light: toPaint(resolved.light),
-          dark: toPaint(resolved.dark),
+          ...toPaints(readToken(css, variable)),
         },
       ]
     }
@@ -212,16 +210,17 @@ export function readDesignTokens(css: string, tailwindTheme: string): DesignToke
   const tailwind = readDeclarations(tailwindTheme)
   const names = [...declarations.keys()]
 
-  const colors = readColorNames(css).map(name => {
+  const colorNames = readColorNames(css)
+  const colors = colorNames.map(name => {
     const { value, description } = declarations.get(name) ?? { value: "" }
-    const paints = toPaints(readToken(css, name))
-    const alias = value.match(/^var\(--((?:color-[a-z0-9-]+)|(?:gray-\d+))\)$/)?.[1]
+    // A token that is another colour token alone becomes an alias of it in Figma.
+    const target = value.match(/^var\(--([a-z0-9-]+)\)$/)?.[1]
     return {
       name: toFigmaName(name),
       css: `var(--${name})`,
       ...(description && { description }),
-      ...(alias && { alias: toFigmaName(alias) }),
-      ...paints,
+      ...(target && colorNames.includes(target) && { alias: toFigmaName(target) }),
+      ...toPaints(readToken(css, name)),
     }
   })
 

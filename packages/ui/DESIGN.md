@@ -92,8 +92,8 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
 
 ## Principles
 
-- Flat, near-neutral, one accent. Colour is rationed: the brand (steel blue, swapped per site
-  later) on charts and the data drawn like them (the chosen stat's underline, the bars behind
+- Flat, near-neutral, one accent. Colour is rationed: the brand (steel blue, or the accent a
+  product sets) on charts and the data drawn like them (the chosen stat's underline, the bars behind
   breakdown rows), links, the ping and checked controls; status colours on deltas, badges and
   callouts; the focus ring is its own fixed blue. Nothing else is coloured. Data never wears the
   grey of a state, so a bar never reads as a hovered or selected row.

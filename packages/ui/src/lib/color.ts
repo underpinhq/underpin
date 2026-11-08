@@ -13,12 +13,12 @@ export interface Oklch {
   alpha: number
 }
 
-export const THEMES: Theme[] = ["light", "dark"]
-
 /** What a custom property holds in the stylesheet, by name. */
 type Lookup = (name: string) => string | undefined
 
-function normalize(value: string) {
+export const THEMES: Theme[] = ["light", "dark"]
+
+function collapseWhitespace(value: string) {
   return value.replace(/\s+/g, " ").replace(/\(\s+/g, "(").replace(/\s+\)/g, ")").trim()
 }
 
@@ -32,7 +32,8 @@ function createLookup(css: string): Lookup {
 
   return name => {
     const value = code.match(new RegExp(`--${name}:\\s*([^;]+);`))?.[1]
-    return value === undefined ? undefined : normalize(value)
+    if (value === undefined) return
+    return collapseWhitespace(value)
   }
 }
 
@@ -70,8 +71,8 @@ function substitute(value: string, lookup: Lookup, depth = 0): string {
 
 /** A number, or a `calc()` that multiplies numbers, which is all the stylesheet's colours use. */
 function evaluate(expression: string) {
-  const product = expression.match(/^calc\((.+)\)$/)?.[1]
-  const factors = product ? product.split("*") : [expression]
+  const body = expression.match(/^calc\((.+)\)$/)?.[1]
+  const factors = body ? body.split("*") : [expression]
   const value = factors.reduce((result, factor) => result * Number.parseFloat(factor.trim()), 1)
   if (Number.isNaN(value)) throw new Error(`Cannot evaluate ${expression}`)
   return value
@@ -172,8 +173,8 @@ export function readColorNames(css: string) {
 /**
  * Every opaque colour token and gray step as hex, per theme. A translucent edge is the hex it
  * makes over a card's surface, which is where code that cannot blend (an email) draws its lines.
- * Any other translucent token (a `-subtle` tint) or a mix (the scrim) has no single hex and is
- * left out.
+ * Any other translucent token (a `-subtle` tint, a coloured `-edge`, the scrim) has no single hex
+ * and is left out.
  */
 export function readOpaqueTokens(css: string): Record<Theme, Record<string, string>> {
   const tokens: Record<Theme, Record<string, string>> = { light: {}, dark: {} }

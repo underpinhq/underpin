@@ -16,11 +16,14 @@ function getToken(name: string) {
   return readToken(STYLES, name)
 }
 
-/** The stylesheet with its gray set as a product sets it, on `:root`. */
-function withGray(hue: number, chroma: number) {
-  return STYLES.replace("--gray-hue: 80;", `--gray-hue: ${hue};`).replace(
-    "--gray-chroma: 1;",
-    `--gray-chroma: ${chroma};`,
+/**
+ * The stylesheet with these declarations replaced, as a product's own rule replaces them. Only a
+ * declaration that starts its line matches, never one quoted in a comment.
+ */
+function withDeclarations(values: Record<string, string>) {
+  return Object.entries(values).reduce(
+    (css, [name, value]) => css.replace(new RegExp(`^(\\s*--${name}:)[^;]+;`, "m"), `$1 ${value};`),
+    STYLES,
   )
 }
 
@@ -112,13 +115,14 @@ describe("styles.css", () => {
   })
 
   /**
-   * A product sets its gray with two numbers on `:root`, so they have to reach every neutral
-   * token: at `--gray-chroma: 0` each one is a true gray, and another `--gray-hue` moves each
-   * tinted one to it. A token that wrote a hue of its own would keep it and fail here.
+   * A product sets its gray with two numbers, so they have to reach every neutral token: at
+   * `--gray-chroma: 0` each one is a true gray, and another `--gray-hue` moves each tinted one to
+   * it. A token that wrote a hue of its own would keep it and fail here.
    */
   test("every neutral token takes its tone from --gray-hue and --gray-chroma", () => {
-    const untinted = withGray(250, 0)
-    const cool = withGray(250, 1)
+    const untinted = withDeclarations({ "gray-chroma": "0" })
+    // Two hues, so a token that writes a hue of its own cannot match both.
+    const tinted = [137, 311].map(hue => ({ hue, css: withDeclarations({ "gray-hue": `${hue}` }) }))
     // Everything but the accent, the status colours, the focus ring and the chart's hues; the
     // text on a solid is the ramp's ink, so it counts.
     const neutrals = readColorNames(STYLES).filter(
@@ -133,9 +137,11 @@ describe("styles.css", () => {
         if (plain.chroma !== 0) {
           failures.push(`${name} ${theme} keeps chroma ${plain.chroma} at --gray-chroma: 0`)
         }
-        const tinted = readToken(cool, name)[theme]
-        if (tinted.chroma > 0 && tinted.hue !== 250) {
-          failures.push(`${name} ${theme} keeps hue ${tinted.hue} at --gray-hue: 250`)
+        for (const { hue, css } of tinted) {
+          const color = readToken(css, name)[theme]
+          if (color.chroma > 0 && color.hue !== hue) {
+            failures.push(`${name} ${theme} keeps hue ${color.hue} at --gray-hue: ${hue}`)
+          }
         }
       }
     }
@@ -152,10 +158,7 @@ describe("styles.css", () => {
   test("the brand edge and the first chart series follow the brand tokens", () => {
     const accent = "light-dark(oklch(0.5 0.2 350), oklch(0.7 0.15 350))"
     const ink = "light-dark(oklch(0.45 0.2 350), oklch(0.8 0.1 350))"
-    const product = STYLES.replace(/--color-brand: [^;]+;/, `--color-brand: ${accent};`).replace(
-      /--color-brand-ink: [^;]+;/,
-      `--color-brand-ink: ${ink};`,
-    )
+    const product = withDeclarations({ "color-brand": accent, "color-brand-ink": ink })
 
     for (const theme of THEMES) {
       expect(readToken(product, "color-chart-1")[theme]).toEqual(
