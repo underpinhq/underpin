@@ -3,9 +3,9 @@ import { variants, type VariantProps } from "../lib/variants"
 
 const textLinkVariants = variants({
   // Underlined in every tone, because a link inside a sentence has no shape of its own to mark
-  // it: colour alone fails for a reader who cannot separate the two hues. The offset keeps the
-  // rule clear of the descenders.
-  base: "underline underline-offset-2 hover:text-ink",
+  // it: colour alone fails for a reader who cannot separate the two hues. The 1px rule sits 3px
+  // down, clear of the descenders, in the link's colour at 40%, and turns solid under the pointer.
+  base: "underline decoration-1 underline-offset-3 decoration-current/40 transition-[text-decoration-color] duration-150 ease-out hover:decoration-current",
 
   variants: {
     tone: {

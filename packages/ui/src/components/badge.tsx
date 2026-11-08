@@ -11,8 +11,10 @@ import { variants, type VariantProps } from "../lib/variants"
  * a "New". A badge rendered as a link or a button answers the pointer.
  */
 const badgeVariants = variants({
-  // Only outline badges draw an edge.
-  base: "inline-flex items-center rounded-sm font-display font-medium whitespace-nowrap",
+  // Every badge has a 1px border, clear unless the variant draws an edge, so soft, outline and
+  // solid badges of one size stand the same height: 16, 20 and 24px, the step's own line plus
+  // the border, and 1px of padding above and below from md up. Counts take tabular figures.
+  base: "inline-flex items-center rounded-sm border border-transparent font-display font-medium whitespace-nowrap tabular-nums",
 
   variants: {
     tone: {
@@ -28,9 +30,9 @@ const badgeVariants = variants({
       solid: "",
     },
     size: {
-      sm: "px-1 py-px gap-1 text-2xs/tight",
-      md: "px-1.5 py-0.75 gap-1.5 text-xs/tight",
-      lg: "px-2 py-1 gap-2 text-sm/tight rounded-md",
+      sm: "px-1 gap-1 text-2xs",
+      md: "px-1.5 py-px gap-1.5 text-xs",
+      lg: "px-2 py-px gap-2 text-sm rounded-md",
     },
   },
 
@@ -40,7 +42,7 @@ const badgeVariants = variants({
     {
       tone: "neutral",
       variant: "outline",
-      class: "border bg-canvas hover:[&[href],&[type]]:bg-fill-subtle",
+      class: "border-edge bg-canvas hover:[&[href],&[type]]:bg-fill-subtle",
     },
     {
       tone: "neutral",

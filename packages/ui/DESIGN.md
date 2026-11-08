@@ -93,15 +93,32 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
 ## Principles
 
 - Flat, near-neutral, one accent. Colour is rationed: the brand (steel blue, swapped per site
-  later) on charts, links, the ping and checked controls; status colours on deltas, badges and
-  callouts; the focus ring is its own fixed blue. Nothing else is coloured.
+  later) on charts and the data drawn like them (the chosen stat's underline, the bars behind
+  breakdown rows), links, the ping and checked controls; status colours on deltas, badges and
+  callouts; the focus ring is its own fixed blue. Nothing else is coloured. Data never wears the
+  grey of a state, so a bar never reads as a hovered or selected row.
 - The fewest elements that do the job. No decorative gradients, glows, icon-tile grids or
   illustrations. An empty state is a muted icon, a title, a sentence and at most one button.
-- Edges are 1px borders in the edge tokens; depth comes only from the shadow tokens (control,
-  card, tooltip, popup, modal, drawer, well). A selected row or radio card is a grey fill; the chosen
-  segment and a switch thumb are raised keys flush with a track, a well with no edge of its own.
+- Edges are 1px borders in the edge tokens, the ink at a fraction (white in dark), so a line
+  takes its tone from what it sits on; depth comes only from the shadow tokens (control, card,
+  tooltip, popup, modal, drawer, well). A selected row or radio card is a grey fill. The chosen
+  segment is a raised key flush with its track, and a switch's knob a raised key inset 2px in its
+  track; both tracks are the well, a tone below the card in dark, so the key is the lighter part.
+  The chosen stat in a strip carries a 2px underline in the first series colour.
+- A control that holds a value someone types or picks is a field: an input, a textarea, a
+  select, a combobox, a date picker, a search or copy input. Every field takes the field ground,
+  the strong edge and no shadow, with its value in ink at 400 and its placeholder muted, so a
+  form reads as one column of openings. A control that runs a command is a button, raised; a
+  toolbar's period picker is one, since it sits among commands.
 - A control answers a press. A raised surface loses its drop and sits on the page: a button
-  or a card with one link drops 1px, a menu row or a selected stat sinks into a well. Shadows stay crisp, a 1px drop and one short layer, never a long soft blur.
+  or a card with one link drops 1px, a menu row sinks into a well. Shadows under anything
+  resting on the page stay crisp, a 1px drop and one short layer, never a long soft blur; only
+  what floats over it (a popup, a dialog, a drawer) adds one faint long layer, so it separates
+  from a busy chart or table beneath.
+- Focus is one 2px ring in the focus blue, the same on every control, row, link and cell: drawn
+  over the element's own edge, 1px in and 1px out with no gap, so it reads as the edge turning
+  blue. On an invalid control the ring is the danger red, so the field an error belongs to stays
+  marked while it is being fixed.
 - Controls sit on one height scale: 24, 28, 32 (the default) and 36px. Type is Inter, with
   Geist Mono for machine strings (keys, IDs, snippets).
 - Spacing sits on the 4px grid. Every list of figures aligns into columns, and every column of

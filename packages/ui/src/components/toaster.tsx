@@ -41,12 +41,13 @@ export function Toaster({ className, ...props }: ComponentProps<typeof Sonner>) 
           info: "[&>[data-icon]]:text-ink-muted",
           loading: "[&>[data-icon]]:text-ink-muted",
           content: "min-w-0 grow",
-          description: "mt-0.5 font-normal text-ink-muted",
+          description: "mt-0.5 font-normal text-copy text-ink-muted",
           icon: "relative mt-px size-4 shrink-0",
           // Sonner renders the close button first and parks it in the corner with styles the
-          // unstyled toast never loads, so it is ordered to the end of the row here instead.
+          // unstyled toast never loads, so it is ordered to the end of the row here instead. Its
+          // 16px glyph sits in a 24px target, pulled back by the margins so the row keeps its size.
           closeButton:
-            "order-last mt-px size-4 shrink-0 cursor-pointer text-ink-muted transition-colors hover:text-ink [&>svg]:size-full",
+            "order-last -m-1 -mt-0.75 size-6 shrink-0 cursor-pointer rounded-sm p-1 text-ink-muted transition-colors hover:text-ink [&>svg]:size-full",
         },
       }}
       icons={{

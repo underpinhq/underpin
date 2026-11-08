@@ -214,7 +214,7 @@ function StatStripItem({
       className: cn(
         // The inset scales with the strip like the figure does, so a cell keeps its proportions
         // from a phone (16/12) up to the full desktop row (24/20).
-        "relative min-w-0 flex-1 px-[clamp(1rem,2cqw,1.5rem)] py-[clamp(0.75rem,1.5cqw,1.25rem)] text-start",
+        "group/stat relative min-w-0 flex-1 px-[clamp(1rem,2cqw,1.5rem)] py-[clamp(0.75rem,1.5cqw,1.25rem)] text-start",
         // Hairline divider before every neighbour: between the columns while the strip is
         // stacked, then between the cells of the single row. Hidden on whichever item starts
         // a row, which is every other one at two-up and every third at three-up.
@@ -228,14 +228,13 @@ function StatStripItem({
         "max-sm:[&:nth-child(n+3)]:after:block",
         "group-data-[row=lg]/strip:sm:max-lg:[&:nth-child(n+4)]:after:block",
         "group-data-[row=wide]/strip:sm:max-[1360px]:[&:nth-child(n+4)]:after:block",
-        // The cells run flush to the strip's edges, so the selected one is a soft fill over
-        // the full cell with no radius, and the hairlines either side of it stay. The value
-        // is full-strength whichever way; the label is muted until the cell is selected.
-        "data-selected:bg-fill data-selected:[&_[data-label]]:text-ink",
-        // The selected cell is a key held down: sunk into the card, as a pressed one is.
-        "data-selected:shadow-well",
-        // A hovered cell takes half the fill, so the selected one still reads as the one on. A
-        // press takes the whole of it and sinks, on the way to being selected.
+        // The selected cell carries a 2px bar in the first series colour along its bottom edge,
+        // where the chart it picks begins, as a tab marks its panel; the hairlines either side
+        // stay. The value is full-strength whichever way; the label is muted until the cell is
+        // selected.
+        "data-selected:[&_[data-label]]:text-ink",
+        // A cell other than the selected one takes the subtle fill under the pointer. A press
+        // takes the strong fill and sinks, on the way to being selected.
         "[&:is(button)]:transition-[background-color,box-shadow] [&:is(button)]:duration-150 [&:is(button)]:ease-out-expo",
         "[&:is(button)]:hover:not-data-selected:bg-fill-subtle [&:is(button)]:active:bg-fill-strong",
         "[&:is(button)]:active:shadow-well",
@@ -246,6 +245,10 @@ function StatStripItem({
       ),
       children: (
         <>
+          <span
+            aria-hidden
+            className="absolute inset-x-0 bottom-0 h-0.5 bg-chart-1 opacity-0 transition-opacity duration-150 ease-out group-data-selected/stat:opacity-100"
+          />
           <p
             data-label
             className="flex items-baseline justify-between gap-2 text-ink-muted text-sm"

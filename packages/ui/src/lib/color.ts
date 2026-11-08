@@ -70,13 +70,21 @@ export function formatHex(rgb: Rgb) {
     .join("")}`
 }
 
+/** `color` at `alpha` over `ground`, mixed in gamma-encoded sRGB as a browser blends a paint. */
+function blend(color: Rgb, alpha: number, ground: Rgb): Rgb {
+  return color.map((channel, index) => channel * alpha + (ground[index] ?? 0) * (1 - alpha)) as Rgb
+}
+
 /**
- * Every opaque colour token and gray step as hex, per theme. A translucent token (a `-subtle`
- * tint) or a mix (the scrim) has no single hex and is left out.
+ * Every opaque colour token and gray step as hex, per theme. A translucent edge is the hex it
+ * makes over a card's surface, which is where code that cannot blend (an email) draws its lines.
+ * Any other translucent token (a `-subtle` tint) or a mix (the scrim) has no single hex and is
+ * left out.
  */
 export function readOpaqueTokens(css: string): Record<Theme, Record<string, string>> {
   const names = [...css.matchAll(/--((?:color|gray)-[a-z0-9-]+):/g)].map(match => match[1] ?? "")
   const tokens: Record<Theme, Record<string, string>> = { light: {}, dark: {} }
+  const surface = readToken(css, "color-surface")
 
   for (const name of new Set(names)) {
     let value: Record<Theme, Oklch>
@@ -85,10 +93,17 @@ export function readOpaqueTokens(css: string): Record<Theme, Record<string, stri
     } catch {
       continue
     }
-    if (value.light.alpha < 1 || value.dark.alpha < 1) continue
 
     const key = name.replace(/^color-/, "")
-    for (const theme of THEMES) tokens[theme][key] = formatHex(toSrgb(value[theme]))
+    const translucent = value.light.alpha < 1 || value.dark.alpha < 1
+    if (translucent && !key.startsWith("edge")) continue
+
+    for (const theme of THEMES) {
+      const color = toSrgb(value[theme])
+      tokens[theme][key] = formatHex(
+        translucent ? blend(color, value[theme].alpha, toSrgb(surface[theme])) : color,
+      )
+    }
   }
 
   return tokens

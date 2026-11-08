@@ -4,8 +4,11 @@ import { variants, type VariantProps } from "../lib/variants"
 
 const inputVariants = variants({
   extend: interactiveVariants,
+  // A field is an opening in its card: its own ground, white in light and a tone under the card
+  // in dark, behind a stronger edge than the card's. Disabled, it fills in and keeps its value
+  // readable, so a value never reads as an empty field's placeholder.
   base: [
-    "appearance-none min-h-0 w-full self-stretch border bg-surface text-ink break-words focus:border-edge-strong disabled:text-ink-muted aria-disabled:text-ink-muted",
+    "appearance-none min-h-0 w-full self-stretch border border-edge-strong bg-field text-ink break-words disabled:bg-fill-subtle disabled:text-ink-secondary aria-disabled:bg-fill-subtle aria-disabled:text-ink-secondary",
     "text-control",
   ],
 

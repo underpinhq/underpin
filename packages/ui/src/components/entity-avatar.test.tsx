@@ -36,7 +36,7 @@ describe("EntityAvatar", () => {
 
     const view = await render(<EntityAvatar name="🚀 Rocket  Labs" />)
 
-    expect(document.body.textContent).toBe("🚀RL")
+    expect(document.body.textContent).toBe("🚀R")
 
     await view.unmount()
   })

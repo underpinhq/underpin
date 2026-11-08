@@ -20,7 +20,7 @@
  * Every colour is a `light-dark()` pair, resolved by the element's `color-scheme`: unset follows
  * the OS, `[data-theme="dark"|"light"]` forces one (see the base layer below). The set has seven
  * groups, and every token a component uses is one of them:
- *   - surfaces (`canvas`, `surface`, `overlay`): opaque, one per height
+ *   - surfaces (`canvas`, `surface`, `overlay`, `well`, `field`, `knob`): opaque, one per height
  *   - ink (`ink`, `ink-secondary`, `ink-muted`, `ink-inverse`): text and icons
  *   - fills and edges (`fill-subtle` … `edge-solid`): backgrounds and 1px outlines
  *   - brand (`brand`, `-ink`, `-subtle`, `-edge`, `-on`): checked controls, links, the first
@@ -39,41 +39,62 @@
     "Segoe UI Symbol", "Noto Color Emoji";
 
   /*
-   * Surfaces, ink, fills and edges are all steps of one gray ramp (`--gray-1` … `--gray-12`,
-   * in the base layer), so every neutral in the interface shares one hue. Surfaces sit off the
-   * ramp on its hue: white in light, two lifts above the canvas in dark.
+   * Surfaces, ink and fills are steps of one gray ramp (`--gray-1` … `--gray-12`, in the base
+   * layer), so every neutral in the interface shares one hue. Surfaces sit off the ramp on its
+   * hue: white in light, and in dark a lift of about 0.03 per height above the canvas.
    */
   --color-canvas: var(--gray-1);
-  --color-surface: light-dark(oklch(1 0 0), oklch(0.245 0.005 80));
-  --color-overlay: light-dark(oklch(1 0 0), oklch(0.268 0.005 80));
+  --color-surface: light-dark(oklch(1 0 0), oklch(0.212 0.003 80));
+  --color-overlay: light-dark(oklch(1 0 0), oklch(0.24 0.003 80));
+  /*
+   * Below the surface: the track of a segmented control, a tab row or a switch, and a sunk state.
+   * The fill in light; in dark a step under the canvas, so the key on it is the lighter part.
+   */
+  --color-well: light-dark(oklch(0.945 0.004 80), oklch(0.155 0.003 80));
+  /*
+   * The ground of a text field: white in light, the canvas in dark, so it reads as an opening
+   * in a card.
+   */
+  --color-field: light-dark(oklch(1 0 0), oklch(0.18 0.003 80));
+  /*
+   * The switch knob, off and on: white in light, and in dark mid grey on the well and near white
+   * on the brand.
+   */
+  --color-knob: light-dark(oklch(1 0 0), oklch(0.42 0.006 80));
+  --color-knob-on: light-dark(oklch(1 0 0), oklch(0.95 0.003 80));
 
   --color-ink: var(--gray-12);
   --color-ink-secondary: var(--gray-11);
   --color-ink-muted: var(--gray-9);
   /* The ink on a solid ink fill: a primary button, a tooltip, a checked neutral control. */
-  --color-ink-inverse: light-dark(oklch(0.985 0.002 80), oklch(0.218 0.004 80));
+  --color-ink-inverse: light-dark(oklch(0.985 0.002 80), oklch(0.18 0.003 80));
 
-  /* Hover, the track and the code block, pressed. Opaque, so a fill reads the same anywhere. */
+  /*
+   * Hover, selected and the code block, pressed. Opaque, so a fill reads the same anywhere and
+   * rows slide under a sticky one.
+   */
   --color-fill-subtle: var(--gray-2);
   --color-fill: var(--gray-3);
   --color-fill-strong: var(--gray-4);
 
   /*
-   * Dividers, the edge of a card or a field, and the edge of a focused field or around a
-   * control. Every 1px outline is a `border` in one of these; `border` alone draws `edge`.
+   * Hairlines: dividers and the edge of a card, a control or a field. Every 1px outline is a
+   * `border` in one of these; `border` alone draws `edge`. Each is the ink in light and white in
+   * dark at a fraction, so a hairline takes its tone from what it sits on: a card, the canvas, a
+   * fill or a tinted callout. Two bordered boxes must not overlap, or the shared line doubles.
    */
-  --color-edge-subtle: var(--gray-5);
-  --color-edge: var(--gray-6);
-  --color-edge-strong: var(--gray-7);
-  /* The edge of a raised control under the pointer: one step past the strong edge. */
-  --color-edge-solid: var(--gray-8);
+  --color-edge-subtle: light-dark(oklch(0.21 0.006 80 / 7%), oklch(1 0 0 / 6.5%));
+  --color-edge: light-dark(oklch(0.21 0.006 80 / 10.5%), oklch(1 0 0 / 9.5%));
+  --color-edge-strong: light-dark(oklch(0.21 0.006 80 / 17%), oklch(1 0 0 / 15%));
+  /* The edge of a small raised control under the pointer: one step past the strong edge. */
+  --color-edge-solid: light-dark(oklch(0.21 0.006 80 / 28%), oklch(1 0 0 / 24%));
 
   /*
    * The brand: the steel blue of the logo. Checked controls, links, the live ping and the first
    * chart series take it; a site theme swaps these four and nothing else.
    */
   --color-brand: light-dark(oklch(0.52 0.11 245), oklch(0.68 0.11 245));
-  --color-brand-ink: light-dark(oklch(0.46 0.11 245), oklch(0.74 0.1 245));
+  --color-brand-ink: light-dark(oklch(0.46 0.11 245), oklch(0.78 0.1 245));
   --color-brand-subtle: light-dark(oklch(0.52 0.11 245 / 10%), oklch(0.68 0.11 245 / 16%));
   --color-brand-edge: color-mix(in oklab, var(--color-brand-ink) 20%, transparent);
   --color-brand-on: light-dark(oklch(1 0 0), oklch(0.21 0.006 80));
@@ -100,7 +121,7 @@
   --color-warning-edge: color-mix(in oklab, var(--color-warning-ink) 20%, transparent);
   --color-warning-on: light-dark(oklch(1 0 0), oklch(0.21 0.006 80));
   --color-danger: light-dark(oklch(0.56 0.19 25), oklch(0.7 0.19 22));
-  --color-danger-ink: light-dark(oklch(0.51 0.2 27), oklch(0.72 0.18 22));
+  --color-danger-ink: light-dark(oklch(0.51 0.2 27), oklch(0.77 0.16 22));
   --color-danger-subtle: light-dark(oklch(0.56 0.19 25 / 10%), oklch(0.7 0.19 22 / 14%));
   --color-danger-edge: color-mix(in oklab, var(--color-danger-ink) 20%, transparent);
   --color-danger-on: light-dark(oklch(1 0 0), oklch(0.21 0.006 80));
@@ -108,47 +129,56 @@
   /* Categorical chart palette: the brand first, then four hues far enough apart to read as different series. */
   --color-chart-1: var(--color-brand);
   --color-chart-2: light-dark(oklch(0.62 0.13 158), oklch(0.77 0.16 158));
-  --color-chart-3: light-dark(oklch(0.7 0.15 70), oklch(0.8 0.16 75));
+  --color-chart-3: light-dark(oklch(0.64 0.15 70), oklch(0.8 0.16 75));
   --color-chart-4: light-dark(oklch(0.55 0.15 300), oklch(0.7 0.15 300));
   --color-chart-5: light-dark(oklch(0.58 0.17 25), oklch(0.7 0.17 25));
 
   /*
-   * The page behind a dialog or a sheet: the fill at 80%, unblurred. The page fades back
-   * rather than darkening, so the dialog stays the lightest surface and its own edge and shadow
-   * carry the separation.
+   * The page behind a dialog or a sheet, unblurred. In light the fill at 80%: the page fades back
+   * rather than darkening, so the dialog stays the lightest surface. In dark black at 50%, since a
+   * lighter veil would lift the page above the dialog.
    */
-  --color-scrim: color-mix(in oklab, var(--color-fill) 80%, transparent);
+  --color-scrim: light-dark(oklch(0.945 0.004 80 / 80%), oklch(0 0 0 / 50%));
 
   /*
    * The shadow under a raised surface and inside a sunken one. Black at both themes, stronger in
    * dark, where a drop must stay darker than the surface it falls on. `drop` is the crisp 1px
    * contact shadow, kept light so it does not read as a second line under the border. `drop-soft`
    * is the short second layer under a card, and a well's inner shadow. `drop-strong` is the second
-   * layer under anything that floats over the page.
+   * layer under anything that floats over the page, and `drop-ambient` its faint long third layer.
    */
   --color-drop: light-dark(oklch(0 0 0 / 7%), oklch(0 0 0 / 50%));
   --color-drop-soft: light-dark(oklch(0 0 0 / 5%), oklch(0 0 0 / 40%));
   --color-drop-strong: light-dark(oklch(0 0 0 / 14%), oklch(0 0 0 / 50%));
+  --color-drop-ambient: light-dark(oklch(0 0 0 / 8%), oklch(0 0 0 / 40%));
 
   /*
    * Depth only. An outline is a `border` in an edge colour, so a state that changes one never
-   * restates the other. Every shadow is the crisp 1px drop and at most one short layer, whose
-   * negative spread keeps it under the surface: no long soft blur, which reads as a glow rather
-   * than as an object resting on the page. `control` lifts a button, a checkbox, a radio, a
-   * switch's thumb or a picker's chosen option, and a press takes it away. `well` is anything
-   * sunk into its surface, and light falls from above, so its top edge is the dark one. `card`
-   * is a resting panel and `card-hover` a clickable card under the pointer. `popup` holds a menu,
-   * select or popover over the page, `tooltip` is the same idea at caption size, `modal` a dialog
-   * or bottom sheet, and `drawer` the modal shadow cast sideways.
+   * restates the other. Anything resting on the page takes the crisp 1px drop and at most one
+   * short layer, whose negative spread keeps it under the surface: no long soft blur, which reads
+   * as a glow rather than as an object resting on the page. Only what floats over the page, a
+   * popup, a dialog or a drawer, adds one faint long layer, so it separates from a busy chart or
+   * table beneath it. `control` lifts a button, a checkbox, a radio, a switch's knob or a picker's
+   * chosen option, and a press takes it away. `well` is anything sunk into its surface, and light
+   * falls from above, so its top edge is the dark one. `card` is a resting panel and `card-hover`
+   * a clickable card under the pointer. `popup` holds a menu, select or popover over the page,
+   * `tooltip` is the same idea at caption size, `modal` a dialog or bottom sheet, and `drawer` the
+   * modal shadow cast sideways.
    */
   --shadow-control: 0 1px 2px var(--color-drop);
   --shadow-well: inset 0 1px 2px var(--color-drop-soft);
   --shadow-card: 0 1px 2px var(--color-drop), 0 3px 4px -2px var(--color-drop-soft);
   --shadow-card-hover: 0 1px 2px var(--color-drop), 0 5px 6px -3px var(--color-drop-soft);
-  --shadow-popup: 0 1px 2px var(--color-drop), 0 4px 8px -4px var(--color-drop-strong);
+  --shadow-popup:
+    0 1px 2px var(--color-drop), 0 4px 8px -4px var(--color-drop-strong),
+    0 16px 24px -8px var(--color-drop-ambient);
   --shadow-tooltip: 0 1px 2px var(--color-drop), 0 3px 6px -3px var(--color-drop-strong);
-  --shadow-modal: 0 1px 2px var(--color-drop), 0 6px 8px -4px var(--color-drop-strong);
-  --shadow-drawer: 1px 0 2px var(--color-drop), 6px 0 8px -4px var(--color-drop-strong);
+  --shadow-modal:
+    0 1px 2px var(--color-drop), 0 6px 8px -4px var(--color-drop-strong),
+    0 24px 48px -12px var(--color-drop-ambient);
+  --shadow-drawer:
+    1px 0 2px var(--color-drop), 6px 0 8px -4px var(--color-drop-strong),
+    24px 0 48px -12px var(--color-drop-ambient);
 
   --tracking-micro: -0.0125em;
 
@@ -273,24 +303,26 @@
 
   /*
    * The gray ramp under every neutral token. One hue (80, a warm gray), chroma rising toward
-   * the middle and falling off at both ends, so all twelve steps read as one family. Step 1 is
-   * the canvas and step 12 the ink in both themes: 2–4 are fills, 5–7 edges, 8 a solid edge,
-   * 9 muted ink, 10 muted ink under the pointer, 11 secondary ink. Components never use a step
-   * directly; they use the token that names its job.
+   * the middle and falling off at both ends, so all twelve steps read as one family; dark keeps
+   * its chroma low, so the surfaces read as charcoal rather than brown. Step 1 is the canvas and
+   * step 12 the ink in both themes: 2–4 are fills (hover, selected, pressed, spaced so each reads
+   * apart from the next), 5–8 the solid greys behind the translucent edges, 9 muted ink, 10 muted
+   * ink under the pointer, 11 secondary ink. Dark ink stops short of white, which glares on the
+   * dark canvas. Components never use a step directly; they use the token that names its job.
    */
   :root {
-    --gray-1: light-dark(oklch(0.985 0.002 80), oklch(0.218 0.004 80));
-    --gray-2: light-dark(oklch(0.97 0.003 80), oklch(0.295 0.005 80));
-    --gray-3: light-dark(oklch(0.955 0.004 80), oklch(0.315 0.006 80));
-    --gray-4: light-dark(oklch(0.935 0.005 80), oklch(0.335 0.006 80));
-    --gray-5: light-dark(oklch(0.915 0.005 80), oklch(0.345 0.006 80));
-    --gray-6: light-dark(oklch(0.89 0.006 80), oklch(0.375 0.007 80));
-    --gray-7: light-dark(oklch(0.84 0.007 80), oklch(0.445 0.007 80));
-    --gray-8: light-dark(oklch(0.72 0.008 80), oklch(0.55 0.007 80));
-    --gray-9: light-dark(oklch(0.52 0.009 80), oklch(0.77 0.006 80));
-    --gray-10: light-dark(oklch(0.45 0.009 80), oklch(0.83 0.005 80));
-    --gray-11: light-dark(oklch(0.37 0.008 80), oklch(0.88 0.004 80));
-    --gray-12: light-dark(oklch(0.21 0.006 80), oklch(0.985 0.002 80));
+    --gray-1: light-dark(oklch(0.985 0.002 80), oklch(0.18 0.003 80));
+    --gray-2: light-dark(oklch(0.965 0.003 80), oklch(0.25 0.004 80));
+    --gray-3: light-dark(oklch(0.945 0.004 80), oklch(0.278 0.004 80));
+    --gray-4: light-dark(oklch(0.92 0.005 80), oklch(0.305 0.005 80));
+    --gray-5: light-dark(oklch(0.9 0.005 80), oklch(0.33 0.005 80));
+    --gray-6: light-dark(oklch(0.875 0.006 80), oklch(0.36 0.006 80));
+    --gray-7: light-dark(oklch(0.83 0.007 80), oklch(0.42 0.006 80));
+    --gray-8: light-dark(oklch(0.72 0.008 80), oklch(0.52 0.006 80));
+    --gray-9: light-dark(oklch(0.52 0.009 80), oklch(0.78 0.005 80));
+    --gray-10: light-dark(oklch(0.45 0.009 80), oklch(0.82 0.005 80));
+    --gray-11: light-dark(oklch(0.37 0.008 80), oklch(0.86 0.004 80));
+    --gray-12: light-dark(oklch(0.21 0.006 80), oklch(0.95 0.003 80));
   }
 
   /*
@@ -325,12 +357,19 @@
 
   /*
    * The one focus ring, wherever the browser judges focus worth showing (`:focus-visible`): a
-   * key press, or a text field however it took focus. Drawn over the element's own border;
-   * popups and menu items opt out with `outline-none`.
+   * key press, or a text field however it took focus. Every control, row, link and cell draws the
+   * same 2px ring over its own edge, 1px in and 1px out with no gap, so focus reads as the edge
+   * turning blue, and a row flush with a surface that clips keeps it whole. Popups and menu items
+   * opt out with `outline-none`.
    */
   :focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: -1px;
+  }
+
+  /* The ring covers an invalid control's danger edge, so it takes the danger colour instead. */
+  [aria-invalid="true"]:focus-visible {
+    outline-color: var(--color-danger);
   }
 
   /*

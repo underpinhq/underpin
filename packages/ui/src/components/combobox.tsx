@@ -49,7 +49,7 @@ function ComboboxTrigger({ children, className, size, ...props }: ComboboxTrigge
     >
       <span className="flex min-w-0 items-center gap-2 truncate">{children}</span>
       <ComboboxPrimitive.Icon
-        render={<ChevronsUpDownIcon className="ml-1 size-4 shrink-0 opacity-50" />}
+        render={<ChevronsUpDownIcon className="ml-1 size-3.5 shrink-0 text-ink-muted" />}
       />
     </ComboboxPrimitive.Trigger>
   )

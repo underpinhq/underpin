@@ -9,12 +9,15 @@ const COLOR_COLLECTION = "Color"
 const SCALE_COLLECTION = "Scale"
 
 // Text styles: the Figma name, the type step, the weight, an optional tracking token, and a line
-// height that overrides the step's own (`tight` is Tailwind's 1.25).
+// height that overrides the step's own (`tight` is Tailwind's 1.25). `optical` is tracking in
+// percent for Figma alone: the app sets headings from 20px up in Inter's Display cut through the
+// optical-size axis, which Figma's Inter lacks, so those styles tighten by Inter's own tracking
+// curve (-0.0223 + 0.185 × e^(-0.1745 × size), in em) to look as set.
 const TEXT_STYLES = [
-  { name: "heading/h1", step: "4xl", weight: "Semi Bold" },
-  { name: "heading/h2", step: "3xl", weight: "Semi Bold" },
-  { name: "heading/h3", step: "2xl", weight: "Medium" },
-  { name: "heading/h4", step: "xl", weight: "Medium" },
+  { name: "heading/h1", step: "4xl", weight: "Semi Bold", optical: -2.2 },
+  { name: "heading/h2", step: "3xl", weight: "Semi Bold", optical: -2.1 },
+  { name: "heading/h3", step: "2xl", weight: "Medium", optical: -1.9 },
+  { name: "heading/h4", step: "xl", weight: "Medium", optical: -1.7 },
   { name: "heading/h5", step: "base", weight: "Medium", tracking: "micro" },
   { name: "heading/h6", step: "sm", weight: "Medium" },
   { name: "text/sm", step: "sm", weight: "Regular" },
@@ -26,9 +29,9 @@ const TEXT_STYLES = [
   { name: "text/2xs", step: "2xs", weight: "Regular" },
   { name: "text/2xs-medium", step: "2xs", weight: "Medium" },
   { name: "text/figure", step: "figure", weight: "Semi Bold", tracking: "figure" },
-  { name: "badge/sm", step: "2xs", weight: "Medium", leading: "tight" },
-  { name: "badge/md", step: "xs", weight: "Medium", leading: "tight" },
-  { name: "badge/lg", step: "sm", weight: "Medium", leading: "tight" },
+  { name: "badge/sm", step: "2xs", weight: "Medium" },
+  { name: "badge/md", step: "xs", weight: "Medium" },
+  { name: "badge/lg", step: "sm", weight: "Medium" },
   { name: "mono/xs", step: "xs", weight: "Regular", mono: true },
 ]
 
@@ -255,7 +258,10 @@ for (const spec of TEXT_STYLES) {
       : spec.step === "figure"
         ? { unit: "PERCENT", value: Math.round((step.lineHeight / step.size) * 100) }
         : { unit: "PIXELS", value: step.lineHeight }
-  const letterSpacing = { unit: "PERCENT", value: (tracking.get(spec.tracking)?.value ?? 0) * 100 }
+  const letterSpacing = {
+    unit: "PERCENT",
+    value: spec.optical ?? (tracking.get(spec.tracking)?.value ?? 0) * 100,
+  }
   const next = { fontName, fontSize: step.size, lineHeight, letterSpacing }
   for (const [key, value] of Object.entries(next)) {
     // Figma adds `variationSettings` to a font it reads back, so only the name is compared.

@@ -51,11 +51,12 @@ export const popupBackdropClasses =
   "pointer-events-none fixed inset-0 z-50 touch-none pointer-coarse:pointer-events-auto"
 
 /**
- * The panel every floating list and popover is drawn on: popover fill, rounded corners, and a 1px
- * border over `shadow-popup`. Menu, Combobox, Select, Autocomplete and Popover share it so they
+ * The panel every floating list and popover is drawn on: popover fill, 8px corners, and a 1px
+ * border over `shadow-popup`. The corners nest the 4px rows inside: the list's 4px padding plus
+ * the row's radius. Menu, Combobox, Select, Autocomplete, Popover and the toast share it so they
  * read as the same card.
  */
-export const popupSurfaceClasses = "rounded-md border bg-overlay text-ink shadow-popup"
+export const popupSurfaceClasses = "rounded-lg border bg-overlay text-ink shadow-popup"
 
 /**
  * A single chevron in a button's suffix, turning over while the button's menu is open so it
@@ -127,8 +128,9 @@ export const rowPressClasses =
 export const popupItemClasses = cn(
   "flex cursor-pointer select-none items-center rounded-sm py-1.5",
   "text-control",
-  "text-ink-secondary outline-none focus:bg-fill-subtle focus:text-ink-secondary data-highlighted:bg-fill-subtle data-highlighted:text-ink-secondary data-disabled:cursor-not-allowed data-disabled:opacity-50",
-  // A press goes two steps past the highlight and sinks, so the row answers before the menu
+  "text-ink-secondary outline-none focus:bg-fill focus:text-ink data-highlighted:bg-fill data-highlighted:text-ink data-disabled:cursor-not-allowed data-disabled:opacity-50",
+  // The highlight is the only keyboard cue in a list, so it takes the full fill and the ink rather
+  // than a hover tint. A press goes a step past it and sinks, so the row answers before the menu
   // closes. A disabled row does not answer.
   "transition-[background-color,color,box-shadow] duration-75 ease-out not-data-disabled:active:bg-fill-strong not-data-disabled:active:text-ink",
   "not-data-disabled:active:shadow-well",

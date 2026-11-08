@@ -14,7 +14,7 @@ const buttonVariants = variants({
     buttonInteractiveClasses,
     "group/button inline-flex items-center justify-center font-medium text-start rounded-md hover:z-10",
     "text-control",
-    "disabled:opacity-60 aria-disabled:opacity-60",
+    "disabled:opacity-50 aria-disabled:opacity-50 data-pending:disabled:opacity-100",
     "relative transition-[color,background-color,border-color,box-shadow,opacity,translate] duration-150 ease-out-expo",
   ],
 
@@ -104,7 +104,10 @@ const buttonAffixClasses = "shrink-0 first:-ml-0.5 last:-mr-0.5 [svg]:size-3.5"
 const buttonSquareClasses = "px-0 aspect-square"
 const buttonSquareAffixClasses = "shrink-0 [svg]:size-3.5"
 
-/** Hidden while the button is pending, so only the spinner reads as content. */
+/**
+ * Hidden while a button with no leading icon is pending, so only the spinner reads as content. A
+ * button with one keeps its label, since the spinner takes the icon's place.
+ */
 const buttonPendingClasses = "group-data-pending/button:text-transparent"
 
 export type ButtonProps = Omit<useRender.ComponentProps<"button">, "size" | "prefix"> &
@@ -163,7 +166,7 @@ function Button({
             slot(isValidElement(children) ? children : <span>{children}</span>, {
               className: cn(
                 "flex-1 truncate only:flex-initial has-[div]:contents",
-                buttonPendingClasses,
+                !prefix && buttonPendingClasses,
               ),
             })}
 

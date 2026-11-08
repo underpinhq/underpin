@@ -43,7 +43,7 @@ export const segmentedVariants = variants({
       // its own, so the two read as one control, the way a switch's thumb meets its track. No
       // inset and no gap between options.
       segmented: {
-        root: "rounded-md bg-fill shadow-well",
+        root: "rounded-md bg-well shadow-well",
         indicator: "rounded-md border border-edge-strong bg-surface shadow-control",
       },
       // The same box with nothing drawn around it: no track and no edge, the chosen option on
@@ -56,12 +56,12 @@ export const segmentedVariants = variants({
       },
     },
     // The control scale, on the options rather than the row, so a row that wraps grows by
-    // whole lines and a row that pads itself keeps its options' height: md is 32px with 13px
-    // labels, sm 28px for a card header, xs 24px for a control inside a menu row, both with
-    // 12px labels.
+    // whole lines and a row that pads itself keeps its options' height: md is 32px and sm 28px,
+    // for a card header, both with 13px labels like every control of their size; xs is 24px
+    // with 12px labels, for a control inside a menu row.
     size: {
       md: { item: "h-control rounded-md px-2.5 text-control" },
-      sm: { item: "h-7 rounded-md px-2 text-xs" },
+      sm: { item: "h-7 rounded-md px-2 text-control" },
       xs: { root: "rounded", indicator: "rounded", item: "h-6 rounded px-1.5 text-xs" },
     },
     // An option that is only an icon: a square of the option's height, the icon 14px, or 12px

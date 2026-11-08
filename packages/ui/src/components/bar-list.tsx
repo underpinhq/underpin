@@ -8,7 +8,7 @@ import { Skeleton } from "./skeleton"
  * Ranked breakdown list: each row is a label sitting on a soft bar whose width is the row's
  * share of the largest value, measured across the whole row, with the figures right-aligned
  * beside it. It is a real `<table>` on auto layout, so every figure column is exactly as wide
- * as its own widest cell — its column name included — rather than every column sharing one
+ * as its own widest cell (its column name included) rather than every column sharing one
  * width cut to fit the longest name. Compose it as `BarList` → `BarList.Header` +
  * `BarList.Body` (or `BarList.Skeleton`), so the names and the figures share the columns.
  *
@@ -17,7 +17,7 @@ import { Skeleton } from "./skeleton"
  *
  * The bar and the overlay span the row but hang off the label cell, not the `<tr>`: Safari
  * never made a positioned table row a containing block (WebKit 240961), so anything absolute
- * inside one lands on the nearest positioned ancestor outside the table — the card — and every
+ * inside one lands on the nearest positioned ancestor outside the table (the card), and every
  * row's bar ran the card's full height and painted over the rows above it. A cell is honoured
  * everywhere, and the wrapper is a container so `100cqw` is the table's width, which is what
  * a share of the row measures against.
@@ -90,14 +90,14 @@ export type BarListRowProps = Omit<ComponentProps<"tr">, "children"> & {
   format?: NumberFormat
   /**
    * The figure that leads the row (revenue, a conversion rate), in the column right after the
-   * label — the same place on a card and in the full list beside it.
+   * label: the same place on a card and in the full list beside it.
    */
   secondaryValue?: number | string
   secondaryFormat?: NumberFormat
   /** Styles the secondary figure, e.g. tinting money apart from the counts around it. */
   secondaryClassName?: string
   /**
-   * Further muted figures in their own columns between the secondary one and the value — for
+   * Further muted figures in their own columns between the secondary one and the value, for
    * a wide list (a dialog) that has room for figures the card holds back.
    */
   extras?: { value: ReactNode; className?: string }[]
@@ -106,7 +106,7 @@ export type BarListRowProps = Omit<ComponentProps<"tr">, "children"> & {
    */
   href?: string
   /**
-   * An element laid over the whole row — a click-to-filter button, say. It renders inside the
+   * An element laid over the whole row, such as a click-to-filter button. It renders inside the
    * label cell, which positions it; give it `rowSpanClasses` to cover every column. Give it a
    * `z-index`: the figure cells are positioned and come after it, so at `z-auto` they would
    * paint over it and swallow every click outside the label. Keep it under the `href` arrow's
@@ -135,7 +135,7 @@ function BarListRow({
 }: BarListRowProps) {
   // Clamped at both ends. The low end guards a negative value and the divide by zero; the
   // high end guards a `share` override above 1, or a `max` computed from a filtered subset
-  // while `value` comes from the full set — the bar is absolutely positioned, so it would
+  // while `value` comes from the full set. The bar is absolutely positioned, so it would
   // run past the row's right edge and under the value column.
   const share = Math.min(Math.max(shareOverride ?? (max > 0 ? value / max : 0), 0), 1)
 
@@ -148,11 +148,12 @@ function BarListRow({
       <td className={labelCellClasses}>
         {/* The bar spans the whole row, so a 100% share runs edge to edge behind label and
             value alike; the text sits above it. A clip draws the share, since a list changes
-            every bar at once and animating their widths would lay the rows out on each frame. */}
+            every bar at once and animating their widths would lay the rows out on each frame.
+            The brand tint marks it as data, so a bar never reads as a hovered or selected row. */}
         <div
           aria-hidden
           data-bar
-          className="absolute inset-y-0 left-0 w-[100cqw] bg-fill transition-[clip-path] duration-250 ease-out-expo [clip-path:inset(0_calc(100%-max(var(--bar-share)*100%,0.375rem))_0_0_round_var(--radius-md))]"
+          className="absolute inset-y-0 left-0 w-[100cqw] bg-brand-subtle transition-[clip-path] duration-250 ease-out-expo [clip-path:inset(0_calc(100%-max(var(--bar-share)*100%,0.375rem))_0_0_round_var(--radius-md))]"
         />
 
         <div className="relative flex items-center gap-2">
@@ -229,14 +230,14 @@ export type BarListHeaderProps = Omit<ComponentProps<"thead">, "children"> & {
   value: ReactNode
   /**
    * Pin the names to the top of the nearest scroll container, for a list long enough to scroll
-   * (the full list in a dialog) — the figures stay named however far down you are. Give the
+   * (the full list in a dialog), so the figures stay named however far down you are. Give the
    * scroll container no top padding: the names then start where they stick and never move.
    */
   sticky?: boolean
 }
 
 /**
- * Column names over a `BarList`, in the rows' own columns — the table lines them up, and each
+ * Column names over a `BarList`, in the rows' own columns: the table lines them up, and each
  * name is free to be as wide as it needs. Keep it inside the same `BarList` as whatever swaps
  * the rows for their skeleton, and the card keeps one height across loading and loaded; drop
  * the whole table for an empty or error state, or the names stand over nothing.
@@ -250,11 +251,11 @@ function BarListHeader({
   ...props
 }: BarListHeaderProps) {
   // Sticky rides the cells, not the `<thead>`: a table section only sticks in newer browsers,
-  // and each cell has to carry the background itself — `border-separate` leaves gaps a
+  // and each cell has to carry the background itself: `border-separate` leaves gaps a
   // section-level background never paints, which the rows would show through. A sticky
   // element is held inside its scroll container's padding, so padding there would leave a band
   // over the names that the rows pass through; the room above belongs outside the container.
-  // `z-20`, over the rows' `z-10` arrows — same z, later in the DOM, and they paint over it.
+  // `z-20`, over the rows' `z-10` arrows: at the same z, later in the DOM, they paint over it.
   const stickyClasses = sticky && "sticky top-0 z-20 bg-surface"
   // No top padding: the parent's padding is the room over the names. 8px plus the row gap
   // puts the first bar 12px under them, matching the 12px above.

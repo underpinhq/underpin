@@ -429,6 +429,8 @@ function DialogFooter({ className, ...props }: ComponentProps<"div">) {
     <div
       className={cn(
         "flex flex-col flex-wrap gap-2 border-t bg-canvas px-6 py-4 sm:flex-row sm:justify-end",
+        // A long dialog scrolls under its actions rather than taking them out of view.
+        !sheet && "sticky bottom-0 z-10",
         // The control type scale, as on a card's footer, so an `InlineAction` lines up with
         // the buttons beside it.
         "text-control",

@@ -4,45 +4,46 @@ import { Avatar, AvatarFallback, AvatarImage } from "./avatar"
 
 /**
  * The initials standing in for a missing image: a name of two characters or less as it is,
- * otherwise the first letter of each word, capped at `max` (uncapped when `max` is 0). Counted
- * by code point, so an emoji stays whole.
+ * otherwise the first letter of each of its first two words. Counted by code point, so an emoji
+ * stays whole.
  */
-function formatInitials(name: string, max = 0) {
+function formatInitials(name: string) {
   const value = name.trim()
 
   if (Array.from(value).length <= 2) {
     return value.toUpperCase()
   }
 
-  const initials = value
+  return value
     .split(/\s+/)
     .filter(Boolean)
+    .slice(0, 2)
     .map(word => Array.from(word)[0]?.toUpperCase() ?? "")
-
-  return (max > 0 ? initials.slice(0, max) : initials).join("")
+    .join("")
 }
 
-// Radius lives on the root, which clips its children. The edge is an inset outline rather than
-// a border, so it draws over the artwork instead of shrinking the box it sits in.
+// Radius lives on the root, which clips its children, and grows with the box (4, 8 and 12px). The
+// edge is an inset outline rather than a border, so it draws over the artwork instead of shrinking
+// the box it sits in. Initials are two letters at most, in 500, about 40% of the box.
 const entityAvatar = variants({
   slots: {
-    root: "rounded-md outline outline-ink/10 -outline-offset-1",
+    root: "outline outline-edge-subtle -outline-offset-1",
     image: "p-[7.5%]",
-    fallback: "",
+    fallback: "font-medium text-ink-secondary",
   },
 
   variants: {
     size: {
-      // 20px: the identity mark of a nav row or menu item, with no edge, flush, two initials.
+      // 20px: the identity mark of a nav row or menu item, flush.
       sm: {
-        root: "size-5 rounded-sm outline-none",
+        root: "size-5 rounded-sm",
         image: "p-0",
-        fallback: "text-xs",
+        fallback: "text-2xs",
       },
       // 36px: list rows and cards.
-      md: { root: "size-9" },
+      md: { root: "size-9 rounded-lg", fallback: "text-control" },
       // 56px: the logo field.
-      lg: { root: "size-14" },
+      lg: { root: "size-14 rounded-xl", fallback: "text-xl" },
     },
     /**
      * Drop the inset around the image, for artwork that already fills its square (a favicon).
@@ -97,7 +98,7 @@ export function EntityAvatar({
       {src && <AvatarImage src={src} alt="" className={styles.image()} />}
 
       <AvatarFallback className={styles.fallback()}>
-        {fallback ?? formatInitials(name, size === "sm" ? 2 : 3)}
+        {fallback ?? formatInitials(name)}
       </AvatarFallback>
     </Avatar>
   )

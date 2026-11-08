@@ -9,7 +9,7 @@ const labelVariants = variants({
   variants: {
     isRequired: {
       // The empty alternative text after the slash keeps a screen reader from reading the star.
-      true: "after:ml-0.5 after:text-danger after:content-['*'_/_'']",
+      true: "after:ml-0.5 after:text-danger-ink after:content-['*'_/_'']",
     },
   },
 })

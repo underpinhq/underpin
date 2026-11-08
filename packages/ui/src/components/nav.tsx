@@ -70,10 +70,11 @@ export const navItem = variants({
         "text-control",
         // A 16px glyph drawn inside the 20px column an avatar fills.
         "[&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:p-0.5",
-        // The current page keeps its fill under the pointer: the longer selector outranks the
-        // ghost hover, so hovering where you are never looks like leaving it.
-        "aria-[current=page]:text-ink aria-[current=page]:bg-fill",
-        "aria-[current=page]:hover:not-aria-disabled:bg-fill",
+        // The current page takes the strong fill, two steps past a hovered row's, and keeps it
+        // under the pointer: the longer selector outranks the ghost hover, so a hovered row never
+        // looks current and hovering where you are never looks like leaving it.
+        "aria-[current=page]:text-ink aria-[current=page]:bg-fill-strong",
+        "aria-[current=page]:hover:not-aria-disabled:bg-fill-strong",
       ],
       outline: "h-control py-0 bg-surface",
       flat: "h-8",

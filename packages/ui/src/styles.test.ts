@@ -9,8 +9,8 @@ import { readToken, THEMES, toSrgb, type Rgb } from "./lib/color"
  * does the colour maths.
  */
 const STYLES = readFileSync(join(import.meta.dir, "styles.css"), "utf8")
-// Every opaque surface body text sits on: the page, a card, a popup, a fill.
-const SURFACES = ["canvas", "surface", "overlay", "fill"]
+// Every opaque surface body text sits on: the page, a card, a popup, a fill, a well, a field.
+const SURFACES = ["canvas", "surface", "overlay", "fill", "well", "field"]
 
 function getToken(name: string) {
   return readToken(STYLES, name)

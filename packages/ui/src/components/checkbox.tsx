@@ -36,13 +36,13 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
       <CheckboxPrimitive.Indicator className="flex">
         <CheckIcon
           size={12}
-          strokeWidth={2.5}
+          strokeWidth={2}
           absoluteStrokeWidth
           className="in-data-indeterminate:hidden"
         />
         <DashIcon
           size={12}
-          strokeWidth={2.5}
+          strokeWidth={2}
           absoluteStrokeWidth
           className="hidden in-data-indeterminate:block"
         />
