@@ -31,6 +31,12 @@
  * Every coloured role takes the same suffixes: the solid, `-ink` for text on the canvas
  * (>= 4.5:1 there), `-subtle` for a tinted fill, `-edge` for the 1px edge around that fill, `-on`
  * for text and icons on the solid.
+ *
+ * A product built on the package sets its own look in its stylesheet, after this one's import,
+ * with two kinds of declaration on `:root`: the gray as two numbers (`--gray-hue` and
+ * `--gray-chroma`, in the base layer below), and the accent as the brand tokens (`--color-brand`,
+ * `--color-brand-ink`, `--color-brand-subtle`, and `--color-brand-on` for an accent light enough
+ * to need dark text). The edge around a brand tint and the first chart series follow the brand.
  */
 @theme {
   --system-font:
@@ -41,33 +47,52 @@
   /*
    * Surfaces, ink and fills are steps of one gray ramp (`--gray-1` … `--gray-12`, in the base
    * layer), so every neutral in the interface shares one hue. Surfaces sit off the ramp on its
-   * hue: white in light, and in dark a lift of about 0.03 per height above the canvas.
+   * hue: white in light, and in dark a lift of about 0.03 per height above the canvas. Every
+   * neutral reads the gray's two settings, so none writes a hue of its own.
    */
   --color-canvas: var(--gray-1);
-  --color-surface: light-dark(oklch(1 0 0), oklch(0.212 0.003 80));
-  --color-overlay: light-dark(oklch(1 0 0), oklch(0.24 0.003 80));
+  --color-surface: light-dark(
+    oklch(1 0 0),
+    oklch(0.212 calc(0.003 * var(--gray-chroma)) var(--gray-hue))
+  );
+  --color-overlay: light-dark(
+    oklch(1 0 0),
+    oklch(0.24 calc(0.003 * var(--gray-chroma)) var(--gray-hue))
+  );
   /*
    * Below the surface: the track of a segmented control, a tab row or a switch, and a sunk state.
    * The fill in light; in dark a step under the canvas, so the key on it is the lighter part.
    */
-  --color-well: light-dark(oklch(0.945 0.004 80), oklch(0.155 0.003 80));
+  --color-well: light-dark(
+    oklch(0.945 calc(0.004 * var(--gray-chroma)) var(--gray-hue)),
+    oklch(0.155 calc(0.003 * var(--gray-chroma)) var(--gray-hue))
+  );
   /*
    * The ground of a text field: white in light, the canvas in dark, so it reads as an opening
    * in a card.
    */
-  --color-field: light-dark(oklch(1 0 0), oklch(0.18 0.003 80));
+  --color-field: light-dark(
+    oklch(1 0 0),
+    oklch(0.18 calc(0.003 * var(--gray-chroma)) var(--gray-hue))
+  );
   /*
    * The switch knob, off and on: white in light, and in dark mid grey on the well and near white
    * on the brand.
    */
-  --color-knob: light-dark(oklch(1 0 0), oklch(0.42 0.006 80));
-  --color-knob-on: light-dark(oklch(1 0 0), oklch(0.95 0.003 80));
+  --color-knob: light-dark(
+    oklch(1 0 0),
+    oklch(0.42 calc(0.006 * var(--gray-chroma)) var(--gray-hue))
+  );
+  --color-knob-on: light-dark(
+    oklch(1 0 0),
+    oklch(0.95 calc(0.003 * var(--gray-chroma)) var(--gray-hue))
+  );
 
   --color-ink: var(--gray-12);
   --color-ink-secondary: var(--gray-11);
   --color-ink-muted: var(--gray-9);
   /* The ink on a solid ink fill: a primary button, a tooltip, a checked neutral control. */
-  --color-ink-inverse: light-dark(oklch(0.985 0.002 80), oklch(0.18 0.003 80));
+  --color-ink-inverse: var(--gray-1);
 
   /*
    * Hover, selected and the code block, pressed. Opaque, so a fill reads the same anywhere and
@@ -83,25 +108,38 @@
    * dark at a fraction, so a hairline takes its tone from what it sits on: a card, the canvas, a
    * fill or a tinted callout. Two bordered boxes must not overlap, or the shared line doubles.
    */
-  --color-edge-subtle: light-dark(oklch(0.21 0.006 80 / 7%), oklch(1 0 0 / 6.5%));
-  --color-edge: light-dark(oklch(0.21 0.006 80 / 10.5%), oklch(1 0 0 / 9.5%));
-  --color-edge-strong: light-dark(oklch(0.21 0.006 80 / 17%), oklch(1 0 0 / 15%));
+  --color-edge-subtle: light-dark(
+    color-mix(in oklab, var(--gray-ink) 7%, transparent),
+    oklch(1 0 0 / 6.5%)
+  );
+  --color-edge: light-dark(
+    color-mix(in oklab, var(--gray-ink) 10.5%, transparent),
+    oklch(1 0 0 / 9.5%)
+  );
+  --color-edge-strong: light-dark(
+    color-mix(in oklab, var(--gray-ink) 17%, transparent),
+    oklch(1 0 0 / 15%)
+  );
   /* The edge of a small raised control under the pointer: one step past the strong edge. */
-  --color-edge-solid: light-dark(oklch(0.21 0.006 80 / 28%), oklch(1 0 0 / 24%));
+  --color-edge-solid: light-dark(
+    color-mix(in oklab, var(--gray-ink) 28%, transparent),
+    oklch(1 0 0 / 24%)
+  );
 
   /*
    * The brand: the steel blue of the logo. Checked controls, links, the live ping and the first
-   * chart series take it; a site theme swaps these four and nothing else.
+   * chart series take it. A product sets its own accent by declaring these on `:root`; the edge
+   * and `--color-chart-1` follow from them.
    */
   --color-brand: light-dark(oklch(0.52 0.11 245), oklch(0.68 0.11 245));
   --color-brand-ink: light-dark(oklch(0.46 0.11 245), oklch(0.78 0.1 245));
   --color-brand-subtle: light-dark(oklch(0.52 0.11 245 / 10%), oklch(0.68 0.11 245 / 16%));
   --color-brand-edge: color-mix(in oklab, var(--color-brand-ink) 20%, transparent);
-  --color-brand-on: light-dark(oklch(1 0 0), oklch(0.21 0.006 80));
+  --color-brand-on: light-dark(oklch(1 0 0), var(--gray-ink));
 
   /*
    * The keyboard focus ring. A vivid blue of its own, fixed across themes, so a focused
-   * control never reads as a checked one and a site theme never hides focus.
+   * control never reads as a checked one and a product's own accent never hides focus.
    */
   --color-focus: light-dark(oklch(0.58 0.2 255), oklch(0.72 0.16 255));
 
@@ -114,17 +152,17 @@
   --color-success-ink: light-dark(oklch(0.5 0.14 150), oklch(0.78 0.15 152));
   --color-success-subtle: light-dark(oklch(0.62 0.16 150 / 10%), oklch(0.72 0.16 152 / 14%));
   --color-success-edge: color-mix(in oklab, var(--color-success-ink) 20%, transparent);
-  --color-success-on: light-dark(oklch(1 0 0), oklch(0.21 0.006 80));
+  --color-success-on: light-dark(oklch(1 0 0), var(--gray-ink));
   --color-warning: light-dark(oklch(0.57 0.15 62), oklch(0.8 0.16 75));
   --color-warning-ink: light-dark(oklch(0.54 0.16 49), oklch(0.83 0.17 85));
   --color-warning-subtle: light-dark(oklch(0.77 0.17 70 / 14%), oklch(0.8 0.16 75 / 14%));
   --color-warning-edge: color-mix(in oklab, var(--color-warning-ink) 20%, transparent);
-  --color-warning-on: light-dark(oklch(1 0 0), oklch(0.21 0.006 80));
+  --color-warning-on: light-dark(oklch(1 0 0), var(--gray-ink));
   --color-danger: light-dark(oklch(0.56 0.19 25), oklch(0.7 0.19 22));
   --color-danger-ink: light-dark(oklch(0.51 0.2 27), oklch(0.77 0.16 22));
   --color-danger-subtle: light-dark(oklch(0.56 0.19 25 / 10%), oklch(0.7 0.19 22 / 14%));
   --color-danger-edge: color-mix(in oklab, var(--color-danger-ink) 20%, transparent);
-  --color-danger-on: light-dark(oklch(1 0 0), oklch(0.21 0.006 80));
+  --color-danger-on: light-dark(oklch(1 0 0), var(--gray-ink));
 
   /* Categorical chart palette: the brand first, then four hues far enough apart to read as different series. */
   --color-chart-1: var(--color-brand);
@@ -138,7 +176,10 @@
    * rather than darkening, so the dialog stays the lightest surface. In dark black at 50%, since a
    * lighter veil would lift the page above the dialog.
    */
-  --color-scrim: light-dark(oklch(0.945 0.004 80 / 80%), oklch(0 0 0 / 50%));
+  --color-scrim: light-dark(
+    oklch(0.945 calc(0.004 * var(--gray-chroma)) var(--gray-hue) / 80%),
+    oklch(0 0 0 / 50%)
+  );
 
   /*
    * The shadow under a raised surface and inside a sunken one. Black at both themes, stronger in
@@ -302,27 +343,82 @@
   }
 
   /*
-   * The gray ramp under every neutral token. One hue (80, a warm gray), chroma rising toward
-   * the middle and falling off at both ends, so all twelve steps read as one family; dark keeps
-   * its chroma low, so the surfaces read as charcoal rather than brown. Step 1 is the canvas and
-   * step 12 the ink in both themes: 2–4 are fills (hover, selected, pressed, spaced so each reads
-   * apart from the next), 5–8 the solid greys behind the translucent edges, 9 muted ink, 10 muted
-   * ink under the pointer, 11 secondary ink. Dark ink stops short of white, which glares on the
-   * dark canvas. Components never use a step directly; they use the token that names its job.
+   * The gray, in two numbers that the ramp below and every neutral token read: `--gray-hue`, and
+   * `--gray-chroma`, which scales the ramp's chroma (1 is the ladder as written, 0 a neutral
+   * gray). The default is a warm gray. A product sets its own by declaring them on `:root` in its
+   * stylesheet, after this one: `:root { --gray-chroma: 0; }` gives a neutral gray. They are
+   * numbers rather than colours, so the line passes `lint:colors`.
    */
   :root {
-    --gray-1: light-dark(oklch(0.985 0.002 80), oklch(0.18 0.003 80));
-    --gray-2: light-dark(oklch(0.965 0.003 80), oklch(0.25 0.004 80));
-    --gray-3: light-dark(oklch(0.945 0.004 80), oklch(0.278 0.004 80));
-    --gray-4: light-dark(oklch(0.92 0.005 80), oklch(0.305 0.005 80));
-    --gray-5: light-dark(oklch(0.9 0.005 80), oklch(0.33 0.005 80));
-    --gray-6: light-dark(oklch(0.875 0.006 80), oklch(0.36 0.006 80));
-    --gray-7: light-dark(oklch(0.83 0.007 80), oklch(0.42 0.006 80));
-    --gray-8: light-dark(oklch(0.72 0.008 80), oklch(0.52 0.006 80));
-    --gray-9: light-dark(oklch(0.52 0.009 80), oklch(0.78 0.005 80));
-    --gray-10: light-dark(oklch(0.45 0.009 80), oklch(0.82 0.005 80));
-    --gray-11: light-dark(oklch(0.37 0.008 80), oklch(0.86 0.004 80));
-    --gray-12: light-dark(oklch(0.21 0.006 80), oklch(0.95 0.003 80));
+    --gray-hue: 80;
+    --gray-chroma: 1;
+  }
+
+  /*
+   * The gray ramp under every neutral token. One hue, chroma rising toward the middle and falling
+   * off at both ends, so all twelve steps read as one family; dark keeps its chroma low, so the
+   * surfaces read as charcoal rather than coloured. Step 1 is the canvas and step 12 the ink in
+   * both themes: 2–4 are fills (hover, selected, pressed, spaced so each reads apart from the
+   * next), 5–8 the solid greys behind the translucent edges, 9 muted ink, 10 muted ink under the
+   * pointer, 11 secondary ink. Dark ink stops short of white, which glares on the dark canvas.
+   * Components never use a step directly; they use the token that names its job.
+   */
+  :root {
+    --gray-1: light-dark(
+      oklch(0.985 calc(0.002 * var(--gray-chroma)) var(--gray-hue)),
+      oklch(0.18 calc(0.003 * var(--gray-chroma)) var(--gray-hue))
+    );
+    --gray-2: light-dark(
+      oklch(0.965 calc(0.003 * var(--gray-chroma)) var(--gray-hue)),
+      oklch(0.25 calc(0.004 * var(--gray-chroma)) var(--gray-hue))
+    );
+    --gray-3: light-dark(
+      oklch(0.945 calc(0.004 * var(--gray-chroma)) var(--gray-hue)),
+      oklch(0.278 calc(0.004 * var(--gray-chroma)) var(--gray-hue))
+    );
+    --gray-4: light-dark(
+      oklch(0.92 calc(0.005 * var(--gray-chroma)) var(--gray-hue)),
+      oklch(0.305 calc(0.005 * var(--gray-chroma)) var(--gray-hue))
+    );
+    --gray-5: light-dark(
+      oklch(0.9 calc(0.005 * var(--gray-chroma)) var(--gray-hue)),
+      oklch(0.33 calc(0.005 * var(--gray-chroma)) var(--gray-hue))
+    );
+    --gray-6: light-dark(
+      oklch(0.875 calc(0.006 * var(--gray-chroma)) var(--gray-hue)),
+      oklch(0.36 calc(0.006 * var(--gray-chroma)) var(--gray-hue))
+    );
+    --gray-7: light-dark(
+      oklch(0.83 calc(0.007 * var(--gray-chroma)) var(--gray-hue)),
+      oklch(0.42 calc(0.006 * var(--gray-chroma)) var(--gray-hue))
+    );
+    --gray-8: light-dark(
+      oklch(0.72 calc(0.008 * var(--gray-chroma)) var(--gray-hue)),
+      oklch(0.52 calc(0.006 * var(--gray-chroma)) var(--gray-hue))
+    );
+    --gray-9: light-dark(
+      oklch(0.52 calc(0.009 * var(--gray-chroma)) var(--gray-hue)),
+      oklch(0.78 calc(0.005 * var(--gray-chroma)) var(--gray-hue))
+    );
+    --gray-10: light-dark(
+      oklch(0.45 calc(0.009 * var(--gray-chroma)) var(--gray-hue)),
+      oklch(0.82 calc(0.005 * var(--gray-chroma)) var(--gray-hue))
+    );
+    --gray-11: light-dark(
+      oklch(0.37 calc(0.008 * var(--gray-chroma)) var(--gray-hue)),
+      oklch(0.86 calc(0.004 * var(--gray-chroma)) var(--gray-hue))
+    );
+    --gray-12: light-dark(
+      var(--gray-ink),
+      oklch(0.95 calc(0.003 * var(--gray-chroma)) var(--gray-hue))
+    );
+
+    /*
+     * Step 12 of the light ramp as one colour, for the two jobs it does beside the other
+     * scheme: every edge in light is this ink at a fraction, and the text on a solid in dark is
+     * this ink whole.
+     */
+    --gray-ink: oklch(0.21 calc(0.006 * var(--gray-chroma)) var(--gray-hue));
   }
 
   /*

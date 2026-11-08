@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { readToken, THEMES, toSrgb, type Rgb } from "./lib/color"
+import { readColorNames, readToken, THEMES, toSrgb, type Rgb } from "./lib/color"
 
 /**
  * WCAG 1.4.3 asks 4.5:1 of body text, which a badge's 11px label is. axe cannot check it in
@@ -14,6 +14,14 @@ const SURFACES = ["canvas", "surface", "overlay", "fill", "well", "field"]
 
 function getToken(name: string) {
   return readToken(STYLES, name)
+}
+
+/** The stylesheet with its gray set as a product sets it, on `:root`. */
+function withGray(hue: number, chroma: number) {
+  return STYLES.replace("--gray-hue: 80;", `--gray-hue: ${hue};`).replace(
+    "--gray-chroma: 1;",
+    `--gray-chroma: ${chroma};`,
+  )
 }
 
 function luminance(rgb: Rgb) {
@@ -101,6 +109,63 @@ describe("styles.css", () => {
     }
 
     expect(failures).toEqual([])
+  })
+
+  /**
+   * A product sets its gray with two numbers on `:root`, so they have to reach every neutral
+   * token: at `--gray-chroma: 0` each one is a true gray, and another `--gray-hue` moves each
+   * tinted one to it. A token that wrote a hue of its own would keep it and fail here.
+   */
+  test("every neutral token takes its tone from --gray-hue and --gray-chroma", () => {
+    const untinted = withGray(250, 0)
+    const cool = withGray(250, 1)
+    // Everything but the accent, the status colours, the focus ring and the chart's hues; the
+    // text on a solid is the ramp's ink, so it counts.
+    const neutrals = readColorNames(STYLES).filter(
+      name =>
+        !/^color-(brand|focus|success|warning|danger|chart)/.test(name) || name.endsWith("-on"),
+    )
+    const failures: string[] = []
+
+    for (const name of neutrals) {
+      for (const theme of THEMES) {
+        const plain = readToken(untinted, name)[theme]
+        if (plain.chroma !== 0) {
+          failures.push(`${name} ${theme} keeps chroma ${plain.chroma} at --gray-chroma: 0`)
+        }
+        const tinted = readToken(cool, name)[theme]
+        if (tinted.chroma > 0 && tinted.hue !== 250) {
+          failures.push(`${name} ${theme} keeps hue ${tinted.hue} at --gray-hue: 250`)
+        }
+      }
+    }
+
+    expect(neutrals.length).toBeGreaterThan(30)
+    expect(failures).toEqual([])
+  })
+
+  /**
+   * A product sets its accent by declaring the brand tokens, so the ones drawn from them (the
+   * edge around a brand tint and the first chart series) have to follow rather than keep the
+   * default's blue.
+   */
+  test("the brand edge and the first chart series follow the brand tokens", () => {
+    const accent = "light-dark(oklch(0.5 0.2 350), oklch(0.7 0.15 350))"
+    const ink = "light-dark(oklch(0.45 0.2 350), oklch(0.8 0.1 350))"
+    const product = STYLES.replace(/--color-brand: [^;]+;/, `--color-brand: ${accent};`).replace(
+      /--color-brand-ink: [^;]+;/,
+      `--color-brand-ink: ${ink};`,
+    )
+
+    for (const theme of THEMES) {
+      expect(readToken(product, "color-chart-1")[theme]).toEqual(
+        readToken(product, "color-brand")[theme],
+      )
+      expect(readToken(product, "color-brand-edge")[theme]).toEqual({
+        ...readToken(product, "color-brand-ink")[theme],
+        alpha: 0.2,
+      })
+    }
   })
 
   /**

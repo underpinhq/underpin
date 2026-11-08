@@ -1,4 +1,14 @@
-import { formatHex, readToken, THEMES, toSrgb, type Oklch, type Rgb, type Theme } from "./color"
+import {
+  formatHex,
+  readColorNames,
+  readToken,
+  splitTopLevel,
+  THEMES,
+  toSrgb,
+  type Oklch,
+  type Rgb,
+  type Theme,
+} from "./color"
 
 /*
  * The stylesheet's tokens as one JSON document for the Figma library: every colour per theme,
@@ -112,41 +122,11 @@ function toFigmaName(name: string) {
   return name.replace(/^(color|gray|shadow|text|tracking|radius|spacing)-/, "$1/")
 }
 
-/** A colour's two sides. A `color-mix()` with `transparent` is its colour at that strength. */
-function readColor(
-  css: string,
-  name: string,
-  declarations: Map<string, Declaration>,
-): Record<Theme, Oklch> {
-  const value = declarations.get(name)?.value ?? ""
-  const mix = value.match(/^color-mix\(in oklab, var\(--([a-z0-9-]+)\) (\d+)%, transparent\)$/)
-  if (!mix?.[1] || !mix[2]) return readToken(css, name)
-
-  const strength = Number(mix[2]) / 100
-  const base = readColor(css, mix[1], declarations)
-  return {
-    light: { ...base.light, alpha: base.light.alpha * strength },
-    dark: { ...base.dark, alpha: base.dark.alpha * strength },
-  }
-}
-
-/** Splits a list on its top-level commas, leaving the commas inside `rgb()` and `var()`. */
-function splitTopLevel(value: string) {
-  const parts: string[] = []
-  let depth = 0
-  let current = ""
-  for (const character of value) {
-    if (character === "(") depth++
-    if (character === ")") depth--
-    if (character === "," && depth === 0) {
-      parts.push(current.trim())
-      current = ""
-    } else {
-      current += character
-    }
-  }
-  parts.push(current.trim())
-  return parts
+function toPaints(color: Record<Theme, Oklch>) {
+  return Object.fromEntries(THEMES.map(theme => [theme, toPaint(color[theme])])) as Record<
+    Theme,
+    Paint
+  >
 }
 
 function readPixels(value: string) {
@@ -173,7 +153,7 @@ function readShadowLayers(
       .map(readPixels)
     const variable = color.match(/^var\(--([a-z0-9-]+)\)$/)?.[1]
     if (variable) {
-      const resolved = readColor(css, variable, declarations)
+      const resolved = readToken(css, variable)
       return [
         {
           offsetX,
@@ -232,23 +212,18 @@ export function readDesignTokens(css: string, tailwindTheme: string): DesignToke
   const tailwind = readDeclarations(tailwindTheme)
   const names = [...declarations.keys()]
 
-  const colors = names
-    .filter(name => /^(color|gray)-/.test(name))
-    .map(name => {
-      const { value, description } = declarations.get(name) ?? { value: "" }
-      const resolved = readColor(css, name, declarations)
-      const alias = value.match(/^var\(--((?:color|gray)-[a-z0-9-]+)\)$/)?.[1]
-      const paints = Object.fromEntries(
-        THEMES.map(theme => [theme, toPaint(resolved[theme])]),
-      ) as Record<Theme, Paint>
-      return {
-        name: toFigmaName(name),
-        css: `var(--${name})`,
-        ...(description && { description }),
-        ...(alias && { alias: toFigmaName(alias) }),
-        ...paints,
-      }
-    })
+  const colors = readColorNames(css).map(name => {
+    const { value, description } = declarations.get(name) ?? { value: "" }
+    const paints = toPaints(readToken(css, name))
+    const alias = value.match(/^var\(--((?:color-[a-z0-9-]+)|(?:gray-\d+))\)$/)?.[1]
+    return {
+      name: toFigmaName(name),
+      css: `var(--${name})`,
+      ...(description && { description }),
+      ...(alias && { alias: toFigmaName(alias) }),
+      ...paints,
+    }
+  })
 
   const shadows = names
     .filter(name => name.startsWith("shadow-"))
