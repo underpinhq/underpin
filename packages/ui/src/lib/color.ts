@@ -37,7 +37,7 @@ function createLookup(css: string): Lookup {
   }
 }
 
-/** Splits a function's arguments on its top-level commas, leaving the ones inside nested calls. */
+/** Splits `value` on each top-level `separator` (a comma by default), not those in nested calls. */
 export function splitTopLevel(value: string, separator = ",") {
   const parts: string[] = []
   let depth = 0

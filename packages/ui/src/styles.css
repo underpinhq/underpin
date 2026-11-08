@@ -45,10 +45,10 @@
     "Segoe UI Symbol", "Noto Color Emoji";
 
   /*
-   * The gray, in two numbers that the ramp and every neutral token read: `--gray-hue`, and
-   * `--gray-chroma`, which scales the ramp's chroma (1 is the ladder as written, 0 a neutral
-   * gray). The default is a warm gray. `--gray-chroma: 0` gives a neutral one, and as a number
-   * rather than a colour it passes `lint:colors`.
+   * The gray, in two numbers that the ramp and every neutral token read, so none writes a hue of
+   * its own: `--gray-hue`, and `--gray-chroma`, which scales the ramp's chroma (1 is the ladder as
+   * written, 0 a neutral gray). The default is a warm gray. Both are numbers, not colours, so a
+   * product that sets its own writes no colour literal.
    */
   --gray-hue: 80;
   --gray-chroma: 1;
@@ -56,8 +56,7 @@
   /*
    * Surfaces, ink and fills are steps of one gray ramp (`--gray-1` … `--gray-12`, in the base
    * layer), so every neutral in the interface shares one hue. Surfaces sit off the ramp on its
-   * hue: white in light, and in dark a lift of about 0.03 per height above the canvas. Every
-   * neutral reads the gray's two settings, so none writes a hue of its own.
+   * hue: white in light, and in dark a lift of about 0.03 per height above the canvas.
    */
   --color-canvas: var(--gray-1);
   --color-surface: light-dark(
@@ -411,9 +410,8 @@
     );
 
     /*
-     * Step 12 of the light ramp as one colour, for the two jobs it does beside the other
-     * scheme: every edge in light is this ink at a fraction, and the text on a solid in dark is
-     * this ink whole.
+     * Step 12 of the light ramp as one colour rather than a pair: every edge in light is this ink
+     * at a fraction, and the text on a solid in dark is this ink whole.
      */
     --gray-ink: oklch(0.21 calc(0.006 * var(--gray-chroma)) var(--gray-hue));
   }

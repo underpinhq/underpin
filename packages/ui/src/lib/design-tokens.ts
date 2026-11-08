@@ -3,7 +3,6 @@ import {
   readColorNames,
   readToken,
   splitTopLevel,
-  THEMES,
   toSrgb,
   type Oklch,
   type Rgb,
@@ -27,7 +26,7 @@ interface ColorToken {
   name: string
   css: string
   description?: string
-  /** The Figma variable this one points at, when the CSS value is a bare `var()`. */
+  /** The Figma variable this one points at, when the CSS value is a bare `var()` of another. */
   alias?: string
   light: Paint
   dark: Paint
@@ -118,15 +117,12 @@ function toPaint(oklch: Oklch): Paint {
   return { hex: formatHex(toSrgb(oklch)), alpha: Math.round(oklch.alpha * 1000) / 1000 }
 }
 
-function toFigmaName(name: string) {
-  return name.replace(/^(color|gray|shadow|text|tracking|radius|spacing)-/, "$1/")
+function toPaints(color: Record<Theme, Oklch>): Record<Theme, Paint> {
+  return { light: toPaint(color.light), dark: toPaint(color.dark) }
 }
 
-function toPaints(color: Record<Theme, Oklch>) {
-  return Object.fromEntries(THEMES.map(theme => [theme, toPaint(color[theme])])) as Record<
-    Theme,
-    Paint
-  >
+function toFigmaName(name: string) {
+  return name.replace(/^(color|gray|shadow|text|tracking|radius|spacing)-/, "$1/")
 }
 
 function readPixels(value: string) {
@@ -213,7 +209,6 @@ export function readDesignTokens(css: string, tailwindTheme: string): DesignToke
   const colorNames = readColorNames(css)
   const colors = colorNames.map(name => {
     const { value, description } = declarations.get(name) ?? { value: "" }
-    // A token that is another colour token alone becomes an alias of it in Figma.
     const target = value.match(/^var\(--([a-z0-9-]+)\)$/)?.[1]
     return {
       name: toFigmaName(name),
