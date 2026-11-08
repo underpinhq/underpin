@@ -18,6 +18,7 @@ import {
   segmentedVariants,
   useSegmentedIndicator,
 } from "../lib/segmented"
+import { findShortcutRow, toHotkey } from "../lib/shortcuts"
 import { cn } from "../lib/variants"
 import { useDisabledReason } from "./disabled-reason"
 import { Kbd } from "./kbd"
@@ -66,6 +67,9 @@ function MenuChoiceTrailing({ indicator, shortcut }: MenuChoiceTrailingProps) {
   )
 }
 
+/** A row the menu shows but will not run: disabled, or held by a reason. */
+const DISABLED_ROW_SELECTOR = '[data-disabled],[aria-disabled="true"]'
+
 interface MenuContentProps
   extends
     MenuPrimitive.Popup.Props,
@@ -86,6 +90,7 @@ function MenuContent({
   side,
   label,
   children,
+  onKeyDownCapture,
   ...props
 }: MenuContentProps) {
   return (
@@ -108,6 +113,16 @@ function MenuContent({
             popoverAnimationClasses,
             className,
           )}
+          // The key printed beside a row picks that row, as a click would, before the typeahead
+          // can read it as the first letter of another row's label.
+          onKeyDownCapture={event => {
+            onKeyDownCapture?.(event)
+            const row = findShortcutRow(event.currentTarget, event)
+            if (!row) return
+            event.preventDefault()
+            event.stopPropagation()
+            if (!row.matches(DISABLED_ROW_SELECTOR)) row.click()
+          }}
           {...props}
         >
           {children}
@@ -181,7 +196,7 @@ function MenuCheckboxItem({
     <MenuPrimitive.CheckboxItem
       className={cn(
         popupItemClasses,
-        "group/choice gap-2 px-2 pointer-coarse:min-h-9 data-checked:font-medium data-checked:text-ink",
+        "group/choice gap-2 px-2 pointer-coarse:min-h-9 data-checked:text-ink",
         className,
       )}
       checked={checked}
@@ -213,7 +228,7 @@ function MenuRadioItem({
     <MenuPrimitive.RadioItem
       className={cn(
         popupItemClasses,
-        "group/choice gap-2 px-2 pointer-coarse:min-h-9 data-checked:font-medium data-checked:text-ink",
+        "group/choice gap-2 px-2 pointer-coarse:min-h-9 data-checked:text-ink",
         className,
       )}
       {...props}
@@ -316,8 +331,21 @@ function MenuNote({ className, ...props }: ComponentProps<"p">) {
   return <p className={cn("max-w-60 px-2 py-1.5 text-ink-muted text-xs", className)} {...props} />
 }
 
-function MenuShortcut({ className, ...props }: ComponentProps<typeof Kbd>) {
-  return <Kbd className={cn("ml-auto pointer-coarse:hidden", className)} {...props} />
+/**
+ * A row's shortcut: the letters alone, so a column of them does not outweigh the labels. A key
+ * written as text is named in `data-shortcut`, so the open menu picks the row when it is pressed.
+ */
+function MenuShortcut({ className, children, ...props }: ComponentProps<typeof Kbd>) {
+  return (
+    <Kbd
+      data-shortcut={typeof children === "string" ? toHotkey(children) : undefined}
+      variant="plain"
+      className={cn("ml-auto pointer-coarse:hidden", className)}
+      {...props}
+    >
+      {children}
+    </Kbd>
+  )
 }
 
 export {

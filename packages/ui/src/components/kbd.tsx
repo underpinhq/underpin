@@ -12,8 +12,11 @@ const kbdVariants = variants({
   variants: {
     variant: {
       soft: "bg-fill-subtle",
-      // An outline only, with no fill: a cap sits beside a label in a menu, a tooltip or a
-      // field, and a filled box down a column of rows outweighs the labels it annotates.
+      // The letters alone, for the end of a menu row, where a column of caps would outweigh the
+      // labels it annotates. The square minimum width still lines the letters up.
+      plain: "",
+      // An outline only, with no fill: a cap sits beside a label in a tooltip, a field or help
+      // text, where a filled box would outweigh the words around it.
       // Its border adds 2px to the height, so the width takes the same to keep a letter cap square.
       outline: "min-w-[calc(1.426em+2px)] border",
     },

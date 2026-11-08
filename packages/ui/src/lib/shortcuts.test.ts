@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { registerDom } from "../test-dom"
 import {
+  findShortcutRow,
   formatKeys,
   formatSpokenKeys,
   getShortcutList,
@@ -113,6 +114,28 @@ describe("isMacUserAgent", () => {
   })
 })
 
+/**
+ * A menu as the date range picker draws it: two rows with their shortcut badges, a hint badge
+ * outside the rows, a disabled row and a search field.
+ */
+function renderMenu() {
+  const menu = document.createElement("div")
+  menu.setAttribute("role", "menu")
+  menu.innerHTML = [
+    `<input aria-label="Find" />`,
+    `<div role="menuitemradio">Last 30 days <kbd data-shortcut="t">T</kbd></div>`,
+    `<div role="menuitem">Keyboard shortcuts <kbd data-shortcut="?">?</kbd></div>`,
+    `<div role="menuitemcheckbox" aria-disabled="true">Locked <kbd data-shortcut="l">L</kbd></div>`,
+    `<span>Show by <kbd data-shortcut="b">B</kbd></span>`,
+  ].join("")
+  const rows = [...menu.querySelectorAll("[role^=menuitem]")]
+  return { menu, rows }
+}
+
+function press(key: string, target: Element | null = null, modifiers: Partial<KeyboardEvent> = {}) {
+  return { key, ctrlKey: false, metaKey: false, altKey: false, target, ...modifiers }
+}
+
 describe("isWidgetKey", () => {
   /** A focusable element inside nested roles, outermost first. */
   function inside(...roles: string[]) {
@@ -151,5 +174,77 @@ describe("isWidgetKey", () => {
   test("a key typed outside any widget is the page's", () => {
     expect(isWidgetKey(inside(), "t")).toBe(false)
     expect(isWidgetKey(null, "ArrowLeft")).toBe(false)
+  })
+
+  test("a menu leaves the page a key it prints outside its rows, and keeps the rest", () => {
+    const { menu, rows } = renderMenu()
+    const target = rows[0] as Element
+
+    expect(isWidgetKey(target, "b")).toBe(false)
+    expect(isWidgetKey(target, "t")).toBe(true)
+    expect(isWidgetKey(target, "x")).toBe(true)
+    expect(isWidgetKey(menu.querySelector("input"), "b")).toBe(true)
+  })
+
+  test("a modal keeps a key it prints, since its badges may only list the page's shortcuts", () => {
+    const dialog = document.createElement("div")
+    dialog.setAttribute("role", "dialog")
+    dialog.innerHTML = `<kbd data-shortcut="d">D</kbd><button>Close</button>`
+
+    expect(isWidgetKey(dialog.querySelector("button"), "d")).toBe(true)
+  })
+})
+
+describe("findShortcutRow", () => {
+  test("a key printed beside a row finds that row, whatever its case", () => {
+    const { menu, rows } = renderMenu()
+
+    expect(findShortcutRow(menu, press("t", rows[0]))).toBe(rows[0] as HTMLElement)
+    expect(findShortcutRow(menu, press("T", rows[0]))).toBe(rows[0] as HTMLElement)
+  })
+
+  test("a symbol typed with Shift finds its row", () => {
+    const { menu, rows } = renderMenu()
+
+    expect(findShortcutRow(menu, press("?", rows[0]))).toBe(rows[1] as HTMLElement)
+  })
+
+  test("a disabled row is still found, so its key does not fall through to the typeahead", () => {
+    const { menu, rows } = renderMenu()
+
+    expect(findShortcutRow(menu, press("l", rows[0]))).toBe(rows[2] as HTMLElement)
+  })
+
+  test("a key with Ctrl, Cmd or Alt held, a named key or a space finds nothing", () => {
+    const { menu, rows } = renderMenu()
+
+    expect(findShortcutRow(menu, press("t", rows[0], { ctrlKey: true }))).toBeUndefined()
+    expect(findShortcutRow(menu, press("t", rows[0], { metaKey: true }))).toBeUndefined()
+    expect(findShortcutRow(menu, press("t", rows[0], { altKey: true }))).toBeUndefined()
+    expect(findShortcutRow(menu, press("Enter", rows[0]))).toBeUndefined()
+    expect(findShortcutRow(menu, press(" ", rows[0]))).toBeUndefined()
+  })
+
+  test("a key typed into an empty field in the menu still finds its row", () => {
+    const { menu, rows } = renderMenu()
+
+    expect(findShortcutRow(menu, press("t", menu.querySelector("input")))).toBe(
+      rows[0] as HTMLElement,
+    )
+  })
+
+  test("once the field holds a query, a key typed into it finds nothing", () => {
+    const { menu } = renderMenu()
+    const field = menu.querySelector("input") as HTMLInputElement
+    field.value = "a"
+
+    expect(findShortcutRow(menu, press("t", field))).toBeUndefined()
+  })
+
+  test("a badge outside the rows and a key with no badge find nothing", () => {
+    const { menu, rows } = renderMenu()
+
+    expect(findShortcutRow(menu, press("b", rows[0]))).toBeUndefined()
+    expect(findShortcutRow(menu, press("x", rows[0]))).toBeUndefined()
   })
 })

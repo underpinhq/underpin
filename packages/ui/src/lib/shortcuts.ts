@@ -30,6 +30,15 @@ export interface ShortcutGroup {
   shortcuts: { keys: string; label: string }[]
 }
 
+/** What `findShortcutRow` reads off a key press: a DOM event or React's. */
+export interface MenuKeyEvent {
+  key: string
+  ctrlKey: boolean
+  metaKey: boolean
+  altKey: boolean
+  target: EventTarget | null
+}
+
 // The registry the reference dialog is built from: every mounted shortcut's metadata, in
 // registration order, behind a `useSyncExternalStore` snapshot.
 
@@ -118,20 +127,8 @@ const KEY_OWNER_SELECTOR = '[role="dialog"],[role="menu"],[role="menubar"],[role
 const NAVIGATOR_SELECTOR = '[role="tablist"],[role="grid"],[role="radiogroup"]'
 const NAVIGATION_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"]
 
-/**
- * Whether a key typed over `target` belongs to the widget around it rather than to the page's
- * shortcuts. Anything typed inside an open modal belongs to that modal, the shortcuts the modal
- * registered itself included; that is the ceiling on one flat registry, and per-modal scopes
- * (react-hotkeys-hook's HotkeysProvider) are what lifts it. A menu or a listbox reads letters as
- * typeahead, so it keeps every key too. Tabs, a grid and a radio group only step with the arrow
- * keys, Home and End: stepping through a card's tabs must not also step the date range, but a
- * letter typed after clicking a tab still reaches the page.
- */
-export function isWidgetKey(target: Element | null, key: string) {
-  if (!target) return false
-  if (target.closest(KEY_OWNER_SELECTOR)) return true
-  return NAVIGATION_KEYS.includes(key) && !!target.closest(NAVIGATOR_SELECTOR)
-}
+/** A menu's rows of every kind: an item, a radio and a checkbox. */
+const MENU_ROW_SELECTOR = '[role="menuitem"],[role="menuitemradio"],[role="menuitemcheckbox"]'
 
 const FORM_TAGS = ["INPUT", "TEXTAREA", "SELECT"]
 
@@ -141,9 +138,71 @@ function isFormTarget(target: Element | null) {
   )
 }
 
-/** The library reports the hotkey it matched lower-cased and trimmed; compare like for like. */
-function toHotkey(keys: string) {
+/**
+ * A key string as the library reports the hotkey it matched, lower-cased and trimmed, so two can
+ * be compared like for like. A shortcut badge names its key this way in `data-shortcut`.
+ */
+export function toHotkey(keys: string) {
   return keys.trim().toLowerCase()
+}
+
+/** The badge an open menu prints for `key`, found by the `data-shortcut` the badge carries. */
+function findMenuBadge(menu: Element, key: string) {
+  const hotkey = toHotkey(key)
+  return [...menu.querySelectorAll<HTMLElement>("[data-shortcut]")].find(
+    badge => badge.dataset.shortcut === hotkey,
+  )
+}
+
+/**
+ * Whether `key` is one an open menu prints outside its rows, a hint beside a control in the menu
+ * such as the date range's "Show by B": it stays the page's shortcut, so pressing it does what
+ * the hint says. A row's own badge belongs to the menu, which picks that row instead.
+ */
+function isMenuHint(owner: Element, target: Element, key: string) {
+  if (!owner.matches('[role="menu"]') || isFormTarget(target)) return false
+  const badge = findMenuBadge(owner, key)
+  return !!badge && !badge.closest(MENU_ROW_SELECTOR)
+}
+
+/**
+ * Whether a key typed over `target` belongs to the widget around it rather than to the page's
+ * shortcuts. Anything typed inside an open modal belongs to that modal, the shortcuts the modal
+ * registered itself included; that is the ceiling on one flat registry, and per-modal scopes
+ * (react-hotkeys-hook's HotkeysProvider) are what lifts it. A menu or a listbox reads letters as
+ * typeahead, so it keeps every key too, except the keys a menu prints: a row's badge picks that
+ * row (`findShortcutRow`), and a hint outside the rows stays the page's. Tabs, a grid and a
+ * radio group only step with the arrow keys, Home and End: stepping through a card's tabs must
+ * not also step the date range, but a letter typed after clicking a tab still reaches the page.
+ */
+export function isWidgetKey(target: Element | null, key: string) {
+  if (!target) return false
+  const owner = target.closest(KEY_OWNER_SELECTOR)
+  if (owner) return !isMenuHint(owner, target, key)
+  return NAVIGATION_KEYS.includes(key) && !!target.closest(NAVIGATOR_SELECTOR)
+}
+
+/** A text field with nothing typed in it yet, so a key pressed there is not part of a query. */
+function isEmptyField(target: Element) {
+  return (
+    (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) &&
+    target.value === ""
+  )
+}
+
+/**
+ * The row of an open menu whose badge shows the key pressed, for the menu to pick as a click
+ * would. The letters printed beside the rows answer ahead of the menu's typeahead, which would
+ * jump to the first row starting with that letter instead. Only a single character counts, with
+ * no Ctrl, Cmd or Alt held (Shift may be, for a `?`). In a field in the menu, such as its search,
+ * a key counts only while the field is empty: the search takes focus as the menu opens, and the
+ * keys printed on its rows still work then, while a query once begun keeps every key it types.
+ */
+export function findShortcutRow(menu: Element, event: MenuKeyEvent) {
+  const { key, ctrlKey, metaKey, altKey, target } = event
+  if (ctrlKey || metaKey || altKey || key.length !== 1 || key === " ") return
+  if (target instanceof Element && isFormTarget(target) && !isEmptyField(target)) return
+  return findMenuBadge(menu, key)?.closest<HTMLElement>(MENU_ROW_SELECTOR) ?? undefined
 }
 
 /**
