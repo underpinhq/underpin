@@ -28,10 +28,12 @@ import {
   useState,
 } from "react"
 import { CHART_TRANSITION } from "../lib/animation"
+import { splitCurve } from "../lib/chart-curve"
 import { tooltipLabelClasses, tooltipRuleClasses } from "../lib/classes"
 import { useElementWidth } from "../lib/media"
 import {
   bucketNotes,
+  countRunning,
   domainTicks,
   niceTicks,
   pickTicks,
@@ -603,7 +605,12 @@ export function TimeSeriesChart({
       : [...valueRow, ...previousRow, ...barRow, ...outlineRow]
   }
 
-  const lineCurve = d3Curve(curve === "smooth" ? curveMonotoneX : curveLinear)
+  const curveFactory = curve === "smooth" ? curveMonotoneX : curveLinear
+  const lineCurve = d3Curve(curveFactory)
+  // The buckets still running at the end: the line reaches them dashed, on the same curve as the
+  // solid part, and their bars are dashed outlines.
+  const running = countRunning(data)
+  const split = running > 0 ? splitCurve(curveFactory, running) : undefined
   // The offsets are in pixels, so they are turned into time over the buckets' span.
   const span = Math.max(last - first, 1)
   const msPerPixel = bucketSpan > 0 ? span / bucketSpan : 0
@@ -617,6 +624,7 @@ export function TimeSeriesChart({
   // change does not move.
   const definition = defineChart({
     marks: [
+      // The area keeps the whole series' curve, so both parts of a split line run along its edge.
       ...(!asBars && !multi
         ? [
             areaY(points, {
@@ -628,42 +636,9 @@ export function TimeSeriesChart({
               fillOpacity: 1,
               curve: lineCurve,
             }),
-            lineY(points, {
-              id: "value",
-              x: "time",
-              y: "value",
-              stroke: color,
-              strokeWidth: 2,
-              curve: lineCurve,
-            }),
           ]
         : []),
-      ...(compared && !asBars
-        ? [
-            lineY(points, {
-              id: "previous-line",
-              x: "time",
-              y: point => point.previous,
-              stroke: color,
-              strokeWidth: 1.5,
-              strokeDasharray: "4 3",
-              // The weight of a `-muted` token: the same hue, plainly behind the solid line.
-              strokeOpacity: 0.45,
-              curve: lineCurve,
-            }),
-          ]
-        : []),
-      ...lines.map(line =>
-        lineY(points, {
-          id: `series-${line.key}`,
-          x: "time",
-          y: point => point.values?.[line.key] ?? 0,
-          stroke: line.color,
-          strokeWidth: 2,
-          curve: lineCurve,
-        }),
-      ),
-      // Over the lines, as a solid backdrop they pass behind.
+      // The bars sit under the lines, so the line leads where the two cross.
       ...(pairs
         ? [
             barY(points, {
@@ -681,9 +656,7 @@ export function TimeSeriesChart({
           ]
         : []),
       // The outline spans the whole stack from zero, under the bar: the renderer grows a bar from
-      // its `y1`, so one starting at the bar's top would float above a bar still in motion. The
-      // mask paints the card's colour under an outlined bar, which is translucent, so the
-      // outline's dashed sides do not show through it.
+      // its `y1`, so one starting at the bar's top would float above a bar still in motion.
       ...(hasOutline
         ? [
             barY(points, {
@@ -708,37 +681,128 @@ export function TimeSeriesChart({
               maxThickness: BAR_MAX_WIDTH - 1,
               ...(pairs && { layout: pairLayout }),
             }),
-            barY(points, {
-              id: "outline-mask",
-              x: "time",
-              y1: 0,
-              y2: point => point.bar ?? 0,
-              z: () => "bar",
-              yScale: "bar",
-              fill: point => (isOutlined(point) ? "var(--color-surface)" : "transparent"),
-              maxThickness: BAR_MAX_WIDTH,
-              ...(pairs && { layout: pairLayout }),
-            }),
           ]
         : []),
       ...(hasBars
         ? [
+            // The card's colour under every bar, which is translucent, so a bar comes out one
+            // colour whatever runs behind it: the area, a grid line, an outline's dashed sides.
+            barY(points, {
+              id: "bar-mask",
+              x: "time",
+              y1: 0,
+              y2: point => (point.partial ? 0 : (point.bar ?? 0)),
+              z: () => "bar",
+              yScale: "bar",
+              fill: "var(--color-surface)",
+              radius: point => (isOutlined(point) ? 0 : [...BAR_RADIUS]),
+              maxThickness: BAR_MAX_WIDTH,
+              ...(pairs && { layout: pairLayout }),
+            }),
             barY(points, {
               id: "bar",
               x: "time",
               y1: 0,
-              y2: point => point.bar ?? 0,
+              y2: point => (point.partial ? 0 : (point.bar ?? 0)),
               z: () => "bar",
               yScale: "bar",
               fill: barColor,
-              fillOpacity: 0.9,
+              fillOpacity: 0.7,
               // Rounded on top, except where the outline stacks on it and rounds instead.
               radius: point => (isOutlined(point) ? 0 : [...BAR_RADIUS]),
               maxThickness: BAR_MAX_WIDTH,
               ...(pairs && { layout: pairLayout }),
             }),
+            // A running bucket's bar is a dashed outline, drawn as a refund's is, since its figure
+            // is not final yet.
+            ...(running > 0
+              ? [
+                  barY(points, {
+                    id: "bar-running",
+                    x: "time",
+                    y1: 0,
+                    y2: point => (point.partial ? (point.bar ?? 0) : 0),
+                    z: () => "bar",
+                    yScale: "bar",
+                    fill: barColor,
+                    fillOpacity: 0.15,
+                    stroke: point => (point.partial ? barColor : "transparent"),
+                    strokeOpacity: 0.7,
+                    strokeDasharray: "3 2",
+                    strokeWidth: 1,
+                    inset: 0.5,
+                    radius: [...BAR_RADIUS],
+                    maxThickness: BAR_MAX_WIDTH - 1,
+                    ...(pairs && { layout: pairLayout }),
+                  }),
+                ]
+              : []),
           ]
         : []),
+      ...(compared && !asBars
+        ? [
+            lineY(points, {
+              id: "previous-line",
+              x: "time",
+              y: point => point.previous,
+              stroke: color,
+              strokeWidth: 1.5,
+              strokeDasharray: "4 3",
+              // The same hue behind the solid line, light enough to stay behind it and strong
+              // enough to read as a line of its own: 70% keeps it above 3:1 on the card.
+              strokeOpacity: 0.7,
+              curve: lineCurve,
+            }),
+          ]
+        : []),
+      ...(!asBars && !multi
+        ? [
+            lineY(points, {
+              id: "value",
+              x: "time",
+              y: "value",
+              stroke: color,
+              strokeWidth: 2,
+              curve: split?.complete ?? lineCurve,
+            }),
+            ...(split
+              ? [
+                  lineY(points, {
+                    id: "value-running",
+                    x: "time",
+                    y: "value",
+                    stroke: color,
+                    strokeWidth: 2,
+                    strokeDasharray: "4 4",
+                    curve: split.running,
+                  }),
+                ]
+              : []),
+          ]
+        : []),
+      ...lines.flatMap(line => [
+        lineY(points, {
+          id: `series-${line.key}`,
+          x: "time",
+          y: point => point.values?.[line.key] ?? 0,
+          stroke: line.color,
+          strokeWidth: 2,
+          curve: split?.complete ?? lineCurve,
+        }),
+        ...(split
+          ? [
+              lineY(points, {
+                id: `series-${line.key}-running`,
+                x: "time",
+                y: point => point.values?.[line.key] ?? 0,
+                stroke: line.color,
+                strokeWidth: 2,
+                strokeDasharray: "4 4",
+                curve: split.running,
+              }),
+            ]
+          : []),
+      ]),
       // The hover rule, drawn in mark order: over the lines and bars, under the dots. A
       // `crosshair` paints in a layer above every mark, dots included. The rule and dots jump to
       // the bucket with the tooltip rather than tweening after it.
@@ -977,9 +1041,8 @@ export function TimeSeriesChart({
             // focus ring around all of it. Focus already shows as the guide and the tooltip on
             // the focused bucket, which a key press moves to straight away.
             "[&_svg]:outline-none",
-            // Value labels set tight on even digits, so a column of figures lines up; the
-            // dates keep the text's own spacing.
-            "[&_[data-ts-key^=bar-tick-label]]:tracking-tighter [&_[data-ts-key^=bar-tick-label]]:tabular-nums [&_[data-ts-key^=y-tick-label]]:tracking-tighter [&_[data-ts-key^=y-tick-label]]:tabular-nums",
+            // Value labels set on even digits, so a column of figures lines up.
+            "[&_[data-ts-key^=bar-tick-label]]:tabular-nums [&_[data-ts-key^=y-tick-label]]:tabular-nums",
             // Value labels sit over the plot; a card-coloured outline keeps them legible where
             // the line or a bar passes under them.
             "[&_[data-ts-key^=bar-tick-label]]:stroke-surface [&_[data-ts-key^=bar-tick-label]]:stroke-3 [&_[data-ts-key^=bar-tick-label]]:[paint-order:stroke] [&_[data-ts-key^=y-tick-label]]:stroke-surface [&_[data-ts-key^=y-tick-label]]:stroke-3 [&_[data-ts-key^=y-tick-label]]:[paint-order:stroke]",

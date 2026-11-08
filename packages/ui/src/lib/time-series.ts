@@ -39,6 +39,12 @@ export interface TimeSeriesPoint {
   /** Multi-series mode: one figure per `TimeSeriesSeries.key`. */
   values?: Record<string, number>
   /**
+   * The bucket is still running, so its figures are not final. Set on the last buckets only: the
+   * line reaches them dashed and their bars are dashed outlines, so a period that has only begun
+   * never reads as a drop.
+   */
+  partial?: boolean
+  /**
    * Figures of the bucket that the chart does not draw, already formatted, listed in its
    * tooltip under a hairline.
    */
@@ -50,6 +56,13 @@ export interface TimeSeriesNote {
   text: string
   /** Who wrote it; the tooltip's small line over the text ("Piotr · Sep 10"). */
   author?: string
+}
+
+/** How many buckets at the end of the series are still running. */
+export function countRunning(data: TimeSeriesPoint[]): number {
+  let count = 0
+  while (count < data.length && data[data.length - 1 - count]?.partial) count += 1
+  return count
 }
 
 /** The sum of one series over the range, for the legend; a point without the key counts as zero. */

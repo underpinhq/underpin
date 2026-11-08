@@ -31,3 +31,4 @@ What a screen looks like and how design work happens in Figma: [`DESIGN.md`](DES
 - A click pins the built-in tooltip unless the definition sets `tooltip.sticky: false`, which a chart with its own click action needs
 - A chart declares gradients but not SVG patterns: a pattern lives in a sibling hidden `<svg>` and a mark reaches it with `fill: "url(#id)"`
 - On a touch screen a tap leaves the bucket focused and its tooltip open; `TimeSeriesChart` dismisses it on lift through the `dismiss` the tooltip body receives
+- A line that changes style partway (the running bucket, dashed) is two line marks over the whole series with the curves `splitCurve` (`lib/chart-curve.ts`) returns: each draws its own segments of the curve the whole series makes, so the parts meet on one tangent and run along the area's edge. Never split the data into two series: each part would bend on its own and leave the area

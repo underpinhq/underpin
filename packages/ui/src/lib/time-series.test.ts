@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import {
   bucketNotes,
+  countRunning,
   domainTicks,
   niceTicks,
   seriesTotal,
@@ -206,5 +207,28 @@ describe("seriesTotal", () => {
 
   test("a single-series point has no values to sum", () => {
     expect(seriesTotal([{ date: new Date(2026, 8, 7), value: 9 }], "visitors")).toBe(0)
+  })
+})
+
+describe("countRunning", () => {
+  function point(day: number, partial?: boolean): TimeSeriesPoint {
+    return { date: new Date(2026, 8, day), value: day, partial }
+  }
+
+  test("counts the running buckets at the end of the series", () => {
+    expect(countRunning([point(7), point(8), point(9, true)])).toBe(1)
+    expect(countRunning([point(7), point(8, true), point(9, true)])).toBe(2)
+  })
+
+  test("a series that ends on a finished bucket has none running", () => {
+    expect(countRunning([point(7), point(8, true), point(9)])).toBe(0)
+  })
+
+  test("a series where every bucket runs counts them all", () => {
+    expect(countRunning([point(7, true), point(8, true)])).toBe(2)
+  })
+
+  test("an empty series has none running", () => {
+    expect(countRunning([])).toBe(0)
   })
 })

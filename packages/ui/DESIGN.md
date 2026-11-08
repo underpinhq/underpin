@@ -126,8 +126,10 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
 - Mobile is one column with 16px page padding, and a dialog becomes a bottom sheet. Touch
   targets grow on a coarse pointer (menu rows 36px, icon-only buttons 40px).
 - Keep the dashboard's anatomy: the stat strip with the value and "vs" line under it, dashed
-  gridlines, revenue bars with the visitors line on two axes, breakdown rows with a bar behind
-  the label and fixed numeric columns.
+  gridlines, revenue bars under the visitors line on two axes, breakdown rows with a bar behind
+  the label and fixed numeric columns. The bucket still running (today, this month) draws its
+  stretch of the line dashed and its bar as a dashed outline, so a period that has only begun
+  never reads as a drop.
 
 ## Copy in mocks
 
