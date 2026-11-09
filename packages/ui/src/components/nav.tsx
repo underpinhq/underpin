@@ -7,16 +7,11 @@ export function Nav({ className, ...props }: ComponentProps<"nav">) {
 }
 
 /**
- * Muted group label above a run of nav links, in capitals. It starts on the rows' own inset,
+ * Muted group label above a run of nav links, in sentence case. It starts on the rows' own inset,
  * so the label sits over the rows' leading column rather than hanging off it.
  */
 export function NavLabel({ className, ...props }: ComponentProps<"p">) {
-  return (
-    <p
-      className={cn("px-2 pt-1.5 pb-1 uppercase tracking-wide", eyebrowClasses, className)}
-      {...props}
-    />
-  )
+  return <p className={cn("px-2 pt-1.5 pb-1", eyebrowClasses, className)} {...props} />
 }
 
 /**
@@ -42,8 +37,8 @@ const navAffixClasses = "[&>*:first-child]:ml-0 [&>*:last-child]:mr-0"
  * `outline` row is the 32px control height, so it lines up with the toolbar controls. Both
  * heights are fixed rather than padded, so a row leading with a taller visual keeps its size.
  *
- * `link`: a nav link or a settings tab, muted at rest, the subtle fill on hover, and the fill
- * with dark text when active. A coarse pointer grows the row to 36px, a finger-sized target
+ * `link`: a nav link or a settings tab, muted at rest, the subtle fill on hover, and a raised
+ * key with dark text when active. A coarse pointer grows the row to 36px, a finger-sized target
  * that keeps the rail compact.
  * The label is the control size, set here so it survives the merge with the Button's own text
  * class. The active state keys off `aria-current="page"`, which router links set on their own
@@ -66,15 +61,15 @@ export const navItem = variants({
   variants: {
     variant: {
       link: [
-        "h-8 pointer-coarse:h-9 text-ink-muted hover:text-ink",
+        "h-8 pointer-coarse:h-9 border border-transparent text-ink-muted hover:text-ink",
         "text-control",
         // A 16px glyph drawn inside the 20px column an avatar fills.
         "[&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:p-0.5",
-        // The current page takes the strong fill, two steps past a hovered row's, and keeps it
-        // under the pointer: the longer selector outranks the ghost hover, so a hovered row never
-        // looks current and hovering where you are never looks like leaving it.
-        "aria-[current=page]:text-ink aria-[current=page]:bg-fill-strong",
-        "aria-[current=page]:hover:not-aria-disabled:bg-fill-strong",
+        // The current page is a raised key, the way a segmented control marks its chosen option,
+        // and keeps it under the pointer: the longer selector outranks the ghost hover, so a
+        // hovered row never looks current and hovering where you are never looks like leaving it.
+        "aria-[current=page]:border-edge aria-[current=page]:bg-surface aria-[current=page]:font-medium aria-[current=page]:text-ink aria-[current=page]:shadow-control",
+        "aria-[current=page]:hover:not-aria-disabled:bg-surface",
       ],
       outline: "h-control py-0 bg-surface",
       flat: "h-8",

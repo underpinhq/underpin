@@ -10,7 +10,8 @@ import { cn } from "../lib/variants"
  * attribute, and the shared pointer cursor is set here for the same reason.
  *
  * The knob is a raised key inset 2px in the track, a well with no edge of its own, the way the
- * chosen option of a segmented control sits in its row; its 4px corners nest in the track's 6px.
+ * chosen option of a segmented control sits in its row. Both are pills, so the knob's curve
+ * follows the track's at any inset.
  * Off, the track is the well and the knob carries the strong edge, which darkens under the
  * pointer as a checkbox's does. On, the track and the knob's edge take the brand, the track at
  * 80% so it sits a shade lighter than the knob's edge. In dark the knob is the lighter part: mid
@@ -22,7 +23,7 @@ function Switch({ className, ...props }: SwitchPrimitive.Root.Props) {
     <SwitchPrimitive.Root
       className={cn(
         interactiveVariants({ interactive: false }),
-        "group/switch inline-flex h-5 w-9 shrink-0 items-center rounded-md p-0.5 shadow-well",
+        "group/switch inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 shadow-well",
         "data-unchecked:bg-well data-checked:bg-brand/80 aria-invalid:data-unchecked:bg-danger-subtle",
         "not-data-disabled:not-aria-disabled:cursor-pointer",
         "data-disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
@@ -32,7 +33,7 @@ function Switch({ className, ...props }: SwitchPrimitive.Root.Props) {
     >
       <SwitchPrimitive.Thumb
         className={cn(
-          "pointer-events-none block size-4 rounded-sm border border-edge-strong bg-knob shadow-control transition-[translate,border-color,background-color] duration-200 ease-out-expo",
+          "pointer-events-none block size-4 rounded-full border border-edge-strong bg-knob shadow-control transition-[translate,border-color,background-color] duration-200 ease-out-expo",
           "group-hover/switch:not-data-checked:not-data-disabled:border-edge-solid",
           "data-checked:translate-x-4 data-checked:border-brand data-checked:bg-knob-on",
         )}

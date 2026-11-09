@@ -22,7 +22,7 @@ function formatInitials(name: string) {
     .join("")
 }
 
-// Radius lives on the root, which clips its children, and grows with the box (4, 8 and 12px). The
+// Radius lives on the root, which clips its children, and grows with the box (`sm`, `lg`, `xl`). The
 // edge is an inset outline rather than a border, so it draws over the artwork instead of shrinking
 // the box it sits in. Initials are two letters at most, in 500, about 40% of the box.
 const entityAvatar = variants({

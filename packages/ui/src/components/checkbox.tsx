@@ -23,7 +23,7 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
     <CheckboxPrimitive.Root
       className={cn(
         interactiveVariants({ interactive: false }),
-        "inline-flex size-4 shrink-0 items-center justify-center rounded-sm border border-edge-strong bg-surface text-brand-on shadow-control",
+        "inline-flex size-4 shrink-0 items-center justify-center rounded-xs border border-edge-strong bg-surface text-brand-on shadow-control",
         "data-checked:border-brand data-checked:bg-brand/80",
         "data-indeterminate:border-brand data-indeterminate:bg-brand/80",
         "not-data-disabled:cursor-pointer",

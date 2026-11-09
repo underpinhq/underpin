@@ -291,14 +291,14 @@ interface MenuGroupHeaderProps {
 }
 
 /**
- * A section's heading, uppercase like a nav label so it reads above any group label inside it,
+ * A section's heading, in the secondary ink so it reads above the muted group labels inside it,
  * with an optional action beside it, such as a plus that adds to the section. The action is a
  * real menu item, so arrow keys reach it; the label stays text alone.
  */
 function MenuGroupHeader({ label, action }: MenuGroupHeaderProps) {
   return (
     <div className="flex items-center gap-1 pr-1">
-      <MenuGroupLabel className="flex-1 uppercase tracking-wide">{label}</MenuGroupLabel>
+      <MenuGroupLabel className="flex-1 text-ink-secondary">{label}</MenuGroupLabel>
       {action}
     </div>
   )

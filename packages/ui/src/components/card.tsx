@@ -4,7 +4,7 @@ import { cn, variants, type VariantProps } from "../lib/variants"
 import { SectionHeader } from "./section-header"
 
 /**
- * The one raised surface in the app: a white panel on the canvas, 8px radius, clipping whatever
+ * The one raised surface in the app: a white panel on the canvas, `lg` corners, clipping whatever
  * sits in its corners, with a 1px border and `shadow-card` under it. A card that links somewhere
  * lifts to `shadow-card-hover` under the pointer and sinks onto the page under a press. Every
  * card, list card and stat strip is this recipe; change it here and it changes everywhere.
@@ -33,10 +33,6 @@ const cardVariants = variants({
      */
     divided: {
       true: "divide-y",
-    },
-    /** The edge in the danger tone, for a card whose every action destroys something. */
-    danger: {
-      true: "border-danger-edge",
     },
   },
 })
@@ -68,11 +64,11 @@ function CardHeader(props: ComponentProps<typeof SectionHeader>) {
 
 export type CardProps = useRender.ComponentProps<"div"> & VariantProps<typeof cardVariants>
 
-function Card({ render, className, divided, danger, ...props }: CardProps) {
+function Card({ render, className, divided, ...props }: CardProps) {
   return useRender({
     render,
     defaultTagName: "div",
-    props: { className: cardVariants({ divided, danger, className }), ...props },
+    props: { className: cardVariants({ divided, className }), ...props },
   })
 }
 

@@ -5,7 +5,7 @@ import { cn, variants, type VariantProps } from "../lib/variants"
 const emptyStateVariants = variants({
   slots: {
     root: "",
-    icon: [iconTileClasses, "size-11"],
+    icon: [iconTileClasses, "size-10"],
     content: "space-y-2",
     title: "text-balance",
     description: descriptionClasses,
@@ -35,7 +35,7 @@ const emptyStateVariants = variants({
   },
 
   compoundVariants: [
-    // The block at the scale of a short list: a 36px circle, a 28px inset, a wider sentence.
+    // The block at the scale of a short list: a 36px tile with an 18px glyph, a wider sentence.
     {
       variant: "block",
       size: "sm",

@@ -1,5 +1,9 @@
-/* Inter 4 with the opsz axis: text from ~20px up takes the Display cut on its own. */
-@import "@fontsource-variable/inter/opsz.css";
+/*
+ * Inter 4 with the opsz axis: text from ~20px up takes the Display cut on its own. The files are
+ * cut from Google Fonts' source by `scripts/fonts.py` at the repo root, which keeps the
+ * alternates the theme turns on below.
+ */
+@import "./fonts.css";
 /* Geist Mono for machine strings: keys, IDs, snippets. Each subset loads only when used. */
 @import "@fontsource-variable/geist-mono";
 
@@ -258,6 +262,20 @@
   --tracking-figure: -0.02em;
 
   /*
+   * Corner radii, one step rounder than Tailwind's own. Each step is two pixels past the one
+   * below it from sm up, so a part inset into its parent nests concentric: a switch knob or a
+   * field's button 2px in takes `sm` inside `md`, and a menu row in a popup's 4px padding takes
+   * `sm` inside `lg`. A bare `rounded` is `sm`. A field, a button and a tooltip take `md`, a card
+   * and a popup `lg`, a dialog `xl`.
+   */
+  --radius: 6px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+
+  /*
    * The control scale, on the 4px grid and shared by every control, so two controls of one
    * size always line up: xs 24px (inside a row or a menu), sm 28px (card headers, toolbars),
    * md 32px (the default), lg 36px (auth forms, a page's main action). Text runs 12, 12, 13
@@ -268,6 +286,14 @@
 
   --font-sans: "Inter Variable", var(--system-font);
   --font-display: "Inter Variable", var(--system-font);
+  /*
+   * Inter's alternates: a one without its flag (`cv01`), a single-storey a (`cv11`) and round
+   * quotes and commas (`ss03`). Mono text resets them, so a key or a snippet keeps Geist Mono's
+   * own letters.
+   */
+  --font-sans--font-feature-settings: "cv01", "cv11", "ss03";
+  --font-display--font-feature-settings: "cv01", "cv11", "ss03";
+  --font-mono--font-feature-settings: normal;
   /* Geist Mono, the same face the design file uses, so a key or a snippet reads alike on every
      platform. The app loads it; the platform mono stands in until it has. */
   --font-mono:

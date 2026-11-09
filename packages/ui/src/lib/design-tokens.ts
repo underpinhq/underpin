@@ -257,7 +257,9 @@ export function readDesignTokens(css: string, tailwindTheme: string): DesignToke
       ...RADIUS_STEPS.map(step => ({
         name: `radius/${step}`,
         css: `var(--radius-${step})`,
-        value: readPixels(tailwind.get(`radius-${step}`)?.value ?? ""),
+        value: readPixels(
+          (declarations.get(`radius-${step}`) ?? tailwind.get(`radius-${step}`))?.value ?? "",
+        ),
       })),
       { name: "radius/full", css: "calc(infinity * 1px)", value: 9999 },
     ],

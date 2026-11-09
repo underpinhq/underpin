@@ -59,6 +59,16 @@ const buttonVariants = variants({
   },
 
   compoundVariants: [
+    // A disabled primary button goes flat and grey rather than fading: ink at half strength
+    // reads as a dimmed slab, while the fill reads as a button that is not ready yet. A pending
+    // one keeps its colour, since it is busy rather than unavailable.
+    {
+      variant: "primary",
+      class: [
+        "not-data-pending:disabled:bg-fill not-data-pending:disabled:text-ink-muted not-data-pending:disabled:shadow-none not-data-pending:disabled:opacity-100",
+        "aria-disabled:bg-fill aria-disabled:text-ink-muted aria-disabled:shadow-none aria-disabled:opacity-100",
+      ],
+    },
     // Only a button that does something answers the pointer. A reading drawn as a button, with
     // `interactive` off, keeps its resting look under the cursor.
     {

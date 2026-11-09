@@ -51,10 +51,10 @@ export const popupBackdropClasses =
   "pointer-events-none fixed inset-0 z-50 touch-none pointer-coarse:pointer-events-auto"
 
 /**
- * The panel every floating list and popover is drawn on: popover fill, 8px corners, and a 1px
- * border over `shadow-popup`. The corners nest the 4px rows inside: the list's 4px padding plus
- * the row's radius. Menu, Combobox, Select, Autocomplete, Popover and the toast share it so they
- * read as the same card.
+ * The panel every floating list and popover is drawn on: popover fill, `lg` corners, and a 1px
+ * border over `shadow-popup`. The corners nest the rows inside: the list's 4px padding plus the
+ * row's `sm` radius. Menu, Combobox, Select, Autocomplete, Popover and the toast share it so
+ * they read as the same card.
  */
 export const popupSurfaceClasses = "rounded-lg border bg-overlay text-ink shadow-popup"
 
@@ -83,7 +83,7 @@ export const tooltipRuleClasses = "border-edge"
  * Small muted label over a group of items: sidebar sections, menu groups. One place so every
  * eyebrow in the app shares its size and weight.
  */
-export const eyebrowClasses = "text-2xs font-medium text-ink-muted"
+export const eyebrowClasses = "text-xs font-medium text-ink-muted"
 
 /**
  * A headline number: a stat, a usage total, a site's visitors. Every figure shares the weight
@@ -92,11 +92,12 @@ export const eyebrowClasses = "text-2xs font-medium text-ink-muted"
 export const figureClasses = "font-display font-semibold tracking-figure tabular-nums"
 
 /**
- * A 20px glyph in a muted circle over a heading: an empty state, a step reached from a link.
- * The caller sets the circle's size.
+ * A 20px glyph on a raised tile over a heading: an empty state, a step reached from a link. The
+ * tile is drawn like a segmented control's chosen option, an edged surface lifted by the control
+ * shadow. The caller sets the tile's size.
  */
 export const iconTileClasses =
-  "flex shrink-0 items-center justify-center rounded-full bg-fill text-ink-muted [&_svg]:size-5"
+  "flex shrink-0 items-center justify-center rounded-lg border bg-surface text-ink-secondary shadow-control [&_svg]:size-5"
 
 /**
  * Muted supporting copy under a heading, label, or control: one step under the 14px label it

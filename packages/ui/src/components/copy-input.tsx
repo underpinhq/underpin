@@ -13,7 +13,7 @@ interface CopyInputProps extends Omit<ComponentProps<typeof Input>, "value" | "r
 
 /**
  * Read-only input with a copy-to-clipboard button pinned to its right edge, 2px in on every
- * side: the 28px button in the 32px field, its 4px corners concentric with the field's 6px.
+ * side: the 28px button in the 32px field, its `sm` corners concentric with the field's `md`.
  * Props go to the input itself so `ref`, `aria-label` and font classes land on the field. When
  * the browser refuses the copy, the field's text is selected for a copy by hand.
  */
