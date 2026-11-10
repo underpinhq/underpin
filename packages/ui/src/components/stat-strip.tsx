@@ -233,11 +233,9 @@ function StatStripItem({
         // stay. The value is full-strength whichever way; the label is muted until the cell is
         // selected.
         "data-selected:[&_[data-label]]:text-ink",
-        // A cell other than the selected one takes the subtle fill under the pointer. A press
-        // takes the strong fill and sinks, on the way to being selected.
-        "[&:is(button)]:transition-[background-color,box-shadow] [&:is(button)]:duration-150 [&:is(button)]:ease-out-expo",
-        "[&:is(button)]:hover:not-data-selected:bg-fill-subtle [&:is(button)]:active:bg-fill-strong",
-        "[&:is(button)]:active:shadow-well",
+        // A cell other than the selected one answers the pointer as a tab does, with no fill: its
+        // label steps up one shade, short of the selected ink, and the bar shows faintly.
+        "[&:is(button)]:hover:not-data-selected:[&_[data-label]]:text-ink-secondary",
         // A surface that clips would cut a focus outline drawn past a flush cell, so the
         // outline sits inside the cell instead.
         "focus-visible:outline-offset-[-2px]",
@@ -245,9 +243,14 @@ function StatStripItem({
       ),
       children: (
         <>
+          {/* One bar for both states, so a click on a hovered cell only strengthens it. */}
           <span
             aria-hidden
-            className="absolute inset-x-0 bottom-0 h-0.5 bg-chart-1 opacity-0 transition-opacity duration-150 ease-out group-data-selected/stat:opacity-100"
+            className={cn(
+              "absolute inset-x-0 bottom-0 h-0.5 bg-chart-1 opacity-0 transition-opacity duration-150 ease-out",
+              onSelect && "group-hover/stat:opacity-35",
+              "group-data-selected/stat:opacity-100!",
+            )}
           />
           <p
             data-label
