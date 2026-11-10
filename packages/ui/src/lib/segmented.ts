@@ -25,10 +25,10 @@ export const segmentedVariants = variants({
       "absolute top-0 left-0 z-0 rounded-md transition-[translate,width,height] duration-200 ease-out-expo",
     item: cn(
       interactiveVariants({ interactive: false }),
-      "relative z-10 inline-flex items-center justify-center whitespace-nowrap font-medium hover:text-ink",
-      // An option that is not chosen yet darkens under a press; the chosen one already sits on
-      // its raised key.
-      "active:not-data-checked:not-data-active:bg-fill-strong active:text-ink",
+      "relative z-10 inline-flex items-center justify-center whitespace-nowrap font-medium",
+      // Hover and press darken the label only. The pill alone marks the chosen option, so a
+      // fill under the pointer would read as a second pill beside it while the first one slides.
+      "hover:text-ink active:text-ink",
       // A finger's 40px target, centred on the option and spilling into the row above and
       // below rather than growing the option: a `min-height` here would stretch the pill, and
       // with it the card header the row sits in. Check it on a real phone: a desktop
@@ -48,8 +48,7 @@ export const segmentedVariants = variants({
       },
       // The same box with nothing drawn around it: no track and no edge, the chosen option on
       // the fill. A plain row is as tall as a segmented one of its size, so its labels line
-      // up with any control beside it. For in-card view switchers. Options sit 2px apart, so a
-      // pressed option's fill never touches the chosen one's.
+      // up with any control beside it. For in-card view switchers.
       plain: {
         root: "gap-0.5",
         indicator: "rounded-md bg-fill",
