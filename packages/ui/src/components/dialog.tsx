@@ -100,6 +100,22 @@ const dialogOverlayAnimationClasses = [
 ]
 
 /**
+ * A sheet or side panel for a reader who asks for reduced motion: it fades where it stands
+ * instead of travelling. The stylesheet's reduced-motion rule already turns the transform
+ * transition into an opacity one, so the popup only has to keep its place (its off-screen
+ * transforms are `motion-safe:`) and go transparent. A swipe still follows the finger, and a
+ * dismissed popup fades from where the finger left it. The backdrop takes the same timing, so
+ * ink and panel still leave together.
+ */
+const drawerReducedTimingClasses =
+  "motion-reduce:duration-200 motion-reduce:data-ending-style:duration-150"
+
+const drawerReducedFadeClasses = [
+  drawerReducedTimingClasses,
+  "motion-reduce:data-starting-style:opacity-0 motion-reduce:data-ending-style:opacity-0",
+]
+
+/**
  * How a drawer's backdrop comes and goes: a transition, not a keyframe animation. The drawer
  * stays mounted for its own longer close, and a `fade-out` animation would end early and hand
  * the backdrop back at full strength for the rest of it. This also lets the backdrop thin out
@@ -110,6 +126,7 @@ const drawerBackdropClasses = [
   "transition-opacity duration-[450ms] ease-drawer data-swiping:duration-0",
   "data-starting-style:opacity-0 data-ending-style:opacity-0",
   "data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)]",
+  drawerReducedTimingClasses,
 ]
 
 /** The scrim behind the dialog. Rendered by `DialogContent`. */
@@ -191,8 +208,9 @@ const sheetPopup = [
   "[transform:translateY(var(--drawer-swipe-movement-y))]",
   "transition-transform duration-[450ms] ease-drawer",
   "data-swiping:select-none data-swiping:duration-0",
-  "data-starting-style:[transform:translateY(100%)] data-ending-style:[transform:translateY(100%)]",
+  "motion-safe:data-starting-style:[transform:translateY(100%)] motion-safe:data-ending-style:[transform:translateY(100%)]",
   "data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)]",
+  ...drawerReducedFadeClasses,
 ]
 
 const sheetContent = [
@@ -460,8 +478,9 @@ const sidePopup = [
   "[transform:translateX(var(--drawer-swipe-movement-x))]",
   "transition-transform duration-[450ms] ease-drawer",
   "data-swiping:select-none data-swiping:duration-0",
-  "data-starting-style:[transform:translateX(-100%)] data-ending-style:[transform:translateX(-100%)]",
+  "motion-safe:data-starting-style:[transform:translateX(-100%)] motion-safe:data-ending-style:[transform:translateX(-100%)]",
   "data-ending-style:duration-[calc(var(--drawer-swipe-strength)*400ms)]",
+  ...drawerReducedFadeClasses,
 ]
 
 type SideDrawerProps = Omit<Drawer.Root.Props, "children"> & {
