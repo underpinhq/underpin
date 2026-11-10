@@ -3,10 +3,10 @@ import { variants } from "./variants"
 /**
  * Shared chrome for every interactive surface (buttons, inputs, select triggers, switches,
  * tabs): a snappy colour transition, a pointer cursor when `interactive`, and, when `bordered`,
- * the 1px border with the subtle fill under the pointer. The border stays as it is on hover, as
- * on a button: the fill alone carries the hover. Components layer their own fill and text
- * colours on top with `cn`. An `aria-disabled` control keeps the pointer for its reason's
- * tooltip, so it shows the not-allowed cursor and no hover fill.
+ * the strong 1px border, which darkens under the pointer, plus the subtle fill when the control
+ * is clicked rather than typed into. Components layer their own fill and text colours on top
+ * with `cn`. An `aria-disabled` control keeps the pointer for its reason's tooltip, so it shows
+ * the not-allowed cursor and no hover fill or edge.
  *
  * Focus is not a variant: every focusable element gets the one focus ring from `styles.css`
  * (`:focus-visible`), so there is nothing to opt into here. An invalid control
@@ -21,7 +21,7 @@ export const interactiveVariants = variants({
       true: "not-disabled:not-aria-disabled:cursor-pointer aria-disabled:cursor-not-allowed",
     },
     bordered: {
-      true: "border",
+      true: "border border-edge-strong hover:not-disabled:not-aria-disabled:not-aria-invalid:border-edge-solid",
     },
   },
 

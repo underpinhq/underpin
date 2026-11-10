@@ -105,7 +105,7 @@ function TooltipArrow() {
     >
       {/* The corner that ends up as the tip is rounded, so the point reads as drawn rather
           than as a shard of the panel. */}
-      <div className="absolute bottom-0 left-1/2 size-[calc(0.375rem*1.4142)] -translate-x-1/2 translate-y-1/2 rotate-45 rounded-tl-[3px] border bg-overlay" />
+      <div className="absolute bottom-0 left-1/2 size-[calc(0.375rem*1.4142)] -translate-x-1/2 translate-y-1/2 rotate-45 rounded-tl-[3px] border border-edge-float bg-overlay" />
     </TooltipPrimitive.Arrow>
   )
 }

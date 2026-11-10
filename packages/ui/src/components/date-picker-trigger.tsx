@@ -32,7 +32,7 @@ export function DatePickerTrigger({
         size,
         className: cn(
           "flex items-center gap-2 text-start tabular-nums",
-          "data-popup-open:bg-fill-subtle active:not-disabled:bg-fill-subtle",
+          "data-popup-open:border-edge-solid data-popup-open:bg-fill-subtle active:not-disabled:bg-fill-subtle",
           className,
         ),
       })}

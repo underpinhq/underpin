@@ -172,6 +172,15 @@ describe("styles.css", () => {
   })
 
   /**
+   * The float edge repeats two other edges' values rather than nesting `light-dark()` inside
+   * `light-dark()`, so a change to either of them has to reach it too.
+   */
+  test("the float edge is the plain edge in light and the strong edge in dark", () => {
+    expect(getToken("color-edge-float").light).toEqual(getToken("color-edge").light)
+    expect(getToken("color-edge-float").dark).toEqual(getToken("color-edge-strong").dark)
+  })
+
+  /**
    * An edge is a `border`. A shadow with a spread and no offset or blur is a ring: it sits outside
    * the box, a parent's clip cuts it off, and every state has to restate the shadow beside it.
    * `scripts/shadow-edges.test.ts` holds the classes to the same rule.

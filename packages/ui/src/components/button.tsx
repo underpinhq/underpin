@@ -37,7 +37,7 @@ const buttonVariants = variants({
       danger: "",
     },
     bordered: {
-      true: "border shadow-control data-popup-open:shadow-none",
+      true: "border border-edge-strong shadow-control data-popup-open:border-edge-solid data-popup-open:shadow-none",
     },
     // A fixed height and no vertical padding, so a button lines up with the inputs, pickers
     // and triggers beside it whatever it holds: the control scale in `styles.css`.
@@ -80,6 +80,12 @@ const buttonVariants = variants({
       variant: ["secondary", "ghost"],
       interactive: true,
       class: "hover:not-aria-disabled:bg-fill-subtle hover:not-aria-disabled:text-ink",
+    },
+    // A bordered button's edge darkens under the pointer, as a field's and a checkbox's do.
+    {
+      bordered: true,
+      interactive: true,
+      class: "hover:not-aria-disabled:border-edge-solid",
     },
     {
       variant: "soft",

@@ -41,7 +41,7 @@ function SelectTrigger({
         size,
         className: cn(
           "flex items-center justify-between",
-          "data-popup-open:bg-fill-subtle",
+          "data-popup-open:border-edge-solid data-popup-open:bg-fill-subtle",
           interactive && "active:not-disabled:bg-fill-subtle",
           className,
         ),

@@ -115,10 +115,13 @@
   --color-fill-strong: var(--gray-4);
 
   /*
-   * Hairlines: dividers and the edge of a card, a control or a field. Every 1px outline is a
-   * `border` in one of these; `border` alone draws `edge`. Each is the ink in light and white in
-   * dark at a fraction, so a hairline takes its tone from what it sits on: a card, the canvas, a
-   * fill or a tinted callout. Two bordered boxes must not overlap, or the shared line doubles.
+   * Hairlines. Every 1px outline is a `border` in one of these; `border` alone draws `edge`. Each
+   * is the ink in light and white in dark at a fraction, so a hairline takes its tone from what it
+   * sits on: a card, the canvas, a fill or a tinted callout. Two bordered boxes must not overlap,
+   * or the shared line doubles. The strength follows the role: `edge-subtle` a quiet divider,
+   * `edge` a card, a dialog or a divider, `edge-strong` anything operated (a field, a button, a
+   * raised key, a checkbox), `edge-solid` a control under the pointer, and `edge-float` whatever
+   * floats over the page.
    */
   --color-edge-subtle: light-dark(
     color-mix(in oklab, var(--gray-ink) 7%, transparent),
@@ -129,13 +132,23 @@
     oklch(1 0 0 / 9.5%)
   );
   --color-edge-strong: light-dark(
-    color-mix(in oklab, var(--gray-ink) 17%, transparent),
+    color-mix(in oklab, var(--gray-ink) 14%, transparent),
     oklch(1 0 0 / 15%)
   );
-  /* The edge of a small raised control under the pointer: one step past the strong edge. */
+  /* The edge of a control under the pointer: one step past the strong edge. */
   --color-edge-solid: light-dark(
-    color-mix(in oklab, var(--gray-ink) 28%, transparent),
+    color-mix(in oklab, var(--gray-ink) 21%, transparent),
     oklch(1 0 0 / 24%)
+  );
+  /*
+   * The edge of a menu, a select's list, a popover, a tooltip or a toast. In light it is `edge`,
+   * since the popup's shadow separates it from the page. In dark it is `edge-strong`: a black
+   * shadow barely shows on the dark page, and the popup's lighter surface weakens a translucent
+   * line, so the edge has to carry the separation alone.
+   */
+  --color-edge-float: light-dark(
+    color-mix(in oklab, var(--gray-ink) 10.5%, transparent),
+    oklch(1 0 0 / 15%)
   );
 
   /*

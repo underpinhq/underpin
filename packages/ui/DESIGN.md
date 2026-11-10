@@ -101,7 +101,11 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
   illustrations. An empty state is a muted icon, a title, a sentence and at most one button.
 - Edges are 1px borders in the edge tokens, the ink at a fraction (white in dark), so a line
   takes its tone from what it sits on; depth comes only from the shadow tokens (control, card,
-  tooltip, popup, modal, drawer, well). A selected row or radio card is a grey fill. The chosen
+  tooltip, popup, modal, drawer, well). The strength follows the role, so related things match:
+  everything operated (a field, a button, a raised key, a checkbox) takes the strong edge and
+  darkens to the solid edge under the pointer; a card, a dialog and a divider take the plain
+  edge; a menu, a popover, a tooltip and a toast take the float edge, plain in light and strong
+  in dark, where a shadow barely shows. A selected row or radio card is a grey fill. The chosen
   segment is a raised key flush with its track, and a switch's knob a raised key inset 2px in its
   track; both tracks are the well, a tone below the card in dark, so the key is the lighter part.
   The chosen stat in a strip carries a 2px underline in the first series colour.

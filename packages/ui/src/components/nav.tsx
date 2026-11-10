@@ -68,7 +68,7 @@ export const navItem = variants({
         // The current page is a raised key, the way a segmented control marks its chosen option,
         // and keeps it under the pointer: the longer selector outranks the ghost hover, so a
         // hovered row never looks current and hovering where you are never looks like leaving it.
-        "aria-[current=page]:border-edge aria-[current=page]:bg-surface aria-[current=page]:font-medium aria-[current=page]:text-ink aria-[current=page]:shadow-control",
+        "aria-[current=page]:border-edge-strong aria-[current=page]:bg-surface aria-[current=page]:font-medium aria-[current=page]:text-ink aria-[current=page]:shadow-control",
         "aria-[current=page]:hover:not-aria-disabled:bg-surface",
       ],
       outline: "h-control py-0 bg-surface",
