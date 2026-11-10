@@ -726,7 +726,10 @@ export function TimeSeriesChart({
                     yScale: "bar",
                     fill: barColor,
                     fillOpacity: 0.15,
-                    stroke: point => (point.partial ? barColor : "transparent"),
+                    // A running bucket with nothing in it yet draws nothing: a dashed stub on
+                    // the baseline would read as a figure.
+                    stroke: point =>
+                      point.partial && (point.bar ?? 0) > 0 ? barColor : "transparent",
                     strokeOpacity: 0.7,
                     strokeDasharray: "3 2",
                     strokeWidth: 1,
