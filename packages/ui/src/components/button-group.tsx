@@ -11,8 +11,10 @@ import { cn } from "../lib/variants"
  * darkens instead.
  *
  * The ends are found among the members, not the children: an open popup trigger gets
- * hidden focus-guard and `aria-owns` spans rendered beside it, a member under `DisabledReason`
- * a `hidden` reason, and `:first-child` would move off the button onto one of those.
+ * focus-guard and `aria-owns` spans rendered beside it, a member under `DisabledReason` a
+ * `hidden` reason, and `:first-child` would move off the button onto one of those. A guard is
+ * matched by its `data-base-ui-focus-guard` attribute, not `aria-hidden`: in Safari, Base UI
+ * gives it `role="button"` in place of `aria-hidden`, for VoiceOver.
  */
 export function ButtonGroup({ className, ...props }: ComponentProps<"div">) {
   return (
@@ -21,9 +23,9 @@ export function ButtonGroup({ className, ...props }: ComponentProps<"div">) {
         "inline-flex [&>*]:relative [&>*]:rounded-none",
         "[&>*]:active:translate-y-0! [&>:not([aria-disabled=true])]:active:bg-fill!",
         "[&>*:hover]:z-10 [&>*:focus-visible]:z-10 [&>*[data-popup-open]]:z-10",
-        "[&>:nth-child(1_of_:not([aria-hidden]):not([aria-owns]):not([hidden]))]:rounded-l-md",
-        "[&>:nth-last-child(1_of_:not([aria-hidden]):not([aria-owns]):not([hidden]))]:rounded-r-md",
-        "[&>:not(:nth-child(1_of_:not([aria-hidden]):not([aria-owns]):not([hidden])))]:border-l-0",
+        "[&>:nth-child(1_of_:not([data-base-ui-focus-guard]):not([aria-owns]):not([hidden]))]:rounded-l-md",
+        "[&>:nth-last-child(1_of_:not([data-base-ui-focus-guard]):not([aria-owns]):not([hidden]))]:rounded-r-md",
+        "[&>:not(:nth-child(1_of_:not([data-base-ui-focus-guard]):not([aria-owns]):not([hidden])))]:border-l-0",
         className,
       )}
       {...props}
