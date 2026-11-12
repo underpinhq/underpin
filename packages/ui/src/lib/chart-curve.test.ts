@@ -46,6 +46,13 @@ describe("splitCurve", () => {
     expect(running.line(POINTS)).toBe("")
   })
 
+  test("a partial first bucket joins the running part, ahead of the complete one", () => {
+    const { complete, running } = splitCurve(curveLinear, 1, 1)
+
+    expect(complete.line(POINTS)).toBe("M10,30L20,5L30,25")
+    expect(running.line(POINTS)).toBe("M0,10L10,30M30,25L40,20")
+  })
+
   test("both parts keep the whole series' area", () => {
     const top = POINTS
     const bottom = POINTS.map(([x]) => [x, 0] as const)

@@ -33,6 +33,7 @@ import { tooltipLabelClasses, tooltipRuleClasses } from "../lib/classes"
 import { useElementWidth } from "../lib/media"
 import {
   bucketNotes,
+  countPartialStart,
   countRunning,
   domainTicks,
   niceTicks,
@@ -607,10 +608,11 @@ export function TimeSeriesChart({
 
   const curveFactory = curve === "smooth" ? curveMonotoneX : curveLinear
   const lineCurve = d3Curve(curveFactory)
-  // The buckets still running at the end: the line reaches them dashed, on the same curve as the
+  // The partial buckets at either end: the line reaches them dashed, on the same curve as the
   // solid part, and their bars are dashed outlines.
   const running = countRunning(data)
-  const split = running > 0 ? splitCurve(curveFactory, running) : undefined
+  const leading = countPartialStart(data)
+  const split = running + leading > 0 ? splitCurve(curveFactory, running, leading) : undefined
   // The offsets are in pixels, so they are turned into time over the buckets' span.
   const span = Math.max(last - first, 1)
   const msPerPixel = bucketSpan > 0 ? span / bucketSpan : 0
@@ -713,9 +715,9 @@ export function TimeSeriesChart({
               maxThickness: BAR_MAX_WIDTH,
               ...(pairs && { layout: pairLayout }),
             }),
-            // A running bucket's bar is a dashed outline, drawn as a refund's is, since its figure
-            // is not final yet.
-            ...(running > 0
+            // A partial bucket's bar is a dashed outline, drawn as a refund's is, since its figure
+            // covers only part of the bucket.
+            ...(running + leading > 0
               ? [
                   barY(points, {
                     id: "bar-running",

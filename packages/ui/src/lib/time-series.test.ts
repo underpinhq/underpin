@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import {
   bucketNotes,
+  countPartialStart,
   countRunning,
   domainTicks,
   niceTicks,
@@ -230,5 +231,20 @@ describe("countRunning", () => {
 
   test("an empty series has none running", () => {
     expect(countRunning([])).toBe(0)
+  })
+})
+
+describe("countPartialStart", () => {
+  function point(day: number, partial?: boolean): TimeSeriesPoint {
+    return { date: new Date(2026, 8, day), value: day, partial }
+  }
+
+  test("counts the partial buckets at the start of the series", () => {
+    expect(countPartialStart([point(7, true), point(8), point(9, true)])).toBe(1)
+    expect(countPartialStart([point(7), point(8), point(9, true)])).toBe(0)
+  })
+
+  test("leaves the running buckets at the end to countRunning", () => {
+    expect(countPartialStart([point(7, true), point(8, true)])).toBe(0)
   })
 })

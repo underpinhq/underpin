@@ -39,9 +39,10 @@ export interface TimeSeriesPoint {
   /** Multi-series mode: one figure per `TimeSeriesSeries.key`. */
   values?: Record<string, number>
   /**
-   * The bucket is still running, so its figures are not final. Set on the last buckets only: the
-   * line reaches them dashed and their bars are dashed outlines, so a period that has only begun
-   * never reads as a drop.
+   * The bucket covers only part of its period, so its figures read low: the last buckets while
+   * they are still running, or the first when a rolling range starts mid-bucket. The line
+   * reaches them dashed and their bars are dashed outlines, so a partial bucket never reads as
+   * a drop.
    */
   partial?: boolean
   /**
@@ -62,6 +63,14 @@ export interface TimeSeriesNote {
 export function countRunning(data: TimeSeriesPoint[]): number {
   let count = 0
   while (count < data.length && data[data.length - 1 - count]?.partial) count += 1
+  return count
+}
+
+/** How many partial buckets open the series, leaving out the running ones at its end. */
+export function countPartialStart(data: TimeSeriesPoint[]): number {
+  const limit = data.length - countRunning(data)
+  let count = 0
+  while (count < limit && data[count]?.partial) count += 1
   return count
 }
 

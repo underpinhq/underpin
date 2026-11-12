@@ -68,27 +68,30 @@ function drawSegments(
 }
 
 /**
- * One curve split where a series' running buckets begin: `complete` draws the line up to the
- * last finished bucket and `running` the last `runningBuckets` segments after it. Both trace the
- * curve the whole series makes, so the two parts meet on one tangent and run along the edge of an
- * area drawn under the whole series; two halves drawn as series of their own would each bend on
- * their own. The area of both is the whole series' area.
+ * One curve split around a series' partial buckets: `complete` draws the line between the
+ * finished buckets, and `running` the first `leadingBuckets` segments and the last
+ * `runningBuckets`. Both trace the curve the whole series makes, so the parts meet on one
+ * tangent and run along the edge of an area drawn under the whole series; parts drawn as series
+ * of their own would each bend on their own. The area of both is the whole series' area.
  */
 export function splitCurve(
   factory: CurveFactory,
   runningBuckets: number,
+  leadingBuckets = 0,
 ): { complete: ChartCurve; running: ChartCurve } {
   const whole = d3Curve(factory)
 
+  function isComplete(index: number, count: number) {
+    return index >= leadingBuckets && index < count - runningBuckets
+  }
+
   return {
     complete: {
-      line: points =>
-        drawSegments(points, factory, (index, count) => index < count - runningBuckets),
+      line: points => drawSegments(points, factory, isComplete),
       area: whole.area,
     },
     running: {
-      line: points =>
-        drawSegments(points, factory, (index, count) => index >= count - runningBuckets),
+      line: points => drawSegments(points, factory, (index, count) => !isComplete(index, count)),
       area: whole.area,
     },
   }
