@@ -20,13 +20,6 @@ export type SparklineProps = Omit<ComponentProps<"div">, "children"> & {
    * page people return to all day would redraw on every visit.
    */
   animated?: boolean
-  /**
-   * The first step covers only part of its period, so the line reaches it dashed, as
-   * `TimeSeriesChart` draws a running bucket. A rolling window starts one mid-period.
-   */
-  partialStart?: boolean
-  /** The last step is still running, so the line reaches it dashed. */
-  partialEnd?: boolean
 }
 
 /**
@@ -64,15 +57,10 @@ export function Sparkline({
   color = "var(--color-chart-1)",
   strokeWidth = 1.5,
   animated = false,
-  partialStart = false,
-  partialEnd = false,
   className,
   ...props
 }: SparklineProps) {
-  const id = useId()
-  const gradientId = `${id}-gradient`
-  const solidId = `${id}-solid`
-  const dashedId = `${id}-dashed`
+  const gradientId = useId()
   const max = Math.max(...data, 0)
   const last = Math.max(data.length - 1, 1)
   const plotted = data.map((value, index) => ({
@@ -81,12 +69,6 @@ export function Sparkline({
     // oxlint-disable-next-line typescript/prefer-nullish-coalescing
     y: HEIGHT - INSET - (value / (max || 1)) * (HEIGHT - INSET * 2),
   }))
-  // One curve, clipped into a solid middle and dashed ends, so the dashes follow the same path
-  // the solid line would. The clip boxes reach past the drawing box to keep the stroke whole.
-  const solidFrom = partialStart && plotted.length > 2 ? (plotted[1]?.x ?? 0) : -WIDTH
-  const solidTo = partialEnd && plotted.length > 2 ? (plotted.at(-2)?.x ?? WIDTH) : 2 * WIDTH
-  const hasDashes = solidFrom > -WIDTH || solidTo < 2 * WIDTH
-  const linePath = LINE(plotted) ?? undefined
 
   return (
     <div
@@ -108,40 +90,17 @@ export function Sparkline({
             <stop offset="5%" stopColor={color} stopOpacity={0.25} />
             <stop offset="95%" stopColor={color} stopOpacity={0.01} />
           </linearGradient>
-          {hasDashes && (
-            <>
-              <clipPath id={solidId}>
-                <rect x={solidFrom} y={-HEIGHT} width={solidTo - solidFrom} height={3 * HEIGHT} />
-              </clipPath>
-              <clipPath id={dashedId}>
-                <rect x={-WIDTH} y={-HEIGHT} width={solidFrom + WIDTH} height={3 * HEIGHT} />
-                <rect x={solidTo} y={-HEIGHT} width={2 * WIDTH - solidTo} height={3 * HEIGHT} />
-              </clipPath>
-            </>
-          )}
         </defs>
         <path d={AREA(plotted) ?? undefined} fill={`url(#${gradientId})`} />
         <path
-          d={linePath}
+          d={LINE(plotted) ?? undefined}
           fill="none"
           stroke={color}
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeLinejoin="round"
           vectorEffect="non-scaling-stroke"
-          clipPath={hasDashes ? `url(#${solidId})` : undefined}
         />
-        {hasDashes && (
-          <path
-            d={linePath}
-            fill="none"
-            stroke={color}
-            strokeWidth={strokeWidth}
-            strokeDasharray="3 2"
-            vectorEffect="non-scaling-stroke"
-            clipPath={`url(#${dashedId})`}
-          />
-        )}
       </svg>
     </div>
   )
