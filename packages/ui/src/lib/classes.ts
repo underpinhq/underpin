@@ -8,7 +8,9 @@ import { cn } from "./variants"
  * `tailwindcss-animate`.
  *
  * The `data-closed` animation is essential: Base UI keeps the popup mounted until the
- * exit animation finishes, so without it there is no close animation at all.
+ * exit animation finishes, so without it there is no close animation at all. The exit holds its
+ * last frame (`fill-mode-forwards`): a keyframe animation otherwise hands the popup back to full
+ * opacity the moment it ends, and any frame painted before the unmount flashes the whole panel.
  *
  * Feel: a 97% zoom out of the trigger and an 8px directional slide. Enter is 150ms on
  * `--ease-out-expo`; exit is a plainer, faster 100ms ease-out, since a popup on its way out has
@@ -18,7 +20,7 @@ import { cn } from "./variants"
 export const popoverAnimationClasses = [
   "origin-(--transform-origin) data-instant:duration-0",
   "data-open:duration-150 data-open:animate-in data-open:ease-out-expo data-open:fade-in-0 data-open:zoom-in-97",
-  "data-closed:duration-100 data-closed:animate-out data-closed:ease-out data-closed:fade-out-0 data-closed:zoom-out-97",
+  "data-closed:duration-100 data-closed:animate-out data-closed:fill-mode-forwards data-closed:ease-out data-closed:fade-out-0 data-closed:zoom-out-97",
   "data-[side=bottom]:slide-in-from-top-2 data-[side=bottom]:slide-out-to-top-2",
   "data-[side=left]:slide-in-from-right-2 data-[side=left]:slide-out-to-right-2",
   "data-[side=right]:slide-in-from-left-2 data-[side=right]:slide-out-to-left-2",

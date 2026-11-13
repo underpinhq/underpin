@@ -87,11 +87,12 @@ function DialogDescription(props: DialogPrimitive.Description.Props) {
  * The dialog's own timing, pinned rather than left to `tailwindcss-animate`'s 150ms on the
  * browser default `ease`: a modal is the system's slowest move, so it enters on the one motion
  * curve over 200ms and leaves faster and plainer, having nothing left to announce. The backdrop
- * rides the same numbers so ink and panel arrive together.
+ * rides the same numbers so ink and panel arrive together. The exit holds its last frame, as the
+ * popups' does, so the panel cannot flash back before it unmounts.
  */
 const dialogAnimationClasses = [
   "data-open:duration-200 data-open:animate-in data-open:ease-out-expo",
-  "data-closed:duration-150 data-closed:animate-out data-closed:ease-out",
+  "data-closed:duration-150 data-closed:animate-out data-closed:fill-mode-forwards data-closed:ease-out",
 ]
 
 const dialogOverlayAnimationClasses = [
