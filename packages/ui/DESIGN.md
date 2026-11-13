@@ -128,7 +128,8 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
 - Spacing sits on the 4px grid. Every list of figures aligns into columns, and every column of
   figures is tabular-nums.
 - Mobile is one column with 16px page padding, and a dialog becomes a bottom sheet. Touch
-  targets grow on a coarse pointer (menu rows 36px, icon-only buttons 40px).
+  targets grow on a coarse pointer: list rows go from 28px to 32px in every menu, select and
+  combobox, and icon-only buttons to 40px.
 - Keep the dashboard's anatomy: the stat strip with the value and "vs" line under it, dashed
   gridlines, revenue bars under the visitors line on two axes, breakdown rows with a bar behind
   the label and fixed numeric columns. The bucket still running (today, this month) draws its
@@ -156,9 +157,40 @@ a table where the frame has prose), and only as part of design work on that scre
 
 ## Recipes
 
+- **Page header**: every route opens with one `SectionHeader` at `size="page"`, the "Page header"
+  component in Dirstack UI. Its parts map one to one: the Back link is the `back` slot (the app's
+  `BackLink`: 13px, muted, a 14px chevron, the same on every detail page, admin included), then
+  `title`, `description` and the `actions` slot. On desktop the actions sit beside the title
+  block. On a phone (the component's `Size=Phone`) they stay on the title line, the description
+  runs the full width under both and stops at two lines, and the title drops to 20px. Only the
+  primary action keeps a label. Every other action, and every destructive one, goes into a "…"
+  menu after it, on desktop and phone: `ActionsMenu` with `placement="page"`, a secondary
+  icon-only button with `MoreIcon`. The settings pages' Help button is the one exception: it
+  keeps its own button.
+  Header actions sit 6px apart, like toolbar controls. View controls (range, refresh) never sit
+  in the header: they belong to the toolbar. A page with no visible title (the site dashboard)
+  starts with its toolbar.
+- **Toolbar**: one row under the header, 20px below it. Filter comes first and never moves; the
+  filter chips follow it and wrap to a second row when they overflow. The pickers sit at the
+  end: range, then compare, then Share. A live list ends with Refresh instead. A page mode
+  switch (Revenue's Overview and Customers, User flow's anchor) comes before Filter. Saved
+  segments live in the Filter menu, and an applied segment is one chip, holding its filters.
+- **Share menu**: the dashboard's one share control is a secondary "Share" button with
+  `ShareIcon`, opening a menu (Share image…, Embed…, Share links…). It replaces the separate
+  Embed button. Read-only boards (a share link, the live demo) have none.
+- **Phone toolbar**: one row: the range picker fills it, then Filter, then the page's action as
+  an icon-only button (Share, Embed, Refresh keeps its label). The comparison and the
+  granularity are groups at the end of the range menu (`PeriodPickers`). With no filter on,
+  Filter opens the picker; with filters on it shows their count and opens a sheet listing the
+  chips, with Add filter, Clear and Done (`FilterBar` with `collapse`). The row never grows.
 - **Compare control**: every toolbar with deltas uses the same compare picker, a secondary button
   with the compare icon, the name of the comparison it is on ("vs. previous period", off
-  included) and a chevron. Full width under the range picker on a phone. The funnel detail pages have none, because nothing on them shows a delta.
+  included) and a chevron. On a phone it is a group at the end of the range menu. The funnel
+  detail pages have none, because nothing on them shows a delta.
+- **Chevrons**: a trigger that opens a menu or a popover ends in the down chevron
+  (`ChevronDownIcon`): the range, compare and Sort pickers and card menus. The up-down
+  chevron (`ChevronsUpDownIcon`) is for the form `Select`, which picks one value from a list,
+  and the sidebar switchers (site, account), which change the whole context. Nothing else.
 - **Breakdown rows** are 30px (`h-7.5`) everywhere, the bar behind the label spans the full row,
   numeric columns are tabular-nums at fixed widths. No taller rows in Details dialogs, reports or
   lists.
