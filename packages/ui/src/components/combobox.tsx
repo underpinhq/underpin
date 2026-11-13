@@ -134,7 +134,10 @@ function ComboboxContent({
 function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
   return (
     <ComboboxPrimitive.List
-      className={cn("max-h-[var(--available-height,18rem)] overflow-y-auto p-1", className)}
+      className={cn(
+        "max-h-[var(--available-height,18rem)] overflow-y-auto overscroll-contain p-1",
+        className,
+      )}
       {...props}
     />
   )

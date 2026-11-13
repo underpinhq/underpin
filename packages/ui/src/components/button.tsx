@@ -155,7 +155,9 @@ function Button({
   bordered,
   ...rest
 }: ButtonProps) {
-  const square = Children.count(children) === 0
+  // `toArray` drops `false` and `null`, so a label hidden with `{wide && "Label"}` leaves an
+  // icon-only button, square and with nothing beside its icon.
+  const square = Children.toArray(children).length === 0
   const affixClasses = square ? buttonSquareAffixClasses : buttonAffixClasses
   const props = mergeProps<"button">(
     {
@@ -178,7 +180,7 @@ function Button({
           {/* Beside an affix the label fills the row and pushes the suffix to the end. Alone it
               keeps its own width, so the button's `justify-*` places it: centred by default,
               at the start for a `justify-start` row. */}
-          {Children.count(children) > 0 &&
+          {!square &&
             slot(isValidElement(children) ? children : <span>{children}</span>, {
               className: cn(
                 "flex-1 truncate only:flex-initial has-[div]:contents",

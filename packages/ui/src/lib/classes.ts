@@ -123,13 +123,12 @@ export const rowPressClasses =
  * `data-highlighted` (Combobox, Autocomplete) because Base UI drives those primitives
  * differently; carrying both selectors keeps every list lighting up the same way. Horizontal
  * padding stays on the component: `px-2`, or `pl-8` on an inset menu item. `cn` does not treat
- * those as the same group, so a shared `px-2` would sit beside the inset and fight it. Menu
- * and Select add `pointer-coarse:min-h-9`, a 36px finger-sized target that keeps a list compact
- * (40px read as padding rather than rows); Combobox lists are long enough that the same floor
- * stretches them.
+ * those as the same group, so a shared `px-2` would sit beside the inset and fight it. Under a
+ * finger every list's rows grow from 28px to 32px, and no further: a taller row reads as
+ * padding rather than a row, and stretches a long list past the screen.
  */
 export const popupItemClasses = cn(
-  "flex cursor-pointer select-none items-center rounded-sm py-1.5",
+  "flex cursor-pointer select-none items-center rounded-sm py-1.5 pointer-coarse:min-h-8",
   "text-control",
   "text-ink-secondary outline-none focus:bg-fill focus:text-ink data-highlighted:bg-fill data-highlighted:text-ink data-disabled:cursor-not-allowed data-disabled:opacity-50",
   // The highlight is the only keyboard cue in a list, so it takes the full fill and the ink rather
@@ -144,7 +143,7 @@ export const popupItemClasses = cn(
  * `p-1` so a separator's `-mx-1` reaches the panel edge.
  */
 export const popupGroupLabelClasses = cn("px-2 pt-1.5 pb-1", eyebrowClasses)
-export const popupSeparatorClasses = "-mx-1 my-1 h-px bg-edge"
+export const popupSeparatorClasses = "-mx-1 my-1 h-px shrink-0 bg-edge"
 
 /**
  * The line that stands in for a floating list while nothing matches, or reports its loading

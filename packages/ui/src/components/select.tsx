@@ -123,7 +123,7 @@ function SelectContent({
         >
           <SelectScrollUpButton className={selectScrollButtonVariants({ position: "top" })} />
           {/* The list is the scroller (not the popup), so the scroll arrows can overlay it. */}
-          <SelectPrimitive.List className="max-h-(--available-height) overflow-y-auto p-1">
+          <SelectPrimitive.List className="max-h-(--available-height) overflow-y-auto overscroll-contain p-1">
             {children}
           </SelectPrimitive.List>
           <SelectScrollDownButton className={selectScrollButtonVariants({ position: "bottom" })} />
@@ -176,7 +176,7 @@ function SelectItem({
         }}
         className={cn(
           popupItemClasses,
-          "group/choice w-full gap-2 px-2 pointer-coarse:min-h-9 data-selected:text-ink",
+          "group/choice w-full gap-2 px-2 data-selected:text-ink",
           className,
         )}
       >
