@@ -16,7 +16,15 @@ const sectionHeaderVariants = variants({
       center: "justify-center text-center",
     },
     size: {
-      page: "gap-y-3 gap-x-6 max-sm:flex-col max-sm:items-stretch lg:gap-x-12",
+      // On a phone the actions stay on the title's line and the description runs the full
+      // width under both, so a page never spends a row on its actions alone. The body and its
+      // column dissolve into this grid there (see `SectionHeaderBody`), and each part names
+      // its own area.
+      page: [
+        "gap-x-6 lg:gap-x-12",
+        "max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3",
+        "max-sm:[grid-template-areas:'back_back'_'title_actions'_'description_description']",
+      ],
       card: "gap-y-2 gap-x-6 max-sm:flex-col max-sm:items-stretch",
       // The title block keeps its content width in the wrap calculation, so the actions (a
       // card's tab row) drop under it only when the two really cannot share the line.
@@ -71,6 +79,10 @@ type SectionHeaderProps = Omit<useRender.ComponentProps<"div">, "title"> &
     description?: ReactNode
     actions?: ReactNode
     /**
+     * The link back to the list a record belongs to, above its title.
+     */
+    back?: ReactNode
+    /**
      * Leading visual beside the title, e.g. an entity avatar.
      */
     leading?: ReactNode
@@ -89,6 +101,7 @@ function SectionHeader({
   title,
   description,
   actions,
+  back,
   leading,
   children,
   render,
@@ -103,11 +116,12 @@ function SectionHeader({
         <>
           {/* `||`: a `false` or `""` slot counts as missing. */}
           {/* oxlint-disable-next-line typescript/prefer-nullish-coalescing */}
-          {(title || description || leading || actions) && (
+          {(title || description || back || leading || actions) && (
             <SectionHeaderBody
               leading={leading}
               className={cn(alignment === "center" && "justify-center")}
             >
+              {back && <SectionHeaderBack>{back}</SectionHeaderBack>}
               {title && <SectionHeaderTitle>{title}</SectionHeaderTitle>}
               {description && <SectionHeaderDescription>{description}</SectionHeaderDescription>}
             </SectionHeaderBody>
@@ -130,10 +144,41 @@ function SectionHeader({
  * page heading stays the route's single `<h1>` while cards and panels render `<h2>`s. Pass
  * `size`/`as` to override either one on its own.
  */
-function SectionHeaderTitle({ size, as, ...props }: HeadingProps) {
-  const preset = sectionHeaderTitles[use(SectionHeaderContext).size]
+function SectionHeaderTitle({ size, as, className, ...props }: HeadingProps) {
+  const context = use(SectionHeaderContext)
+  const preset = sectionHeaderTitles[context.size]
 
-  return <Heading size={size ?? preset.size} as={as ?? preset.as} {...props} />
+  return (
+    <Heading
+      size={size ?? preset.size}
+      as={as ?? preset.as}
+      // A page title steps down to 20px on a phone, where it shares its line with the actions.
+      className={cn(
+        context.size === "page" && "max-sm:text-xl max-sm:[grid-area:title]",
+        className,
+      )}
+      {...props}
+    />
+  )
+}
+
+/**
+ * The link back to the list a record belongs to, over the title: muted, one size on every
+ * page. The caller passes the link with its chevron.
+ */
+function SectionHeaderBack({ className, ...props }: ComponentProps<"div">) {
+  const { size } = use(SectionHeaderContext)
+
+  return (
+    <div
+      className={cn(
+        "flex text-copy [&_svg]:size-3.5",
+        size === "page" && "max-sm:mb-2 max-sm:[grid-area:back]",
+        className,
+      )}
+      {...props}
+    />
+  )
 }
 
 type SectionHeaderBodyProps = ComponentProps<"div"> & {
@@ -149,10 +194,22 @@ type SectionHeaderBodyProps = ComponentProps<"div"> & {
  * spacing here and it changes everywhere.
  */
 function SectionHeaderBody({ leading, children, className, ...props }: SectionHeaderBodyProps) {
+  // A page header without a leading visual hands its parts to the header's phone grid.
+  const dissolve = use(SectionHeaderContext).size === "page" && !leading
+
   return (
-    <div className={cn("flex min-w-0 flex-1 items-center gap-3", className)} {...props}>
+    <div
+      className={cn(
+        "flex min-w-0 flex-1 items-center gap-3",
+        dissolve && "max-sm:contents",
+        className,
+      )}
+      {...props}
+    >
       {leading}
-      <div className="flex min-w-0 flex-col gap-1.5">{children}</div>
+      <div className={cn("flex min-w-0 flex-col gap-1.5", dissolve && "max-sm:contents")}>
+        {children}
+      </div>
     </div>
   )
 }
@@ -161,7 +218,19 @@ function SectionHeaderBody({ leading, children, className, ...props }: SectionHe
  * The muted line under a title. Wraps by default; pass `truncate` for one-line entity meta.
  */
 function SectionHeaderDescription({ className, ...props }: ComponentProps<"p">) {
-  return <p className={cn(descriptionClasses, className)} {...props} />
+  const { size } = use(SectionHeaderContext)
+
+  return (
+    <p
+      className={cn(
+        descriptionClasses,
+        // Two lines at most on a phone, so a long one never pushes the page down.
+        size === "page" && "max-sm:mt-2 max-sm:line-clamp-2 max-sm:[grid-area:description]",
+        className,
+      )}
+      {...props}
+    />
+  )
 }
 
 /**
@@ -176,8 +245,9 @@ function SectionHeaderActions({ className, ...props }: ComponentProps<typeof Sta
       className={cn(
         "-my-0.5",
         !wrap && "shrink-0",
-        // Stacked under a page title, the trailing (primary) action leads the row.
-        size === "page" && "max-sm:flex-row-reverse max-sm:justify-end",
+        // A page's actions sit as close as the toolbar's controls, and on a phone they hold the
+        // end of the title's line.
+        size === "page" && "flex-nowrap gap-1.5 max-sm:[grid-area:actions]",
         className,
       )}
       {...props}
@@ -188,6 +258,7 @@ function SectionHeaderActions({ className, ...props }: ComponentProps<typeof Sta
 export {
   SectionHeader,
   SectionHeaderTitle,
+  SectionHeaderBack,
   SectionHeaderBody,
   SectionHeaderDescription,
   SectionHeaderActions,
