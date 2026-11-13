@@ -152,7 +152,7 @@ function BarListRow({
         <div
           aria-hidden
           data-bar
-          className="absolute inset-y-0 left-0 w-[100cqw] bg-fill transition-[clip-path] duration-250 ease-out-expo [clip-path:inset(0_calc(100%-max(var(--bar-share)*100%,0.375rem))_0_0_round_var(--radius-md))]"
+          className="absolute inset-y-0 left-0 w-[100cqw] bg-fill-subtle transition-[clip-path] duration-250 ease-out-expo [clip-path:inset(0_calc(100%-max(var(--bar-share)*100%,0.375rem))_0_0_round_var(--radius-md))]"
         />
 
         <div className="relative flex items-center gap-2">
@@ -305,7 +305,8 @@ export type BarListSkeletonProps = ComponentProps<"tbody"> & {
 
 /**
  * Loading stand-in at the exact row height of `BarList.Row`, so swapping in data causes no
- * layout shift; `Skeleton` is already the bars' colour.
+ * layout shift. Its bars take `Skeleton`'s own fill, a step darker than a row's, so the pulse
+ * still reads on a card.
  */
 function BarListSkeleton({ rows = 5, columns = 2, className, ...props }: BarListSkeletonProps) {
   return (
