@@ -93,10 +93,10 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
 ## Principles
 
 - Flat, near-neutral, one accent. Colour is rationed: the brand (steel blue, or the accent a
-  product sets) on charts and the data drawn like them (the chosen stat's underline, the bars behind
-  breakdown rows), links, the ping and checked controls; status colours on deltas, badges and
-  callouts; the focus ring is its own fixed blue. Nothing else is coloured. Data never wears the
-  grey of a state, so a bar never reads as a hovered or selected row.
+  product sets) on charts and the data drawn like them (the chosen stat's underline), links, the
+  ping and checked controls; status colours on deltas, badges and callouts; the focus ring is its
+  own fixed blue. Nothing else is coloured. The bars behind breakdown rows are a hint, not a
+  chart, so they stay grey.
 - The fewest elements that do the job. No decorative gradients, glows, icon-tile grids or
   illustrations. An empty state is a muted icon, a title, a sentence and at most one button.
 - Edges are 1px borders in the edge tokens, the ink at a fraction (white in dark), so a line
@@ -192,7 +192,8 @@ a table where the frame has prose), and only as part of design work on that scre
   chevron (`ChevronsUpDownIcon`) is for the form `Select`, which picks one value from a list,
   and the sidebar switchers (site, account), which change the whole context. Nothing else.
 - **Breakdown rows** are 30px (`h-7.5`) everywhere, the bar behind the label spans the full row,
-  numeric columns are tabular-nums at fixed widths. No taller rows in Details dialogs, reports or
+  numeric columns are tabular-nums at fixed widths. The bar rests on `fill-subtle`. On a row that
+  filters on click, hover deepens it to `fill` and a press to `fill-strong`. No taller rows in Details dialogs, reports or
   lists.
 - **Card footers** are a fixed band: hairline above, one `text-xs/5` line, the Details link at
   the start and any note at the end. In loading, error and empty states the band keeps its
