@@ -11,15 +11,15 @@ npm install @tanstack/react-form   # only if you use @dirstack/ui/form
 ```
 
 - `react-hook-form` is no longer a peer. `@tanstack/react-form` 1 is an optional peer, needed only by `@dirstack/ui/form`.
-- `recharts` and `@number-flow/react` are no longer dependencies. `@tanstack/charts`, `d3-shape`, `react-day-picker`, `react-hotkeys-hook` and the two fontsource packages are new dependencies, installed with the package.
-- The package publishes its `dist` folder as the package root. A deep import such as `@dirstack/ui/dist/components/button.js` no longer resolves. Import the subpath, `@dirstack/ui/button`.
+- `recharts` and `@number-flow/react` are no longer dependencies. `@tanstack/charts`, `d3-shape`, `react-day-picker`, `react-hotkeys-hook` and `@fontsource-variable/geist-mono` are new dependencies, installed with the package. Inter ships inside the package. `cn` moves from 0.2 to 0.5 and `tailwind-variants` from 3 to 4.
+- Import through the subpaths only (`@dirstack/ui/button`). The published package is the built `dist` folder, so its files sit at the package root.
 - `sideEffects` is `["**/*.css"]`, so a bundler keeps `import "@dirstack/ui/styles.css"`.
 
 ## Stylesheet
 
 ### Fonts
 
-`styles.css` now imports Inter (`@fontsource-variable/inter/opsz.css`) and Geist Mono (`@fontsource-variable/geist-mono`). Remove your own Inter loading, or the font loads twice. `--font-mono` is Geist Mono instead of `monospace`.
+`styles.css` now loads Inter from its own `fonts.css`, whose font files ship in the package, and Geist Mono from `@fontsource-variable/geist-mono`. Remove your own Inter loading, or the font loads twice. Your bundler must resolve the relative `url()`s in `fonts.css`, as Vite, Next.js and every Tailwind v4 setup do. `--font-mono` is Geist Mono instead of `monospace`. Sans text takes Inter's `cv01`, `cv11` and `ss03` alternates, which change a few letters (a single-storey `a` among them) in your own text too.
 
 ### Colour tokens
 
@@ -37,7 +37,7 @@ The shadcn-style names are replaced by tokens named after their job. Rename each
 | `muted-foreground` | `ink-muted` |
 | `destructive` | `danger` |
 | `success-foreground`, `warning-foreground`, `danger-foreground` | `success-ink`, `warning-ink`, `danger-ink` |
-| `border` | `edge` (drawn as a ring: `shadow-edge`, not `border`) |
+| `border` | `edge`; a bare `border` class draws it. The strengths are `edge-subtle`, `edge`, `edge-strong`, `edge-solid` and `edge-float` |
 | `input`, `ring` | `edge-strong`; the focus ring is `focus` |
 | `chart-1` | `chart-1`, now the brand colour |
 
@@ -54,6 +54,7 @@ The shadcn-style names are replaced by tokens named after their job. Rename each
   | Button and Input `lg` | about 38–40px | 36px |
   | Tabs segmented `md` | 34px | 32px |
 
+- The radius scale is 2px rounder: `--radius-xs` to `--radius-xl` are 4, 6, 8, 10 and 14px instead of Tailwind's 2, 4, 6, 8 and 12px. Every `rounded-*` class in your own code changes with it.
 - `text-control` keeps 13px, with a 16px line height instead of 1.25. `text-2xs` (11/14), `text-copy` (13/20) and `text-figure` (28px) are new.
 - The global rule that sized every `svg[aria-label*="Icon"]` to 1em is gone. Give your own icons a size, or wrap them with `icon()` from `@dirstack/ui/icon`.
 - New base rules: a `:focus-visible` outline on every element, `text-wrap: pretty`, `cursor: pointer` on links, buttons and `label[for]`, `pointer-events: none` on disabled controls, and a reduced-motion override.
@@ -78,8 +79,16 @@ The shadcn-style names are replaced by tokens named after their job. Rename each
 
 ## Removed exports
 
-- `@dirstack/ui/animation`: `ANIMATION_EASING` and `useReducedMotion` are removed. `easeOutExpo` and `CHART_TRANSITION` replace the easing. Read reduced motion with your own media query.
-- `@dirstack/ui/classes`: `controlTextClasses` is removed; use the `text-control` utility. `descriptionClasses` adds `max-w-prose`.
+- `@dirstack/ui/animation`: `ANIMATION_DURATION` is 250 instead of 500. `ANIMATION_EASING` and `useReducedMotion` are removed. `easeOutExpo` and `CHART_TRANSITION` replace the easing. Read reduced motion with your own media query.
+- `@dirstack/ui/classes`: `controlTextClasses` is removed; use the `text-control` utility. `descriptionClasses` is `text-copy` (13/20) instead of `text-sm` and adds `max-w-prose`. `eyebrowClasses` is 12px instead of 11px.
+- `@dirstack/ui/interactive`: `interactiveVariants` drops `hover` and `focus`, and takes `interactive` (default `true`) and `bordered`. Its base no longer reserves a transparent 1px border, `bordered` draws `border-edge-strong`, and `aria-invalid` turns the border `danger`.
+
+```ts
+// Before
+interactiveVariants({ hover: true, focus: true, bordered: true })
+// After
+interactiveVariants({ interactive: true, bordered: true })
+```
 - `@dirstack/ui/chart`: `ChartContainer`, `ChartTooltip` and `ChartConfig` are removed (see Charts).
 - `@dirstack/ui/time-series-chart`: `niceMax(max, intervals)` is removed. `niceTicks(max, { integer, format })` in `@dirstack/ui/time-series` returns the ticks.
 - `@dirstack/ui/form`: the react-hook-form API (`Form`, `FormField`, `FormItem`, `FormLabel`, `FormControl`, `FormDescription`, `FormMessage`, `useFormField`) is removed (see Forms).
@@ -245,7 +254,7 @@ Charts are drawn with `@tanstack/charts` instead of recharts.
 
 - `DialogContent` is always flush, and its `flush` prop is removed. `DialogBody` adds the padding and the gap.
 - `DialogFooter` is always a bordered band, and its `bordered` prop is removed.
-- Under the `sm` breakpoint a dialog opens as a bottom sheet. `Dialog` takes Base UI `Drawer.Root` props, and `DialogContent`'s `render` must be an element.
+- `Dialog` takes Base UI `Drawer.Root` props at every width. `DialogContent`'s `render` must be an element, its `className` a string and its `style` a style object: Base UI's state-function forms of both no longer type-check.
 
 ### BarList
 
@@ -281,12 +290,15 @@ Charts are drawn with `@tanstack/charts` instead of recharts.
 - `Kbd`: `variant="secondary"` is `"outline"`, the default.
 - `EmptyState`: `variant="dashed"` is removed with no replacement.
 - `Ping`: `animate` defaults to `false`.
-- `Popover`: modal by default, with a backdrop. `Popover`, `Menu` and `Select` content sit 8px from the trigger instead of 4px.
+- `Menu` and `Select` are no longer modal: the page keeps scrolling, and a click outside closes the popup and reaches the control under it. Pass `modal` to get the 1.x behaviour back. On a touch screen a tap outside only closes the popup.
+- `Popover`, `Menu` and `Select` content sit 6px from the trigger instead of 4px.
+- `MenuItem` with a single-key `MenuShortcut` now runs when that key is pressed while the menu is open. The press is handled before Base UI's typeahead and does not reach a listener on the row or above it.
+- `EntityAvatar`: at most 2 initials at every size (`md` and `lg` showed 3), and the avatar is `aria-hidden` unless it has a `label`.
 - `Menu`: checkbox and radio items show a trailing check instead of a leading indicator.
 - `Select`: the item check moves to the right.
-- `ThemeSelect`: a segmented control instead of `Tabs`. It no longer takes `variant` or `size`, and takes `compact`.
-- `DetailRow` and `FormSection`: the two-column layout switches on the container width (`@xl`) instead of the viewport (`sm`). `FormSection` is the container, so a `DetailRow` outside one stays stacked.
-- `Card`: `rounded-lg` instead of `rounded-xl`, and `CardPanel` pads 20px instead of 24px from `md` up.
+- `ThemeSelect`: a segmented radio group instead of `Tabs`. It takes `SegmentedControl` props instead of `Tabs` root props, plus `compact`.
+- `DetailRow density="form"` and `FormSection`: the two-column layout switches on the container width (`@xl`) instead of the viewport (`sm`). `FormSection` is the container, so a `DetailRow` outside one stays stacked.
+- `Card`: `rounded-lg` (10px) instead of `rounded-xl`, and `CardPanel` pads 20px instead of 24px from `md` up.
 - `Toaster`: every toast has the light surface instead of a coloured fill, stays for 6 seconds and has a close button.
 - `Heading`: `h1` to `h4` use `text-balance` instead of `text-pretty`.
 - `Page`: the gap between sections is 20px instead of 24px.
