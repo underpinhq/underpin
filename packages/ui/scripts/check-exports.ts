@@ -9,7 +9,8 @@ import { fileURLToPath, pathToFileURL } from "node:url"
  * still opens with it. The import graph reaches only the package's own dependencies and peers,
  * never a devDependency a consumer would not have. Every entry loads in Node through `import`
  * and through `require`. The stylesheet sits at the root of `dist`, where its `@source "./"`
- * scans the built components. Run after `build`.
+ * scans the built components, and every file it reaches by a relative `@import` or `url()`,
+ * such as the fonts, is there too. Run after `build`.
  */
 
 interface PackageManifest {
@@ -20,6 +21,9 @@ interface PackageManifest {
 
 const IMPORT_PATTERN =
   /(?:^|[;\s])(?:import|export)\s*(?:[\w*{}\s,$]*?\sfrom\s*)?["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']\s*\)/g
+
+// A relative `@import` or `url()` in a stylesheet. Package imports resolve in the consumer.
+const CSS_REFERENCE_PATTERN = /(?:@import\s+|url\(\s*)["']?(\.{1,2}\/[^"')\s]+)/g
 
 const BLOCK_COMMENT_PATTERN = /\/\*[\s\S]*?\*\//g
 const CLIENT_DIRECTIVE = '"use client"'
@@ -102,6 +106,29 @@ for (const [subpath, conditions] of Object.entries(manifest.exports)) {
 
 if (manifest.exports["./styles.css"] !== "./styles.css") {
   failures.push('./styles.css: must point at "./styles.css", beside the built components')
+}
+
+// Every stylesheet the package ships, followed through its relative imports.
+const stylesheets = [path.join(DIST, "styles.css")]
+const checkedStylesheets = new Set<string>()
+
+while (stylesheets.length > 0) {
+  const stylesheet = stylesheets.pop()
+  if (!stylesheet || checkedStylesheets.has(stylesheet) || !existsSync(stylesheet)) continue
+  checkedStylesheets.add(stylesheet)
+
+  const css = readFileSync(stylesheet, "utf8").replace(BLOCK_COMMENT_PATTERN, "")
+  for (const match of css.matchAll(CSS_REFERENCE_PATTERN)) {
+    const reference = match[1]
+    if (!reference) continue
+
+    const file = path.resolve(path.dirname(stylesheet), reference)
+    if (!existsSync(file)) {
+      failures.push(`${path.relative(DIST, stylesheet)}: ${reference} is not in dist`)
+    } else if (file.endsWith(".css")) {
+      stylesheets.push(file)
+    }
+  }
 }
 
 // Every built module, entries and the internal modules they import.

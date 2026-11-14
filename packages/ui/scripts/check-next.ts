@@ -43,6 +43,7 @@ const STYLE_MARKERS = [
   ".text-ink-muted",
   "font-family:Inter Variable",
   "font-family:Geist Mono Variable",
+  ".woff2",
 ]
 
 function run(command: string, args: string[], options: SpawnSyncOptions): string {

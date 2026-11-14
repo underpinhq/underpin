@@ -14,8 +14,13 @@ const config: UserConfig = defineConfig({
   sourcemap: true,
   outExtensions: () => ({ js: ".js", dts: ".d.ts" }),
   // `@source "./"` in the stylesheet scans the folder it sits in, so it goes to the root of
-  // `dist`, beside the built components whose classes a consumer's Tailwind must generate.
-  copy: [{ from: "src/styles.css", to: "dist" }],
+  // `dist`, beside the built components whose classes a consumer's Tailwind must generate. The
+  // files it imports keep their paths beside it: `fonts.css` and the Inter files it points at.
+  copy: [
+    { from: "src/styles.css", to: "dist" },
+    { from: "src/fonts.css", to: "dist" },
+    { from: "src/fonts", to: "dist" },
+  ],
   // Rolldown warns that a module's "use client" may be lost in bundling. Each module is its own
   // file, so it is kept, and `check-exports` fails the build of a client module that lost it.
   checks: { moduleLevelDirective: false },
