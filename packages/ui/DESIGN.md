@@ -1,4 +1,4 @@
-# Designing with @dirstack/ui
+# Designing with @underpin/ui
 
 The rules every design follows, in Figma and in code. Token, type and class rules live in
 [`AGENTS.md`](AGENTS.md) beside this file; this file covers what a screen looks like and how
@@ -206,7 +206,7 @@ a table where the frame has prose), and only as part of design work on that scre
   On a phone sheet the buttons go full width and stack in reading order, primary nearest the
   thumb.
 - **Timestamps** that must stay short on the page use `RelativeTime` from
-  `@dirstack/ui/relative-time`: the short reading in a `<time>`, the exact moment on hover. The
+  `@underpin/ui/relative-time`: the short reading in a `<time>`, the exact moment on hover. The
   hover is one line with the full date, or how long ago above one row per clock (a mono badge
   naming the zone, the date, the time). The caller formats every string.
 - **Chart tooltip notes** are one line each, truncated with an ellipsis; at most two notes, then

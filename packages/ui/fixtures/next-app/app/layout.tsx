@@ -1,5 +1,5 @@
 import "./globals.css"
-import { Toaster } from "@dirstack/ui/toaster"
+import { Toaster } from "@underpin/ui/toaster"
 import type { ReactNode } from "react"
 
 interface RootLayoutProps {

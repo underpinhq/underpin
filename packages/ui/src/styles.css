@@ -12,8 +12,8 @@
 /*
  * Scan this library's own source for utility classes. `@source` resolves relative to
  * THIS stylesheet, so the same directive works in both consumption modes:
- *   - built:  node_modules/@dirstack/ui/dist/styles.css scans the sibling dist folder (.js)
- *   - source: @dirstack/ui/src/styles.css scans the sibling src folder (.ts, .tsx)
+ *   - built:  node_modules/@underpin/ui/dist/styles.css scans the sibling dist folder (.js)
+ *   - source: @underpin/ui/src/styles.css scans the sibling src folder (.ts, .tsx)
  * Either way the class names baked into the components (bg-canvas,
  * text-ink-muted, the popover animation utilities, etc.) get generated.
  * The consuming app still owns the `@import "tailwindcss"` in its own entry.

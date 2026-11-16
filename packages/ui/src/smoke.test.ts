@@ -5,7 +5,7 @@ import { describe, expect, test } from "bun:test"
  * shapes. It is not a rendering test (no DOM needed): it exists so `bun test` has a real,
  * green check that catches gross breakage (a bad export, a broken import graph) in CI.
  */
-describe("@dirstack/ui exports", () => {
+describe("@underpin/ui exports", () => {
   test("component subpaths export their components", async () => {
     const { Button } = await import("./components/button")
     const { Badge } = await import("./components/badge")

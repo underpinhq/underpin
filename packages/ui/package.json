@@ -1,5 +1,5 @@
 {
-  "name": "@dirstack/ui",
+  "name": "@underpin/ui",
   "version": "1.15.0",
   "description": "React components on Base UI and Tailwind CSS v4: controls, overlays, forms, charts and the design tokens they share.",
   "keywords": [
@@ -141,5 +141,5 @@
       "optional": true
     }
   },
-  "_sideEffects": "The stylesheet is a real side effect: `false` let a bundler tree-shake away a consumer's `import \"@dirstack/ui/styles.css\"` and ship an unstyled app."
+  "_sideEffects": "The stylesheet is a real side effect: `false` let a bundler tree-shake away a consumer's `import \"@underpin/ui/styles.css\"` and ship an unstyled app."
 }

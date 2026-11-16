@@ -1,5 +1,5 @@
 {
-  "name": "dirstack-ui-next-fixture",
+  "name": "underpin-ui-next-fixture",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
-    "@dirstack/ui": "file:./ui.tgz",
+    "@underpin/ui": "file:./ui.tgz",
     "next": "^16.0.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
