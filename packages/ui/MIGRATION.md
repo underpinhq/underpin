@@ -1,19 +1,39 @@
-# Migrating from 1.x to 2.0
+# Migrating from `@dirstack/ui` 1.x to `@underpin/ui` 2.0
 
-Every change in 2.0 that breaks code written against `@dirstack/ui@1.15.0`, with its before and after. Changes that only add a prop, a component or a subpath are left out.
+`@dirstack/ui` is now `@underpin/ui`, and its first release under the new name is 2.0.0. This file lists every change that breaks code written against `@dirstack/ui@1.15.0`, with its before and after. Changes that only add a prop, a component or a subpath are left out.
 
-## Install
+## Rename the package
+
+Swap the package, then replace `@dirstack/ui` with `@underpin/ui` in every import and in your stylesheet. The subpaths keep their names.
 
 ```bash
-npm uninstall react-hook-form recharts @number-flow/react
-npm install @dirstack/ui@2
-npm install @tanstack/react-form   # only if you use @dirstack/ui/form
+npm uninstall @dirstack/ui react-hook-form recharts @number-flow/react
+npm install @underpin/ui
+npm install @tanstack/react-form   # only if you use @underpin/ui/form
 ```
 
-- `react-hook-form` is no longer a peer. `@tanstack/react-form` 1 is an optional peer, needed only by `@dirstack/ui/form`.
+```tsx
+// Before
+import { Button } from "@dirstack/ui/button"
+// After
+import { Button } from "@underpin/ui/button"
+```
+
+```css
+/* Before */
+@import "@dirstack/ui/styles.css";
+/* After */
+@import "@underpin/ui/styles.css";
+```
+
+`@dirstack/ui` gets no more releases.
+
+## Dependencies
+
+- `react-hook-form` is no longer a peer. `@tanstack/react-form` 1 is an optional peer, needed only by `@underpin/ui/form`.
 - `recharts` and `@number-flow/react` are no longer dependencies. `@tanstack/charts`, `d3-shape`, `react-day-picker`, `react-hotkeys-hook` and `@fontsource-variable/geist-mono` are new dependencies, installed with the package. Inter ships inside the package. `cn` moves from 0.2 to 0.5 and `tailwind-variants` from 3 to 4.
-- Import through the subpaths only (`@dirstack/ui/button`). The published package is the built `dist` folder, so its files sit at the package root.
-- `sideEffects` is `["**/*.css"]`, so a bundler keeps `import "@dirstack/ui/styles.css"`.
+- Import through the subpaths only (`@underpin/ui/button`). The published package is the built `dist` folder, so its files sit at the package root.
+- `sideEffects` is `["**/*.css"]`, so a bundler keeps `import "@underpin/ui/styles.css"`.
 
 ## Stylesheet
 
@@ -56,7 +76,7 @@ The shadcn-style names are replaced by tokens named after their job. Rename each
 
 - The radius scale is 2px rounder: `--radius-xs` to `--radius-xl` are 4, 6, 8, 10 and 14px instead of Tailwind's 2, 4, 6, 8 and 12px. Every `rounded-*` class in your own code changes with it.
 - `text-control` keeps 13px, with a 16px line height instead of 1.25. `text-2xs` (11/14), `text-copy` (13/20) and `text-figure` (28px) are new.
-- The global rule that sized every `svg[aria-label*="Icon"]` to 1em is gone. Give your own icons a size, or wrap them with `icon()` from `@dirstack/ui/icon`.
+- The global rule that sized every `svg[aria-label*="Icon"]` to 1em is gone. Give your own icons a size, or wrap them with `icon()` from `@underpin/ui/icon`.
 - New base rules: a `:focus-visible` outline on every element, `text-wrap: pretty`, `cursor: pointer` on links, buttons and `label[for]`, `pointer-events: none` on disabled controls, and a reduced-motion override.
 
 ## Removed subpaths
@@ -79,9 +99,9 @@ The shadcn-style names are replaced by tokens named after their job. Rename each
 
 ## Removed exports
 
-- `@dirstack/ui/animation`: `ANIMATION_DURATION` is 250 instead of 500. `ANIMATION_EASING` and `useReducedMotion` are removed. `easeOutExpo` and `CHART_TRANSITION` replace the easing. Read reduced motion with your own media query.
-- `@dirstack/ui/classes`: `controlTextClasses` is removed; use the `text-control` utility. `descriptionClasses` is `text-copy` (13/20) instead of `text-sm` and adds `max-w-prose`. `eyebrowClasses` is 12px instead of 11px.
-- `@dirstack/ui/interactive`: `interactiveVariants` drops `hover` and `focus`, and takes `interactive` (default `true`) and `bordered`. Its base no longer reserves a transparent 1px border, `bordered` draws `border-edge-strong`, and `aria-invalid` turns the border `danger`.
+- `@underpin/ui/animation`: `ANIMATION_DURATION` is 250 instead of 500. `ANIMATION_EASING` and `useReducedMotion` are removed. `easeOutExpo` and `CHART_TRANSITION` replace the easing. Read reduced motion with your own media query.
+- `@underpin/ui/classes`: `controlTextClasses` is removed; use the `text-control` utility. `descriptionClasses` is `text-copy` (13/20) instead of `text-sm` and adds `max-w-prose`. `eyebrowClasses` is 12px instead of 11px.
+- `@underpin/ui/interactive`: `interactiveVariants` drops `hover` and `focus`, and takes `interactive` (default `true`) and `bordered`. Its base no longer reserves a transparent 1px border, `bordered` draws `border-edge-strong`, and `aria-invalid` turns the border `danger`.
 
 ```ts
 // Before
@@ -89,10 +109,10 @@ interactiveVariants({ hover: true, focus: true, bordered: true })
 // After
 interactiveVariants({ interactive: true, bordered: true })
 ```
-- `@dirstack/ui/chart`: `ChartContainer`, `ChartTooltip` and `ChartConfig` are removed (see Charts).
-- `@dirstack/ui/time-series-chart`: `niceMax(max, intervals)` is removed. `niceTicks(max, { integer, format })` in `@dirstack/ui/time-series` returns the ticks.
-- `@dirstack/ui/form`: the react-hook-form API (`Form`, `FormField`, `FormItem`, `FormLabel`, `FormControl`, `FormDescription`, `FormMessage`, `useFormField`) is removed (see Forms).
-- `@dirstack/ui/variants`: `cn` and `variants` are instances configured with the theme's text sizes, so `cn("text-control text-ink-muted")` keeps both classes. Their call signatures are unchanged.
+- `@underpin/ui/chart`: `ChartContainer`, `ChartTooltip` and `ChartConfig` are removed (see Charts).
+- `@underpin/ui/time-series-chart`: `niceMax(max, intervals)` is removed. `niceTicks(max, { integer, format })` in `@underpin/ui/time-series` returns the ticks.
+- `@underpin/ui/form`: the react-hook-form API (`Form`, `FormField`, `FormItem`, `FormLabel`, `FormControl`, `FormDescription`, `FormMessage`, `useFormField`) is removed (see Forms).
+- `@underpin/ui/variants`: `cn` and `variants` are instances configured with the theme's text sizes, so `cn("text-control text-ink-muted")` keeps both classes. Their call signatures are unchanged.
 
 ## Forms
 
@@ -130,7 +150,7 @@ import {
   fieldContext,
   formComponents,
   formContext,
-} from "@dirstack/ui/form"
+} from "@underpin/ui/form"
 
 export const { useAppForm } = createFormHook({
   fieldContext,

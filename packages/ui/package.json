@@ -10,8 +10,8 @@
     "tailwind",
     "ui"
   ],
-  "homepage": "https://github.com/dirstack/ui#readme",
-  "bugs": "https://github.com/dirstack/ui/issues",
+  "homepage": "https://github.com/underpinhq/underpin/tree/main/packages/ui#readme",
+  "bugs": "https://github.com/underpinhq/underpin/issues",
   "license": "MIT",
   "author": {
     "name": "Piotr Kulpinski",
@@ -20,7 +20,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/dirstack/ui.git",
+    "url": "git+https://github.com/underpinhq/underpin.git",
     "directory": "packages/ui"
   },
   "files": [
@@ -115,7 +115,7 @@
   },
   "devDependencies": {
     "@base-ui/react": "^1.9.0",
-    "@dirstack/kodeks": "1.9.2",
+    "@dirstack/kodeks": "1.11.0",
     "@happy-dom/global-registrator": "^21.0.4",
     "@tanstack/react-form": "1.33.5",
     "@types/bun": "^1.4.4",
