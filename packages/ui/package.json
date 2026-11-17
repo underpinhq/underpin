@@ -19,6 +19,7 @@
     "./shortcuts": "./src/lib/shortcuts.ts",
     "./media": "./src/lib/media.ts",
     "./time-series": "./src/lib/time-series.ts",
+    "./chart-curve": "./src/lib/chart-curve.ts",
     "./tokens": "./src/tokens.ts",
     "./*": "./src/components/*.tsx"
   },

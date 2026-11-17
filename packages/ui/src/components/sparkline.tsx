@@ -2,6 +2,7 @@
 
 import { area, curveMonotoneX, line } from "d3-shape"
 import { type ComponentProps, useId } from "react"
+import { AREA_FADE } from "../lib/time-series"
 import { cn } from "../lib/variants"
 
 export type SparklineProps = Omit<ComponentProps<"div">, "children"> & {
@@ -87,8 +88,14 @@ export function Sparkline({
       >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor={color} stopOpacity={0.25} />
-            <stop offset="95%" stopColor={color} stopOpacity={0.01} />
+            {AREA_FADE.map(stop => (
+              <stop
+                key={stop.offset}
+                offset={stop.offset}
+                stopColor={color}
+                stopOpacity={stop.opacity}
+              />
+            ))}
           </linearGradient>
         </defs>
         <path d={AREA(plotted) ?? undefined} fill={`url(#${gradientId})`} />

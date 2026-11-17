@@ -33,6 +33,7 @@ import { tooltipLabelClasses, tooltipRuleClasses } from "../lib/classes"
 import { useElementWidth } from "../lib/media"
 import {
   bucketNotes,
+  AREA_FADE,
   countPartialStart,
   countRunning,
   domainTicks,
@@ -949,8 +950,6 @@ export function TimeSeriesChart({
         },
       }),
     },
-    // The wash under the line fades from a quarter of the series' hue at the line to nothing
-    // at the baseline, the same gradient as `Sparkline`.
     gradients: [
       {
         id: "fill",
@@ -958,10 +957,7 @@ export function TimeSeriesChart({
         y1: 0,
         x2: 0,
         y2: 1,
-        stops: [
-          { offset: 0.05, color, opacity: 0.25 },
-          { offset: 0.95, color, opacity: 0.01 },
-        ],
+        stops: AREA_FADE.map(stop => ({ ...stop, color })),
       },
     ],
     theme: {

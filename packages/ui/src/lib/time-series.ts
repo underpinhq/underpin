@@ -59,15 +59,24 @@ export interface TimeSeriesNote {
   author?: string
 }
 
+/**
+ * The wash under a line, as `TimeSeriesChart` and `Sparkline` draw it: a quarter of the series'
+ * hue at the line, fading to nothing at the baseline. Offsets run from the top of the plot.
+ */
+export const AREA_FADE = [
+  { offset: 0.05, opacity: 0.25 },
+  { offset: 0.95, opacity: 0.01 },
+] as const
+
 /** How many buckets at the end of the series are still running. */
-export function countRunning(data: TimeSeriesPoint[]): number {
+export function countRunning(data: Pick<TimeSeriesPoint, "partial">[]): number {
   let count = 0
   while (count < data.length && data[data.length - 1 - count]?.partial) count += 1
   return count
 }
 
 /** How many partial buckets open the series, leaving out the running ones at its end. */
-export function countPartialStart(data: TimeSeriesPoint[]): number {
+export function countPartialStart(data: Pick<TimeSeriesPoint, "partial">[]): number {
   const limit = data.length - countRunning(data)
   let count = 0
   while (count < limit && data[count]?.partial) count += 1
