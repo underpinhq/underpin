@@ -20,15 +20,16 @@ const buttonVariants = variants({
 
   variants: {
     variant: {
-      // The open look holds while the button's menu or popover is open (Base UI marks the
-      // trigger `data-popup-open`), so the trigger reads as the thing that opened it. The same
-      // look on hover rides `interactive`, below.
+      // The open look holds while the button's menu or popover is open (Base UI sets the
+      // trigger's `aria-expanded`), so the trigger reads as the thing that opened it. Not
+      // `data-popup-open`: a tooltip sets that too, and a button would look open under its tooltip.
+      // The same look on hover rides `interactive`, below.
       primary:
-        "bg-ink text-ink-inverse shadow-control data-popup-open:bg-ink/90 data-popup-open:shadow-none",
+        "bg-ink text-ink-inverse shadow-control aria-expanded:bg-ink/90 aria-expanded:shadow-none",
       secondary:
-        "bg-surface text-ink-secondary data-popup-open:bg-fill-subtle data-popup-open:text-ink",
-      soft: "bg-fill text-ink-secondary data-popup-open:bg-fill-strong data-popup-open:text-ink",
-      ghost: "text-ink-secondary data-popup-open:bg-fill-subtle data-popup-open:text-ink",
+        "bg-surface text-ink-secondary aria-expanded:bg-fill-subtle aria-expanded:text-ink",
+      soft: "bg-fill text-ink-secondary aria-expanded:bg-fill-strong aria-expanded:text-ink",
+      ghost: "text-ink-secondary aria-expanded:bg-fill-subtle aria-expanded:text-ink",
     },
     // What the action means, apart from how loud it is. Danger is for a loss: a primary danger
     // button confirms one, a secondary danger button starts one from a page.
@@ -37,7 +38,7 @@ const buttonVariants = variants({
       danger: "",
     },
     bordered: {
-      true: "border border-edge-strong shadow-control data-popup-open:border-edge-solid data-popup-open:shadow-none",
+      true: "border border-edge-strong shadow-control aria-expanded:border-edge-solid aria-expanded:shadow-none",
     },
     // A fixed height and no vertical padding, so a button lines up with the inputs, pickers
     // and triggers beside it whatever it holds: the control scale in `styles.css`.
@@ -96,13 +97,13 @@ const buttonVariants = variants({
       variant: "primary",
       tone: "danger",
       class:
-        "bg-danger text-danger-on hover:not-aria-disabled:bg-danger/90 data-popup-open:bg-danger/90",
+        "bg-danger text-danger-on hover:not-aria-disabled:bg-danger/90 aria-expanded:bg-danger/90",
     },
     {
       variant: ["secondary", "soft", "ghost"],
       tone: "danger",
       class:
-        "text-danger-ink hover:not-aria-disabled:text-danger-ink data-popup-open:text-danger-ink",
+        "text-danger-ink hover:not-aria-disabled:text-danger-ink aria-expanded:text-danger-ink",
     },
   ],
 

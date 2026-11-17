@@ -68,7 +68,7 @@ export const popupSurfaceClasses =
  * in the first few frames, which reads as a flicker.
  */
 export const chevronTurnClasses =
-  "transition-[rotate] duration-200 ease-out group-data-popup-open/button:rotate-180"
+  "transition-[rotate] duration-200 ease-out group-aria-expanded/button:rotate-180"
 
 export const POPUP_SIDE_OFFSET = 6
 
