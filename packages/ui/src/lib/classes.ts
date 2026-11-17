@@ -112,12 +112,13 @@ export const iconTileClasses =
 export const descriptionClasses = "max-w-prose text-copy text-ink-muted"
 
 /**
- * A row of a table or a list, pressed: past its hover fill, and fading between the two. The row's
- * link or button carries `data-press-target`, so a press on a smaller control in the row leaves
- * the row alone.
+ * A row of a table or a list, pressed: past its hover fill, and fading into it. Only the press
+ * fades. A pointer sweeping down the list lights and clears each row at once, since a fading row
+ * trails the cursor and reads as lag. The row's link or button carries `data-press-target`, so a
+ * press on a smaller control in the row leaves the row alone.
  */
 export const rowPressClasses =
-  "transition-colors duration-150 ease-out has-[[data-press-target]:active]:bg-fill-strong"
+  "transition-colors duration-0 ease-out has-[[data-press-target]:active]:bg-fill-strong has-[[data-press-target]:active]:duration-150"
 
 /**
  * One row in any floating list. Vertical padding, control text, secondary foreground,
@@ -135,8 +136,9 @@ export const popupItemClasses = cn(
   "text-ink-secondary outline-none focus:bg-fill focus:text-ink data-highlighted:bg-fill data-highlighted:text-ink data-disabled:cursor-not-allowed data-disabled:opacity-50",
   // The highlight is the only keyboard cue in a list, so it takes the full fill and the ink rather
   // than a hover tint. A press goes a step past it and sinks, so the row answers before the menu
-  // closes. A disabled row does not answer.
-  "transition-[background-color,color,box-shadow] duration-75 ease-out not-data-disabled:active:bg-fill-strong not-data-disabled:active:text-ink",
+  // closes. A disabled row does not answer. Only the press fades: the highlight follows the
+  // pointer, so it moves at once, as a native menu's does, and never trails the cursor.
+  "transition-[background-color,color,box-shadow] duration-0 ease-out not-data-disabled:active:bg-fill-strong not-data-disabled:active:text-ink not-data-disabled:active:duration-75",
   "not-data-disabled:active:shadow-well",
 )
 

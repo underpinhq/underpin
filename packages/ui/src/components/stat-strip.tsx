@@ -247,7 +247,7 @@ function StatStripItem({
           <span
             aria-hidden
             className={cn(
-              "absolute inset-x-0 bottom-0 h-0.5 bg-chart-1 opacity-0 transition-opacity duration-150 ease-out",
+              "absolute inset-x-0 bottom-0 h-0.5 bg-chart-1 opacity-0",
               onSelect && "group-hover/stat:opacity-35",
               "group-data-selected/stat:opacity-100!",
             )}
