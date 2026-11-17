@@ -143,11 +143,9 @@ while (queue.length > 0) {
   const built = readFileSync(file, "utf8")
   const sourceFile = findSourceFile(file)
 
-  if (sourceFile?.endsWith(".tsx") || sourceFile?.endsWith(".ts")) {
-    const isClient = readFileSync(sourceFile, "utf8").startsWith(CLIENT_DIRECTIVE)
-    if (isClient && !built.startsWith(CLIENT_DIRECTIVE)) {
-      failures.push(`${path.relative(DIST, file)}: lost its "use client" directive`)
-    }
+  const isClient = sourceFile && readFileSync(sourceFile, "utf8").startsWith(CLIENT_DIRECTIVE)
+  if (isClient && !built.startsWith(CLIENT_DIRECTIVE)) {
+    failures.push(`${path.relative(DIST, file)}: lost its "use client" directive`)
   }
 
   for (const match of built.replace(BLOCK_COMMENT_PATTERN, "").matchAll(IMPORT_PATTERN)) {
