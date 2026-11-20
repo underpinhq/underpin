@@ -33,6 +33,32 @@ const BAND_CLASSES =
 /** Figures in the band are ink, the words around them muted. */
 const FIGURE_CLASSES = "text-ink"
 
+/** The words of the paged band, each a prop so a product can translate them. */
+export interface PaginationLabels {
+  /** Before the range, "Showing 26–50 of 1,204". Dropped on a phone. */
+  showing: string
+  /** Between the range and the total, and between the page and the page count. */
+  of: string
+  /** Before the page, "Page 2 of 49". */
+  page: string
+  perPage: string
+  firstPage: string
+  previousPage: string
+  nextPage: string
+  lastPage: string
+}
+
+const PAGINATION_LABELS: PaginationLabels = {
+  showing: "Showing",
+  of: "of",
+  page: "Page",
+  perPage: "Per page",
+  firstPage: "First page",
+  previousPage: "Previous page",
+  nextPage: "Next page",
+  lastPage: "Last page",
+}
+
 interface PaginationProps extends Omit<ComponentProps<"div">, "children"> {
   page: number
   pageCount: number
@@ -46,6 +72,8 @@ interface PaginationProps extends Omit<ComponentProps<"div">, "children"> {
   loading?: boolean
   /** Formats each figure in the reader's locale. */
   format?: (value: number) => string
+  /** The band's words, English by default. */
+  labels?: Partial<PaginationLabels>
 }
 
 /**
@@ -65,10 +93,12 @@ export function Pagination({
   onPerPageChange,
   loading = false,
   format = String,
+  labels: labelsProp,
   className,
   ...props
 }: PaginationProps) {
   const perPageLabelId = useId()
+  const labels = { ...PAGINATION_LABELS, ...labelsProp }
   if (total === 0) return null
 
   const { from, to } = getPageRange(page, perPage, total)
@@ -78,18 +108,18 @@ export function Pagination({
   return (
     <div aria-busy={loading || undefined} className={cn(BAND_CLASSES, className)} {...props}>
       <p className="truncate">
-        <span className="max-sm:hidden">Showing </span>
+        <span className="max-sm:hidden">{labels.showing} </span>
         <span className={FIGURE_CLASSES}>
           {format(from)}–{format(to)}
         </span>{" "}
-        of <span className={FIGURE_CLASSES}>{format(total)}</span>
+        {labels.of} <span className={FIGURE_CLASSES}>{format(total)}</span>
       </p>
 
       {pageCount > 1 && (
         <div className="flex items-center gap-4">
           {perPageOptions && onPerPageChange && (
             <div className="flex items-center gap-2 max-sm:hidden">
-              <span id={perPageLabelId}>Per page</span>
+              <span id={perPageLabelId}>{labels.perPage}</span>
               <Select
                 value={perPage}
                 disabled={loading}
@@ -112,7 +142,7 @@ export function Pagination({
           )}
 
           <p className="whitespace-nowrap">
-            Page <span className={FIGURE_CLASSES}>{format(page)}</span> of{" "}
+            {labels.page} <span className={FIGURE_CLASSES}>{format(page)}</span> {labels.of}{" "}
             <span className={FIGURE_CLASSES}>{format(pageCount)}</span>
           </p>
 
@@ -120,7 +150,7 @@ export function Pagination({
             <Button
               variant="secondary"
               size="sm"
-              aria-label="First page"
+              aria-label={labels.firstPage}
               prefix={<ChevronsLeftIcon />}
               disabled={loading || first}
               className="max-sm:hidden"
@@ -131,7 +161,7 @@ export function Pagination({
             <Button
               variant="secondary"
               size="sm"
-              aria-label="Previous page"
+              aria-label={labels.previousPage}
               prefix={<ChevronLeftIcon />}
               disabled={loading || first}
               className="max-sm:rounded-l-md max-sm:border-l!"
@@ -140,7 +170,7 @@ export function Pagination({
             <Button
               variant="secondary"
               size="sm"
-              aria-label="Next page"
+              aria-label={labels.nextPage}
               prefix={<ChevronRightIcon />}
               disabled={loading || last}
               className="max-sm:rounded-r-md"
@@ -149,7 +179,7 @@ export function Pagination({
             <Button
               variant="secondary"
               size="sm"
-              aria-label="Last page"
+              aria-label={labels.lastPage}
               prefix={<ChevronsRightIcon />}
               disabled={loading || last}
               className="max-sm:hidden"
