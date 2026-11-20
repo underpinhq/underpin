@@ -539,8 +539,8 @@ interface TableMeterCellProps extends Omit<TableCellProps, "children"> {
   /** The usage as text, formatted by the caller: "8,240 of 10,000". */
   label?: ReactNode
   /**
-   * The bar's colour, for a meter whose state the app knows better than the share does (a usage
-   * lock, a failed job). Left out, the bar is ink and turns warning past 90%.
+   * The meter's colour, for a meter whose state the app knows better than the share does (a
+   * usage lock, a failed job). Left out, it is ink and turns warning past 90%.
    */
   tone?: keyof typeof METER_TONES
   /**
