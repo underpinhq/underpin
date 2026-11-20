@@ -196,6 +196,7 @@ describe("DataTable", () => {
     ])
     // The plan cell takes the column's priority from its meta, though its column never names it.
     expect(cells[2]?.className).toContain("@max-2xl:hidden")
+    expect(cells[2]?.getAttribute("data-priority")).toBe("medium")
     expect(cells[1]?.className).toContain("justify-end")
     // No `getRowHref`, so the name is text and the row takes no hover fill.
     expect(firstRow?.querySelector("a")).toBeNull()
