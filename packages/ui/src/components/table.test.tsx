@@ -411,6 +411,25 @@ describe("Table", () => {
     await view.unmount()
   })
 
+  test("stacks a meter's figure over a bar as wide as its column", async () => {
+    const { TableBody, TableMeterCell, TableRow } = await import("./table")
+    const view = await renderTable(
+      <TableBody>
+        <TableRow>
+          <TableMeterCell value={12} max={100} label="12.2k of 100k" layout="stacked" />
+        </TableRow>
+      </TableBody>,
+    )
+
+    const cell = document.querySelector("td")
+    expect(cell?.className).toContain("flex-col")
+    // The figure comes first, then the bar under it.
+    expect(cell?.firstElementChild?.textContent).toBe("12.2k of 100k")
+    expect(cell?.lastElementChild?.getAttribute("role")).toBe("meter")
+    expect(cell?.lastElementChild?.className).toContain("w-full")
+    await view.unmount()
+  })
+
   test("heads a run of rows with a sticky group header", async () => {
     const { TableBody, TableGroupHeader } = await import("./table")
     const view = await renderTable(

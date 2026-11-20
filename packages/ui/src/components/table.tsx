@@ -539,22 +539,33 @@ interface TableMeterCellProps extends Omit<TableCellProps, "children"> {
    * lock, a failed job). Left out, the bar is ink and turns warning past 90%.
    */
   tone?: keyof typeof METER_TONES
+  /**
+   * `inline` puts a short bar before the figure. `stacked` puts the figure over a bar as wide as
+   * the column, for a figure too long to share a narrow column with the bar ("12.2k of 100k").
+   */
+  layout?: "inline" | "stacked"
 }
 
-/** Usage against a limit: a thin bar, then the figure. The bar turns warning past 90%. */
+/** Usage against a limit: a thin bar and the figure. The bar turns warning past 90%. */
 export function TableMeterCell({
   value,
   max,
   label,
   tone,
+  layout = "inline",
   className,
   ...props
 }: TableMeterCellProps) {
   const share = max > 0 ? Math.min(value / max, 1) : 0
   const barTone = tone ?? (share > 0.9 ? "warning" : "neutral")
+  const stacked = layout === "stacked"
 
   return (
-    <TableCell className={cn("gap-2", className)} {...props}>
+    <TableCell
+      className={cn(stacked ? "flex-col items-start justify-center gap-1" : "gap-2", className)}
+      {...props}
+    >
+      {stacked && label && <span className="max-w-full truncate tabular-nums">{label}</span>}
       <span
         // A native `<meter>` draws its own bar, which the theme's tokens cannot reach.
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
@@ -563,14 +574,19 @@ export function TableMeterCell({
         aria-valuemin={0}
         aria-valuemax={max}
         aria-label={typeof label === "string" ? label : undefined}
-        className="h-1 w-12 shrink-0 overflow-hidden rounded-full bg-fill"
+        className={cn(
+          "h-1 shrink-0 overflow-hidden rounded-full bg-fill",
+          stacked ? "w-full max-w-36" : "w-12",
+        )}
       >
         <span
           className={cn("block h-full rounded-full", METER_TONES[barTone])}
           style={{ width: `${share * 100}%` }}
         />
       </span>
-      {label && <span className="truncate text-ink-muted text-xs tabular-nums">{label}</span>}
+      {!stacked && label && (
+        <span className="truncate text-ink-muted text-xs tabular-nums">{label}</span>
+      )}
     </TableCell>
   )
 }
