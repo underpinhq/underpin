@@ -117,11 +117,12 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
   toolbar's period picker is one, since it sits among commands.
 - A control answers a press. A raised surface loses its drop and sits on the page: a button
   or a card with one link drops 1px, a menu row sinks into a well. A button group's member stays
-  in line and darkens instead. A disabled button fades its label and icons to half strength and
-  keeps its fill and edge, flat on its own; a disabled primary turns grey instead. Shadows under anything
-  resting on the page stay crisp, a 1px drop and one short layer, never a long soft blur; only
-  what floats over it (a popup, a dialog, a drawer) adds one faint long layer, so it separates
-  from a busy chart or table beneath.
+  in line and darkens instead. Shadows under anything resting on the page stay crisp, a 1px drop
+  and one short layer, never a long soft blur; only what floats over it (a popup, a dialog, a
+  drawer) adds one faint long layer, so it separates from a busy chart or table beneath.
+- A disabled button fades its label and icons to half strength and keeps its fill and edge, so a
+  disabled member of a button group still draws its seams; on its own it also goes flat. A
+  disabled primary turns grey instead: a grey fill and a muted label.
 - Focus is one 2px ring in the focus blue, the same on every control, row, link and cell: drawn
   over the element's own edge, 1px in and 1px out with no gap, so it reads as the edge turning
   blue. On an invalid control the ring is the danger red, so the field an error belongs to stays

@@ -97,12 +97,7 @@ const buttonVariants = variants({
       variant: ["secondary", "ghost"],
       interactive: true,
       class:
-        "hover:not-disabled:not-aria-disabled:bg-fill-subtle hover:not-disabled:not-aria-disabled:text-ink",
-    },
-    {
-      variant: ["secondary", "ghost"],
-      interactive: true,
-      class: "ui-pressed:bg-fill",
+        "hover:not-disabled:not-aria-disabled:bg-fill-subtle hover:not-disabled:not-aria-disabled:text-ink ui-pressed:bg-fill",
     },
     // A bordered button's edge darkens under the pointer, as a field's and a checkbox's do. Not in
     // a `ButtonGroup`, where a member shares its left edge with the one before it, so a darker
