@@ -168,6 +168,15 @@ export const popupEmptyClasses = cn(
 export const monoTextClasses = "font-mono text-xs"
 
 /**
+ * A table whose hairlines are borders on its cells rather than on its rows. The collapsed
+ * model splits every 1px line between the two rows it parts, which puts the rows on half
+ * pixels and a stuck heading half a pixel off its slot; the separate model keeps a border
+ * inside its cell, where it moves with the cell when the cell sticks. Row borders do not
+ * paint in this model, so every hairline is on a `th` or a `td`.
+ */
+export const separateTableClasses = "w-full table-fixed border-separate border-spacing-0"
+
+/**
  * The heading cell that cuts a table into runs: a day of a feed, a group of a detail view.
  * Set in the foreground weight rather than as a muted eyebrow, since it is what a reader
  * scans for. It sticks while its own `<tbody>` is in view and is pushed out by the next one,
