@@ -46,6 +46,46 @@ describe("Tabs", () => {
     await view.unmount()
   })
 
+  test("opens a scrolling row with its active tab in view", async () => {
+    const { Tabs, TabsList, TabsTrigger } = await import("./tabs")
+    // happy-dom lays nothing out: each tab is 80px wide, one after another, in a 100px row.
+    const sizes = {
+      offsetLeft(this: HTMLElement) {
+        return [...(this.parentElement?.children ?? [])].indexOf(this) * 80
+      },
+      offsetWidth: () => 80,
+      clientWidth: () => 100,
+    }
+    const originals = Object.keys(sizes).map(
+      key => [key, Object.getOwnPropertyDescriptor(HTMLElement.prototype, key)] as const,
+    )
+    for (const [key, get] of Object.entries(sizes)) {
+      Object.defineProperty(HTMLElement.prototype, key, { get, configurable: true })
+    }
+
+    const view = await render(
+      <Tabs defaultValue="lapsed">
+        <TabsList variant="underline" aria-label="Views">
+          <TabsTrigger value="all">All</TabsTrigger>
+          <TabsTrigger value="trial">Trial</TabsTrigger>
+          <TabsTrigger value="paid">Paid</TabsTrigger>
+          <TabsTrigger value="lapsed">Lapsed</TabsTrigger>
+        </TabsList>
+      </Tabs>,
+    )
+
+    for (const [key, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(HTMLElement.prototype, key, descriptor)
+      else Reflect.deleteProperty(HTMLElement.prototype, key)
+    }
+
+    const list = document.querySelector<HTMLElement>('[role="tablist"]')
+    expect(list?.className).toContain("py-px")
+    // The indicator is the list's first child, so Lapsed is the fifth: it ends at 400px.
+    expect(list?.scrollLeft).toBe(300)
+    await view.unmount()
+  })
+
   test("keeps the segmented pill by default", async () => {
     const { Tabs, TabsList, TabsTrigger } = await import("./tabs")
 

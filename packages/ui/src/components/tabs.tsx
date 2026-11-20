@@ -1,7 +1,7 @@
 "use client"
 
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"
-import { type ComponentProps, createContext, memo, use } from "react"
+import { type ComponentProps, createContext, memo, use, useEffect, useRef } from "react"
 import { interactiveVariants } from "../lib/interactive"
 import { type SegmentedStyle, segmentedVariants } from "../lib/segmented"
 import { cn, variants, type VariantProps } from "../lib/variants"
@@ -41,8 +41,9 @@ const TabsVariantContext = createContext<TabsStyle>({
  * than its box scrolls sideways rather than wrapping.
  */
 const UNDERLINE_CLASSES = {
-  // A row wider than its box (a phone) scrolls sideways, with no bar under the hairline.
-  root: "relative flex items-center gap-5 overflow-x-auto border-b [scrollbar-width:none]",
+  // A row wider than its box (a phone) scrolls sideways, with no bar under the hairline. The
+  // pixel above and below keeps the focus ring, drawn a pixel outside a tab, out of the clip.
+  root: "relative flex items-center gap-5 overflow-x-auto border-b py-px [scrollbar-width:none]",
   indicator: [
     "absolute bottom-0 left-0 h-0.5 bg-ink",
     "w-(--active-tab-width) translate-x-(--active-tab-left)",
@@ -91,9 +92,33 @@ function TabsList({
   size = "md",
   ...props
 }: TabsListProps) {
+  const listRef = useRef<HTMLDivElement>(null)
+
+  // A row that scrolls keeps its active tab in view, for a link straight to a view far along
+  // it. It checks again whenever a tab changes size (a count arriving widens every label), and
+  // never when the reader scrolls the row themselves.
+  useEffect(() => {
+    const list = listRef.current
+    if (variant !== "underline" || !list) return
+
+    function reveal() {
+      const active = list?.querySelector<HTMLElement>("[data-active]")
+      if (!list || !active) return
+      const end = active.offsetLeft + active.offsetWidth
+      if (end > list.scrollLeft + list.clientWidth) list.scrollLeft = end - list.clientWidth
+    }
+
+    reveal()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(reveal)
+    for (const tab of list.children) observer.observe(tab)
+    return () => observer.disconnect()
+  }, [variant])
+
   return (
     <TabsVariantContext value={{ variant, size }}>
       <TabsPrimitive.List
+        ref={listRef}
         className={cn(
           variant === "underline"
             ? UNDERLINE_CLASSES.root
