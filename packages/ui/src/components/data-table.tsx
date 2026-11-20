@@ -402,6 +402,7 @@ export function DataTable<TData extends RowData>({
 
   const rowSetKey = formatRowSetKey(state)
   const [selectionKey, setSelectionKey] = useState(rowSetKey)
+  const selectable = Boolean(enableRowSelection)
 
   // Read after mounting, so a server render and the first client render agree: storage is
   // outside React, and a server has none.
@@ -427,8 +428,9 @@ export function DataTable<TData extends RowData>({
     if (storageKey) writeColumnVisibility(storageKey, next)
   }
 
+  // Keyed on whether rows select, not on the callback, which a caller often writes inline.
   const allColumns = useMemo(() => {
-    if (!enableRowSelection) return columns
+    if (!selectable) return columns
 
     const select: ColumnDef<DataTableFeatures, TData, unknown> = {
       id: SELECT_COLUMN_ID,
@@ -439,7 +441,7 @@ export function DataTable<TData extends RowData>({
       cell: ({ row }) => <SelectCell row={row} />,
     }
     return [select, ...columns]
-  }, [columns, enableRowSelection])
+  }, [columns, selectable])
 
   const table = useTable({
     features: DATA_TABLE_FEATURES,
@@ -456,7 +458,7 @@ export function DataTable<TData extends RowData>({
     enableRowSelection:
       typeof enableRowSelection === "function"
         ? row => enableRowSelection(row.original)
-        : Boolean(enableRowSelection),
+        : selectable,
   })
 
   // A selection covers the rows on screen: a new page, sort, search or filter clears it, and
@@ -480,8 +482,7 @@ export function DataTable<TData extends RowData>({
     isRange: () => rangeRef.current,
   }
 
-  const leafColumns = table.getVisibleLeafColumns()
-  const tableColumns: TableColumn[] = leafColumns.map(column => {
+  const tableColumns: TableColumn[] = table.getVisibleLeafColumns().map(column => {
     const meta = getMeta(column)
     return {
       width: meta.width ?? "minmax(0,1fr)",
