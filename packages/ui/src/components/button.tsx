@@ -200,8 +200,9 @@ function Button({
     rest,
   )
 
-  // `data-pending` drives the label and suffix fade; it sits outside `mergeProps`, whose
-  // button props type has no room for a custom data attribute.
+  // `data-pending` drives the label and suffix fade, and `data-variant` lets a `ButtonGroup` style
+  // its members by variant. Both sit outside `mergeProps`, whose button props type has no room for
+  // a custom data attribute.
   //
   // `type` defaults to "button", not HTML's "submit": a Button inside a <form> that never
   // meant to submit it (a dialog's X, a search field's clear) otherwise does. Callers that
@@ -214,6 +215,7 @@ function Button({
     render,
     props: {
       "data-pending": isPending ? true : undefined,
+      "data-variant": variant ?? "primary",
       "data-pressable": interactive ? "" : undefined,
       ...(isButton && { type: "button" }),
       ...props,
