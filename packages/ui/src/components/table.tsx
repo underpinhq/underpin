@@ -216,10 +216,14 @@ const tableRowVariants = variants({
     "has-[[data-row-link]:not(:active)]:hover:bg-canvas has-[[data-row-link]:focus-visible:not(:active)]:bg-canvas",
     rowPressClasses,
     "data-selected:bg-fill-subtle data-selected:hover:bg-fill-subtle",
-    // An archived or blocked record fades, all but its menu and its checkbox. A faded cell is a
-    // stacking context of its own, so a control in it could not rise above the row link; the
-    // checkbox dims itself instead.
-    "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:opacity-50",
+    // The cell holding the row link sits on a layer above its neighbours. A faded cell is a
+    // stacking context of its own, and a later one would otherwise paint over the link's box.
+    // A grid item takes `z-index` without being positioned, so the link still fills the row.
+    "*:has-[[data-row-link]]:z-1",
+    // An archived or blocked record fades, all but its menu. A cell holding a control above the
+    // row link (the checkbox, a copy button) fades its content instead: faded whole, it would be
+    // a stacking context under the link's layer, and the control could not be clicked.
+    "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:not-data-[slot=mono]:opacity-50",
   ],
 
   variants: {
@@ -520,9 +524,18 @@ interface TableMonoCellProps extends Omit<TableCellProps, "children"> {
 /** A machine string (a key, an id) in mono, with a copy button that sits above the row link. */
 export function TableMonoCell({ value, copy, className, ...props }: TableMonoCellProps) {
   return (
-    <TableCell className={cn("gap-1", className)} {...props}>
-      <span className="truncate font-mono text-ink-secondary text-xs">{value}</span>
-      {copy && <CopyButton value={value} variant="ghost" size="xs" className="relative z-10" />}
+    <TableCell data-slot="mono" className={cn("gap-1", className)} {...props}>
+      <span className="truncate font-mono text-ink-secondary text-xs in-data-inactive:opacity-50">
+        {value}
+      </span>
+      {copy && (
+        <CopyButton
+          value={value}
+          variant="ghost"
+          size="xs"
+          className="relative z-10 in-data-inactive:opacity-50"
+        />
+      )}
     </TableCell>
   )
 }
