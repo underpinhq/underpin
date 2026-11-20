@@ -43,7 +43,7 @@ const buttonVariants = variants({
       danger: "",
     },
     bordered: {
-      true: "border border-edge-strong shadow-control aria-expanded:standalone:border-edge-solid aria-expanded:standalone:shadow-none",
+      true: "border border-edge-strong shadow-control aria-expanded:ui-standalone:border-edge-solid aria-expanded:ui-standalone:shadow-none",
     },
     // A fixed height and no vertical padding, so a button lines up with the inputs, pickers
     // and triggers beside it whatever it holds: the control scale in `styles.css`.
@@ -63,8 +63,8 @@ const buttonVariants = variants({
       // disabled control does not answer.
       true: [
         "not-disabled:not-aria-disabled:cursor-pointer aria-disabled:cursor-not-allowed",
-        "pressed:duration-75 pressed:standalone:shadow-none pressed:standalone:translate-y-px",
-        "pressed:standalone:after:absolute pressed:standalone:after:inset-x-0 pressed:standalone:after:-top-0.5 pressed:standalone:after:h-0.5",
+        "ui-pressed:duration-75 ui-pressed:ui-standalone:shadow-none ui-pressed:ui-standalone:translate-y-px",
+        "ui-pressed:ui-standalone:after:absolute ui-pressed:ui-standalone:after:inset-x-0 ui-pressed:ui-standalone:after:-top-0.5 ui-pressed:ui-standalone:after:h-0.5",
       ],
     },
   },
@@ -79,21 +79,23 @@ const buttonVariants = variants({
     },
     // Only a button that does something answers the pointer. A reading drawn as a button, with
     // `interactive` off, keeps its resting look under the cursor.
+    // Each variant darkens one step past its hover when pressed. It is the whole press of a
+    // `ButtonGroup` member, which neither drops nor loses its shadow.
     {
       variant: "primary",
       interactive: true,
-      class: "hover:not-aria-disabled:bg-ink/90",
+      class: "hover:not-disabled:not-aria-disabled:bg-ink/90 ui-pressed:bg-ink/80",
     },
     {
       variant: ["secondary", "ghost"],
       interactive: true,
-      class: "hover:not-aria-disabled:bg-fill-subtle hover:not-aria-disabled:text-ink",
+      class:
+        "hover:not-disabled:not-aria-disabled:bg-fill-subtle hover:not-disabled:not-aria-disabled:text-ink",
     },
-    // A pressed secondary button darkens, which is all the press a `ButtonGroup` member shows.
     {
-      variant: "secondary",
+      variant: ["secondary", "ghost"],
       interactive: true,
-      class: "pressed:bg-fill",
+      class: "ui-pressed:bg-fill",
     },
     // A bordered button's edge darkens under the pointer, as a field's and a checkbox's do. Not in
     // a `ButtonGroup`, where a member shares its left edge with the one before it, so a darker
@@ -101,24 +103,32 @@ const buttonVariants = variants({
     {
       bordered: true,
       interactive: true,
-      class: "hover:standalone:not-aria-disabled:border-edge-solid",
+      class: "hover:ui-standalone:not-disabled:not-aria-disabled:border-edge-solid",
     },
     {
       variant: "soft",
       interactive: true,
-      class: "hover:not-aria-disabled:bg-fill-strong hover:not-aria-disabled:text-ink",
+      // The fill has no step past `fill-strong`, so a pressed soft button keeps its hover fill.
+      class:
+        "hover:not-disabled:not-aria-disabled:bg-fill-strong hover:not-disabled:not-aria-disabled:text-ink ui-pressed:bg-fill-strong",
     },
     {
       variant: "primary",
       tone: "danger",
       class:
-        "bg-danger text-danger-on hover:not-aria-disabled:bg-danger/90 aria-expanded:bg-danger/90",
+        "bg-danger text-danger-on hover:not-disabled:not-aria-disabled:bg-danger/90 aria-expanded:bg-danger/90",
+    },
+    {
+      variant: "primary",
+      tone: "danger",
+      interactive: true,
+      class: "ui-pressed:bg-danger/80",
     },
     {
       variant: ["secondary", "soft", "ghost"],
       tone: "danger",
       class:
-        "text-danger-ink hover:not-aria-disabled:text-danger-ink aria-expanded:text-danger-ink",
+        "text-danger-ink hover:not-disabled:not-aria-disabled:text-danger-ink aria-expanded:text-danger-ink",
     },
   ],
 

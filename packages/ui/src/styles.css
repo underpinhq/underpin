@@ -21,13 +21,15 @@
 @source "./";
 
 /*
- * `pressed`: held down by a pointer or the keyboard, on a control that can run. `standalone`: not a
- * member of a `ButtonGroup`, whose members share their edges and stay in line, so a darker edge
- * or a 1px drop would break the group's outline. Both are written once here, since every button
- * state reads them.
+ * `ui-pressed`: held down by a pointer or the keyboard, on a control that can run. `ui-standalone`:
+ * not a member of a `ButtonGroup`, whose members share their edges and stay in line, so a darker
+ * edge or a 1px drop would break the group's outline. Both reach every consumer's Tailwind build
+ * through this stylesheet, so they carry the `ui-` prefix to stay clear of a product's own names.
  */
-@custom-variant pressed (&:active:not(:disabled, [aria-disabled="true"]));
-@custom-variant standalone (&:not([data-slot="button-group"] > *));
+/* Two `:not()`s, not one with a list: the press must match the specificity of a hover written
+ * `hover:not-disabled:not-aria-disabled:`, and it comes later in the output, so it wins. */
+@custom-variant ui-pressed (&:active:not(:disabled):not([aria-disabled="true"]));
+@custom-variant ui-standalone (&:not([data-slot="button-group"] > *));
 
 /*
  * Every colour is a `light-dark()` pair, resolved by the element's `color-scheme`: unset follows

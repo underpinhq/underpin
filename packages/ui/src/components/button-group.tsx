@@ -6,7 +6,7 @@ import { cn } from "../lib/variants"
  * shapes its members: every member after the first drops its left border, so the edge of the one
  * before it is the divider, and the inner corners square off. Edges are translucent, so two
  * borders laid over each other would draw a darker seam. Each member's states stay its own, and
- * `Button` keeps them inside its box when it sits in a group (the `standalone` variant in
+ * `Button` keeps them inside its box when it sits in a group (the `ui-standalone` variant in
  * `styles.css`): no darker edge on hover, no drop on press, a disabled member keeps its edge.
  *
  * The ends are found among the members, not the children: an open popup trigger gets

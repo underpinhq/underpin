@@ -8,12 +8,12 @@ registerDom()
 const STYLES = readFileSync(join(import.meta.dir, "..", "styles.css"), "utf8")
 
 /**
- * What `standalone` in `styles.css` rules out: `&:not(<selector>)`. The test runs the inner
+ * What `ui-standalone` in `styles.css` rules out: `&:not(<selector>)`. The test runs the inner
  * selector, since happy-dom cannot match a `:not()` that holds a combinator.
  */
 function getJoinedSelector() {
-  const match = STYLES.match(/@custom-variant standalone \(&:not\((.+)\)\);/)
-  if (!match?.[1]) throw new Error("No @custom-variant standalone in styles.css")
+  const match = STYLES.match(/@custom-variant ui-standalone \(&:not\((.+)\)\);/)
+  if (!match?.[1]) throw new Error("No @custom-variant ui-standalone in styles.css")
   return match[1]
 }
 
@@ -85,7 +85,7 @@ describe("ButtonGroup", () => {
       const classes = member.className.split(" ")
       const moving = classes.filter(name => /edge-solid|translate-y-px/.test(name))
       expect(moving.length).toBeGreaterThan(0)
-      expect(moving.every(name => name.includes("standalone:"))).toBe(true)
+      expect(moving.every(name => name.includes("ui-standalone:"))).toBe(true)
       expect(classes.filter(name => name.includes("opacity"))).toEqual([])
     }
 
