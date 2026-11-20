@@ -21,6 +21,15 @@
 @source "./";
 
 /*
+ * `pressed`: held down by a pointer or the keyboard, on a control that can run. `standalone`: not a
+ * member of a `ButtonGroup`, whose members share their edges and stay in line, so a darker edge
+ * or a 1px drop would break the group's outline. Both are written once here, since every button
+ * state reads them.
+ */
+@custom-variant pressed (&:active:not(:disabled, [aria-disabled="true"]));
+@custom-variant standalone (&:not([data-slot="button-group"] > *));
+
+/*
  * Every colour is a `light-dark()` pair, resolved by the element's `color-scheme`: unset follows
  * the OS, `[data-theme="dark"|"light"]` forces one (see the base layer below). The set has seven
  * groups, and every token a component uses is one of them:

@@ -12,10 +12,15 @@ const buttonInteractiveClasses = interactiveVariants({ interactive: false })
 const buttonVariants = variants({
   base: [
     buttonInteractiveClasses,
-    "group/button inline-flex items-center justify-center font-medium text-start rounded-md hover:z-10",
+    // Lifted while hovered or focused, so its focus outline runs over a neighbour's edge in a
+    // `ButtonGroup` or a toolbar.
+    "group/button inline-flex items-center justify-center font-medium text-start rounded-md hover:z-10 focus-visible:z-10",
     "text-control",
-    "disabled:opacity-50 aria-disabled:opacity-50 data-pending:disabled:opacity-100",
-    "relative transition-[color,background-color,border-color,box-shadow,opacity,translate] duration-150 ease-out-expo",
+    // A disabled button mutes its label and keeps its fill, edge and shadow, so a disabled member
+    // of a `ButtonGroup` still draws its part of the outline. A pending one keeps its colour,
+    // since it is busy rather than unavailable.
+    "not-data-pending:disabled:text-ink-muted aria-disabled:text-ink-muted",
+    "relative transition-[color,background-color,border-color,box-shadow,translate] duration-150 ease-out-expo",
   ],
 
   variants: {
@@ -38,7 +43,7 @@ const buttonVariants = variants({
       danger: "",
     },
     bordered: {
-      true: "border border-edge-strong shadow-control aria-expanded:border-edge-solid aria-expanded:shadow-none",
+      true: "border border-edge-strong shadow-control aria-expanded:standalone:border-edge-solid aria-expanded:standalone:shadow-none",
     },
     // A fixed height and no vertical padding, so a button lines up with the inputs, pickers
     // and triggers beside it whatever it holds: the control scale in `styles.css`.
@@ -49,26 +54,28 @@ const buttonVariants = variants({
       lg: "h-9 px-3.5 gap-2 text-sm rounded-lg",
     },
     interactive: {
-      // A press sets the button down: it drops 1px and loses its shadow, as a card does. A fixed
+      // A press sets the button down: it loses its shadow and drops 1px, as a card does. A fixed
       // 1px, so a wide button moves as far as a small one, and a move rather than a scale, which
       // would re-rasterise the label on every frame. It goes down at twice the speed it comes
       // back. The `::after` strip stays over the row the button left, or a press on its top pixel
-      // would release outside it and lose the click. Rides `interactive`: a disabled control does
-      // not answer.
-      true: "not-disabled:not-aria-disabled:cursor-pointer aria-disabled:cursor-not-allowed active:not-disabled:not-aria-disabled:translate-y-px active:not-disabled:not-aria-disabled:shadow-none active:not-disabled:not-aria-disabled:duration-75 active:not-disabled:not-aria-disabled:after:absolute active:not-disabled:not-aria-disabled:after:inset-x-0 active:not-disabled:not-aria-disabled:after:-top-0.5 active:not-disabled:not-aria-disabled:after:h-0.5",
+      // would release outside it and lose the click. A member of a `ButtonGroup` stays in line with
+      // its shadow, since either would step it out of the group's outline. Rides `interactive`: a
+      // disabled control does not answer.
+      true: [
+        "not-disabled:not-aria-disabled:cursor-pointer aria-disabled:cursor-not-allowed",
+        "pressed:duration-75 pressed:standalone:shadow-none pressed:standalone:translate-y-px",
+        "pressed:standalone:after:absolute pressed:standalone:after:inset-x-0 pressed:standalone:after:-top-0.5 pressed:standalone:after:h-0.5",
+      ],
     },
   },
 
   compoundVariants: [
-    // A disabled primary button goes flat and grey rather than fading: ink at half strength
-    // reads as a dimmed slab, while the fill reads as a button that is not ready yet. A pending
-    // one keeps its colour, since it is busy rather than unavailable.
+    // A disabled primary button also goes flat and grey: ink with a muted label reads as a
+    // dimmed slab, while the fill reads as a button that is not ready yet.
     {
       variant: "primary",
-      class: [
-        "not-data-pending:disabled:bg-fill not-data-pending:disabled:text-ink-muted not-data-pending:disabled:shadow-none not-data-pending:disabled:opacity-100",
-        "aria-disabled:bg-fill aria-disabled:text-ink-muted aria-disabled:shadow-none aria-disabled:opacity-100",
-      ],
+      class:
+        "not-data-pending:disabled:bg-fill not-data-pending:disabled:shadow-none aria-disabled:bg-fill aria-disabled:shadow-none",
     },
     // Only a button that does something answers the pointer. A reading drawn as a button, with
     // `interactive` off, keeps its resting look under the cursor.
@@ -82,11 +89,19 @@ const buttonVariants = variants({
       interactive: true,
       class: "hover:not-aria-disabled:bg-fill-subtle hover:not-aria-disabled:text-ink",
     },
-    // A bordered button's edge darkens under the pointer, as a field's and a checkbox's do.
+    // A pressed secondary button darkens, which is all the press a `ButtonGroup` member shows.
+    {
+      variant: "secondary",
+      interactive: true,
+      class: "pressed:bg-fill",
+    },
+    // A bordered button's edge darkens under the pointer, as a field's and a checkbox's do. Not in
+    // a `ButtonGroup`, where a member shares its left edge with the one before it, so a darker
+    // edge would stop short on that side: a member answers with its fill alone.
     {
       bordered: true,
       interactive: true,
-      class: "hover:not-aria-disabled:border-edge-solid",
+      class: "hover:standalone:not-aria-disabled:border-edge-solid",
     },
     {
       variant: "soft",
@@ -200,9 +215,8 @@ function Button({
     rest,
   )
 
-  // `data-pending` drives the label and suffix fade, and `data-variant` lets a `ButtonGroup` style
-  // its members by variant. Both sit outside `mergeProps`, whose button props type has no room for
-  // a custom data attribute.
+  // `data-pending` drives the label and suffix fade; it sits outside `mergeProps`, whose
+  // button props type has no room for a custom data attribute.
   //
   // `type` defaults to "button", not HTML's "submit": a Button inside a <form> that never
   // meant to submit it (a dialog's X, a search field's clear) otherwise does. Callers that
@@ -215,7 +229,6 @@ function Button({
     render,
     props: {
       "data-pending": isPending ? true : undefined,
-      "data-variant": variant ?? "primary",
       "data-pressable": interactive ? "" : undefined,
       ...(isButton && { type: "button" }),
       ...props,
