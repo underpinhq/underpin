@@ -6,6 +6,49 @@ import { interactiveVariants } from "../lib/interactive"
 import { cn } from "../lib/variants"
 import { Menu, MenuCheckboxItem, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "./menu"
 
+export interface TableFacetOption {
+  value: string
+  label: ReactNode
+}
+
+const FACET_TRIGGER_CLASSES = cn(
+  interactiveVariants(),
+  "inline-flex h-control items-center gap-1.5 rounded-md border pr-3 pl-2.5 font-medium text-control text-ink",
+  "hover:bg-fill-subtle data-popup-open:bg-fill-subtle [&_svg]:size-3.5",
+  // Empty, it is a dashed outline with no lift; with a value it is a raised surface.
+  "border-dashed border-edge",
+  "data-active:border-solid data-active:bg-surface data-active:pr-1.5 data-active:shadow-control",
+)
+
+const CHIP_PART_CLASSES = cn(
+  interactiveVariants(),
+  "inline-flex items-center px-2 outline-offset-[-2px] hover:bg-fill-subtle data-popup-open:bg-fill-subtle",
+)
+
+interface ChipPartProps {
+  /** The menu that changes this part: `MenuItem`s. Left out, the part is plain text. */
+  menu?: ReactNode
+  /** Names the part's menu for a screen reader. */
+  label: string
+  className?: string
+  children: ReactNode
+}
+
+function ChipPart({ menu, label, className, children }: ChipPartProps) {
+  if (!menu) {
+    return <span className={cn("inline-flex items-center px-2", className)}>{children}</span>
+  }
+
+  return (
+    <Menu>
+      <MenuTrigger className={cn(CHIP_PART_CLASSES, className)}>{children}</MenuTrigger>
+      <MenuContent label={label} align="start">
+        {menu}
+      </MenuContent>
+    </Menu>
+  )
+}
+
 interface TableToolbarProps extends Omit<ComponentProps<"div">, "children"> {
   /** A `SearchInput`, 200px wide; on a phone it fills its own row. */
   search?: ReactNode
@@ -27,20 +70,6 @@ export function TableToolbar({ search, children, end, className, ...props }: Tab
       {end && <div className="ml-auto flex items-center gap-2">{end}</div>}
     </div>
   )
-}
-
-const facetTriggerClasses = cn(
-  interactiveVariants(),
-  "group/facet inline-flex h-control items-center gap-1.5 rounded-md border pr-3 pl-2.5 font-medium text-control text-ink",
-  "hover:bg-fill-subtle data-popup-open:bg-fill-subtle [&_svg]:size-3.5",
-  // Empty, it is a dashed outline with no lift; with a value it is a raised surface.
-  "border-dashed border-edge",
-  "data-active:border-solid data-active:bg-surface data-active:pr-1.5 data-active:shadow-control",
-)
-
-export interface TableFacetOption {
-  value: string
-  label: ReactNode
 }
 
 interface TableFacetFilterProps {
@@ -74,7 +103,10 @@ export function TableFacetFilter({
 
   return (
     <Menu>
-      <MenuTrigger data-active={chosen.length > 0 ? "" : undefined} className={facetTriggerClasses}>
+      <MenuTrigger
+        data-active={chosen.length > 0 ? "" : undefined}
+        className={FACET_TRIGGER_CLASSES}
+      >
         <PlusCircleIcon className="text-ink-secondary" />
         {label}
         {chosen.length > 0 && (
@@ -108,35 +140,6 @@ export function TableFacetFilter({
             <MenuItem onClick={() => onValueChange([])}>{clearLabel}</MenuItem>
           </>
         )}
-      </MenuContent>
-    </Menu>
-  )
-}
-
-const chipPartClasses = cn(
-  interactiveVariants(),
-  "inline-flex items-center px-2 outline-offset-[-2px] hover:bg-fill-subtle data-popup-open:bg-fill-subtle",
-)
-
-interface ChipPartProps {
-  /** The menu that changes this part: `MenuItem`s. Left out, the part is plain text. */
-  menu?: ReactNode
-  /** Names the part's menu for a screen reader. */
-  label: string
-  className?: string
-  children: ReactNode
-}
-
-function ChipPart({ menu, label, className, children }: ChipPartProps) {
-  if (!menu) {
-    return <span className={cn("inline-flex items-center px-2", className)}>{children}</span>
-  }
-
-  return (
-    <Menu>
-      <MenuTrigger className={cn(chipPartClasses, className)}>{children}</MenuTrigger>
-      <MenuContent label={label} align="start">
-        {menu}
       </MenuContent>
     </Menu>
   )
@@ -190,7 +193,7 @@ export function TableFilterChip({
       <button
         type="button"
         aria-label={removeLabel}
-        className={cn(chipPartClasses, "w-7 justify-center px-0 text-ink-muted hover:text-ink")}
+        className={cn(CHIP_PART_CLASSES, "w-7 justify-center px-0 text-ink-muted hover:text-ink")}
         onClick={onRemove}
       >
         <CancelIcon className="size-3" />

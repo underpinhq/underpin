@@ -33,7 +33,7 @@ const BAND_CLASSES =
 /** Figures in the band are ink, the words around them muted. */
 const FIGURE_CLASSES = "text-ink"
 
-type PaginationProps = Omit<ComponentProps<"div">, "children"> & {
+interface PaginationProps extends Omit<ComponentProps<"div">, "children"> {
   page: number
   pageCount: number
   total: number
@@ -162,7 +162,7 @@ export function Pagination({
   )
 }
 
-type PaginationInfiniteProps = Omit<ComponentProps<"div">, "children"> & {
+interface PaginationInfiniteProps extends Omit<ComponentProps<"div">, "children"> {
   /** The count at the start, formatted by the caller: "120 of 4,300 events". */
   count: ReactNode
   hasMore: boolean

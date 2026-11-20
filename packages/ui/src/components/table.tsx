@@ -90,6 +90,68 @@ const tableVariants = variants({
   },
 })
 
+const tableRowVariants = variants({
+  base: [
+    ROW_GRID_CLASSES,
+    "group/row relative items-center border-t border-edge-subtle",
+    // Only a row that opens something answers the pointer. The hover and focus fills leave out a
+    // pressed link: they match with the same weight as the press fill and come later in the
+    // stylesheet, so they would hide it.
+    "has-[[data-row-link]:not(:active)]:hover:bg-canvas has-[[data-row-link]:focus-visible:not(:active)]:bg-canvas",
+    rowPressClasses,
+    "data-selected:bg-fill-subtle data-selected:hover:bg-fill-subtle",
+    // The cell holding the row link sits on a layer above its neighbours. A faded cell is a
+    // stacking context of its own, and a later one would otherwise paint over the link's box.
+    // A grid item takes `z-index` without being positioned, so the link still fills the row.
+    "*:has-[[data-row-link]]:z-1",
+    // An archived or blocked record fades, all but its menu. A cell holding a control above the
+    // row link (the checkbox, a copy button) fades its content instead: faded whole, it would be
+    // a stacking context under the link's layer, and the control could not be clicked.
+    "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:not-data-[slot=mono]:opacity-50",
+  ],
+
+  variants: {
+    size: {
+      /** 32px, for a feed or a dense list. */
+      compact: "h-8",
+      /** 44px, a one-line row. */
+      default: "h-11",
+      /** 52px, for a two-line name cell. */
+      identity: "h-13",
+    },
+  },
+
+  defaultVariants: {
+    size: "default",
+  },
+})
+
+const tableCellVariants = variants({
+  base: "flex min-w-0 items-center gap-2 px-2 first:pl-5 last:pr-5",
+
+  variants: {
+    align: {
+      start: "justify-start text-left",
+      end: "justify-end text-right",
+    },
+    priority: tableColumnPriorityClasses,
+  },
+
+  defaultVariants: {
+    align: "start",
+  },
+})
+
+type TableCellVariantProps = VariantProps<typeof tableCellVariants>
+
+/** Varied widths for a skeleton row's first line, so a stack of them does not read as stripes. */
+const SKELETON_NAME_WIDTHS = ["w-36", "w-28", "w-40", "w-32", "w-24"]
+
+const MESSAGE_ICONS = {
+  filtered: <FilterIcon />,
+  error: <AlertIcon />,
+}
+
 export interface TableProps
   extends Omit<ComponentProps<"table">, "children">, VariantProps<typeof tableVariants> {
   /** Every column in order, the same list the head and the cells of each row follow. */
@@ -206,42 +268,6 @@ export function TableBody({ className, ...props }: ComponentProps<"tbody">) {
   )
 }
 
-const tableRowVariants = variants({
-  base: [
-    ROW_GRID_CLASSES,
-    "group/row relative items-center border-t border-edge-subtle",
-    // Only a row that opens something answers the pointer. The hover and focus fills leave out a
-    // pressed link: they match with the same weight as the press fill and come later in the
-    // stylesheet, so they would hide it.
-    "has-[[data-row-link]:not(:active)]:hover:bg-canvas has-[[data-row-link]:focus-visible:not(:active)]:bg-canvas",
-    rowPressClasses,
-    "data-selected:bg-fill-subtle data-selected:hover:bg-fill-subtle",
-    // The cell holding the row link sits on a layer above its neighbours. A faded cell is a
-    // stacking context of its own, and a later one would otherwise paint over the link's box.
-    // A grid item takes `z-index` without being positioned, so the link still fills the row.
-    "*:has-[[data-row-link]]:z-1",
-    // An archived or blocked record fades, all but its menu. A cell holding a control above the
-    // row link (the checkbox, a copy button) fades its content instead: faded whole, it would be
-    // a stacking context under the link's layer, and the control could not be clicked.
-    "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:not-data-[slot=mono]:opacity-50",
-  ],
-
-  variants: {
-    size: {
-      /** 32px, for a feed or a dense list. */
-      compact: "h-8",
-      /** 44px, a one-line row. */
-      default: "h-11",
-      /** 52px, for a two-line name cell. */
-      identity: "h-13",
-    },
-  },
-
-  defaultVariants: {
-    size: "default",
-  },
-})
-
 export interface TableRowProps extends ComponentProps<"tr">, VariantProps<typeof tableRowVariants> {
   selected?: boolean
   /** Dims the row's cells, for a record that is archived or blocked. */
@@ -266,24 +292,6 @@ export function TableRow({ size, selected, inactive, className, ...props }: Tabl
     />
   )
 }
-
-const tableCellVariants = variants({
-  base: "flex min-w-0 items-center gap-2 px-2 first:pl-5 last:pr-5",
-
-  variants: {
-    align: {
-      start: "justify-start text-left",
-      end: "justify-end text-right",
-    },
-    priority: tableColumnPriorityClasses,
-  },
-
-  defaultVariants: {
-    align: "start",
-  },
-})
-
-type TableCellVariantProps = VariantProps<typeof tableCellVariants>
 
 export interface TableHeadProps extends Omit<ComponentProps<"th">, "align">, TableCellVariantProps {
   /** The order the table is in by this column. Left out for a column that does not sort. */
@@ -631,7 +639,7 @@ export function TableCheckboxCell({
   )
 }
 
-type TableGroupHeaderProps = ComponentProps<"tr">
+interface TableGroupHeaderProps extends ComponentProps<"tr"> {}
 
 /**
  * A heading row for the run of rows under it: a day of a feed, a workspace of a list. It sticks
@@ -668,9 +676,6 @@ export function TableGroupHeader({ className, children, ...props }: TableGroupHe
   )
 }
 
-/** Varied widths for a skeleton row's first line, so a stack of them does not read as stripes. */
-const SKELETON_NAME_WIDTHS = ["w-36", "w-28", "w-40", "w-32", "w-24"]
-
 interface TableSkeletonRowProps extends VariantProps<typeof tableRowVariants> {
   /** The row's place in the stack, which picks the width of its first line. */
   index?: number
@@ -683,8 +688,8 @@ interface TableSkeletonRowProps extends VariantProps<typeof tableRowVariants> {
 export function TableSkeletonRow({ size, index = 0 }: TableSkeletonRowProps) {
   const { columns } = use(TableContext)
   const nameWidth = SKELETON_NAME_WIDTHS[index % SKELETON_NAME_WIDTHS.length]
-  // The name column: the first one that draws a stand-in, past a leading checkbox.
-  const name = columns.findIndex(column => column.skeleton !== false)
+  // The first column that draws a stand-in, past a leading checkbox.
+  const nameColumn = columns.findIndex(column => column.skeleton !== false)
 
   return (
     <TableRow size={size} aria-hidden>
@@ -696,7 +701,7 @@ export function TableSkeletonRow({ size, index = 0 }: TableSkeletonRowProps) {
           priority={column.priority}
           className="gap-2"
         >
-          {column.skeleton === false ? null : position === name && size === "identity" ? (
+          {column.skeleton === false ? null : position === nameColumn && size === "identity" ? (
             <>
               <Skeleton className="size-7 shrink-0 rounded-md" />
               <span className="flex flex-col gap-1.5">
@@ -705,17 +710,12 @@ export function TableSkeletonRow({ size, index = 0 }: TableSkeletonRowProps) {
               </span>
             </>
           ) : (
-            <Skeleton className={cn("h-3", position === name ? nameWidth : "w-16")} />
+            <Skeleton className={cn("h-3", position === nameColumn ? nameWidth : "w-16")} />
           )}
         </TableCell>
       ))}
     </TableRow>
   )
-}
-
-const MESSAGE_ICONS = {
-  filtered: <FilterIcon />,
-  error: <AlertIcon />,
 }
 
 interface TableMessageProps {
