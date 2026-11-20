@@ -143,8 +143,10 @@ describe("Table", () => {
     const [linked, plain] = [...document.querySelectorAll("tbody > tr")]
     expect(linked?.className).toContain("h-13")
     expect(linked?.className).toContain("relative")
-    // The hover fill applies only to a row that holds a row link.
-    expect(linked?.className).toContain("has-[[data-row-link]]:hover:bg-canvas")
+    // The hover fill applies only to a row that holds a row link, and never over the press fill.
+    expect(linked?.className).toContain("has-[[data-row-link]:not(:active)]:hover:bg-canvas")
+    expect(linked?.className).toContain("has-[[data-press-target]:active]:bg-fill-strong")
+    expect(linked?.className).not.toContain("has-[[data-row-link]]:hover:bg-canvas")
     expect(linked?.querySelector("[data-row-link]")).not.toBeNull()
     expect(plain?.querySelector("[data-row-link]")).toBeNull()
     expect(plain?.hasAttribute("data-inactive")).toBe(true)
@@ -161,11 +163,63 @@ describe("Table", () => {
     await view.unmount()
   })
 
+  test("keeps a checkbox in a faded row above the row link", async () => {
+    const { Table, TableBody, TableCheckboxCell, TableIdentityCell, TableRow, TableRowLink } =
+      await import("./table")
+    const view = await render(
+      <Table aria-label="Sites" columns={[{ width: "2rem" }, { width: "1fr" }]}>
+        <TableBody>
+          <TableRow inactive>
+            <TableCheckboxCell label="Select Figma" checked={false} />
+            <TableIdentityCell title={<TableRowLink href="/figma">Figma</TableRowLink>} />
+          </TableRow>
+        </TableBody>
+      </Table>,
+    )
+
+    const row = document.querySelector("tbody > tr")
+    // The fade skips the checkbox cell, whose box would otherwise sit in its own stacking
+    // context, under the link; the box fades itself.
+    expect(row?.className).toContain(
+      "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:opacity-50",
+    )
+    const cell = row?.querySelector('[data-slot="checkbox"]')
+    expect(cell?.tagName).toBe("TD")
+    const box = cell?.querySelector('[role="checkbox"]')
+    expect(box?.className).toContain("z-10")
+    expect(box?.className).toContain("in-data-inactive:opacity-50")
+
+    await view.unmount()
+  })
+
+  test("renders the select-all box as a head cell with its props", async () => {
+    const { Table, TableCheckboxCell, TableHeader } = await import("./table")
+    const view = await render(
+      <Table aria-label="Sites" columns={[{ width: "2rem" }]}>
+        <TableHeader>
+          <TableCheckboxCell header id="select-all" priority="low" label="Select all" />
+        </TableHeader>
+      </Table>,
+    )
+
+    const head = document.querySelector("th")
+    expect(head?.id).toBe("select-all")
+    expect(head?.getAttribute("data-slot")).toBe("checkbox")
+    expect(head?.className).toContain("@max-4xl:hidden")
+
+    await view.unmount()
+  })
+
   test("renders a list layout with list items and no header", async () => {
-    const { Table, TableBody, TableCell, TableRow } = await import("./table")
+    const { Table, TableBody, TableCell, TableGroupHeader, TableHead, TableHeader, TableRow } =
+      await import("./table")
     const view = await render(
       <Table aria-label="Members" layout="list" columns={[{ width: "1fr" }, { width: "6rem" }]}>
+        <TableHeader>
+          <TableHead>Name</TableHead>
+        </TableHeader>
         <TableBody>
+          <TableGroupHeader>Owners</TableGroupHeader>
           <TableRow>
             <TableCell>Alex Morgan</TableCell>
             <TableCell>Owner</TableCell>
@@ -175,8 +229,12 @@ describe("Table", () => {
     )
 
     expect(document.querySelector("table")).toBeNull()
+    expect(document.querySelector("thead")).toBeNull()
     expect(getTable().getAttribute("role")).toBe("list")
-    expect(document.querySelectorAll('[role="listitem"]').length).toBe(1)
+    // The group heading is a list item holding a heading, the row another list item.
+    const items = [...document.querySelectorAll('[role="listitem"]')]
+    expect(items.length).toBe(2)
+    expect(items[0]?.querySelector('[role="heading"]')?.textContent).toBe("Owners")
     expect(await listAxeViolations()).toEqual([])
 
     await view.unmount()
@@ -253,6 +311,9 @@ describe("Table", () => {
     expect(heading?.textContent).toBe("Today")
     expect(heading?.className).toContain("col-span-full")
     expect(heading?.parentElement?.className).toContain("sticky")
+    // Above the row controls (`z-10`), below a sticky header (`z-20`).
+    expect(heading?.parentElement?.className).toContain("z-15")
+    expect(document.querySelector("thead")?.className).toContain("z-20")
     // Under a sticky header, the heading sticks below it.
     expect(getTable().className).toContain("has-[>[data-sticky]]:[--table-header-height")
 
@@ -277,6 +338,27 @@ describe("Table", () => {
     expect(identity?.children[4]?.childElementCount).toBe(0)
     expect(identity?.children[2]?.className).toContain("@max-2xl:hidden")
     expect(plain?.children[0]?.firstElementChild?.className).toContain("w-28")
+
+    await view.unmount()
+  })
+
+  test("puts the name stand-in past a leading checkbox column", async () => {
+    const { Table, TableBody, TableSkeletonRow } = await import("./table")
+    const view = await render(
+      <Table
+        aria-label="Sites"
+        columns={[{ width: "2rem", skeleton: false }, { width: "1fr" }, { width: "6rem" }]}
+      >
+        <TableBody>
+          <TableSkeletonRow size="identity" />
+        </TableBody>
+      </Table>,
+    )
+
+    const cells = [...(document.querySelector("tbody > tr")?.children ?? [])]
+    expect(cells[0]?.childElementCount).toBe(0)
+    expect(cells[1]?.querySelectorAll('[aria-hidden="true"]').length).toBe(3)
+    expect(cells[2]?.querySelectorAll('[aria-hidden="true"]').length).toBe(1)
 
     await view.unmount()
   })

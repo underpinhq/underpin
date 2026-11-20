@@ -22,7 +22,7 @@ interface TableToolbarProps extends Omit<ComponentProps<"div">, "children"> {
 export function TableToolbar({ search, children, end, className, ...props }: TableToolbarProps) {
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)} {...props}>
-      {search && <div className="w-50 max-sm:w-full [&>*]:w-full">{search}</div>}
+      {search && <div className="w-50 max-sm:w-full *:w-full">{search}</div>}
       {children}
       {end && <div className="ml-auto flex items-center gap-2">{end}</div>}
     </div>

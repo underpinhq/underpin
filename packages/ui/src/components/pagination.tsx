@@ -18,7 +18,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
  */
 function getPageRange(page: number, perPage: number, total: number) {
   if (total === 0) return { from: 0, to: 0 }
-  return { from: (page - 1) * perPage + 1, to: Math.min(page * perPage, total) }
+  const to = Math.min(page * perPage, total)
+  // A page past the end (a stale link, rows deleted since) reads as the last row, not "51–50".
+  return { from: Math.min((page - 1) * perPage + 1, to), to }
 }
 
 /**

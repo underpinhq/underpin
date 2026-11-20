@@ -108,6 +108,12 @@ describe("Pagination", () => {
     expect(document.body.textContent).toContain("1–12 of 12")
     expect(document.querySelectorAll("button").length).toBe(0)
 
+    // A page past the end reads as the last row.
+    await view.rerender(
+      <Pagination page={3} pageCount={2} total={50} perPage={25} onPageChange={() => {}} />,
+    )
+    expect(document.body.textContent).toContain("50–50 of 50")
+
     await view.rerender(
       <Pagination page={1} pageCount={0} total={0} perPage={25} onPageChange={() => {}} />,
     )

@@ -157,9 +157,12 @@ interface TableHeaderProps extends ComponentProps<"thead"> {
 
 /**
  * The row of column names: 40px, on the surface, with one line under it in the card's edge
- * colour. The first row draws no line of its own, so the two never stack. A list has none.
+ * colour. The first row draws no line of its own, so the two never stack. A list has none, and
+ * renders nothing for one.
  */
 export function TableHeader({ sticky, className, children, ...props }: TableHeaderProps) {
+  if (use(TableContext).layout === "list") return null
+
   return (
     <thead
       role="rowgroup"
@@ -207,12 +210,16 @@ const tableRowVariants = variants({
   base: [
     ROW_GRID_CLASSES,
     "group/row relative items-center border-t border-edge-subtle",
-    // Only a row that opens something answers the pointer.
-    "has-[[data-row-link]]:hover:bg-canvas has-[[data-row-link]:focus-visible]:bg-canvas",
+    // Only a row that opens something answers the pointer. The hover and focus fills leave out a
+    // pressed link: they match with the same weight as the press fill and come later in the
+    // stylesheet, so they would hide it.
+    "has-[[data-row-link]:not(:active)]:hover:bg-canvas has-[[data-row-link]:focus-visible:not(:active)]:bg-canvas",
     rowPressClasses,
     "data-selected:bg-fill-subtle data-selected:hover:bg-fill-subtle",
-    // An archived or blocked record fades, all but its menu.
-    "data-inactive:*:not-data-[slot=actions]:opacity-50",
+    // An archived or blocked record fades, all but its menu and its checkbox. A faded cell is a
+    // stacking context of its own, so a control in it could not rise above the row link; the
+    // checkbox dims itself instead.
+    "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:opacity-50",
   ],
 
   variants: {
@@ -561,41 +568,51 @@ interface TableCheckboxCellProps
     Pick<ComponentProps<typeof Checkbox>, "checked" | "indeterminate" | "onCheckedChange"> {
   /** Names the checkbox: "Select openalternative.com", "Select all". */
   label: string
-  /** Renders a head cell for the header row: the select-all box. */
+  /** Renders a head cell for the header row: the select-all box. Ignored in a list. */
   header?: boolean
 }
 
 /** Selects the row, or every row on the page in the header. */
 export function TableCheckboxCell({
   label,
-  header,
+  header: headerProp,
   checked,
   indeterminate,
   onCheckedChange,
   className,
   ...props
 }: TableCheckboxCellProps) {
+  // A list has no header row, so a header box there renders as a plain cell.
+  const { layout } = use(TableContext)
+  const header = headerProp && layout === "table"
   const box = (
     <Checkbox
       aria-label={label}
       checked={checked}
       indeterminate={indeterminate}
-      className="relative z-10"
+      className="relative z-10 in-data-inactive:opacity-50"
       onCheckedChange={onCheckedChange}
     />
   )
   const classes = cn("pr-0 first:pl-4", className)
 
   if (header) {
+    const { align, priority, ...headProps } = props
     return (
-      <th role="columnheader" scope="col" className={tableCellVariants({ className: classes })}>
+      <th
+        role="columnheader"
+        scope="col"
+        data-slot="checkbox"
+        className={tableCellVariants({ align, priority, className: classes })}
+        {...headProps}
+      >
         {box}
       </th>
     )
   }
 
   return (
-    <TableCell className={classes} {...props}>
+    <TableCell data-slot="checkbox" className={classes} {...props}>
       {box}
     </TableCell>
   )
@@ -616,10 +633,11 @@ export function TableGroupHeader({ className, children, ...props }: TableGroupHe
 
   return (
     <Row
-      role={list ? "presentation" : "row"}
+      role={list ? "listitem" : "row"}
       className={cn(
         ROW_GRID_CLASSES,
-        "sticky top-[calc(var(--table-sticky-top,0px)+var(--table-header-height,0px))] z-10",
+        // Above the controls of the rows sliding under it (`z-10`), below a sticky header (`z-20`).
+        "sticky top-[calc(var(--table-sticky-top,0px)+var(--table-header-height,0px))] z-15",
         "h-7 border-t border-edge-subtle bg-fill-subtle",
         className,
       )}
@@ -652,6 +670,8 @@ interface TableSkeletonRowProps extends VariantProps<typeof tableRowVariants> {
 export function TableSkeletonRow({ size, index = 0 }: TableSkeletonRowProps) {
   const { columns } = use(TableContext)
   const nameWidth = SKELETON_NAME_WIDTHS[index % SKELETON_NAME_WIDTHS.length]
+  // The name column: the first one that draws a stand-in, past a leading checkbox.
+  const name = columns.findIndex(column => column.skeleton !== false)
 
   return (
     <TableRow size={size} aria-hidden>
@@ -663,7 +683,7 @@ export function TableSkeletonRow({ size, index = 0 }: TableSkeletonRowProps) {
           priority={column.priority}
           className="gap-2"
         >
-          {column.skeleton === false ? null : position === 0 && size === "identity" ? (
+          {column.skeleton === false ? null : position === name && size === "identity" ? (
             <>
               <Skeleton className="size-7 shrink-0 rounded-md" />
               <span className="flex flex-col gap-1.5">
@@ -672,7 +692,7 @@ export function TableSkeletonRow({ size, index = 0 }: TableSkeletonRowProps) {
               </span>
             </>
           ) : (
-            <Skeleton className={cn("h-3", position === 0 ? nameWidth : "w-16")} />
+            <Skeleton className={cn("h-3", position === name ? nameWidth : "w-16")} />
           )}
         </TableCell>
       ))}

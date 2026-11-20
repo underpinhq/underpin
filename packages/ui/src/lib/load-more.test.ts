@@ -1,5 +1,5 @@
 import { describe, expect, mock, test } from "bun:test"
-import { useState } from "react"
+import { createElement, useState } from "react"
 import { registerDom, render } from "../test-dom"
 
 registerDom()
@@ -51,16 +51,16 @@ describe("useLoadMore", () => {
       function List({ enabled }: ListProps) {
         const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null)
         useLoadMore(sentinel, { enabled, onLoad, ahead: 400 })
-        return <div ref={setSentinel} />
+        return createElement("div", { ref: setSentinel })
       }
 
-      const view = await render(<List enabled />)
+      const view = await render(createElement(List, { enabled: true }))
       const active = observers.at(-1)
       expect(active?.options?.rootMargin).toBe("0px 0px 400px 0px")
       reveal(active)
       expect(onLoad).toHaveBeenCalledTimes(1)
 
-      await view.rerender(<List enabled={false} />)
+      await view.rerender(createElement(List, { enabled: false }))
       expect(active?.observed.length).toBe(0)
 
       await view.unmount()
