@@ -65,6 +65,11 @@ describe("paging", () => {
     expect(formatRowSetKey({ page: 2, search: "a" })).not.toBe(key)
     expect(formatRowSetKey({ page: 1, search: "b" })).not.toBe(key)
     expect(formatRowSetKey({ page: 1, search: "a", filters: { plan: ["pro"] } })).not.toBe(key)
+    // The same filters in another order, or an empty one, leave the rows the same.
+    expect(formatRowSetKey({ page: 1, filters: { plan: ["pro", "team"], status: ["live"] } })).toBe(
+      formatRowSetKey({ page: 1, filters: { status: ["live"], plan: ["team", "pro"] } }),
+    )
+    expect(formatRowSetKey({ page: 1, search: "a", filters: { plan: [] } })).toBe(key)
   })
 })
 

@@ -13,6 +13,7 @@ import {
   type RowData,
   type RowSelectionState,
   type SortingState,
+  type Table as ReactTable,
   type TableOptions,
   type Updater,
   useTable,
@@ -124,6 +125,14 @@ interface DataTableInfinite {
 
 export type DataTablePagination = DataTablePages | DataTableInfinite
 
+export interface DataTableChangeOptions {
+  /**
+   * True when the table corrects the state itself (a page past the end), so a router adapter
+   * replaces the history entry rather than adding one the reader would land back on.
+   */
+  replace: boolean
+}
+
 /** What the toolbar render prop receives. */
 export interface DataTableToolbarContext {
   state: DataTableState
@@ -147,7 +156,7 @@ export interface DataTableProps<TData extends RowData> extends Pick<
   getRowLabel?: (row: TData) => string
   "aria-label": string
   state: DataTableState
-  onStateChange: (state: DataTableState) => void
+  onStateChange: (state: DataTableState, options: DataTableChangeOptions) => void
   pagination?: DataTablePagination
   /**
    * A request is in flight. With no rows yet the table shows skeleton rows; with rows, it keeps
@@ -160,6 +169,8 @@ export interface DataTableProps<TData extends RowData> extends Pick<
   getRowHref?: (row: TData) => string | undefined
   /** Renders the row link through a router's link component; it receives the `href`. */
   renderRowLink?: useRender.ComponentProps<"a">["render"]
+  /** Fades a row whose record is archived or blocked, all but its menu and checkbox. */
+  isRowInactive?: (row: TData) => boolean
   /** Adds a checkbox column. A function disables the box of each row it returns false for. */
   enableRowSelection?: boolean | ((row: TData) => boolean)
   /** The bulk action bar's buttons for the selected rows, shown while any are selected. */
@@ -173,6 +184,21 @@ export interface DataTableProps<TData extends RowData> extends Pick<
   format?: (value: number) => string
   labels?: Partial<DataTableLabels>
 }
+
+interface SelectionValue {
+  labels: Pick<DataTableLabels, "selectAll" | "selectRow">
+  /** The table's `getRowLabel`, which a checkbox calls with its own row's record. */
+  getRowLabel?: (row: unknown) => string
+  /** Notes whether Shift was held on a checkbox press, which turns the click into a range. */
+  setRange: (range: boolean) => void
+  isRange: () => boolean
+}
+
+const SelectionContext = createContext<SelectionValue>({
+  labels: DATA_TABLE_LABELS,
+  setRange: () => {},
+  isRange: () => false,
+})
 
 interface RowLinkValue {
   href?: string
@@ -231,6 +257,11 @@ function DataTableHead<TData extends RowData>({ header }: HeadProps<TData>) {
   const { align, priority, sortable } = getMeta(column)
   const sorted = column.getIsSorted()
 
+  // A second click flips the order; the first takes the column's own first direction.
+  function onSort() {
+    column.toggleSorting(sorted ? sorted === "asc" : sortable === "descending")
+  }
+
   // The checkbox column draws its own head, the select-all box.
   if (column.id === SELECT_COLUMN_ID) return <FlexRender header={header} />
 
@@ -239,10 +270,49 @@ function DataTableHead<TData extends RowData>({ header }: HeadProps<TData>) {
       align={align}
       priority={priority}
       sort={sortable ? getSortOrder(sorted) : undefined}
-      onSort={sortable ? () => column.toggleSorting() : undefined}
+      onSort={sortable ? onSort : undefined}
     >
       <FlexRender header={header} />
     </TableHead>
+  )
+}
+
+interface SelectHeadProps<TData extends RowData> {
+  table: ReactTable<DataTableFeatures, TData>
+}
+
+function SelectHead<TData extends RowData>({ table }: SelectHeadProps<TData>) {
+  const { labels } = use(SelectionContext)
+
+  return (
+    <TableCheckboxCell
+      header
+      label={labels.selectAll}
+      checked={table.getIsAllPageRowsSelected()}
+      indeterminate={table.getIsSomePageRowsSelected()}
+      onCheckedChange={checked => table.toggleAllPageRowsSelected(checked)}
+    />
+  )
+}
+
+interface SelectCellProps<TData extends RowData> {
+  row: Row<DataTableFeatures, TData>
+}
+
+function SelectCell<TData extends RowData>({ row }: SelectCellProps<TData>) {
+  const { labels, getRowLabel, setRange, isRange } = use(SelectionContext)
+
+  return (
+    <TableCheckboxCell
+      label={labels.selectRow(getRowLabel?.(row.original) ?? row.id)}
+      checked={row.getIsSelected()}
+      disabled={!row.getCanSelect()}
+      onClickCapture={(event: ReactMouseEvent) => setRange(event.shiftKey)}
+      onKeyDownCapture={(event: ReactKeyboardEvent) => setRange(event.shiftKey)}
+      onCheckedChange={checked =>
+        row.getToggleSelectedHandler()({ target: { checked }, shiftKey: isRange() })
+      }
+    />
   )
 }
 
@@ -263,6 +333,7 @@ function DataTableCell<TData extends RowData>({ cell }: CellProps<TData>) {
 interface DataTableRowProps<TData extends RowData> {
   row: Row<DataTableFeatures, TData>
   size: TableRowProps["size"]
+  inactive?: boolean
   href?: string
   render?: useRender.ComponentProps<"a">["render"]
 }
@@ -270,6 +341,7 @@ interface DataTableRowProps<TData extends RowData> {
 function DataTableRow<TData extends RowData>({
   row,
   size,
+  inactive,
   href,
   render,
 }: DataTableRowProps<TData>) {
@@ -277,7 +349,7 @@ function DataTableRow<TData extends RowData>({
 
   return (
     <RowLinkContext value={link}>
-      <TableRow size={size} selected={row.getIsSelected()}>
+      <TableRow size={size} selected={row.getIsSelected()} inactive={inactive}>
         {row.getVisibleCells().map(cell => (
           <DataTableCell key={cell.id} cell={cell} />
         ))}
@@ -308,6 +380,7 @@ export function DataTable<TData extends RowData>({
   message,
   getRowHref,
   renderRowLink,
+  isRowInactive,
   enableRowSelection,
   bulkActions,
   storageKey,
@@ -322,19 +395,13 @@ export function DataTable<TData extends RowData>({
 }: DataTableProps<TData>) {
   const labels = { ...DATA_TABLE_LABELS, ...labelsProp }
   const tableRef = useRef<HTMLTableElement>(null)
-  // A Shift held on the last checkbox press, which turns the click into a range.
   const rangeRef = useRef(false)
 
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({})
 
-  // A selection covers the rows on screen: a new page, sort, search or filter clears it.
   const rowSetKey = formatRowSetKey(state)
   const [selectionKey, setSelectionKey] = useState(rowSetKey)
-  if (selectionKey !== rowSetKey) {
-    setSelectionKey(rowSetKey)
-    setRowSelection({})
-  }
 
   // Read after mounting, so a server render and the first client render agree: storage is
   // outside React, and a server has none.
@@ -346,7 +413,7 @@ export function DataTable<TData extends RowData>({
   const sorting: SortingState = state.sort ? [state.sort] : []
 
   function setState(change: Partial<DataTableState>) {
-    onStateChange(changeDataTableState(state, change))
+    onStateChange(changeDataTableState(state, change), { replace: false })
   }
 
   function onSortingChange(updater: Updater<SortingState>) {
@@ -355,11 +422,9 @@ export function DataTable<TData extends RowData>({
   }
 
   function onColumnVisibilityChange(updater: Updater<ColumnVisibilityState>) {
-    setColumnVisibility(current => {
-      const next = functionalUpdate(updater, current)
-      if (storageKey) writeColumnVisibility(storageKey, next)
-      return next
-    })
+    const next = functionalUpdate(updater, columnVisibility)
+    setColumnVisibility(next)
+    if (storageKey) writeColumnVisibility(storageKey, next)
   }
 
   const allColumns = useMemo(() => {
@@ -370,34 +435,11 @@ export function DataTable<TData extends RowData>({
       enableHiding: false,
       enableSorting: false,
       meta: { width: "2.25rem", skeleton: false },
-      header: ({ table }) => (
-        <TableCheckboxCell
-          header
-          label={labels.selectAll}
-          checked={table.getIsAllPageRowsSelected()}
-          indeterminate={table.getIsSomePageRowsSelected()}
-          onCheckedChange={checked => table.toggleAllPageRowsSelected(checked)}
-        />
-      ),
-      cell: ({ row }) => (
-        <TableCheckboxCell
-          label={labels.selectRow(getRowLabel?.(row.original) ?? row.id)}
-          checked={row.getIsSelected()}
-          disabled={!row.getCanSelect()}
-          onClickCapture={(event: ReactMouseEvent) => {
-            rangeRef.current = event.shiftKey
-          }}
-          onKeyDownCapture={(event: ReactKeyboardEvent) => {
-            rangeRef.current = event.shiftKey
-          }}
-          onCheckedChange={checked =>
-            row.getToggleSelectedHandler()({ target: { checked }, shiftKey: rangeRef.current })
-          }
-        />
-      ),
+      header: ({ table }) => <SelectHead table={table} />,
+      cell: ({ row }) => <SelectCell row={row} />,
     }
     return [select, ...columns]
-  }, [columns, enableRowSelection, labels.selectAll, labels.selectRow, getRowLabel])
+  }, [columns, enableRowSelection])
 
   const table = useTable({
     features: DATA_TABLE_FEATURES,
@@ -416,6 +458,27 @@ export function DataTable<TData extends RowData>({
         ? row => enableRowSelection(row.original)
         : Boolean(enableRowSelection),
   })
+
+  // A selection covers the rows on screen: a new page, sort, search or filter clears it, and
+  // the Shift range starts over with it.
+  if (selectionKey !== rowSetKey) {
+    setSelectionKey(rowSetKey)
+    table.resetRowSelection(true)
+  }
+
+  function clearSelection() {
+    table.resetRowSelection(true)
+  }
+
+  const selection: SelectionValue = {
+    labels,
+    // Every row the context reaches is a `TData`, which is what `getRowLabel` takes.
+    getRowLabel: getRowLabel as SelectionValue["getRowLabel"],
+    setRange: range => {
+      rangeRef.current = range
+    },
+    isRange: () => rangeRef.current,
+  }
 
   const leafColumns = table.getVisibleLeafColumns()
   const tableColumns: TableColumn[] = leafColumns.map(column => {
@@ -441,8 +504,10 @@ export function DataTable<TData extends RowData>({
   // the app asks for rows that exist.
   const pastEnd = paged !== undefined && !loading && (state.page ?? 1) !== page
   useEffect(() => {
-    if (pastEnd) onStateChange({ ...state, page })
-  })
+    if (pastEnd) onStateChange({ ...state, page }, { replace: true })
+    // Only a new clamp asks again: the app's state catching up ends it.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [pastEnd, page])
 
   function onPageChange(next: number) {
     setState({ page: next })
@@ -504,44 +569,47 @@ export function DataTable<TData extends RowData>({
   ) : undefined
 
   const tableElement = (
-    <Table
-      ref={tableRef}
-      aria-label={ariaLabel}
-      aria-busy={loading || loadingMore || undefined}
-      columns={tableColumns}
-      variant={variant}
-      layout={layout}
-      footer={footer}
-      className={className}
-      containerClassName={containerClassName}
-    >
-      <TableHeader>
-        {headers.map(header => (
-          <DataTableHead key={header.id} header={header} />
-        ))}
-      </TableHeader>
-      <TableBody className={cn("transition-opacity", dimmed && "opacity-50")}>
-        {firstLoad
-          ? Array.from({ length: FIRST_LOAD_ROWS }, (_, index) => (
-              <TableSkeletonRow key={index} size={size} index={index} />
-            ))
-          : rows.length === 0
-            ? message
-            : rows.map(row => (
-                <DataTableRow
-                  key={row.id}
-                  row={row}
-                  size={size}
-                  href={getRowHref?.(row.original)}
-                  render={renderRowLink}
-                />
-              ))}
-        {loadingMore &&
-          Array.from({ length: MORE_ROWS }, (_, index) => (
-            <TableSkeletonRow key={index} size={size} index={rows.length + index} />
+    <SelectionContext value={selection}>
+      <Table
+        ref={tableRef}
+        aria-label={ariaLabel}
+        aria-busy={loading || loadingMore || undefined}
+        columns={tableColumns}
+        variant={variant}
+        layout={layout}
+        footer={footer}
+        className={className}
+        containerClassName={containerClassName}
+      >
+        <TableHeader>
+          {headers.map(header => (
+            <DataTableHead key={header.id} header={header} />
           ))}
-      </TableBody>
-    </Table>
+        </TableHeader>
+        <TableBody className={cn("transition-opacity", dimmed && "opacity-50")}>
+          {firstLoad
+            ? Array.from({ length: FIRST_LOAD_ROWS }, (_, index) => (
+                <TableSkeletonRow key={index} size={size} index={index} />
+              ))
+            : rows.length === 0
+              ? message
+              : rows.map(row => (
+                  <DataTableRow
+                    key={row.id}
+                    row={row}
+                    size={size}
+                    inactive={isRowInactive?.(row.original)}
+                    href={getRowHref?.(row.original)}
+                    render={renderRowLink}
+                  />
+                ))}
+          {loadingMore &&
+            Array.from({ length: MORE_ROWS }, (_, index) => (
+              <TableSkeletonRow key={index} size={size} index={rows.length + index} />
+            ))}
+        </TableBody>
+      </Table>
+    </SelectionContext>
   )
 
   const bar = bulkActions && (
@@ -550,9 +618,9 @@ export function DataTable<TData extends RowData>({
       label={labels.selected(format(selectedRows.length))}
       aria-label={labels.selection}
       clearLabel={labels.clearSelection}
-      onClear={() => setRowSelection({})}
+      onClear={clearSelection}
     >
-      {bulkActions(selectedRows, () => setRowSelection({}))}
+      {bulkActions(selectedRows, clearSelection)}
     </BulkActionBar>
   )
 

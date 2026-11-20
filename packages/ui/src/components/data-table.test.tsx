@@ -2,7 +2,7 @@ import { afterEach, describe, expect, mock, test } from "bun:test"
 import type { ReactNode } from "react"
 import type { DataTableState } from "../lib/data-table-state"
 import { click, listAxeViolations, registerDom, render } from "../test-dom"
-import type { DataTablePagination, DataTableProps } from "./data-table"
+import type { DataTableChangeOptions, DataTablePagination, DataTableProps } from "./data-table"
 
 registerDom()
 
@@ -77,7 +77,7 @@ async function getColumns() {
     }),
     helper.accessor("visitors", {
       header: "Visitors",
-      meta: { align: "end", width: "6rem", sortable: true },
+      meta: { align: "end", width: "6rem", sortable: "descending" },
       cell: ({ getValue }) => <TableNumberCell>{format(getValue())}</TableNumberCell>,
     }),
     helper.accessor("plan", {
@@ -105,7 +105,7 @@ type ExampleProps = Partial<Omit<DataTableProps<Site>, "columns">>
 async function renderExample(props: ExampleProps = {}) {
   const { DataTable } = await import("./data-table")
   const columns = await getColumns()
-  const onStateChange = mock((_state: DataTableState) => {})
+  const onStateChange = mock((_state: DataTableState, _options: DataTableChangeOptions) => {})
   const pagination: DataTablePagination = { type: "pages", total: 4 }
 
   function element(next: ExampleProps = {}) {
@@ -223,15 +223,39 @@ describe("DataTable", () => {
     expect(document.querySelectorAll("th")[2]?.hasAttribute("aria-sort")).toBe(false)
 
     await click(getButton("Visitors"))
-    expect(view.onStateChange).toHaveBeenLastCalledWith({
-      page: 1,
-      perPage: 25,
-      sort: { id: "visitors", desc: false },
-    })
+    expect(view.onStateChange.mock.lastCall).toEqual([
+      {
+        page: 1,
+        perPage: 25,
+        sort: { id: "visitors", desc: false },
+      },
+      { replace: false },
+    ])
 
     await click(getButton("Site"))
     expect(view.onStateChange.mock.lastCall?.[0].sort?.id).toBe("name")
     expect(view.onStateChange.mock.lastCall?.[0].page).toBe(1)
+  })
+
+  test("sorts a column first in its own direction, whatever its rows hold", async () => {
+    const view = await renderExample({ data: [] })
+
+    // Visitors sorts descending first, the name ascending, with no row to infer it from.
+    await click(getButton("Visitors"))
+    expect(view.onStateChange.mock.lastCall?.[0].sort).toEqual({ id: "visitors", desc: true })
+    await click(getButton("Site"))
+    expect(view.onStateChange.mock.lastCall?.[0].sort).toEqual({ id: "name", desc: false })
+  })
+
+  test("fades the rows of archived records", async () => {
+    await renderExample({ isRowInactive: site => site.archived === true })
+
+    expect(getRows().map(row => row.hasAttribute("data-inactive"))).toEqual([
+      false,
+      false,
+      true,
+      false,
+    ])
   })
 
   test("pages through the rows, 1-based, and moves a page past the end to the last", async () => {
@@ -243,14 +267,20 @@ describe("DataTable", () => {
     expect(document.body.textContent).toContain("Showing 26–50 of 1,204")
     expect(document.body.textContent).toContain("Page 2 of 49")
     await click(getButton("Next page"))
-    expect(view.onStateChange).toHaveBeenLastCalledWith({ page: 3, perPage: 25 })
+    expect(view.onStateChange.mock.lastCall).toEqual([{ page: 3, perPage: 25 }, { replace: false }])
     await click(getButton("First page"))
-    expect(view.onStateChange).toHaveBeenLastCalledWith({ page: 1, perPage: 25 })
+    expect(view.onStateChange.mock.lastCall).toEqual([{ page: 1, perPage: 25 }, { replace: false }])
 
     // A stale link: page 60 of 49 shows the last page and asks the app for it.
     await view.rerenderWith({ state: { page: 60, perPage: 25 } })
     expect(document.body.textContent).toContain("Page 49 of 49")
-    expect(view.onStateChange).toHaveBeenLastCalledWith({ page: 49, perPage: 25 })
+    expect(view.onStateChange.mock.lastCall).toEqual([{ page: 49, perPage: 25 }, { replace: true }])
+
+    // Renders before the app's state catches up ask once, not once each.
+    const calls = view.onStateChange.mock.calls.length
+    await view.rerenderWith({ state: { page: 60, perPage: 25 }, loading: false })
+    await view.rerenderWith({ state: { page: 60, perPage: 25 } })
+    expect(view.onStateChange.mock.calls.length).toBe(calls)
   })
 
   test("keeps the old rows dimmed while the next page loads, and skeleton rows on a first load", async () => {
@@ -316,6 +346,18 @@ describe("DataTable", () => {
     await click(getButton("Delete"))
     expect(onDelete.mock.lastCall?.[0].map(site => site.id)).toEqual(["site_1", "site_2", "site_4"])
     expect(document.querySelector("section")).toBeNull()
+  })
+
+  test("starts a Shift range over after the selection is cleared", async () => {
+    await renderExample({ enableRowSelection: true, bulkActions: () => null })
+
+    await click(getCheckbox("Select figma.com"))
+    await click(getButton("Clear selection"))
+    expect(document.querySelector("section")).toBeNull()
+
+    // With no anchor left, Shift selects the one row pressed, not the range from figma.com.
+    await shiftClick(getCheckbox("Select github.com"))
+    expect(document.querySelector("section")?.textContent).toContain("1 selected")
   })
 
   test("clears the selection when the rows change to another page", async () => {
@@ -385,13 +427,19 @@ describe("DataTable", () => {
     })
 
     setState?.({ search: "fig" })
-    expect(view.onStateChange).toHaveBeenLastCalledWith({ page: 1, perPage: 25, search: "fig" })
+    expect(view.onStateChange.mock.lastCall).toEqual([
+      { page: 1, perPage: 25, search: "fig" },
+      { replace: false },
+    ])
     setState?.({ filters: { plan: ["pro"] } })
-    expect(view.onStateChange).toHaveBeenLastCalledWith({
-      page: 1,
-      perPage: 25,
-      filters: { plan: ["pro"] },
-    })
+    expect(view.onStateChange.mock.lastCall).toEqual([
+      {
+        page: 1,
+        perPage: 25,
+        filters: { plan: ["pro"] },
+      },
+      { replace: false },
+    ])
   })
 
   test("loads as it scrolls: skeleton rows while the next batch loads, then the end", async () => {
@@ -444,7 +492,19 @@ describe("DataTable", () => {
       labels: {
         selectAll: "Alle auswählen",
         selectRow: name => `${name} auswählen`,
-        pagination: { showing: "Zeige", of: "von", page: "Seite", nextPage: "Nächste Seite" },
+        pagination: {
+          range: ({ from, to, total }) => (
+            <>
+              Zeige {from}–{to} von {total}
+            </>
+          ),
+          pageOf: ({ page, pageCount }) => (
+            <>
+              Seite {page} von {pageCount}
+            </>
+          ),
+          nextPage: "Nächste Seite",
+        },
       },
     })
 

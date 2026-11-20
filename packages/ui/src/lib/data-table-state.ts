@@ -24,8 +24,11 @@ export interface DataTableColumnMeta {
   width?: string
   /** Where the column gives way as the table narrows: `medium` below 672px, `low` below 896px. */
   priority?: TableColumnPriority
-  /** Turns the column's name into a button that sorts by it. */
-  sortable?: boolean
+  /**
+   * Turns the column's name into a button that sorts by it. The first click sorts ascending, or
+   * descending for `"descending"` (a figure, a date read newest first); the next flips it.
+   */
+  sortable?: boolean | "ascending" | "descending"
   /** Whether a skeleton row draws a stand-in here. Off for an actions column. */
   skeleton?: boolean
   /** The column's name in the column picker, for a column whose header is not a string. */
@@ -123,7 +126,13 @@ export function clampPage(page: number, pageCount: number) {
  * search or filter. A selection covers one such set.
  */
 export function formatRowSetKey({ page, perPage, sort, search, filters }: DataTableState) {
-  return JSON.stringify([page, perPage, sort, search, filters])
+  // Sorted, so the same filters in another order make the same key, as `isSameFilters` reads them.
+  const filterKey = Object.entries(filters ?? {})
+    .filter(([, values]) => values.length > 0)
+    .map(([field, values]) => [field, values.toSorted()])
+    .toSorted(([one], [other]) => String(one).localeCompare(String(other)))
+
+  return JSON.stringify([page, perPage, sort?.id, sort?.desc, search ?? "", filterKey])
 }
 
 function formatStorageKey(storageKey: string) {
