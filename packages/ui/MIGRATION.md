@@ -322,3 +322,18 @@ Charts are drawn with `@tanstack/charts` instead of recharts.
 - `Toaster`: every toast has the light surface instead of a coloured fill, stays for 6 seconds and has a close button.
 - `Heading`: `h1` to `h4` use `text-balance` instead of `text-pretty`.
 - `Page`: the gap between sections is 20px instead of 24px.
+
+# Migrating from 2.x to 3.0
+
+## `separateTableClasses` is removed
+
+The table parts in `@underpin/ui/table` replace it. A plain `<table>` that still needs its hairlines on its cells writes the classes itself.
+
+```tsx
+// Before
+import { separateTableClasses } from "@underpin/ui/classes"
+<table className={separateTableClasses}>
+
+// After
+<table className="w-full table-fixed border-separate border-spacing-0">
+```
