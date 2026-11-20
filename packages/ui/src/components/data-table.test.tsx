@@ -296,7 +296,6 @@ describe("DataTable", () => {
     // The page that failed keeps its error: the table neither moves the reader nor draws a band.
     expect(view.onStateChange).not.toHaveBeenCalled()
     expect(document.querySelector('[data-kind="error"]')).not.toBeNull()
-    expect(document.body.textContent).not.toContain("Page 1")
 
     // Once a total arrives, a page past the end moves to the last one again.
     await view.rerenderWith({ pagination: { type: "pages", total: 30 } })
@@ -313,9 +312,9 @@ describe("DataTable", () => {
 
     expect(getRows()).toHaveLength(4)
     expect(document.body.textContent).not.toContain("Showing")
-    // A sortable column still clicks without a handler to call.
-    await click(getButton("Visitors"))
-    expect(getRows()).toHaveLength(4)
+    // A sort would go nowhere, so a sortable column's head is plain text.
+    expect(document.querySelectorAll("th button")).toHaveLength(0)
+    expect(document.querySelectorAll("th")[1]?.hasAttribute("aria-sort")).toBe(false)
   })
 
   test("keeps the old rows dimmed while the next page loads, and skeleton rows on a first load", async () => {

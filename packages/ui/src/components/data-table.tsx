@@ -263,11 +263,15 @@ function formatColumnLabel<TData extends RowData>(
 
 interface HeadProps<TData extends RowData> {
   header: Header<DataTableFeatures, TData, unknown>
+  /** False on a table with no `onStateChange`, where a sort would go nowhere. */
+  canSort: boolean
 }
 
-function DataTableHead<TData extends RowData>({ header }: HeadProps<TData>) {
+function DataTableHead<TData extends RowData>({ header, canSort }: HeadProps<TData>) {
   const { column } = header
-  const { align, priority, sortable } = getMeta(column)
+  const meta = getMeta(column)
+  const { align, priority } = meta
+  const sortable = canSort ? meta.sortable : undefined
   const sorted = column.getIsSorted()
 
   // A second click flips the order; the first takes the column's own first direction.
@@ -387,7 +391,7 @@ export function DataTable<TData extends RowData>({
   getRowLabel,
   "aria-label": ariaLabel,
   state = STATIC_STATE,
-  onStateChange = ignoreStateChange,
+  onStateChange: onStateChangeProp,
   pagination,
   loading = false,
   message,
@@ -407,6 +411,7 @@ export function DataTable<TData extends RowData>({
   containerClassName,
 }: DataTableProps<TData>) {
   const labels = { ...DATA_TABLE_LABELS, ...labelsProp }
+  const onStateChange = onStateChangeProp ?? ignoreStateChange
   const tableRef = useRef<HTMLTableElement>(null)
   const rangeRef = useRef(false)
 
@@ -601,7 +606,11 @@ export function DataTable<TData extends RowData>({
       >
         <TableHeader>
           {headers.map(header => (
-            <DataTableHead key={header.id} header={header} />
+            <DataTableHead
+              key={header.id}
+              header={header}
+              canSort={onStateChangeProp !== undefined}
+            />
           ))}
         </TableHeader>
         <TableBody className={cn("transition-opacity", dimmed && "opacity-50")}>
