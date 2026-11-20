@@ -411,22 +411,28 @@ describe("Table", () => {
     await view.unmount()
   })
 
-  test("stacks a meter's figure over a bar as wide as its column", async () => {
+  test("draws a meter as a ring before the figure", async () => {
     const { TableBody, TableMeterCell, TableRow } = await import("./table")
     const view = await renderTable(
       <TableBody>
         <TableRow>
-          <TableMeterCell value={12} max={100} label="12.2k of 100k" layout="stacked" />
+          <TableMeterCell value={25} max={100} label="25 of 100 rows" layout="ring" tone="danger" />
+          <TableMeterCell value={0} max={100} label="0 of 100 rows" layout="ring" />
         </TableRow>
       </TableBody>,
     )
 
-    const cell = document.querySelector("td")
-    expect(cell?.className).toContain("flex-col")
-    // The figure comes first, then the bar under it.
-    expect(cell?.firstElementChild?.textContent).toBe("12.2k of 100k")
-    expect(cell?.lastElementChild?.getAttribute("role")).toBe("meter")
-    expect(cell?.lastElementChild?.className).toContain("w-full")
+    const [quarter, empty] = document.querySelectorAll("td")
+    const meter = quarter?.querySelector('[role="meter"]')
+    expect(meter?.getAttribute("aria-valuenow")).toBe("25")
+    expect(quarter?.lastElementChild?.textContent).toBe("25 of 100 rows")
+    const arcs = quarter?.querySelectorAll("circle") ?? []
+    expect(arcs[1]?.getAttribute("class")).toContain("stroke-danger")
+    // A quarter of the circle's length is drawn, the rest is the gap.
+    const [drawn, length] = (arcs[1]?.getAttribute("stroke-dasharray") ?? "").split(" ").map(Number)
+    expect(drawn).toBeCloseTo((length ?? 0) / 4)
+    // An empty meter draws the track alone.
+    expect(empty?.querySelectorAll("circle").length).toBe(1)
     await view.unmount()
   })
 

@@ -523,11 +523,15 @@ export function TableSparklineCell({ data, ...props }: TableSparklineCellProps) 
 }
 
 const METER_TONES = {
-  neutral: "bg-ink",
-  brand: "bg-brand",
-  warning: "bg-warning",
-  danger: "bg-danger",
+  neutral: { bar: "bg-ink", ring: "stroke-ink" },
+  brand: { bar: "bg-brand", ring: "stroke-brand" },
+  warning: { bar: "bg-warning", ring: "stroke-warning" },
+  danger: { bar: "bg-danger", ring: "stroke-danger" },
 }
+
+/** The ring's radius in its 16px box, and the length of its circle. */
+const RING_RADIUS = 6
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS
 
 interface TableMeterCellProps extends Omit<TableCellProps, "children"> {
   value: number
@@ -540,32 +544,28 @@ interface TableMeterCellProps extends Omit<TableCellProps, "children"> {
    */
   tone?: keyof typeof METER_TONES
   /**
-   * `inline` puts a short bar before the figure. `stacked` puts the figure over a bar as wide as
-   * the column, for a figure too long to share a narrow column with the bar ("12.2k of 100k").
+   * `bar` puts a 48px bar before a muted figure. `ring` puts a 14px ring before the figure in the
+   * cell's own text, for a narrow column whose figure needs the room ("35.5k of 657.2k rows").
    */
-  layout?: "inline" | "stacked"
+  layout?: "bar" | "ring"
 }
 
-/** Usage against a limit: a thin bar and the figure. The bar turns warning past 90%. */
+/** Usage against a limit: a bar or a ring, then the figure. It turns warning past 90%. */
 export function TableMeterCell({
   value,
   max,
   label,
   tone,
-  layout = "inline",
+  layout = "bar",
   className,
   ...props
 }: TableMeterCellProps) {
   const share = max > 0 ? Math.min(value / max, 1) : 0
-  const barTone = tone ?? (share > 0.9 ? "warning" : "neutral")
-  const stacked = layout === "stacked"
+  const tones = METER_TONES[tone ?? (share > 0.9 ? "warning" : "neutral")]
+  const ring = layout === "ring"
 
   return (
-    <TableCell
-      className={cn(stacked ? "flex-col items-start justify-center gap-1" : "gap-2", className)}
-      {...props}
-    >
-      {stacked && label && <span className="max-w-full truncate tabular-nums">{label}</span>}
+    <TableCell className={cn(ring ? "gap-1.5" : "gap-2", className)} {...props}>
       <span
         // A native `<meter>` draws its own bar, which the theme's tokens cannot reach.
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
@@ -575,17 +575,42 @@ export function TableMeterCell({
         aria-valuemax={max}
         aria-label={typeof label === "string" ? label : undefined}
         className={cn(
-          "h-1 shrink-0 overflow-hidden rounded-full bg-fill",
-          stacked ? "w-full max-w-36" : "w-12",
+          "shrink-0",
+          ring ? "flex size-3.5" : "h-1 w-12 overflow-hidden rounded-full bg-fill",
         )}
       >
-        <span
-          className={cn("block h-full rounded-full", METER_TONES[barTone])}
-          style={{ width: `${share * 100}%` }}
-        />
+        {ring ? (
+          <svg aria-hidden viewBox="0 0 16 16" fill="none" className="size-full -rotate-90">
+            <circle
+              cx="8"
+              cy="8"
+              r={RING_RADIUS}
+              strokeWidth="2.5"
+              className="stroke-fill-strong"
+            />
+            {share > 0 && (
+              <circle
+                cx="8"
+                cy="8"
+                r={RING_RADIUS}
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeDasharray={`${share * RING_LENGTH} ${RING_LENGTH}`}
+                className={tones.ring}
+              />
+            )}
+          </svg>
+        ) : (
+          <span
+            className={cn("block h-full rounded-full", tones.bar)}
+            style={{ width: `${share * 100}%` }}
+          />
+        )}
       </span>
-      {!stacked && label && (
-        <span className="truncate text-ink-muted text-xs tabular-nums">{label}</span>
+      {label && (
+        <span className={cn("truncate tabular-nums", !ring && "text-ink-muted text-xs")}>
+          {label}
+        </span>
       )}
     </TableCell>
   )
