@@ -33,14 +33,30 @@ const BAND_CLASSES =
 /** Figures in the band are ink, the words around them muted. */
 const FIGURE_CLASSES = "text-ink"
 
-/** The words of the paged band, each a prop so a product can translate them. */
+/** The figures a count label places, each formatted and styled already. */
+export interface PaginationRange {
+  from: ReactNode
+  to: ReactNode
+  total: ReactNode
+}
+
+/** The figures of the page label. */
+export interface PaginationPage {
+  page: ReactNode
+  pageCount: ReactNode
+}
+
+/**
+ * The words of the paged band, each a prop so a product can translate them. A label that holds
+ * figures is a function of them, so a language can put them in its own order.
+ */
 export interface PaginationLabels {
-  /** Before the range, "Showing 26–50 of 1,204". Dropped on a phone. */
-  showing: string
-  /** Between the range and the total, and between the page and the page count. */
-  of: string
-  /** Before the page, "Page 2 of 49". */
-  page: string
+  /** The count: "Showing 26–50 of 1,204". */
+  range: (range: PaginationRange) => ReactNode
+  /** The count on a phone: "26–50 of 1,204". */
+  rangeShort: (range: PaginationRange) => ReactNode
+  /** "Page 2 of 49". */
+  pageOf: (page: PaginationPage) => ReactNode
   perPage: string
   firstPage: string
   previousPage: string
@@ -49,9 +65,21 @@ export interface PaginationLabels {
 }
 
 const PAGINATION_LABELS: PaginationLabels = {
-  showing: "Showing",
-  of: "of",
-  page: "Page",
+  range: ({ from, to, total }) => (
+    <>
+      Showing {from}–{to} of {total}
+    </>
+  ),
+  rangeShort: ({ from, to, total }) => (
+    <>
+      {from}–{to} of {total}
+    </>
+  ),
+  pageOf: ({ page, pageCount }) => (
+    <>
+      Page {page} of {pageCount}
+    </>
+  ),
   perPage: "Per page",
   firstPage: "First page",
   previousPage: "Previous page",
@@ -102,17 +130,19 @@ export function Pagination({
   if (total === 0) return null
 
   const { from, to } = getPageRange(page, perPage, total)
+  const range = {
+    from: <span className={FIGURE_CLASSES}>{format(from)}</span>,
+    to: <span className={FIGURE_CLASSES}>{format(to)}</span>,
+    total: <span className={FIGURE_CLASSES}>{format(total)}</span>,
+  }
   const first = page <= 1
   const last = page >= pageCount
 
   return (
     <div aria-busy={loading || undefined} className={cn(BAND_CLASSES, className)} {...props}>
       <p className="truncate">
-        <span className="max-sm:hidden">{labels.showing} </span>
-        <span className={FIGURE_CLASSES}>
-          {format(from)}–{format(to)}
-        </span>{" "}
-        {labels.of} <span className={FIGURE_CLASSES}>{format(total)}</span>
+        <span className="max-sm:hidden">{labels.range(range)}</span>
+        <span className="sm:hidden">{labels.rangeShort(range)}</span>
       </p>
 
       {pageCount > 1 && (
@@ -142,8 +172,10 @@ export function Pagination({
           )}
 
           <p className="whitespace-nowrap">
-            {labels.page} <span className={FIGURE_CLASSES}>{format(page)}</span> {labels.of}{" "}
-            <span className={FIGURE_CLASSES}>{format(pageCount)}</span>
+            {labels.pageOf({
+              page: <span className={FIGURE_CLASSES}>{format(page)}</span>,
+              pageCount: <span className={FIGURE_CLASSES}>{format(pageCount)}</span>,
+            })}
           </p>
 
           <ButtonGroup>
