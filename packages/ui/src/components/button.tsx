@@ -16,10 +16,6 @@ const buttonVariants = variants({
     // `ButtonGroup` or a toolbar.
     "group/button inline-flex items-center justify-center font-medium text-start rounded-md hover:z-10 focus-visible:z-10",
     "text-control",
-    // A disabled button mutes its label and keeps its fill, edge and shadow, so a disabled member
-    // of a `ButtonGroup` still draws its part of the outline. A pending one keeps its colour,
-    // since it is busy rather than unavailable.
-    "not-data-pending:disabled:text-ink-muted aria-disabled:text-ink-muted",
     "relative transition-[color,background-color,border-color,box-shadow,translate] duration-150 ease-out-expo",
   ],
 
@@ -70,17 +66,28 @@ const buttonVariants = variants({
   },
 
   compoundVariants: [
-    // A disabled primary button also goes flat and grey: ink with a muted label reads as a
+    // A disabled button fades its label and icons to half strength but keeps its fill and edge, so
+    // a disabled member of a `ButtonGroup` still draws its part of the outline. On its own it also
+    // goes flat. A pending button keeps its colour, since it is busy rather than unavailable.
+    {
+      variant: ["secondary", "soft", "ghost"],
+      class: [
+        "not-data-pending:disabled:*:opacity-50 not-data-pending:disabled:ui-standalone:shadow-none",
+        "aria-disabled:*:opacity-50 aria-disabled:ui-standalone:shadow-none",
+      ],
+    },
+    // A disabled primary button goes flat and grey instead: ink at half strength reads as a
     // dimmed slab, while the fill reads as a button that is not ready yet.
     {
       variant: "primary",
-      class:
-        "not-data-pending:disabled:bg-fill not-data-pending:disabled:shadow-none aria-disabled:bg-fill aria-disabled:shadow-none",
+      class: [
+        "not-data-pending:disabled:bg-fill not-data-pending:disabled:text-ink-muted not-data-pending:disabled:shadow-none",
+        "aria-disabled:bg-fill aria-disabled:text-ink-muted aria-disabled:shadow-none",
+      ],
     },
     // Only a button that does something answers the pointer. A reading drawn as a button, with
-    // `interactive` off, keeps its resting look under the cursor.
-    // Each variant darkens one step past its hover when pressed. It is the whole press of a
-    // `ButtonGroup` member, which neither drops nor loses its shadow.
+    // `interactive` off, keeps its resting look under the cursor. Each variant darkens one step
+    // past its hover when pressed, which is the whole press of a `ButtonGroup` member.
     {
       variant: "primary",
       interactive: true,

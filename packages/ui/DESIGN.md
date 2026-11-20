@@ -117,8 +117,8 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
   toolbar's period picker is one, since it sits among commands.
 - A control answers a press. A raised surface loses its drop and sits on the page: a button
   or a card with one link drops 1px, a menu row sinks into a well. A button group's member stays
-  in line and darkens instead. A disabled button keeps its fill, edge and shadow and mutes its
-  label; a disabled primary also turns grey. Shadows under anything
+  in line and darkens instead. A disabled button fades its label and icons to half strength and
+  keeps its fill and edge, flat on its own; a disabled primary turns grey instead. Shadows under anything
   resting on the page stay crisp, a 1px drop and one short layer, never a long soft blur; only
   what floats over it (a popup, a dialog, a drawer) adds one faint long layer, so it separates
   from a busy chart or table beneath.

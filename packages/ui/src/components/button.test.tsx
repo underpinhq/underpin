@@ -59,13 +59,18 @@ describe("Button", () => {
     }
   })
 
-  test("a disabled button mutes its label, but a pending one keeps its colour", async () => {
+  test("a disabled button fades its content, never its box, and a pending one keeps its colour", async () => {
     for (const variant of VARIANTS) {
       const classes = await getClasses(variant)
       const disabled = classes.filter(name => /(^|:)disabled:/.test(name))
-      expect(disabled).toContain("not-data-pending:disabled:text-ink-muted")
+      expect(disabled).toContain(
+        variant === "primary"
+          ? "not-data-pending:disabled:text-ink-muted"
+          : "not-data-pending:disabled:*:opacity-50",
+      )
       expect(disabled.every(name => name.startsWith("not-data-pending:"))).toBe(true)
-      expect(classes.filter(name => name.includes("opacity"))).toEqual([])
+      const fades = classes.filter(name => name.includes("opacity"))
+      expect(fades.every(name => name.includes(":*:opacity-"))).toBe(true)
     }
   })
 })

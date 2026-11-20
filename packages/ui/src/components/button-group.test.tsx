@@ -80,13 +80,14 @@ describe("ButtonGroup", () => {
     const members = buttons.filter(button => button.parentElement === group)
     expect(getLabels(buttons.filter(button => !button.matches(joined)))).toEqual(["Alone"])
 
-    // A darker edge and a 1px drop are for a lone button; a disabled one never fades its box.
+    // A darker edge and a 1px drop are for a lone button; a disabled one fades its content only.
     for (const member of members) {
       const classes = member.className.split(" ")
       const moving = classes.filter(name => /edge-solid|translate-y-px/.test(name))
       expect(moving.length).toBeGreaterThan(0)
       expect(moving.every(name => name.includes("ui-standalone:"))).toBe(true)
-      expect(classes.filter(name => name.includes("opacity"))).toEqual([])
+      const fades = classes.filter(name => name.includes("opacity"))
+      expect(fades.every(name => name.includes(":*:opacity-"))).toBe(true)
     }
 
     await view.unmount()
