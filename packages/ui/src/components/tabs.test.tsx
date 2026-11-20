@@ -24,8 +24,11 @@ describe("Tabs", () => {
 
     const list = document.querySelector('[role="tablist"]')
     expect(list?.className).toContain("border-b")
+    // A row wider than a phone scrolls rather than wrapping or squeezing its labels.
+    expect(list?.className).toContain("overflow-x-auto")
     const tabs = [...document.querySelectorAll<HTMLElement>('[role="tab"]')]
     expect(tabs[0]?.className).toContain("h-9")
+    expect(tabs[0]?.className).toContain("shrink-0")
     expect(tabs[0]?.className).toContain("data-active:text-ink")
     expect(tabs[1]?.querySelector("span")?.className).toContain("bg-warning-subtle")
     // The indicator is the 2px ink underline, not the segmented pill.

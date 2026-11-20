@@ -37,10 +37,12 @@ const TabsVariantContext = createContext<TabsStyle>({
 /**
  * The view tabs above a table: a row of labels on a hairline, the chosen one in ink over a 2px
  * ink underline that slides to it. Each label may carry a `TabsCount`. The size does not apply:
- * every tab is 36px, so the row reads as part of the page rather than a control.
+ * every tab is 36px, so the row reads as part of the page rather than a control. A row wider
+ * than its box scrolls sideways rather than wrapping.
  */
 const UNDERLINE_CLASSES = {
-  root: "relative flex items-center gap-5 border-b",
+  // A row wider than its box (a phone) scrolls sideways, with no bar under the hairline.
+  root: "relative flex items-center gap-5 overflow-x-auto border-b [scrollbar-width:none]",
   indicator: [
     "absolute bottom-0 left-0 h-0.5 bg-ink",
     "w-(--active-tab-width) translate-x-(--active-tab-left)",
@@ -48,7 +50,7 @@ const UNDERLINE_CLASSES = {
   ].join(" "),
   item: cn(
     interactiveVariants({ interactive: false }),
-    "relative inline-flex h-9 items-center gap-1.5 whitespace-nowrap font-medium text-control text-ink-secondary",
+    "relative inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap font-medium text-control text-ink-secondary",
     "hover:text-ink data-active:text-ink",
   ),
 }

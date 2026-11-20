@@ -24,9 +24,11 @@ import { Sparkline } from "./sparkline"
 
 /**
  * Which columns give way as the table's box narrows: a `medium` column hides below the `@2xl`
- * container width (672px), a `low` one below `@4xl` (896px). A column with none always shows.
+ * container width (672px), a `low` one below `@4xl` (896px) and a `lowest` one below `@6xl`
+ * (1152px), for a table with more columns than a laptop's content column holds. A column with
+ * none always shows.
  */
-export type TableColumnPriority = "medium" | "low"
+export type TableColumnPriority = "medium" | "low" | "lowest"
 
 export interface TableColumn {
   /** The column's grid track: `minmax(0,1fr)` for the name, a fixed `6rem` for a figure. */
@@ -61,6 +63,7 @@ const TableColumnScopeContext = createContext<TableColumnScopeValue>({})
 export const tableColumnPriorityClasses: Record<TableColumnPriority, string> = {
   medium: "@max-2xl:hidden",
   low: "@max-4xl:hidden",
+  lowest: "@max-6xl:hidden",
 }
 
 function formatColumnTemplate(columns: TableColumn[], hidden: TableColumnPriority[]) {
@@ -77,7 +80,7 @@ const tableVariants = variants({
     container: "@container relative",
     table: [
       "grid w-full text-control text-ink",
-      "grid-cols-(--table-columns) @2xl:grid-cols-(--table-columns-md) @4xl:grid-cols-(--table-columns-lg)",
+      "grid-cols-(--table-columns) @2xl:grid-cols-(--table-columns-md) @4xl:grid-cols-(--table-columns-lg) @6xl:grid-cols-(--table-columns-xl)",
       // A sticky header pushes the sticky group headings down by its own height.
       "has-[>[data-sticky]]:[--table-header-height:--spacing(10)]",
     ],
@@ -137,9 +140,11 @@ const tableCellVariants = variants({
   base: [
     "flex min-w-0 items-center gap-2 px-2 first:pl-5 last:pr-5",
     // The trailing inset goes to the last cell still shown: a hidden cell after it stays the
-    // `:last-child`. Below 896px that is a cell followed only by `low` ones, below 672px a cell
-    // followed only by cells with a priority.
-    "@max-4xl:[&:not(:has(~:not([data-priority=low])))]:pr-5",
+    // `:last-child`. Below 1152px that is a cell followed only by `lowest` ones, below 896px one
+    // followed only by `low` and `lowest` ones, below 672px one followed only by cells with a
+    // priority.
+    "@max-6xl:[&:not(:has(~:not([data-priority=lowest])))]:pr-5",
+    "@max-4xl:[&:not(:has(~:not([data-priority=low]):not([data-priority=lowest])))]:pr-5",
     "@max-2xl:[&:not(:has(~:not([data-priority])))]:pr-5",
   ],
 
@@ -202,9 +207,10 @@ export function Table({
 }: TableProps) {
   const styles = tableVariants({ variant })
   const template = {
-    "--table-columns": formatColumnTemplate(columns, ["medium", "low"]),
-    "--table-columns-md": formatColumnTemplate(columns, ["low"]),
-    "--table-columns-lg": formatColumnTemplate(columns, []),
+    "--table-columns": formatColumnTemplate(columns, ["medium", "low", "lowest"]),
+    "--table-columns-md": formatColumnTemplate(columns, ["low", "lowest"]),
+    "--table-columns-lg": formatColumnTemplate(columns, ["lowest"]),
+    "--table-columns-xl": formatColumnTemplate(columns, []),
     ...style,
   } as CSSProperties
   const Root = layout === "list" ? "div" : "table"
@@ -516,16 +522,36 @@ export function TableSparklineCell({ data, ...props }: TableSparklineCellProps) 
   )
 }
 
+const METER_TONES = {
+  neutral: "bg-ink",
+  brand: "bg-brand",
+  warning: "bg-warning",
+  danger: "bg-danger",
+}
+
 interface TableMeterCellProps extends Omit<TableCellProps, "children"> {
   value: number
   max: number
   /** The usage as text, formatted by the caller: "8,240 of 10,000". */
   label?: ReactNode
+  /**
+   * The bar's colour, for a meter whose state the app knows better than the share does (a usage
+   * lock, a failed job). Left out, the bar is ink and turns warning past 90%.
+   */
+  tone?: keyof typeof METER_TONES
 }
 
 /** Usage against a limit: a thin bar, then the figure. The bar turns warning past 90%. */
-export function TableMeterCell({ value, max, label, className, ...props }: TableMeterCellProps) {
+export function TableMeterCell({
+  value,
+  max,
+  label,
+  tone,
+  className,
+  ...props
+}: TableMeterCellProps) {
   const share = max > 0 ? Math.min(value / max, 1) : 0
+  const barTone = tone ?? (share > 0.9 ? "warning" : "neutral")
 
   return (
     <TableCell className={cn("gap-2", className)} {...props}>
@@ -540,7 +566,7 @@ export function TableMeterCell({ value, max, label, className, ...props }: Table
         className="h-1 w-12 shrink-0 overflow-hidden rounded-full bg-fill"
       >
         <span
-          className={cn("block h-full rounded-full bg-ink", share > 0.9 && "bg-warning")}
+          className={cn("block h-full rounded-full", METER_TONES[barTone])}
           style={{ width: `${share * 100}%` }}
         />
       </span>
