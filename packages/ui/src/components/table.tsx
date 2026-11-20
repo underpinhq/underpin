@@ -713,7 +713,6 @@ interface TableActionsMenuProps {
   label: string
   /** Classes for the trigger, e.g. its place on a card. */
   className?: string
-  /** The menu's items. */
   children: ReactNode
 }
 
@@ -917,6 +916,11 @@ export function TableMessage({
   const list = layout === "list"
   const Row = list ? "div" : "tr"
   const Cell = list ? "div" : "td"
+  const retry = kind === "error" && onRetry && (
+    <Button variant="secondary" size="sm" prefix={<RefreshIcon />} onClick={onRetry}>
+      {retryLabel}
+    </Button>
+  )
 
   return (
     <Row
@@ -931,14 +935,7 @@ export function TableMessage({
           icon={icon ?? (kind === "empty" ? undefined : MESSAGE_ICONS[kind])}
           title={title}
           description={description}
-          action={
-            action ??
-            (kind === "error" && onRetry && (
-              <Button variant="secondary" size="sm" prefix={<RefreshIcon />} onClick={onRetry}>
-                {retryLabel}
-              </Button>
-            ))
-          }
+          action={action ?? retry}
         />
       </Cell>
     </Row>
