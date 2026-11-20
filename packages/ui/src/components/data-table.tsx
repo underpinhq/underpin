@@ -208,6 +208,12 @@ function getMeta<TData extends RowData>(column: {
   return column.columnDef.meta ?? {}
 }
 
+/** The order a sortable column's head announces. */
+function getSortOrder(sorted: false | "asc" | "desc") {
+  if (!sorted) return "none"
+  return sorted === "asc" ? "ascending" : "descending"
+}
+
 /** The column's name in the picker: its `label`, or its header when that is a string. */
 function formatColumnLabel<TData extends RowData>(
   column: Column<DataTableFeatures, TData, unknown>,
@@ -232,12 +238,10 @@ function DataTableHead<TData extends RowData>({ header }: HeadProps<TData>) {
     <TableHead
       align={align}
       priority={priority}
-      sort={
-        sortable ? (sorted ? (sorted === "asc" ? "ascending" : "descending") : "none") : undefined
-      }
+      sort={sortable ? getSortOrder(sorted) : undefined}
       onSort={sortable ? () => column.toggleSorting() : undefined}
     >
-      {header.isPlaceholder ? null : <FlexRender header={header} />}
+      <FlexRender header={header} />
     </TableHead>
   )
 }
@@ -399,7 +403,7 @@ export function DataTable<TData extends RowData>({
     features: DATA_TABLE_FEATURES,
     columns: allColumns,
     data,
-    getRowId: row => getRowId(row),
+    getRowId,
     state: { sorting, rowSelection, columnVisibility },
     onSortingChange,
     onRowSelectionChange: setRowSelection,
