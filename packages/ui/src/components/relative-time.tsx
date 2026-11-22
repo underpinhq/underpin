@@ -1,38 +1,68 @@
 "use client"
 
 import type { ComponentProps, ReactNode } from "react"
+import { formatAgo, formatMoment, type ZonedStamp } from "../lib/day"
 import { Badge } from "./badge"
 import { Tooltip } from "./tooltip"
 
 /** One instant as a single clock reads it. */
-export interface RelativeTimeStamp {
-  /** The clock's name: "UTC", "GMT+2". */
-  label: string
-  /** The day on that clock: "September 20, 2026". */
-  date: string
-  /** The time on that clock: "04:58:20 PM". */
-  clock: string
-}
+export type RelativeTimeStamp = ZonedStamp
 
 export interface RelativeTimeProps extends Omit<ComponentProps<"time">, "dateTime"> {
   /** The instant being reported on; ISO 8601, or a `Date`. */
   date: Date | string
-  /** What the hover says: the full date, or how long ago above a list of `stamps`. */
-  tooltip: ReactNode
+  /**
+   * What the hover says: the full date, or how long ago above a list of `stamps`. The full
+   * moment on `timeZone`'s clock by default ("September 20, 2026 at 2:58 PM").
+   */
+  tooltip?: ReactNode
   /** The same instant on several clocks, one row each under `tooltip`. */
   stamps?: RelativeTimeStamp[]
+  /** The clock the built-in readings are made on; the reader's own by default. */
+  timeZone?: string
+  /** The language of the built-in readings; the reader's own by default. */
+  locale?: string
+}
+
+interface MomentProps {
+  date: Date | string
+  timeZone?: string
+  locale?: string
+}
+
+/** The full moment, formatted as the tooltip opens rather than on every render of the page. */
+function Moment({ date, timeZone, locale }: MomentProps) {
+  return formatMoment(date, { timeZone, locale })
 }
 
 /**
- * A moment printed short, with the exact one on hover. The caller formats every string, as this
- * package formats no dates: the children are the short reading ("2 months ago", "14:32:05"), and
- * `tooltip` is the long one. For a stamp that has to stay short on the page (a feed row, a log
- * line), where the exact moment is worth one hover but not one column.
+ * A moment printed short, with the exact one on hover. The children are the short reading, how
+ * long ago in the reader's language by default ("3 hours ago"); pass your own for another
+ * ("14:32:05", "Oct 12"). `tooltip` is the long one. For a stamp that has to stay short on the
+ * page (a feed row, a log line), where the exact moment is worth one hover but not one column.
  */
-export function RelativeTime({ date, tooltip, stamps, ...props }: RelativeTimeProps) {
-  const time = <time dateTime={new Date(date).toISOString()} {...props} />
+export function RelativeTime({
+  date,
+  tooltip,
+  stamps,
+  timeZone,
+  locale,
+  children,
+  ...props
+}: RelativeTimeProps) {
+  const time = (
+    <time
+      dateTime={new Date(date).toISOString()}
+      // A reading of how long ago changes between a server render and hydration.
+      suppressHydrationWarning={children === undefined}
+      {...props}
+    >
+      {children ?? formatAgo(date, { locale })}
+    </time>
+  )
+  const reading = tooltip ?? <Moment date={date} timeZone={timeZone} locale={locale} />
 
-  if (!stamps?.length) return <Tooltip tooltip={tooltip}>{time}</Tooltip>
+  if (!stamps?.length) return <Tooltip tooltip={reading}>{time}</Tooltip>
 
   return (
     <Tooltip
@@ -42,7 +72,7 @@ export function RelativeTime({ date, tooltip, stamps, ...props }: RelativeTimePr
         <>
           {/* The date carries the weight: it is what a reader came for. How long ago frames
               it and the clock qualifies it, so both sit back a shade. */}
-          <div className="text-ink-muted">{tooltip}</div>
+          <div className="text-ink-muted">{reading}</div>
 
           <div className="mt-2.5 flex flex-col gap-1.5">
             {stamps.map(stamp => (
