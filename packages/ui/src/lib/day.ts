@@ -141,7 +141,10 @@ const SPAN_UNITS = [
  * text, since no `Intl` formatter phrases a span of several units relative to now. An instant
  * under a second ago, or ahead of `now`, reads "just now".
  */
-export function formatExactAgo(date: Date | string, { now = new Date() }: { now?: Date } = {}) {
+export function formatExactAgo(
+  date: Date | string,
+  { now = new Date() }: Pick<AgoFormatOptions, "now"> = {},
+) {
   const start = new Date(date)
   if (now.getTime() - start.getTime() < SECOND_MS) return "just now"
 

@@ -11,9 +11,7 @@ export interface ZonedTimeProps extends Omit<RelativeTimeProps, "tooltip" | "sta
   timeZone?: string
 }
 
-interface ExactAgoProps {
-  date: Date | string
-}
+interface ExactAgoProps extends Pick<ZonedTimeProps, "date"> {}
 
 /** How long ago, counted as the tooltip opens, so a page left open still reads true. */
 function ExactAgo({ date }: ExactAgoProps) {

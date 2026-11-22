@@ -24,11 +24,7 @@ export interface RelativeTimeProps extends Omit<ComponentProps<"time">, "dateTim
   locale?: string
 }
 
-interface MomentProps {
-  date: Date | string
-  timeZone?: string
-  locale?: string
-}
+interface MomentProps extends Pick<RelativeTimeProps, "date" | "timeZone" | "locale"> {}
 
 /** The full moment, formatted as the tooltip opens rather than on every render of the page. */
 function Moment({ date, timeZone, locale }: MomentProps) {
