@@ -92,6 +92,10 @@
       "types": "./src/lib/chart-curve.ts",
       "default": "./src/lib/chart-curve.ts"
     },
+    "./combobox-create": {
+      "types": "./src/lib/combobox-create.ts",
+      "default": "./src/lib/combobox-create.ts"
+    },
     "./tokens": {
       "types": "./src/tokens.ts",
       "default": "./src/tokens.ts"
