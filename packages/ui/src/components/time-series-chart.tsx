@@ -1,11 +1,9 @@
 "use client"
 
 import { Component, type ReactNode, lazy, Suspense, useEffect, useState } from "react"
-import { RefreshIcon } from "../lib/icons"
 import type { TimeSeriesChartProps } from "../lib/time-series-plot"
 import { cn } from "../lib/variants"
-import { Button } from "./button"
-import { EmptyState } from "./empty-state"
+import { ErrorState } from "./error-state"
 import { Skeleton } from "./skeleton"
 
 export type { TimeSeriesChartProps } from "../lib/time-series-plot"
@@ -76,24 +74,13 @@ class ChartBoundary extends Component<ChartBoundaryProps, ChartBoundaryState> {
 
     return (
       <div className="flex h-64 items-center justify-center">
-        <EmptyState
-          variant="inline"
-          role="alert"
+        <ErrorState
           title="Couldn’t load the chart"
           className="text-center"
-          action={
-            <Button
-              variant="secondary"
-              size="sm"
-              prefix={<RefreshIcon />}
-              onClick={() => {
-                this.props.onRetry()
-                this.setState({ failed: false })
-              }}
-            >
-              Try again
-            </Button>
-          }
+          onRetry={() => {
+            this.props.onRetry()
+            this.setState({ failed: false })
+          }}
         />
       </div>
     )

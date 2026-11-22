@@ -88,7 +88,7 @@ describe("TimeSeriesChart", () => {
     console.error = silenced
 
     expect(document.body.textContent).toContain("Page marker")
-    expect(document.querySelector("[role=alert]")?.textContent).toContain("Couldn’t load the chart")
+    expect(document.body.textContent).toContain("Couldn’t load the chart")
 
     await view.rerender(
       <main>
@@ -104,7 +104,7 @@ describe("TimeSeriesChart", () => {
       await new Promise(resolve => setTimeout(resolve, 0))
     })
 
-    expect(document.querySelector("[role=alert]")).toBeNull()
+    expect(document.body.textContent).not.toContain("Couldn’t load the chart")
     expect(document.querySelector(".chart-marker")).not.toBeNull()
 
     await view.unmount()

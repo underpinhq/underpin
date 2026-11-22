@@ -47,8 +47,8 @@ interface PerformanceCardBaseProps extends Omit<ComponentProps<"div">, "children
    */
   isPlaceholder?: boolean
   /**
-   * What the card shows in place of a chart that failed to load, such as an error state with a
-   * retry. Shown only while there is no data to draw: a failed refetch keeps the series
+   * What the card shows in place of a chart that failed to load, such as an `ErrorState` with
+   * a retry. Shown only while there is no data to draw: a failed refetch keeps the series
    * already on screen.
    */
   error?: ReactNode
