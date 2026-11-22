@@ -1,3 +1,4 @@
+import { mergeProps } from "@base-ui/react/merge-props"
 import { cloneElement, type ComponentProps, type ReactElement, type ReactNode } from "react"
 import { eyebrowClasses } from "../lib/classes"
 import type { Tone } from "../lib/tone"
@@ -142,7 +143,11 @@ export function NavLink({
         )
       }
       className={navItem({ className })}
-      render={render ? cloneElement(render, props) : <a {...props} />}
+      // The element's own handlers and classes stay: `mergeProps` chains the handlers and joins
+      // the classes rather than letting the row's replace them.
+      render={
+        render ? cloneElement(render, mergeProps<"a">(props, render.props)) : <a {...props} />
+      }
     >
       {children}
     </Button>

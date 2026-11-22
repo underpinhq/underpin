@@ -42,6 +42,29 @@ describe("NavLink", () => {
     await view.unmount()
   })
 
+  test("keeps the render element's own handler and classes", async () => {
+    const { NavLink } = await import("./nav")
+    const calls: string[] = []
+
+    // The row's label fills the element, so the bare `<a>` here gets its text from the row.
+    // oxlint-disable-next-line jsx-a11y/control-has-associated-label
+    const element = <a href="/tags" className="router-link" onClick={() => calls.push("element")} />
+
+    const view = await render(
+      <NavLink render={element} onClick={() => calls.push("row")}>
+        Tags
+      </NavLink>,
+    )
+
+    const link = document.querySelector("a")
+    expect(link?.className).toContain("router-link")
+    expect(link?.className).toContain("justify-start")
+    link?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))
+    expect(calls.toSorted()).toEqual(["element", "row"])
+
+    await view.unmount()
+  })
+
   test("ends in a status dot and a count", async () => {
     const { NavLink } = await import("./nav")
 

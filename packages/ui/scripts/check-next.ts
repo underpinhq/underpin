@@ -47,7 +47,7 @@ const STYLE_MARKERS = [
   ".bg-fill-subtle",
   ".shadow-card",
   ".text-ink-muted",
-  ".container",
+  ".page-container",
   "font-family:Inter Variable",
   "font-family:Geist Mono Variable",
   ".woff2",

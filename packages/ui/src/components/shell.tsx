@@ -80,6 +80,13 @@ export interface ShellProps {
   /** The phone bar's end, after `header`, such as a live count. */
   headerEnd?: ReactNode
 
+  /**
+   * A value that changes on every navigation, such as the router's current URL (TanStack
+   * Router's `location.href`, Next.js's `usePathname()`). A change closes the drawer, which
+   * covers a navigation that did not start from a link inside it.
+   */
+  navigationKey?: string
+
   /** Classes for the part of the wide rail that scrolls: `top` and `nav`. */
   railBodyClassName?: string
 
@@ -91,7 +98,7 @@ export interface ShellProps {
  * The signed-in frame of a dashboard. On a wide screen (`lg`) a 224px rail sits beside the
  * content. Under `lg` the rail gives way to one sticky bar holding the drawer toggle and the
  * `header`. The drawer and its scrim start below the bar and show the rail's rows and footer.
- * A click on any link in the drawer closes it, so a row needs no handler of its own.
+ * A plain click on any link in the drawer closes it, so a row needs no handler of its own.
  */
 export function Shell({
   top,
@@ -99,16 +106,27 @@ export function Shell({
   footer,
   header,
   headerEnd,
+  navigationKey,
   railBodyClassName,
   children,
 }: ShellProps) {
   const [open, setOpen] = useState(false)
+  const [lastNavigationKey, setLastNavigationKey] = useState(navigationKey)
+
+  if (navigationKey !== lastNavigationKey) {
+    setLastNavigationKey(navigationKey)
+    setOpen(false)
+  }
 
   // Only a link the drawer's own DOM holds closes it. A menu opened from the drawer renders in a
-  // portal, whose clicks still bubble here through React, and it closes itself.
+  // portal, whose clicks still bubble here through React, and it closes itself. A click that
+  // opens the link elsewhere (a modifier held, `target="_blank"`) leaves the reader here.
   function closeOnLink(event: MouseEvent<HTMLDivElement>) {
     const target = event.target as Element
-    if (!event.currentTarget.contains(target) || !target.closest("a[href]")) return
+    const link = target.closest("a[href]")
+    if (!link || !event.currentTarget.contains(link)) return
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    if (link.getAttribute("target") === "_blank") return
     setOpen(false)
   }
 
@@ -128,9 +146,9 @@ export function Shell({
         Skip to content
       </a>
 
-      {/* The content's inset (`container`), so the bar's contents line up with the page. The
+      {/* The content's inset (`page-container`), so the bar's contents line up with the page. The
           height is `HEADER_HEIGHT`, written out as a class. */}
-      <header className="container sticky top-0 z-50 flex h-[calc(3rem+env(safe-area-inset-top))] items-center gap-2 border-b bg-canvas pt-[env(safe-area-inset-top)] lg:hidden">
+      <header className="page-container sticky top-0 z-50 flex h-[calc(3rem+env(safe-area-inset-top))] items-center gap-2 border-b bg-canvas pt-[env(safe-area-inset-top)] lg:hidden">
         <SideDrawer
           open={open}
           offset={HEADER_HEIGHT}
@@ -138,17 +156,18 @@ export function Shell({
           className="w-70"
           onOpenChange={setOpen}
         >
-          {/* Only the rows scroll, so the footer stays in reach on a short screen, as it does
-              in the rail. */}
+          {/* `contents` keeps the rows and the footer laid out by the drawer, while one listener
+              hears a click on a link in either. */}
           {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the links inside take the keyboard, and Enter on a link fires this click too */}
-          <div
-            className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
-            onClick={closeOnLink}
-          >
-            {nav}
-          </div>
+          <div className="contents" onClick={closeOnLink}>
+            {/* Only the rows scroll, so the footer stays in reach on a short screen, as it does
+                in the rail. */}
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+              {nav}
+            </div>
 
-          {footer}
+            {footer}
+          </div>
         </SideDrawer>
 
         <div className="min-w-0 flex-1">{header}</div>
@@ -167,7 +186,7 @@ export function Shell({
 
       {/* Top and bottom stay on the grid's 20px gap at every width, so the first and last
           card sit as far from the viewport edge as they do from each other. */}
-      <main id="main" className="container min-w-0 flex-1 py-5">
+      <main id="main" className="page-container min-w-0 flex-1 py-5">
         {children}
       </main>
     </div>
