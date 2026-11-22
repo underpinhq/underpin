@@ -2,11 +2,7 @@
 
 import { Link, useNavigate, useRouter } from "@tanstack/react-router"
 import type { ComponentProps } from "react"
-import {
-  type DataTableSearch,
-  type DataTableSearchOptions,
-  getDataTableSearchProps,
-} from "../lib/data-table-search"
+import { type DataTableSearchOptions, getDataTableSearchProps } from "../lib/data-table-search"
 import { parseHref } from "../lib/href"
 
 /**
@@ -29,7 +25,7 @@ export function RouterRowLink({ href = "", ...props }: ComponentProps<"a">) {
 
 interface UseDataTableRouteOptions extends DataTableSearchOptions {
   /** The route's search params, from `Route.useSearch()`. */
-  search: DataTableSearch
+  search: Record<string, unknown>
 }
 
 /**

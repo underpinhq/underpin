@@ -1,12 +1,13 @@
 import { describe, expect, test } from "bun:test"
 import {
+  createDataTableSearchSchema,
   dataTableSearchSchema,
   getDataTableSearchProps,
   hasUnreadablePage,
   readDataTableSearch,
   writeDataTableSearch,
 } from "./data-table-search"
-import type { DataTableState } from "./data-table-state"
+import type { DataTableState } from "./data-table-types"
 
 const NEWEST_FIRST = { sort: { id: "createdAt", desc: true }, perPage: 50 }
 
@@ -47,6 +48,7 @@ describe("writeDataTableSearch", () => {
     const state = { page: 1, sort: { id: "createdAt", desc: true }, search: "" }
     expect(writeDataTableSearch(state, NEWEST_FIRST)).toEqual({
       page: undefined,
+      perPage: undefined,
       sort: undefined,
       order: undefined,
       query: undefined,
@@ -57,6 +59,7 @@ describe("writeDataTableSearch", () => {
     const state = { page: 2, sort: { id: "name", desc: false }, search: "acme" }
     expect(writeDataTableSearch(state, NEWEST_FIRST)).toEqual({
       page: 2,
+      perPage: undefined,
       sort: "name",
       order: "asc",
       query: "acme",
@@ -96,7 +99,7 @@ describe("the round trip", () => {
       const written = writeDataTableSearch(state, NEWEST_FIRST)
       const url = new URLSearchParams(
         Object.entries(written).flatMap(([key, value]) =>
-          value === undefined ? [] : [[key, String(value)]],
+          typeof value === "string" || typeof value === "number" ? [[key, `${value}`]] : [],
         ),
       )
       const parsed = dataTableSearchSchema.parse(Object.fromEntries(url))
@@ -119,8 +122,45 @@ describe("dataTableSearchSchema", () => {
 
   test("drops what it cannot read rather than failing the route", () => {
     expect(
-      dataTableSearchSchema.parse({ page: "abc", sort: 4, order: "sideways", query: [] }),
-    ).toEqual({ page: undefined, sort: undefined, order: undefined, query: undefined })
+      dataTableSearchSchema.parse({ page: "abc", sort: [], order: "sideways", query: {} }),
+    ).toEqual({
+      page: undefined,
+      perPage: undefined,
+      sort: undefined,
+      order: undefined,
+      query: undefined,
+    })
+  })
+
+  test("reads a search or a column that a router parsed as a number as text", () => {
+    expect(dataTableSearchSchema.parse({ query: 123, sort: 2024 })).toMatchObject({
+      query: "123",
+      sort: "2024",
+    })
+  })
+
+  test("reads only the page sizes the table offers", () => {
+    const schema = createDataTableSearchSchema({ perPageOptions: [25, 50, 100] })
+    expect(schema.parse({ perPage: "100" }).perPage).toBe(100)
+    expect(schema.parse({ perPage: 1000 }).perPage).toBeUndefined()
+    expect(dataTableSearchSchema.parse({ perPage: 100 }).perPage).toBeUndefined()
+  })
+
+  test("reads its params under the names the table gives them", () => {
+    const schema = createDataTableSearchSchema({ keys: { query: "search", page: "p" } })
+    const parsed = schema.parse({ search: "acme", p: 3, query: "ignored" })
+
+    expect(parsed).toEqual({
+      p: 3,
+      perPage: undefined,
+      sort: undefined,
+      order: undefined,
+      search: "acme",
+    })
+    expect(readDataTableSearch(parsed, { keys: { query: "search", page: "p" } })).toMatchObject({
+      page: 3,
+      search: "acme",
+    })
   })
 
   test("extends with a table's own params", () => {
@@ -159,7 +199,10 @@ describe("getDataTableSearchProps", () => {
     onStateChange({ ...state, page: 3 }, { replace: false })
 
     expect(changes).toEqual([
-      [{ page: 3, sort: undefined, order: undefined, query: undefined }, { replace: false }],
+      [
+        { page: 3, perPage: undefined, sort: undefined, order: undefined, query: undefined },
+        { replace: false },
+      ],
     ])
   })
 
@@ -168,7 +211,7 @@ describe("getDataTableSearchProps", () => {
     onStateChange({ ...state, page: 4 }, { replace: true })
 
     expect(changes.at(0)).toEqual([
-      { page: 4, sort: undefined, order: undefined, query: undefined },
+      { page: 4, perPage: undefined, sort: undefined, order: undefined, query: undefined },
       { replace: true },
     ])
   })
@@ -178,8 +221,84 @@ describe("getDataTableSearchProps", () => {
     onStateChange({ ...state, page: 1, search: "acm" }, { replace: false })
 
     expect(changes.at(0)).toEqual([
-      { page: undefined, sort: undefined, order: undefined, query: "acm" },
+      { page: undefined, perPage: undefined, sort: undefined, order: undefined, query: "acm" },
       { replace: true },
     ])
+  })
+})
+
+describe("getDataTableSearchProps with page sizes and filters", () => {
+  const schema = createDataTableSearchSchema({ perPageOptions: [25, 50, 100] }).extend({
+    plan: dataTableSearchSchema.shape.query,
+  })
+  const options = {
+    perPage: 25,
+    readFilters: (search: Record<string, unknown>) => ({
+      plan: typeof search.plan === "string" ? search.plan.split(",") : [],
+    }),
+    writeFilters: (filters: Record<string, string[]>) => ({
+      plan: filters.plan?.length ? filters.plan.join(",") : undefined,
+    }),
+  }
+
+  function track(raw: Record<string, unknown>) {
+    const changes: Record<string, unknown>[] = []
+    const props = getDataTableSearchProps({
+      ...options,
+      search: schema.parse(raw),
+      onSearchChange: next => changes.push(next),
+    })
+    return { ...props, changes }
+  }
+
+  test("reads the page size and the filters from the URL", () => {
+    expect(track({ perPage: 100, plan: "pro,team" }).state).toMatchObject({
+      perPage: 100,
+      filters: { plan: ["pro", "team"] },
+    })
+  })
+
+  test("writes a picked page size and leaves the default out", () => {
+    const { state, onStateChange, changes } = track({})
+    onStateChange({ ...state, perPage: 100 }, { replace: false })
+    onStateChange({ ...state, perPage: 25 }, { replace: false })
+
+    expect(changes.map(change => change.perPage)).toEqual([100, undefined])
+  })
+
+  test("writes a picked filter and clears a removed one", () => {
+    const { state, onStateChange, changes } = track({ plan: "pro" })
+    onStateChange({ ...state, filters: { plan: ["pro", "team"] } }, { replace: false })
+    onStateChange({ ...state, filters: { plan: [] } }, { replace: false })
+
+    expect(changes.map(change => change.plan)).toEqual(["pro,team", undefined])
+  })
+
+  test("reads back through the URL what it writes", () => {
+    const { state, onStateChange, changes } = track({})
+    onStateChange(
+      { ...state, page: 2, perPage: 50, filters: { plan: ["team"] } },
+      { replace: false },
+    )
+    const next = track(
+      Object.fromEntries(
+        Object.entries(changes[0] ?? {}).filter(([, value]) => value !== undefined),
+      ),
+    )
+
+    expect(next.state).toMatchObject({ page: 2, perPage: 50, filters: { plan: ["team"] } })
+  })
+})
+
+describe("writeDataTableSearch with renamed keys", () => {
+  test("writes each param under its new name", () => {
+    const keys = { query: "search", perPage: "size" }
+    expect(writeDataTableSearch({ search: "acme", perPage: 50 }, { keys, perPage: 25 })).toEqual({
+      page: undefined,
+      size: 50,
+      sort: undefined,
+      order: undefined,
+      search: "acme",
+    })
   })
 })
