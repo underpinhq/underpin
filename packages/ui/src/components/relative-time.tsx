@@ -60,12 +60,12 @@ function subscribeClock(listener: () => void) {
 }
 
 /** The current minute, which is as often as a reading of how long ago needs to change. */
-function readClock() {
+function readClock(): number | undefined {
   return Math.floor(Date.now() / MINUTE_MS)
 }
 
 /** No clock on the server, so a server render and the hydration after it agree. */
-function readServerClock() {
+function readServerClock(): number | undefined {
   return
 }
 
