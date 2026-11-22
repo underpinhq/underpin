@@ -1,8 +1,19 @@
 "use client"
 
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox"
+import { createChangeEventDetails } from "@base-ui/react/internals/createBaseUIEventDetails"
 import type { BaseUIEvent } from "@base-ui/react/types"
-import type { ComponentProps, KeyboardEvent, ReactNode } from "react"
+import {
+  type ClipboardEvent,
+  type ComponentProps,
+  createContext,
+  type KeyboardEvent,
+  type ReactNode,
+  use,
+  useEffect,
+  useRef,
+  useState,
+} from "react"
 import {
   POPUP_SIDE_OFFSET,
   popoverAnimationClasses,
@@ -12,12 +23,46 @@ import {
   popupSeparatorClasses,
   popupSurfaceClasses,
 } from "../lib/classes"
-import type { ComboboxCreateOption } from "../lib/combobox-create"
+import {
+  type ComboboxCreateOption,
+  createComboboxCreateOption,
+  isComboboxCreateOption,
+  splitComboboxTerms,
+} from "../lib/combobox-create"
 import { CancelIcon, CheckIcon, ChevronsUpDownIcon, PlusIcon } from "../lib/icons"
 import { cn, variants, type VariantProps } from "../lib/variants"
 import { badgeVariants } from "./badge"
 import { inputVariants, passwordManagerAttributes, type PasswordManagerProps } from "./input"
 import { Kbd } from "./kbd"
+
+/** What the chips parts read from the root: the value, its labels, and a way to set it. */
+interface ComboboxValueContext {
+  multiple: boolean
+  values: readonly unknown[]
+  items: readonly unknown[]
+  readOnly: boolean
+  disabled: boolean
+  getLabel: (value: unknown) => string
+  addValues: (added: readonly unknown[], event: Event) => void
+  setInputValue: (text: string, event: Event) => void
+}
+
+const ComboboxValueContext = createContext<ComboboxValueContext | null>(null)
+
+/** Base UI's own fallback label: an object's `label`, or the value as text. */
+function readDefaultLabel(value: unknown) {
+  if (typeof value === "object" && value !== null && "label" in value) return String(value.label)
+  return String(value)
+}
+
+/** The options of a flat list or of a grouped one, whose groups hold theirs under `items`. */
+function flattenItems(items: readonly unknown[] | undefined): unknown[] {
+  return (items ?? []).flatMap(item =>
+    typeof item === "object" && item !== null && "items" in item && Array.isArray(item.items)
+      ? item.items
+      : [item],
+  )
+}
 
 /**
  * A text field that filters a list of options. Use a Combobox when the committed value has to
@@ -30,12 +75,139 @@ import { Kbd } from "./kbd"
  * `ComboboxInput` directly.
  *
  * With `multiple` on the root the value is a list, and `ComboboxChips` takes the input's place:
- * each picked value is a `ComboboxChip` in the field, ahead of a `ComboboxChipsInput`. Enter or
- * a comma adds the highlighted option, Backspace in an empty field removes the last chip, and
- * the arrow keys walk the chips. `autoHighlight` on the root makes the top match the one Enter
- * adds. A `ComboboxCreateItem` offers a term nothing matches (see `@underpin/ui/combobox-create`).
+ * each picked value is a `ComboboxChip` in the field, ahead of a `ComboboxChipsInput`. Enter on
+ * an option toggles it, as in any listbox: a picked option comes off again. A comma adds the
+ * highlighted option and never takes one off. Backspace in an empty field removes the last chip,
+ * and the arrow keys walk the chips. `autoHighlight` on the root makes the top match the one
+ * Enter and a comma add. A `ComboboxCreateItem` offers a term nothing matches (see
+ * `@underpin/ui/combobox-create`).
+ *
+ * A suggested group, counts and a create row, as an admin's tag picker shows them: the create
+ * option sits in a group of its own with no label, after the matches.
+ *
+ * ```tsx
+ * const create = findComboboxCreateOption(query, tags.map(tag => tag.name))
+ * const groups = [
+ *   { value: "Suggested", items: suggested },
+ *   { value: "Tags", items: tags },
+ *   ...(create ? [{ value: "", items: [create] }] : []),
+ * ]
+ *
+ * <Combobox multiple autoHighlight items={groups} value={picked} inputValue={query}
+ *   itemToStringLabel={withComboboxCreateLabel((tag: Tag) => tag.name)}
+ *   onInputValueChange={setQuery}
+ *   onValueChange={next => {
+ *     const { items, create } = splitComboboxCreateValue(next)
+ *     setPicked(items)
+ *     for (const name of create) createTag(name)
+ *   }}>
+ *   <ComboboxChips>
+ *     {picked.map(tag => <ComboboxChip key={tag.id}>{tag.name}</ComboboxChip>)}
+ *     <ComboboxChipsInput aria-label="Tags" />
+ *   </ComboboxChips>
+ *   <ComboboxContent>
+ *     <ComboboxList>
+ *       {(group: TagGroup) => (
+ *         <ComboboxGroup key={group.value} items={group.items}>
+ *           {group.value && <ComboboxGroupLabel>{group.value}</ComboboxGroupLabel>}
+ *           <ComboboxCollection>
+ *             {(item: Tag | ComboboxCreateOption) =>
+ *               isComboboxCreateOption(item) ? (
+ *                 <ComboboxCreateItem key="create" value={item}>Create tag “{item.create}”</ComboboxCreateItem>
+ *               ) : (
+ *                 <ComboboxItem key={item.id} value={item} suffix={item.count}>{item.name}</ComboboxItem>
+ *               )
+ *             }
+ *           </ComboboxCollection>
+ *         </ComboboxGroup>
+ *       )}
+ *     </ComboboxList>
+ *     <ComboboxFooter>
+ *       <ComboboxKeyHint keys={["↑", "↓"]}>Move</ComboboxKeyHint>
+ *       <ComboboxKeyHint keys="↵">Add</ComboboxKeyHint>
+ *     </ComboboxFooter>
+ *   </ComboboxContent>
+ * </Combobox>
+ * ```
+ *
+ * The root is Base UI's. With `multiple` its value and its input's text are held controlled here
+ * even when the caller passes only defaults, so the chips parts can read the value and add to it.
  */
-const Combobox = ComboboxPrimitive.Root
+function Combobox<Value, Multiple extends boolean | undefined = false, Item = Value>({
+  value,
+  defaultValue,
+  onValueChange,
+  inputValue,
+  defaultInputValue,
+  onInputValueChange,
+  ...props
+}: ComboboxPrimitive.Root.Props<Value, Multiple, Item>) {
+  const [ownValue, setOwnValue] = useState(defaultValue)
+  const [ownInputValue, setOwnInputValue] = useState(defaultInputValue ?? "")
+  const isControlled = value !== undefined
+  const current = isControlled ? value : ownValue
+  const multiple = props.multiple === true
+
+  function handleValueChange(
+    next: Parameters<NonNullable<typeof onValueChange>>[0],
+    details: ComboboxPrimitive.Root.ChangeEventDetails,
+  ) {
+    if (!isControlled) setOwnValue(next)
+    onValueChange?.(next, details)
+  }
+
+  function handleInputValueChange(
+    next: string,
+    details: ComboboxPrimitive.Root.ChangeEventDetails,
+  ) {
+    if (inputValue === undefined) setOwnInputValue(next)
+    onInputValueChange?.(next, details)
+  }
+
+  const getLabel = (props.itemToStringLabel ?? readDefaultLabel) as (value: unknown) => string
+  const values: readonly unknown[] = multiple && Array.isArray(current) ? current : []
+
+  const context: ComboboxValueContext = {
+    multiple,
+    values,
+    items: flattenItems(props.items as readonly unknown[] | undefined),
+    readOnly: props.readOnly === true,
+    disabled: props.disabled === true,
+    getLabel,
+    addValues: (added, event) => {
+      if (!added.length) return
+      const next = [...values, ...added] as Parameters<NonNullable<typeof onValueChange>>[0]
+      handleValueChange(next, createChangeEventDetails("none", event))
+    },
+    setInputValue: (text, event) =>
+      handleInputValueChange(text, createChangeEventDetails("none", event)),
+  }
+
+  return (
+    <ComboboxValueContext value={context}>
+      <ComboboxPrimitive.Root
+        {...props}
+        {...(multiple
+          ? {
+              // An empty list keeps Base UI controlled before the first pick.
+              value: (current ?? []) as typeof value,
+              inputValue: inputValue ?? ownInputValue,
+              onValueChange: handleValueChange,
+              onInputValueChange: handleInputValueChange,
+            }
+          : {
+              value,
+              defaultValue,
+              inputValue,
+              defaultInputValue,
+              onValueChange,
+              onInputValueChange,
+            })}
+      />
+    </ComboboxValueContext>
+  )
+}
+
 const ComboboxGroup = ComboboxPrimitive.Group
 const ComboboxCollection = ComboboxPrimitive.Collection
 
@@ -115,55 +287,132 @@ const comboboxChipsVariants = variants({
   },
 })
 
+interface ComboboxChipsAnnouncements {
+  /** What a screen reader hears when a value is added. Defaults to "Added" and its label. */
+  added?: (label: string) => string
+  /** What a screen reader hears when a value is removed. Defaults to "Removed" and its label. */
+  removed?: (label: string) => string
+}
+
 interface ComboboxChipsProps
-  extends ComboboxPrimitive.Chips.Props, VariantProps<typeof comboboxChipsVariants> {}
+  extends ComboboxPrimitive.Chips.Props, VariantProps<typeof comboboxChipsVariants> {
+  /** The sentences a screen reader hears as values come and go, for a product in another language. */
+  announcements?: ComboboxChipsAnnouncements
+}
+
+function announceAdded(label: string) {
+  return `Added ${label}`
+}
+
+function announceRemoved(label: string) {
+  return `Removed ${label}`
+}
+
+/** The labels in `next` that `previous` lacks, counting a repeated label once per repeat. */
+function subtractLabels(next: readonly string[], previous: readonly string[]) {
+  const left = [...previous]
+
+  return next.filter(label => {
+    const index = left.indexOf(label)
+    if (index === -1) return true
+    left.splice(index, 1)
+    return false
+  })
+}
 
 /**
  * The field of a `multiple` combobox: its chips and, last, a `ComboboxChipsInput`. Styled as the
  * package's Input, so it sits in a form row as one, and a press anywhere in it lands in the
  * input. The popup anchors to the whole field rather than to the input inside, so it lines up
  * with the box however many rows of chips it holds.
+ *
+ * A visually hidden live region reads out each value added or removed while the field has focus.
+ * A value set from outside (a form reset, a load) passes in silence.
  */
-function ComboboxChips({ className, size, ...props }: ComboboxChipsProps) {
+function ComboboxChips({ className, size, announcements, children, ...props }: ComboboxChipsProps) {
+  const context = use(ComboboxValueContext)
+  const fieldRef = useRef<HTMLDivElement>(null)
+  const regionRef = useRef<HTMLSpanElement>(null)
+  const labels = context?.values.map(value => context.getLabel(value)) ?? []
+  const previousRef = useRef(labels)
+  const added = announcements?.added ?? announceAdded
+  const removed = announcements?.removed ?? announceRemoved
+
+  useEffect(() => {
+    const previous = previousRef.current
+    previousRef.current = labels
+
+    const region = regionRef.current
+    if (!region || !fieldRef.current?.contains(document.activeElement)) return
+
+    const message = [
+      ...subtractLabels(labels, previous).map(added),
+      ...subtractLabels(previous, labels).map(removed),
+    ].join(". ")
+    if (message) region.textContent = message
+  })
+
   return (
     // The chips' toolbar role wins over the input group's `group`, so a screen reader stays in
     // focus mode while the arrow keys walk the chips.
     <ComboboxPrimitive.Chips
+      ref={fieldRef}
       data-size={size ?? "md"}
       // Merged outside `variants`, which cannot take Base UI's state-function `className`.
       className={cn(inputVariants({ size }), comboboxChipsVariants({ size }), className)}
       render={<ComboboxPrimitive.InputGroup />}
       {...props}
-    />
+    >
+      {children}
+      <span ref={regionRef} aria-live="polite" className="sr-only" />
+    </ComboboxPrimitive.Chips>
   )
 }
 
 interface ComboboxChipProps extends ComboboxPrimitive.Chip.Props {
-  /** The remove button's accessible name. Defaults to "Remove" and the chip's text. */
-  removeLabel?: string
+  /**
+   * The value's name, for the remove button ("Remove React"). Defaults to the chip's text, so a
+   * chip whose children are not a plain string (an icon beside the name) needs it.
+   */
+  label?: string
+}
+
+function isDevelopment() {
+  // A bundler replaces this read with a constant; a page with no `process` is a production one.
+  // oxlint-disable-next-line node/no-process-env
+  return typeof process !== "undefined" && process.env.NODE_ENV !== "production"
 }
 
 /**
  * One picked value in a `ComboboxChips`, with its own remove button. The arrow keys reach it from
- * the input, and Backspace or Delete on it removes it. Drawn as an outline `Badge`.
+ * the input, and Backspace or Delete on it removes it. Drawn as an outline `Badge`. A read-only
+ * or disabled field drops the remove button, which would do nothing there.
  */
-function ComboboxChip({ className, children, removeLabel, ...props }: ComboboxChipProps) {
-  const label = removeLabel ?? (typeof children === "string" ? `Remove ${children}` : "Remove")
+function ComboboxChip({ className, children, label, ...props }: ComboboxChipProps) {
+  const name = label ?? (typeof children === "string" ? children : undefined)
+
+  useEffect(() => {
+    if (name === undefined && isDevelopment()) {
+      console.warn(
+        "ComboboxChip: children that are not a plain string need a `label`, or its remove button is named only “Remove”.",
+      )
+    }
+  }, [name])
 
   return (
     <ComboboxPrimitive.Chip
       // Merged outside `variants`, which cannot take Base UI's state-function `className`.
       className={cn(
         badgeVariants({ tone: "neutral", variant: "outline", size: "md" }),
-        "max-w-full gap-1 pr-0.5 font-sans font-normal text-ink outline-none focus-visible:border-focus data-disabled:text-ink-secondary",
+        "group/chip max-w-full gap-1 pr-0.5 font-sans font-normal text-ink outline-none focus-visible:border-focus data-disabled:text-ink-secondary aria-readonly:pr-1.5",
         className,
       )}
       {...props}
     >
       <span className="truncate">{children}</span>
       <ComboboxPrimitive.ChipRemove
-        aria-label={label}
-        className="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-sm text-ink-muted hover:bg-fill hover:text-ink data-disabled:hidden [&>svg]:size-3"
+        aria-label={name ? `Remove ${name}` : "Remove"}
+        className="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-sm text-ink-muted group-aria-readonly/chip:hidden hover:bg-fill hover:text-ink data-disabled:hidden [&>svg]:size-3"
       >
         <CancelIcon />
       </ComboboxPrimitive.ChipRemove>
@@ -173,7 +422,9 @@ function ComboboxChip({ className, children, removeLabel, ...props }: ComboboxCh
 
 /**
  * Adds the option the keyboard has highlighted, as Enter does: a comma ends a value in a list of
- * them. With nothing highlighted the comma is typed, so a term may still hold one.
+ * them. Enter toggles, but a comma only ever adds, so on an option already picked it does
+ * nothing rather than take the chip off. With nothing highlighted (no `autoHighlight` on the
+ * root, or no match) the comma is typed into the term.
  */
 function addHighlightedOnComma(event: KeyboardEvent<HTMLInputElement>) {
   if (event.key !== "," || event.nativeEvent.isComposing) return
@@ -184,7 +435,7 @@ function addHighlightedOnComma(event: KeyboardEvent<HTMLInputElement>) {
   if (!highlighted) return
 
   event.preventDefault()
-  highlighted.click()
+  if (!highlighted.hasAttribute("data-selected")) highlighted.click()
 }
 
 /**
@@ -197,20 +448,80 @@ function keepChipsOnEscape(event: BaseUIEvent<KeyboardEvent<HTMLInputElement>>) 
   event.preventBaseUIHandler()
 }
 
+/** Whether the value's label reads the term, given in lower case. */
+function isTermOf(context: ComboboxValueContext, value: unknown, term: string) {
+  return context.getLabel(value).toLocaleLowerCase() === term
+}
+
+/**
+ * The values a pasted list names: each term that an option's label reads (ignoring case) and
+ * that is not picked yet, then a create option per remaining term when `creatable`. Terms left
+ * over go back into the input, so nothing pasted is lost.
+ */
+function resolvePastedTerms(context: ComboboxValueContext, terms: string[], creatable: boolean) {
+  const added: unknown[] = []
+  const rest: string[] = []
+
+  for (const term of terms) {
+    const key = term.toLocaleLowerCase()
+    const item = context.items.find(
+      candidate => !isComboboxCreateOption(candidate) && isTermOf(context, candidate, key),
+    )
+
+    if ([...context.values, ...added].some(value => isTermOf(context, value, key))) continue
+    if (item !== undefined) added.push(item)
+    else if (creatable) added.push(createComboboxCreateOption(term))
+    else rest.push(term)
+  }
+
+  return { added, rest }
+}
+
 interface ComboboxChipsInputProps
-  extends Omit<ComboboxPrimitive.Input.Props, "size">, PasswordManagerProps {}
+  extends Omit<ComboboxPrimitive.Input.Props, "size">, PasswordManagerProps {
+  /**
+   * Whether a comma adds the highlighted option and a pasted list splits into values. On by
+   * default; turn it off where a value may hold a comma.
+   */
+  commaAdds?: boolean
+  /** Whether a pasted term no option matches becomes a create option in the value. */
+  creatable?: boolean
+}
 
 /**
  * The text field inside a `ComboboxChips`: no box of its own, since the chips' field is the box,
  * and as wide as the room the chips leave on their last row, but never narrower than a short
  * word. Its placeholder is the empty field's, so a field that holds chips usually passes none.
+ *
+ * A paste holding commas or line breaks adds each term an option's label reads. With
+ * `creatable` the rest arrive as create options for `splitComboboxCreateValue`; without it they
+ * stay in the input.
  */
 function ComboboxChipsInput({
   className,
   allowPasswordManager,
+  commaAdds = true,
+  creatable = false,
   onKeyDown,
+  onPaste,
   ...props
 }: ComboboxChipsInputProps) {
+  const context = use(ComboboxValueContext)
+
+  function handlePaste(event: BaseUIEvent<ClipboardEvent<HTMLInputElement>>) {
+    onPaste?.(event)
+    if (event.defaultPrevented || !commaAdds || !context?.multiple) return
+    if (context.readOnly || context.disabled) return
+
+    const terms = splitComboboxTerms(event.clipboardData.getData("text"))
+    if (terms.length < 2) return
+
+    event.preventDefault()
+    const { added, rest } = resolvePastedTerms(context, terms, creatable)
+    context.addValues(added, event.nativeEvent)
+    context.setInputValue(rest.join(", "), event.nativeEvent)
+  }
+
   return (
     <ComboboxPrimitive.Input
       // Merged outside `variants`, which cannot take Base UI's state-function `className`.
@@ -222,8 +533,9 @@ function ComboboxChipsInput({
       onKeyDown={event => {
         onKeyDown?.(event)
         keepChipsOnEscape(event)
-        if (!event.defaultPrevented) addHighlightedOnComma(event)
+        if (commaAdds && !event.defaultPrevented) addHighlightedOnComma(event)
       }}
+      onPaste={handlePaste}
       {...props}
     />
   )

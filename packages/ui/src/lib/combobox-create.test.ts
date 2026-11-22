@@ -1,14 +1,19 @@
 import { describe, expect, test } from "bun:test"
 import {
+  createComboboxCreateOption,
   findComboboxCreateOption,
   isComboboxCreateOption,
   splitComboboxCreateValue,
+  splitComboboxTerms,
   withComboboxCreateLabel,
 } from "./combobox-create"
 
 describe("findComboboxCreateOption", () => {
   test("offers the trimmed term nothing reads", () => {
-    expect(findComboboxCreateOption("  Svelte ", ["React", "Vue"])).toEqual({ create: "Svelte" })
+    const option = findComboboxCreateOption("  Svelte ", ["React", "Vue"])
+
+    expect(isComboboxCreateOption(option)).toBe(true)
+    expect(option?.create).toBe("Svelte")
   })
 
   test("offers nothing for a blank term", () => {
@@ -20,22 +25,30 @@ describe("findComboboxCreateOption", () => {
   })
 
   test("still offers a term that is only part of a label", () => {
-    expect(findComboboxCreateOption("Rea", ["React"])).toEqual({ create: "Rea" })
+    expect(findComboboxCreateOption("Rea", ["React"])?.create).toBe("Rea")
   })
 })
 
 describe("splitComboboxCreateValue", () => {
-  test("parts the picked items from the term to create", () => {
+  test("parts the picked items from the terms to create", () => {
     const react = { id: "1", name: "React" }
+    const value = [react, createComboboxCreateOption("Svelte"), createComboboxCreateOption("Qwik")]
 
-    expect(splitComboboxCreateValue([react, { create: "Svelte" }])).toEqual({
-      items: [react],
-      create: "Svelte",
-    })
+    expect(splitComboboxCreateValue(value)).toEqual({ items: [react], create: ["Svelte", "Qwik"] })
   })
 
-  test("has no term when the value holds only items", () => {
-    expect(splitComboboxCreateValue(["a", "b"])).toEqual({ items: ["a", "b"], create: undefined })
+  test("has no terms when the value holds only items", () => {
+    expect(splitComboboxCreateValue(["a", "b"])).toEqual({ items: ["a", "b"], create: [] })
+  })
+})
+
+describe("splitComboboxTerms", () => {
+  test("splits at commas and line breaks, trimmed, blanks dropped", () => {
+    expect(splitComboboxTerms("Solid, Qwik,\nVue\r\n, ,")).toEqual(["Solid", "Qwik", "Vue"])
+  })
+
+  test("keeps a single term whole", () => {
+    expect(splitComboboxTerms(" Solid Start ")).toEqual(["Solid Start"])
   })
 })
 
@@ -44,12 +57,13 @@ describe("withComboboxCreateLabel", () => {
     const label = withComboboxCreateLabel((tag: { name: string }) => tag.name)
 
     expect(label({ name: "React" })).toBe("React")
-    expect(label({ create: "Svelte" })).toBe("Svelte")
+    expect(label(createComboboxCreateOption("Svelte"))).toBe("Svelte")
   })
 })
 
-test("isComboboxCreateOption tells the create option from an item", () => {
-  expect(isComboboxCreateOption({ create: "Svelte" })).toBe(true)
+test("isComboboxCreateOption tells the create option from an item, even one with a create field", () => {
+  expect(isComboboxCreateOption(createComboboxCreateOption("Svelte"))).toBe(true)
+  expect(isComboboxCreateOption({ create: "Svelte" })).toBe(false)
   expect(isComboboxCreateOption({ name: "React" })).toBe(false)
   expect(isComboboxCreateOption(null)).toBe(false)
   expect(isComboboxCreateOption("Svelte")).toBe(false)

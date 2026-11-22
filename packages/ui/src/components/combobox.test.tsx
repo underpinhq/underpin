@@ -17,8 +17,11 @@ const TAGS = [REACT, VUE, SVELTE]
 interface TagPickerProps {
   initial?: Tag[]
   disabled?: boolean
+  readOnly?: boolean
+  commaAdds?: boolean
+  creatable?: boolean
   onChange?: (tags: Tag[]) => void
-  onCreate?: (name: string) => void
+  onCreate?: (names: string[]) => void
 }
 
 function getInput() {
@@ -37,6 +40,22 @@ function getOption(text: string) {
 
 function readChips() {
   return [...document.querySelectorAll<HTMLElement>("[data-chip]")].map(chip => chip.textContent)
+}
+
+/** Pastes the text into the input, as a clipboard paste does. */
+async function paste(input: HTMLInputElement, text: string) {
+  const { act } = await import("react")
+
+  await act(async () => {
+    input.focus()
+    const event = new Event("paste", { bubbles: true, cancelable: true })
+    Object.defineProperty(event, "clipboardData", { value: { getData: () => text } })
+    input.dispatchEvent(event)
+  })
+}
+
+function readAnnouncement() {
+  return document.querySelector('[aria-live="polite"].sr-only')?.textContent
 }
 
 /** Types into the input the way a key press does: the value changes, then an input event. */
@@ -59,7 +78,15 @@ async function loadPicker() {
   const combobox = await import("./combobox")
   const create = await import("../lib/combobox-create")
 
-  function TagPicker({ initial = [], disabled, onChange, onCreate }: TagPickerProps) {
+  function TagPicker({
+    initial = [],
+    disabled,
+    readOnly,
+    commaAdds,
+    creatable,
+    onChange,
+    onCreate,
+  }: TagPickerProps) {
     const [value, setValue] = useState<Tag[]>(initial)
     const [query, setQuery] = useState("")
     const option = create.findComboboxCreateOption(
@@ -75,6 +102,7 @@ async function loadPicker() {
         value={value}
         inputValue={query}
         disabled={disabled}
+        readOnly={readOnly}
         autoHighlight
         itemToStringLabel={create.withComboboxCreateLabel((tag: Tag) => tag.name)}
         onInputValueChange={setQuery}
@@ -82,7 +110,7 @@ async function loadPicker() {
           const split = create.splitComboboxCreateValue(next)
           setValue(split.items)
           onChange?.(split.items)
-          if (split.create) onCreate?.(split.create)
+          if (split.create.length) onCreate?.(split.create)
         }}
       >
         <combobox.ComboboxChips>
@@ -91,7 +119,12 @@ async function loadPicker() {
               {tag.name}
             </combobox.ComboboxChip>
           ))}
-          <combobox.ComboboxChipsInput aria-label="Tags" placeholder="Add tags" />
+          <combobox.ComboboxChipsInput
+            aria-label="Tags"
+            placeholder="Add tags"
+            commaAdds={commaAdds}
+            creatable={creatable}
+          />
         </combobox.ComboboxChips>
 
         <combobox.ComboboxContent>
@@ -189,8 +222,123 @@ describe("Combobox with multiple values", () => {
     expect(document.querySelector("kbd")?.textContent).toBe("↵")
 
     await press(getInput(), "Enter")
-    expect(onCreate).toHaveBeenCalledWith("Solid")
+    expect(onCreate).toHaveBeenCalledWith(["Solid"])
     expect(readChips()).toEqual(["React"])
+
+    await view.unmount()
+  })
+
+  test("a comma on an option already picked leaves the chips as they are", async () => {
+    const TagPicker = await loadPicker()
+    const view = await render(<TagPicker initial={[REACT]} />)
+
+    await type(getInput(), "Rea")
+    await press(getInput(), ",")
+    expect(readChips()).toEqual(["React"])
+
+    await press(getInput(), "Enter")
+    expect(readChips()).toEqual([])
+
+    await view.unmount()
+  })
+
+  test("with commaAdds off a comma adds nothing", async () => {
+    const TagPicker = await loadPicker()
+    const view = await render(<TagPicker commaAdds={false} />)
+
+    await type(getInput(), "Vu")
+    await press(getInput(), ",")
+    expect(readChips()).toEqual([])
+
+    await paste(getInput(), "React, Vue")
+    expect(readChips()).toEqual([])
+
+    await view.unmount()
+  })
+
+  test("splits a pasted list into chips, matching labels in any case", async () => {
+    const TagPicker = await loadPicker()
+    const onChange = mock()
+    const view = await render(<TagPicker initial={[VUE]} onChange={onChange} />)
+
+    await paste(getInput(), "react,\nvue, Solid, svelte")
+
+    expect(readChips()).toEqual(["Vue", "React", "Svelte"])
+    expect(getInput().value).toBe("Solid")
+
+    await view.unmount()
+  })
+
+  test("hands the pasted terms nothing matches over to create when creatable", async () => {
+    const TagPicker = await loadPicker()
+    const onCreate = mock()
+    const view = await render(<TagPicker creatable onCreate={onCreate} />)
+
+    await paste(getInput(), "Solid, Qwik, Vue")
+
+    expect(readChips()).toEqual(["Vue"])
+    expect(onCreate).toHaveBeenCalledWith(["Solid", "Qwik"])
+    expect(getInput().value).toBe("")
+
+    await view.unmount()
+  })
+
+  test("announces each value added or removed while the field has focus", async () => {
+    const TagPicker = await loadPicker()
+    const view = await render(<TagPicker initial={[REACT]} />)
+    expect(readAnnouncement()).toBe("")
+
+    await type(getInput(), "Vu")
+    await press(getInput(), "Enter")
+    expect(readAnnouncement()).toBe("Added Vue")
+
+    await press(getInput(), "Backspace")
+    expect(readAnnouncement()).toBe("Removed Vue")
+
+    await view.unmount()
+  })
+
+  test("a read-only field keeps its chips and shows no remove button", async () => {
+    const TagPicker = await loadPicker()
+    const onChange = mock()
+    const view = await render(<TagPicker initial={[REACT]} readOnly onChange={onChange} />)
+
+    const remove = document.querySelector<HTMLElement>('[aria-label="Remove React"]')
+    expect(remove?.closest("[data-chip]")?.getAttribute("aria-readonly")).toBe("true")
+    expect(remove?.className).toContain("group-aria-readonly/chip:hidden")
+
+    getInput().focus()
+    await press(getInput(), "Backspace")
+    await paste(getInput(), "Vue, Svelte")
+    expect(readChips()).toEqual(["React"])
+    expect(onChange).not.toHaveBeenCalled()
+
+    await view.unmount()
+  })
+
+  test("a chip with rich children warns without a label and names its remove with one", async () => {
+    const { Combobox, ComboboxChip, ComboboxChips, ComboboxChipsInput } = await import("./combobox")
+    const warn = mock()
+    const original = console.warn
+    console.warn = warn
+
+    const view = await render(
+      <Combobox multiple items={TAGS} defaultValue={[REACT]}>
+        <ComboboxChips>
+          <ComboboxChip>
+            <b>React</b>
+          </ComboboxChip>
+          <ComboboxChip label="Vue">
+            <b>Vue</b>
+          </ComboboxChip>
+          <ComboboxChipsInput aria-label="Tags" />
+        </ComboboxChips>
+      </Combobox>,
+    )
+    console.warn = original
+
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(document.querySelector('[aria-label="Remove Vue"]')).not.toBeNull()
 
     await view.unmount()
   })

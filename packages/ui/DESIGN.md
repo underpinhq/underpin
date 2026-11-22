@@ -116,8 +116,9 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
   form reads as one column of openings. A control that runs a command is a button, raised; a
   toolbar's period picker is one, since it sits among commands.
 - A field that holds several picked values is a combobox in `multiple` mode: each value is an
-  outline chip inside the field with its own remove, ahead of the text. Enter or a comma adds the
-  highlighted option, Backspace in the empty text removes the last chip. A term nothing matches
+  outline chip inside the field with its own remove, ahead of the text. Enter toggles the
+  highlighted option, a comma only adds it, and a pasted list splits into chips. Backspace in the
+  empty text removes the last chip. A term nothing matches
   gets a "Create …" row led by a plus, at the end of the list. A suggested group sits above the
   matches under its own label, a count ends its row in muted tabular figures, and a footer under
   the list names the keys.

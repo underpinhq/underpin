@@ -2,22 +2,37 @@
  * The "Create …" option of a combobox: an item that stands for a typed term no option matches.
  * It goes into the root's `items` beside the real ones, so the keyboard reaches it and the
  * filter keeps it, and it leaves the value again through `splitComboboxCreateValue`, which hands
- * the term to whatever creates the record.
+ * the terms to whatever creates the records.
  */
+
+/**
+ * Marks the create option, so an item type with a `create` field of its own is never read as
+ * one. Registered globally, so two copies of the package still agree on it.
+ */
+const CREATE_OPTION: unique symbol = Symbol.for("@underpin/ui/combobox-create")
+
+// A term ends at a comma or a line break, so a pasted list of either kind splits the same way.
+const TERM_SEPARATOR = /[,\r\n]+/
 
 /** The option offering to create `create`, the term as typed, trimmed. */
 export interface ComboboxCreateOption {
+  readonly [CREATE_OPTION]: true
   readonly create: string
 }
 
-/** The term a split value asks to create, beside the items already picked. */
+/** The terms a split value asks to create, beside the items already picked. */
 export interface ComboboxCreateValue<Item> {
   items: Item[]
-  create: string | undefined
+  create: string[]
 }
 
 export function isComboboxCreateOption(value: unknown): value is ComboboxCreateOption {
-  return typeof value === "object" && value !== null && "create" in value
+  return typeof value === "object" && value !== null && CREATE_OPTION in value
+}
+
+/** The create option for a term, whether or not a label already reads it. */
+export function createComboboxCreateOption(term: string): ComboboxCreateOption {
+  return { [CREATE_OPTION]: true, create: term.trim() }
 }
 
 /**
@@ -36,26 +51,34 @@ export function findComboboxCreateOption(
     if (label.trim().toLocaleLowerCase() === term) return
   }
 
-  return { create }
+  return createComboboxCreateOption(create)
 }
 
 /**
- * Splits a multiple combobox's next value into the items picked and the term to create, when
- * the create option is among them. The caller stores the items, then adds the record the term
- * names once it exists.
+ * Splits a multiple combobox's next value into the items picked and the terms to create, when
+ * create options are among them. A paste of several new terms brings more than one. The caller
+ * stores the items, then adds the records the terms name once they exist.
  */
 export function splitComboboxCreateValue<Item>(
   value: readonly (Item | ComboboxCreateOption)[],
 ): ComboboxCreateValue<Item> {
   const items: Item[] = []
-  let create: string | undefined
+  const create: string[] = []
 
   for (const entry of value) {
-    if (isComboboxCreateOption(entry)) create = entry.create
+    if (isComboboxCreateOption(entry)) create.push(entry.create)
     else items.push(entry)
   }
 
   return { items, create }
+}
+
+/** The terms in a typed or pasted text, split at commas and line breaks, trimmed, blanks dropped. */
+export function splitComboboxTerms(text: string) {
+  return text
+    .split(TERM_SEPARATOR)
+    .map(term => term.trim())
+    .filter(Boolean)
 }
 
 /**
