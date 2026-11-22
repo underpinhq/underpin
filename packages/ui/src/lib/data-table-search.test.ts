@@ -150,7 +150,7 @@ describe("schema", () => {
       sort: "2024",
     })
     expect(newestFirst.schema.parse({ query: true }).query).toBe("true")
-    expect(newestFirst.schema.parse({ query: null }).query).toBe("null")
+    expect(newestFirst.schema.parse({ query: null }).query).toBeUndefined()
   })
 
   test("reads only the page sizes the table offers", () => {
@@ -297,5 +297,58 @@ describe("getProps", () => {
         filters: { plan: ["team"] },
       })
     })
+  })
+})
+
+describe("with nuqs", () => {
+  const table = createDataTableSearch({
+    sort: { id: "createdAt", desc: true },
+    perPageOptions: [25, 50],
+    perPage: 25,
+    clearValue: null,
+  })
+  // `useQueryStates` reports every absent key as null.
+  const empty = { page: null, perPage: null, sort: null, order: null, query: null }
+
+  test("reads an absent key as the default", () => {
+    expect(table.read(empty)).toEqual({
+      page: 1,
+      perPage: 25,
+      sort: { id: "createdAt", desc: true },
+      search: undefined,
+      filters: undefined,
+    })
+    expect(table.read({ ...empty, page: 3, query: "acme" })).toMatchObject({
+      page: 3,
+      search: "acme",
+    })
+  })
+
+  test("never flags an absent page", () => {
+    expect(table.hasUnreadablePage(empty)).toBe(false)
+    expect(table.hasUnreadablePage({ ...empty, page: "0" })).toBe(true)
+  })
+
+  test("clears a default param with null, which nuqs removes", () => {
+    expect(table.write({ page: 1, search: "" })).toEqual(empty)
+    expect(table.write({ page: 2, search: "acme" })).toMatchObject({ page: 2, query: "acme" })
+  })
+
+  test("clears an empty filter with null too", () => {
+    const filtered = createDataTableSearch({
+      clearValue: null,
+      writeFilters: filters => ({
+        plan: filters.plan?.length ? filters.plan.join(",") : undefined,
+      }),
+    })
+    expect(filtered.write({ filters: { plan: [] } }).plan).toBeNull()
+  })
+})
+
+describe("createDataTableSearch", () => {
+  test("refuses two fields under one param name", () => {
+    expect(() => createDataTableSearch({ keys: { query: "page" } })).toThrow(
+      'Two table fields share the search param "page"',
+    )
   })
 })

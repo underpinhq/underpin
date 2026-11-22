@@ -27,15 +27,19 @@ type SearchParams = Record<string, unknown>
 
 /**
  * A text param. A router that parses search params as JSON (TanStack Router's default) hands a
- * hand-typed `?query=123`, `?query=true` or `?query=null` over as a number, a boolean or null,
- * so each reads back as text. Such a parser also rewrites some text on the way in (`1e3` becomes
- * `1000`); the links the table writes come back exact, since the router quotes text that would
- * parse as JSON.
+ * hand-typed `?query=123` or `?query=true` over as a number or a boolean, so each reads back as
+ * text. Null is an absent param, as nuqs reports one, so a hand-typed `?query=null` reads as no
+ * search. Such a parser also rewrites some text on the way in (`1e3` becomes `1000`); the links
+ * the table writes come back exact, since the router quotes text that would parse as JSON.
  */
 const textParam = z
-  .union([z.string(), z.number(), z.boolean(), z.null()])
-  .transform(value => String(value))
-  .optional()
+  .preprocess(
+    value => value ?? undefined,
+    z
+      .union([z.string(), z.number(), z.boolean()])
+      .transform(value => String(value))
+      .optional(),
+  )
   .catch(undefined)
 
 function createFieldShape(perPageOptions: readonly number[]) {
@@ -67,11 +71,18 @@ export interface DataTableSearchOptions<Keys extends DataTableSearchKeys> {
   perPage?: number
   /** The sort while the URL names none. Left out, the server's own order applies. */
   sort?: DataTableSort
+  /**
+   * What `write` puts in a param to remove it from the URL: `undefined` (the default) for
+   * TanStack Router, which drops an undefined param, and `null` for nuqs, which skips an
+   * undefined one and clears a param only on `null`.
+   */
+  clearValue?: null
   /** The chosen values of each filtered field, read from the table's own params. */
   readFilters?: (search: SearchParams) => DataTableState["filters"]
   /**
    * The table's own params for its filters, every one of them present and undefined when it is
-   * empty, so the write clears a filter the reader removed.
+   * empty, so the write clears a filter the reader removed. An undefined value becomes
+   * `clearValue`.
    */
   writeFilters?: (filters: NonNullable<DataTableState["filters"]>) => SearchParams
 }
@@ -106,8 +117,8 @@ function isDescending(order: "asc" | "desc" | undefined, sort: DataTableSort | u
  *   number or a string. A table's own params (a view, a facet filter) go in with
  *   `schema.extend()`.
  * - `read` turns search params, parsed or raw, into the table's state.
- * - `write` turns the state into search params, every key present and undefined when it is the
- *   default, so spreading the result over the current params clears them. A page size the
+ * - `write` turns the state into search params, every key present and `clearValue` when it is
+ *   the default, so merging the result into the current params clears them. A page size the
  *   table does not offer is never written.
  * - `hasUnreadablePage` says when the URL names a page the table cannot read (`?page=1`,
  *   `?page=0`, `?page=abc`), so the route redirects and the address shows what the table shows.
@@ -120,6 +131,7 @@ export function createDataTableSearch<const Keys extends DataTableSearchKeys = {
   perPageOptions = [],
   perPage: defaultPerPage,
   sort: defaultSort,
+  clearValue,
   readFilters,
   writeFilters,
 }: DataTableSearchOptions<Keys> = {}) {
@@ -129,6 +141,10 @@ export function createDataTableSearch<const Keys extends DataTableSearchKeys = {
   function key(field: DataTableSearchField) {
     return keys?.[field] ?? field
   }
+
+  const names = Object.keys(fields).map(field => key(field as DataTableSearchField))
+  const repeated = names.find((name, index) => names.indexOf(name) !== index)
+  if (repeated) throw new Error(`Two table fields share the search param "${repeated}"`)
 
   const schema = z.object(
     Object.fromEntries(
@@ -161,8 +177,7 @@ export function createDataTableSearch<const Keys extends DataTableSearchKeys = {
     const defaultDesc = defaultSort?.desc ?? false
     const direction = sort?.desc ? "desc" : "asc"
     const offered = perPage !== undefined && perPageOptions.includes(perPage)
-
-    return {
+    const params: SearchParams = {
       [key("page")]: page > 1 ? page : undefined,
       [key("perPage")]: offered && perPage !== defaultPerPage ? perPage : undefined,
       [key("sort")]: sort && sort.id !== defaultSort?.id ? sort.id : undefined,
@@ -170,10 +185,15 @@ export function createDataTableSearch<const Keys extends DataTableSearchKeys = {
       [key("query")]: search?.trim() ? search : undefined,
       ...writeFilters?.(filters ?? {}),
     }
+
+    return Object.fromEntries(
+      Object.entries(params).map(([name, value]) => [name, value ?? clearValue]),
+    )
   }
 
   function hasUnreadablePage(raw: SearchParams) {
-    return key("page") in raw && fields.page.parse(raw[key("page")]) === undefined
+    const value = raw[key("page")]
+    return value !== undefined && value !== null && fields.page.parse(value) === undefined
   }
 
   function getProps({ search, onSearchChange }: DataTableSearchPropsOptions): DataTableSearchProps {
@@ -190,3 +210,8 @@ export function createDataTableSearch<const Keys extends DataTableSearchKeys = {
 
   return { schema, read, write, hasUnreadablePage, getProps }
 }
+
+/** What `createDataTableSearch` returns for a table whose params go under `Keys`. */
+export type DataTableSearch<Keys extends DataTableSearchKeys = {}> = ReturnType<
+  typeof createDataTableSearch<Keys>
+>
