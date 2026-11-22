@@ -98,4 +98,41 @@ describe("DangerRow", () => {
 
     await view.unmount()
   })
+
+  test("a parent drives the confirmation for an action that returns nothing", async () => {
+    const { useState } = await import("react")
+    const { DangerRow } = await import("./danger-row")
+    const onOpenChange = mock((_open: boolean) => {})
+
+    function Row() {
+      const [open, setOpen] = useState(false)
+
+      return (
+        <DangerRow
+          {...ROW}
+          open={open}
+          onOpenChange={next => {
+            onOpenChange(next)
+            setOpen(next)
+          }}
+          onConfirm={() => setOpen(false)}
+        />
+      )
+    }
+
+    const view = await render(<Row />)
+
+    await click(getButton("Delete site…"))
+    expect(onOpenChange).toHaveBeenLastCalledWith(true)
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull()
+
+    await click(getButton("Delete site"))
+    const { act } = await import("react")
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 600))
+    })
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+
+    await view.unmount()
+  })
 })

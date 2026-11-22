@@ -70,4 +70,30 @@ describe("FactsCard", () => {
 
     await view.unmount()
   })
+
+  test("two facts may share a label", async () => {
+    const { FactsCard } = await import("./facts-card")
+    const errors: unknown[] = []
+    const original = console.error
+    console.error = (...args: unknown[]) => errors.push(args)
+
+    const view = await render(
+      <FactsCard
+        title="Billing"
+        facts={[
+          ["Customer", "cus_1"],
+          ["Customer", "cus_2"],
+        ]}
+      />,
+    )
+
+    console.error = original
+    expect(readRows()).toEqual([
+      ["Customer", "cus_1"],
+      ["Customer", "cus_2"],
+    ])
+    expect(errors).toEqual([])
+
+    await view.unmount()
+  })
 })

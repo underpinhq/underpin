@@ -9,7 +9,10 @@ import { ErrorState } from "./error-state"
 
 export interface DangerRowProps extends Pick<
   ConfirmDialogProps,
+  | "open"
+  | "onOpenChange"
   | "confirmText"
+  | "confirmMatch"
   | "isPending"
   | "onConfirm"
   | "onError"
@@ -44,6 +47,10 @@ export interface DangerRowProps extends Pick<
  * A settings row for an action nothing brings back: the danger button on the right, opening a
  * `ConfirmDialog`. Pass `confirmText`, the object's own name, to have it typed before the action
  * unlocks; without it the confirmation asks once, for what can be brought back another way.
+ *
+ * Return a promise from `onConfirm` (a `mutateAsync`) and the confirmation closes once it
+ * resolves. An action that returns nothing (a `mutate` with `isPending`) never closes it: drive
+ * the confirmation with `open` and `onOpenChange` and close it on success.
  */
 export function DangerRow({
   label,
@@ -57,9 +64,17 @@ export function DangerRow({
   title,
   confirmDescription,
   action,
+  open,
+  onOpenChange,
   ...confirm
 }: DangerRowProps) {
-  const [open, setOpen] = useState(false)
+  const [ownOpen, setOwnOpen] = useState(false)
+  const isOpen = open ?? ownOpen
+
+  function setOpen(next: boolean) {
+    if (open === undefined) setOwnOpen(next)
+    onOpenChange?.(next)
+  }
 
   return (
     <DetailRow
@@ -84,7 +99,7 @@ export function DangerRow({
       )}
 
       <ConfirmDialog
-        open={open}
+        open={isOpen}
         title={title}
         description={confirmDescription}
         action={action}

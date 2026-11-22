@@ -146,6 +146,36 @@ describe("ConfirmDialog", () => {
     await view.unmount()
   })
 
+  test("a loose match ignores case and spaces, and the action gets the text as typed", async () => {
+    const { ConfirmDialog } = await import("./confirm-dialog")
+    const onConfirm = mock((_typed: string) => {})
+
+    const view = await render(
+      <ConfirmDialog
+        open
+        title="Delete go.example.com?"
+        description="Its links stop working."
+        action="Delete domain"
+        confirmText="go.example.com"
+        confirmMatch="loose"
+        onConfirm={onConfirm}
+      />,
+    )
+
+    const input = document.querySelector<HTMLInputElement>('[role="dialog"] input')
+    if (!input) throw new Error("No confirmation field")
+
+    await typeInto(input, " Go.Example.org ")
+    await click(getButton("Delete domain"))
+    expect(onConfirm).not.toHaveBeenCalled()
+
+    await typeInto(input, " Go.Example.com ")
+    await click(getButton("Delete domain"))
+    expect(onConfirm).toHaveBeenCalledWith(" Go.Example.com ")
+
+    await view.unmount()
+  })
+
   test("takes its labels as props", async () => {
     const { ConfirmDialog } = await import("./confirm-dialog")
 
@@ -369,7 +399,7 @@ describe("ConfirmItemDialog", () => {
   })
   test("words the dialog from the item and runs the action on it", async () => {
     const { ConfirmItemDialog } = await import("./confirm-dialog")
-    const onConfirm = mock((_item: { name: string }) => Promise.resolve())
+    const onConfirm = mock((_item: { name: string }, _typed: string) => Promise.resolve())
     const onClose = mock(() => {})
 
     const view = await render(
@@ -386,7 +416,7 @@ describe("ConfirmItemDialog", () => {
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Delete Signups?")
     await click(getButton("Delete goal"))
 
-    expect(onConfirm).toHaveBeenCalledWith({ name: "Signups" })
+    expect(onConfirm).toHaveBeenCalledWith({ name: "Signups" }, "")
     expect(onClose).toHaveBeenCalledTimes(1)
 
     await view.unmount()

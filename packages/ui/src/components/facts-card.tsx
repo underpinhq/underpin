@@ -50,8 +50,10 @@ interface RecordTimeProps {
 function FactList({ facts }: FactListProps) {
   return (
     <dl className="py-3 text-xs">
-      {facts.map(([label, value]) => (
-        <DetailRow key={label} density="compact" label={label}>
+      {facts.map(([label, value], index) => (
+        // Facts are positional, and two may share a label, so the label cannot be the key.
+        // oxlint-disable-next-line react/no-array-index-key
+        <DetailRow key={index} density="compact" label={label}>
           {value ?? "–"}
         </DetailRow>
       ))}
