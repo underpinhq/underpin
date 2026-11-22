@@ -28,6 +28,11 @@ export interface MomentFormatOptions {
   locale?: string
   /** An IANA zone ("Europe/Warsaw") the reading is made on; the reader's own when left out. */
   timeZone?: string
+  /**
+   * The clock's cycle: `"h23"` for a 24-hour clock, `"h12"` for one with AM and PM. The
+   * language's own when left out.
+   */
+  hourCycle?: Intl.DateTimeFormatOptions["hourCycle"]
 }
 
 export interface AgoFormatOptions {
@@ -43,7 +48,7 @@ export interface ZonedStamp {
   label: string
   /** The day on that clock: "September 20, 2026". */
   date: string
-  /** The time on that clock: "04:58:20 PM". */
+  /** The time on that clock: "04:58:20 PM", or "16:58:20" on a 24-hour clock. */
   clock: string
 }
 
@@ -92,11 +97,15 @@ export function formatAgo(
 }
 
 /** The full moment on one clock: "September 20, 2026 at 2:58 PM". */
-export function formatMoment(date: Date | string, { locale, timeZone }: MomentFormatOptions = {}) {
+export function formatMoment(
+  date: Date | string,
+  { locale, timeZone, hourCycle }: MomentFormatOptions = {},
+) {
   return dateFormat(locale, {
     dateStyle: "long",
     timeStyle: "short",
     timeZone,
+    hourCycle,
   }).format(new Date(date))
 }
 
@@ -198,7 +207,7 @@ function formatZoneLabel(instant: Date, timeZone: string, locale?: string) {
  */
 export function formatZonedStamps(
   date: Date | string,
-  { locale, timeZone }: MomentFormatOptions = {},
+  { locale, timeZone, hourCycle }: MomentFormatOptions = {},
 ): ZonedStamp[] {
   const instant = new Date(date)
   const reader = dateFormat(undefined).resolvedOptions().timeZone
@@ -222,7 +231,7 @@ export function formatZonedStamps(
         hour: "2-digit",
         minute: "2-digit",
         second: "2-digit",
-        hour12: true,
+        hourCycle,
         timeZone: zone.timeZone,
       }).format(instant),
     }

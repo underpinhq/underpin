@@ -62,6 +62,9 @@ describe("formatMoment", () => {
     expect(formatMoment(NOW, { locale: "en-US", timeZone: "Asia/Tokyo" })).toBe(
       "September 21, 2026 at 1:58 AM",
     )
+    expect(formatMoment(NOW, { locale: "en-US", timeZone: "UTC", hourCycle: "h23" })).toBe(
+      "September 20, 2026 at 16:58",
+    )
   })
 })
 
@@ -69,7 +72,11 @@ describe("formatZonedStamps", () => {
   const reader = new Intl.DateTimeFormat().resolvedOptions().timeZone
 
   test("reads the instant on UTC, the page's clock and the reader's", () => {
-    const stamps = formatZonedStamps(NOW, { locale: "en-US", timeZone: "Asia/Kolkata" })
+    const stamps = formatZonedStamps(NOW, {
+      locale: "en-US",
+      timeZone: "Asia/Kolkata",
+      hourCycle: "h12",
+    })
 
     expect(stamps[0]).toEqual({ label: "UTC", date: "September 20, 2026", clock: "04:58:20 PM" })
     expect(stamps[1]).toEqual({
@@ -79,6 +86,11 @@ describe("formatZonedStamps", () => {
     })
     // The reader's clock is listed only when it reads differently from both.
     expect(stamps).toHaveLength(["UTC", "Asia/Kolkata"].includes(reader) ? 2 : 3)
+  })
+
+  test("reads each clock in the cycle it is given", () => {
+    const [utc] = formatZonedStamps(NOW, { locale: "en-US", hourCycle: "h23" })
+    expect(utc?.clock).toBe("16:58:20")
   })
 
   test("leaves out a clock that reads the same as one above it", () => {

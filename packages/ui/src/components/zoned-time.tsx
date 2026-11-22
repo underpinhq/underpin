@@ -25,13 +25,15 @@ function ExactAgo({ date }: ExactAgoProps) {
  * above it. For a stamp a reader may need to match against a server log or a colleague in
  * another zone. The children are the short reading, how long ago by default.
  */
-export function ZonedTime({ date, timeZone, locale, ...props }: ZonedTimeProps) {
+export function ZonedTime({ date, timeZone, locale, hourCycle, ...props }: ZonedTimeProps) {
   return (
     <RelativeTime
       date={date}
+      timeZone={timeZone}
       locale={locale}
+      hourCycle={hourCycle}
       tooltip={<ExactAgo date={date} />}
-      stamps={formatZonedStamps(date, { timeZone, locale })}
+      stamps={formatZonedStamps(date, { timeZone, locale, hourCycle })}
       {...props}
     />
   )

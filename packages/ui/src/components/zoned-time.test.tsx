@@ -29,7 +29,7 @@ describe("ZonedTime", () => {
     const { ZonedTime } = await import("./zoned-time")
 
     const view = await render(
-      <ZonedTime date={INSTANT} timeZone="Asia/Kolkata" locale="en-US">
+      <ZonedTime date={INSTANT} timeZone="Asia/Kolkata" locale="en-US" hourCycle="h12">
         14:58:20
       </ZonedTime>,
     )
@@ -56,6 +56,27 @@ describe("ZonedTime", () => {
       <ZonedTime date={new Date(Date.now() - 3 * 3_600_000)} locale="en-US" />,
     )
     expect(document.querySelector("time")?.textContent).toBe("3 hours ago")
+
+    await view.unmount()
+  })
+
+  test("lists its clocks in the cycle it is given", async () => {
+    const { ZonedTime } = await import("./zoned-time")
+
+    const view = await render(
+      <ZonedTime date={INSTANT} timeZone="Asia/Kolkata" locale="en-US" hourCycle="h23">
+        14:58:20
+      </ZonedTime>,
+    )
+
+    const time = document.querySelector("time")
+    if (!time) throw new Error("No time element")
+    await hover(time)
+
+    const panel = document.querySelector("[data-side]:not(.tooltip-positioner)")
+    expect(panel?.textContent).toContain("14:58:20")
+    expect(panel?.textContent).toContain("20:28:20")
+    expect(panel?.textContent).not.toContain("PM")
 
     await view.unmount()
   })

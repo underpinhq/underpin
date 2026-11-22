@@ -1,7 +1,7 @@
 "use client"
 
-import type { ComponentProps, ReactNode } from "react"
-import { formatAgo, formatMoment, type ZonedStamp } from "../lib/day"
+import { type ComponentProps, type ReactNode, useSyncExternalStore } from "react"
+import { formatAgo, formatMoment, type MomentFormatOptions, type ZonedStamp } from "../lib/day"
 import { Badge } from "./badge"
 import { Tooltip } from "./tooltip"
 
@@ -22,13 +22,52 @@ export interface RelativeTimeProps extends Omit<ComponentProps<"time">, "dateTim
   timeZone?: string
   /** The language of the built-in readings; the reader's own by default. */
   locale?: string
+  /** The clock's cycle in the built-in readings (`"h23"`, `"h12"`); the language's own by default. */
+  hourCycle?: MomentFormatOptions["hourCycle"]
 }
 
-interface MomentProps extends Pick<RelativeTimeProps, "date" | "timeZone" | "locale"> {}
+interface MomentProps extends Pick<
+  RelativeTimeProps,
+  "date" | "timeZone" | "locale" | "hourCycle"
+> {}
 
 /** The full moment, formatted as the tooltip opens rather than on every render of the page. */
-function Moment({ date, timeZone, locale }: MomentProps) {
-  return formatMoment(date, { timeZone, locale })
+function Moment({ date, timeZone, locale, hourCycle }: MomentProps) {
+  return formatMoment(date, { timeZone, locale, hourCycle })
+}
+
+// Nothing to subscribe to: the store only tells a server render and hydration from the rest.
+function noSubscribe() {
+  return () => {}
+}
+
+function readClient() {
+  return true
+}
+
+function readServer() {
+  return false
+}
+
+/**
+ * How long ago, once the page runs in the browser. A server render, and the hydration that
+ * must agree with it, print the full moment instead, on `timeZone` (UTC by default) and in
+ * `locale` (US English by default): a reading of how long ago made on the server would be
+ * frozen at the moment of the render, a static page's build among them, and in the server's
+ * language. React then renders again with the reading against the reader's own clock.
+ */
+function Ago({ date, timeZone, locale, hourCycle }: MomentProps) {
+  const isClient = useSyncExternalStore(noSubscribe, readClient, readServer)
+
+  if (!isClient) {
+    return formatMoment(date, {
+      locale: locale ?? "en-US",
+      timeZone: timeZone ?? "UTC",
+      hourCycle,
+    })
+  }
+
+  return formatAgo(date, { locale })
 }
 
 /**
@@ -43,20 +82,18 @@ export function RelativeTime({
   stamps,
   timeZone,
   locale,
+  hourCycle,
   children,
   ...props
 }: RelativeTimeProps) {
   const time = (
-    <time
-      dateTime={new Date(date).toISOString()}
-      // A reading of how long ago changes between a server render and hydration.
-      suppressHydrationWarning={children === undefined}
-      {...props}
-    >
-      {children ?? formatAgo(date, { locale })}
+    <time dateTime={new Date(date).toISOString()} {...props}>
+      {children ?? <Ago date={date} timeZone={timeZone} locale={locale} hourCycle={hourCycle} />}
     </time>
   )
-  const reading = tooltip ?? <Moment date={date} timeZone={timeZone} locale={locale} />
+  const reading = tooltip ?? (
+    <Moment date={date} timeZone={timeZone} locale={locale} hourCycle={hourCycle} />
+  )
 
   if (!stamps?.length) return <Tooltip tooltip={reading}>{time}</Tooltip>
 

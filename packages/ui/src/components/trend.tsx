@@ -9,17 +9,31 @@ export interface TrendProps extends Omit<ComponentProps<"span">, "children"> {
   /** For a figure where down is good, such as a bounce rate or a refund count. */
   invert?: boolean
   /**
-   * The unsigned figure beside the arrow, handed the change rounded to a whole percent. A whole
-   * percent in the reader's language by default, and a multiplier from tenfold up ("12.5×").
+   * The decimals of a percent the change is read to: 0 by default, so a +0.4% move reads
+   * "0%" with nothing pointing up, and 1 reads it "0.4%" beside an arrow. It sets both the
+   * default figure and the change below which the glyph says there was none.
+   */
+  precision?: number
+  /**
+   * The unsigned figure beside the arrow, handed the change's magnitude as a fraction, before
+   * any rounding. A percent to `precision` in the reader's language by default, and a
+   * multiplier from tenfold up ("12.5×").
    */
   format?: (magnitude: number) => string
   /** The language of the default figure; the reader's own when left out. */
   locale?: string
 }
 
-/** The change rounded to a whole percent, which is what the arrow is chosen from. */
-function roundChange(change: number) {
-  return Math.round((change + Number.EPSILON) * 100) / 100
+/**
+ * The change rounded to `precision` decimals of a percent, which is what the glyph is chosen
+ * from. The magnitude is rounded and the sign restored, so a half rounds away from zero either
+ * way, as `Intl.NumberFormat` rounds the figure beside it: -0.5% reads "1%" pointing down.
+ */
+function roundChange(change: number, precision: number) {
+  const factor = 10 ** (precision + 2)
+  const rounded =
+    (Math.sign(change) * Math.round((Math.abs(change) + Number.EPSILON) * factor)) / factor
+  return rounded === 0 ? 0 : rounded
 }
 
 /**
@@ -28,9 +42,11 @@ function roundChange(change: number) {
  * grew from almost nothing is exactly where a change lands there. A drop cannot pass 100%, so
  * it always stays a percent.
  */
-function formatChange(magnitude: number, locale?: string) {
+function formatChange(magnitude: number, precision: number, locale?: string) {
   if (magnitude < 10) {
-    return numberFormat(locale, { style: "percent", maximumFractionDigits: 0 }).format(magnitude)
+    return numberFormat(locale, { style: "percent", maximumFractionDigits: precision }).format(
+      magnitude,
+    )
   }
 
   const multiplier = 1 + magnitude
@@ -47,16 +63,25 @@ function formatChange(magnitude: number, locale?: string) {
  * unsigned figure, coloured by whether the move is good. A change that rounds to zero gets an
  * "about equal" glyph in the full ink, so it reads as a result rather than as part of the muted
  * text around it. Sized by the text around it, so it fits a stat's label row
- * (`StatStripItem`'s `trend`) or a table cell alike.
+ * (`StatStripItem`'s `trend`) or a table cell alike. A change that is not a finite number (a
+ * division by a compared figure of zero) renders nothing, since no figure would be true.
  */
-export function Trend({ change, invert, format, locale, className, ...props }: TrendProps) {
-  // Rounded before the glyph is chosen, so a +0.4% move reads "0%" with nothing pointing up.
-  const rounded = roundChange(change)
+export function Trend({
+  change,
+  invert,
+  precision = 0,
+  format,
+  locale,
+  className,
+  ...props
+}: TrendProps) {
+  if (!Number.isFinite(change)) return null
+
+  const rounded = roundChange(change, precision)
   const good = invert ? rounded < 0 : rounded > 0
   const tone = rounded === 0 ? "text-ink" : good ? "text-success-ink" : "text-danger-ink"
   const Glyph = rounded === 0 ? ApproximatelyEqualIcon : rounded > 0 ? ArrowUpIcon : ArrowDownIcon
   const label = rounded === 0 ? "No change" : rounded > 0 ? "Up" : "Down"
-  const magnitude = Math.abs(rounded)
 
   return (
     // Never wraps: the glyph carries the direction, so a line break between it and the figure
@@ -71,7 +96,7 @@ export function Trend({ change, invert, format, locale, className, ...props }: T
         strokeWidth={2}
         className="mr-[0.1em] inline-block size-[1em] align-[-0.15em]"
       />
-      {format ? format(magnitude) : formatChange(magnitude, locale)}
+      {format ? format(Math.abs(change)) : formatChange(Math.abs(rounded), precision, locale)}
     </span>
   )
 }

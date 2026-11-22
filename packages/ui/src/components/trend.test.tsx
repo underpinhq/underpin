@@ -60,8 +60,46 @@ describe("Trend", () => {
   test("takes a formatter of its own for the figure", async () => {
     const { Trend } = await import("./trend")
 
-    const reading = await read(<Trend change={0.123} format={value => `${value * 100} pts`} />)
-    expect(reading.text).toBe("12 pts")
+    // Handed the change before any rounding, so a figure of its own keeps every digit.
+    const reading = await read(<Trend change={0.1234} format={value => `${value * 100} pts`} />)
+    expect(reading.text).toBe("12.34 pts")
+  })
+
+  test("a half rounds away from zero, down as well as up", async () => {
+    const { Trend } = await import("./trend")
+
+    for (const [change, text, label] of [
+      [0.005, "1%", "Up"],
+      [-0.005, "1%", "Down"],
+      [0.015, "2%", "Up"],
+      [-0.015, "2%", "Down"],
+      [-0.0049, "0%", "No change"],
+    ] as const) {
+      expect(await read(<Trend change={change} locale="en-US" />)).toMatchObject({ text, label })
+    }
+  })
+
+  test("reads the change to the precision it is given, glyph and figure alike", async () => {
+    const { Trend } = await import("./trend")
+
+    expect(await read(<Trend change={0.004} precision={1} locale="en-US" />)).toMatchObject({
+      text: "0.4%",
+      label: "Up",
+    })
+    expect(await read(<Trend change={-0.0004} precision={1} locale="en-US" />)).toMatchObject({
+      text: "0%",
+      label: "No change",
+    })
+  })
+
+  test("renders nothing for a change that is not a finite number", async () => {
+    const { Trend } = await import("./trend")
+
+    for (const change of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const view = await render(<Trend change={change} />)
+      expect(document.body.textContent).toBe("")
+      await view.unmount()
+    }
   })
 
   test("is announced with its direction", async () => {

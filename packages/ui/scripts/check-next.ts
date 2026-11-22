@@ -38,6 +38,7 @@ const MARKERS = [
   "Review queue",
   "Shell marker",
   "Performance marker",
+  "Series marker",
   'id="trend-marker"',
   "Zoned marker",
   'role="switch"',

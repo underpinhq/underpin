@@ -67,4 +67,46 @@ describe("TimeSeriesChart", () => {
 
     await view.unmount()
   })
+
+  test("a chart that fails shows a retry in its place, and the retry draws it again", async () => {
+    const { act } = await import("react")
+    const { TimeSeriesChart, loadTimeSeriesChart } = await import("./time-series-chart")
+    await loadTimeSeriesChart()
+
+    // Data the plot cannot read throws while it renders, as a chunk that failed to load would.
+    const broken = { ...PROPS, data: undefined as unknown as typeof POINTS }
+    const silenced = console.error
+    console.error = () => {}
+
+    const view = await render(
+      <main>
+        <p>Page marker</p>
+        <TimeSeriesChart {...broken} className="chart-marker" />
+      </main>,
+    )
+    await act(async () => new Promise(resolve => setTimeout(resolve, 0)))
+    console.error = silenced
+
+    expect(document.body.textContent).toContain("Page marker")
+    expect(document.querySelector("[role=alert]")?.textContent).toContain("Couldn’t load the chart")
+
+    await view.rerender(
+      <main>
+        <p>Page marker</p>
+        <TimeSeriesChart {...PROPS} className="chart-marker" />
+      </main>,
+    )
+    const retry = [...document.querySelectorAll("button")].find(button =>
+      button.textContent?.includes("Try again"),
+    )
+    await act(async () => {
+      retry?.click()
+      await new Promise(resolve => setTimeout(resolve, 0))
+    })
+
+    expect(document.querySelector("[role=alert]")).toBeNull()
+    expect(document.querySelector(".chart-marker")).not.toBeNull()
+
+    await view.unmount()
+  })
 })

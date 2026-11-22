@@ -138,6 +138,12 @@ export default function Home() {
         }
         isLoading
       />
+      <PerformanceCard
+        series={[
+          { id: "visitors", label: "Series marker", value: 34, trend: <Trend change={-0.02} /> },
+        ]}
+        isLoading
+      />
       <ZonedTime date="2026-09-20T14:58:20.000Z" timeZone="Asia/Kolkata">
         Zoned marker
       </ZonedTime>

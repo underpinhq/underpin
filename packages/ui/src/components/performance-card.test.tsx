@@ -100,4 +100,74 @@ describe("PerformanceCard", () => {
     expect(document.body.textContent).toContain("Nothing yet")
     await own.unmount()
   })
+
+  test("draws the strip from its series and switches the chart on a pick", async () => {
+    const { act } = await import("react")
+    const { PerformanceCard } = await import("./performance-card")
+    const picks: string[] = []
+
+    const view = await render(
+      <PerformanceCard
+        series={[
+          { id: "visitors", label: "Visitors", value: 120, chart: CHART },
+          {
+            id: "pageviews",
+            label: "Pageviews",
+            value: 340,
+            chart: { ...CHART, className: "pageviews-marker" },
+          },
+          { id: "lifetime", label: "Lifetime", value: 9000 },
+        ]}
+        onValueChange={id => picks.push(id)}
+      >
+        <p>Note marker</p>
+      </PerformanceCard>,
+    )
+
+    const buttons = [...document.querySelectorAll("button")]
+    // The series without a chart is a figure only.
+    expect(buttons.map(button => button.textContent?.replace(/\d/g, ""))).toEqual([
+      "Visitors",
+      "Pageviews",
+    ])
+    expect(buttons[0]?.getAttribute("aria-pressed")).toBe("true")
+    expect(document.querySelector(".chart-marker")).not.toBeNull()
+    expect(document.body.textContent).toContain("Note marker")
+
+    await act(async () => {
+      buttons[1]?.click()
+      await new Promise(resolve => setTimeout(resolve, 0))
+    })
+
+    expect(picks).toEqual(["pageviews"])
+    expect(buttons[1]?.getAttribute("aria-pressed")).toBe("true")
+    expect(document.querySelector(".pageviews-marker")).not.toBeNull()
+
+    await view.unmount()
+  })
+
+  test("follows the page's selection when it passes one", async () => {
+    const { PerformanceCard } = await import("./performance-card")
+    const series = [
+      { id: "visitors", label: "Visitors", value: 120, chart: CHART },
+      { id: "pageviews", label: "Pageviews", value: 340, chart: { ...CHART, className: "pv" } },
+    ]
+
+    const view = await render(<PerformanceCard series={series} value="pageviews" />)
+    expect(document.querySelector(".pv")).not.toBeNull()
+
+    await view.unmount()
+  })
+
+  test("marks the chart busy while it loads or shows an earlier range", async () => {
+    const { PerformanceCard } = await import("./performance-card")
+
+    const view = await render(<PerformanceCard strip={null} chart={CHART} isPlaceholder />)
+    expect(document.querySelector("[aria-busy=true] .chart-marker")).not.toBeNull()
+    await view.unmount()
+
+    const settled = await render(<PerformanceCard strip={null} chart={CHART} />)
+    expect(document.querySelector("[aria-busy]")).toBeNull()
+    await settled.unmount()
+  })
 })

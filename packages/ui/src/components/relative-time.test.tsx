@@ -159,4 +159,33 @@ describe("RelativeTime", () => {
 
     await view.unmount()
   })
+
+  test("a server render prints the full moment, and the browser how long ago", async () => {
+    const { renderToString } = await import("react-dom/server")
+    const { RelativeTime } = await import("./relative-time")
+
+    // A reading of how long ago made on the server would be frozen at the render's moment.
+    const html = renderToString(<RelativeTime date={INSTANT} hourCycle="h23" />)
+    expect(html).toContain("September 20, 2026 at 14:58")
+    expect(html).not.toContain("ago")
+
+    const view = await render(<RelativeTime date={INSTANT} locale="en-US" />)
+    expect(getTime().textContent).toMatch(/ago$/)
+    await view.unmount()
+  })
+
+  test("reads the clock in the cycle it is given", async () => {
+    const { RelativeTime } = await import("./relative-time")
+
+    const view = await render(
+      <RelativeTime date={INSTANT} timeZone="UTC" locale="en-US" hourCycle="h23">
+        2 months ago
+      </RelativeTime>,
+    )
+
+    await hover(getTime())
+    expect(findPanel()?.textContent).toBe("September 20, 2026 at 14:58")
+
+    await view.unmount()
+  })
 })
