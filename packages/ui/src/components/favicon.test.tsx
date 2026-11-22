@@ -4,16 +4,23 @@ import { listAxeViolations, registerDom, render } from "../test-dom"
 registerDom()
 
 // happy-dom fetches no image, so an `<img>` with an absolute URL reads as settled and broken. A
-// test that needs one still loading replaces `complete`, then fires the image's events itself.
-let completeDescriptor: PropertyDescriptor | undefined
+// test that needs another state replaces `complete` and `naturalWidth`, then fires the image's
+// events itself.
+const stubbed = new Map<string, PropertyDescriptor | undefined>()
+
+function stubImages(values: { complete: boolean; naturalWidth?: number }) {
+  for (const [key, value] of Object.entries(values)) {
+    stubbed.set(key, Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, key))
+
+    Object.defineProperty(HTMLImageElement.prototype, key, {
+      configurable: true,
+      get: () => value,
+    })
+  }
+}
 
 function holdImagesLoading() {
-  completeDescriptor = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "complete")
-
-  Object.defineProperty(HTMLImageElement.prototype, "complete", {
-    configurable: true,
-    get: () => false,
-  })
+  stubImages({ complete: false })
 }
 
 async function fire(image: Element | null, type: "load" | "error") {
@@ -28,9 +35,11 @@ function findImage() {
 }
 
 afterEach(() => {
-  if (!completeDescriptor) return
-  Object.defineProperty(HTMLImageElement.prototype, "complete", completeDescriptor)
-  completeDescriptor = undefined
+  for (const [key, descriptor] of stubbed) {
+    if (descriptor) Object.defineProperty(HTMLImageElement.prototype, key, descriptor)
+  }
+
+  stubbed.clear()
 })
 
 describe("Favicon", () => {
@@ -78,6 +87,48 @@ describe("Favicon", () => {
     await view.unmount()
   })
 
+  test("keeps the fallback back until the icon fails", async () => {
+    holdImagesLoading()
+    const { Favicon } = await import("./favicon")
+
+    const view = await render(
+      <Favicon
+        src="https://icons.test/github.com"
+        name="github.com"
+        fallback={<svg data-globe />}
+      />,
+    )
+
+    expect(document.querySelector("[data-globe]")).toBeNull()
+    expect(document.body.textContent).toBe("G")
+
+    await view.unmount()
+  })
+
+  test("shows nothing while an icon with no name loads", async () => {
+    holdImagesLoading()
+    const { Favicon } = await import("./favicon")
+
+    const view = await render(<Favicon src="https://icons.test/github.com" />)
+
+    expect(document.querySelector("span")?.children).toHaveLength(1)
+    expect(findImage()).not.toBeNull()
+
+    await view.unmount()
+  })
+
+  test("reads an icon that loaded before it mounted", async () => {
+    stubImages({ complete: true, naturalWidth: 32 })
+    const { Favicon } = await import("./favicon")
+
+    const view = await render(<Favicon src="https://icons.test/github.com" name="github.com" />)
+
+    expect(document.body.textContent).toBe("")
+    expect(findImage()?.className).not.toContain("opacity-0")
+
+    await view.unmount()
+  })
+
   test("reads an icon that failed before it mounted", async () => {
     const { Favicon } = await import("./favicon")
 
@@ -110,6 +161,21 @@ describe("Favicon", () => {
 
     expect(findImage()).toBeNull()
     expect(document.body.textContent).toBe("A")
+
+    await view.rerender(<Favicon name="Acme" fallback={<svg data-globe />} />)
+
+    expect(document.querySelector("[data-globe]")).not.toBeNull()
+    expect(document.body.textContent).toBe("")
+
+    await view.unmount()
+  })
+
+  test("draws no empty box for an empty name", async () => {
+    const { Favicon } = await import("./favicon")
+
+    const view = await render(<Favicon name="" />)
+
+    expect(document.querySelector("span")?.children).toHaveLength(0)
 
     await view.unmount()
   })
