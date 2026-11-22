@@ -3,17 +3,13 @@ import { Card } from "./card"
 import { CopyButton } from "./copy-button"
 import { DetailRow } from "./detail-row"
 import { FormSection } from "./form-section"
-import { RelativeTime } from "./relative-time"
+import { RelativeTime, type RelativeTimeProps } from "./relative-time"
 
 /** The stamps every record carries, shown under the facts in a block of their own. */
 export interface FactsCardRecord {
   id: string
   createdAt: Date | string
   updatedAt: Date | string
-  /** The short reading of a stamp, e.g. "2 months ago". */
-  formatRelative: (date: Date) => ReactNode
-  /** The exact moment, shown on hover, e.g. "September 20, 2026, 4:58 PM". */
-  formatExact: (date: Date) => ReactNode
   /** Defaults to "ID". */
   idLabel?: string
   /** Defaults to "Created". */
@@ -29,6 +25,10 @@ export interface FactsCardProps {
   facts?: [string, ReactNode][]
   /** The record's ID, with copy, then when it was created and last updated. */
   record?: FactsCardRecord
+  /** The clock and language `RelativeTime` reads the record's stamps in; plain data. */
+  time?: Pick<RelativeTimeProps, "locale" | "timeZone" | "hourCycle">
+  /** Renders a record stamp in place of `RelativeTime`, e.g. with a product's own clocks. */
+  renderTime?: (date: Date) => ReactNode
   actions?: ReactNode
 }
 
@@ -42,9 +42,8 @@ interface FactListProps {
   facts: [string, ReactNode][]
 }
 
-interface RecordTimeProps {
+interface RecordTimeProps extends Pick<FactsCardProps, "time" | "renderTime"> {
   date: Date | string
-  record: FactsCardRecord
 }
 
 function FactList({ facts }: FactListProps) {
@@ -61,14 +60,9 @@ function FactList({ facts }: FactListProps) {
   )
 }
 
-function RecordTime({ date, record }: RecordTimeProps) {
-  const instant = new Date(date)
-
-  return (
-    <RelativeTime date={instant} tooltip={record.formatExact(instant)}>
-      {record.formatRelative(instant)}
-    </RelativeTime>
-  )
+function RecordTime({ date, time, renderTime }: RecordTimeProps) {
+  if (renderTime) return renderTime(new Date(date))
+  return <RelativeTime date={date} {...time} />
 }
 
 /** A machine value in a facts card, in mono, with its copy button hanging into the row's end. */
@@ -85,7 +79,15 @@ export function CopyFact({ value, tooltip }: CopyFactProps) {
  * A card of read-only facts about one record, for a detail page's side column: compact label
  * and value rows, and with `record`, a closing block of the ID, Created and Updated.
  */
-export function FactsCard({ title, description, facts = [], record, actions }: FactsCardProps) {
+export function FactsCard({
+  title,
+  description,
+  facts = [],
+  record,
+  time,
+  renderTime,
+  actions,
+}: FactsCardProps) {
   return (
     <Card>
       <FormSection title={title} description={description} actions={actions}>
@@ -96,11 +98,21 @@ export function FactsCard({ title, description, facts = [], record, actions }: F
               [record.idLabel ?? "ID", <CopyFact key="id" value={record.id} />],
               [
                 record.createdLabel ?? "Created",
-                <RecordTime key="created" date={record.createdAt} record={record} />,
+                <RecordTime
+                  key="created"
+                  date={record.createdAt}
+                  time={time}
+                  renderTime={renderTime}
+                />,
               ],
               [
                 record.updatedLabel ?? "Updated",
-                <RecordTime key="updated" date={record.updatedAt} record={record} />,
+                <RecordTime
+                  key="updated"
+                  date={record.updatedAt}
+                  time={time}
+                  renderTime={renderTime}
+                />,
               ],
             ]}
           />
