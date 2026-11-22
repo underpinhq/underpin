@@ -129,8 +129,8 @@ export function ConfirmDialog({
   const isOpen = open ?? ownOpen
   const locked = !!confirmText && typed !== confirmText
   const pending = isPending || isRunning
-  // Counts each opening and closing. An action outlives the opening it started in when the
-  // parent closes the dialog itself, and must not then close or settle the next one.
+  // Counts each opening, closing and unmount. An action outlives the opening it started in when
+  // the parent closes or unmounts the dialog itself, and must not then close or settle anything.
   const sessionRef = useRef(0)
 
   // Each opening starts clean, however the last one closed: by a button, or by the parent.
@@ -142,9 +142,12 @@ export function ConfirmDialog({
     }
   }
 
-  useEffect(() => {
-    sessionRef.current += 1
-  }, [isOpen])
+  useEffect(
+    () => () => {
+      sessionRef.current += 1
+    },
+    [isOpen],
+  )
 
   function setOpen(next: boolean) {
     if (open === undefined) setOwnOpen(next)
@@ -185,7 +188,10 @@ export function ConfirmDialog({
           noValidate
           className="contents"
           onSubmit={event => {
+            // React bubbles a submit through the portal, so a dialog inside another form would
+            // submit that form too.
             event.preventDefault()
+            event.stopPropagation()
             if (!locked && !pending) void run()
           }}
         >

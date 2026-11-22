@@ -278,6 +278,59 @@ describe("ConfirmDialog", () => {
 
     await view.unmount()
   })
+
+  test("never submits a form it is rendered inside", async () => {
+    const { ConfirmDialog } = await import("./confirm-dialog")
+    const onOuterSubmit = mock(() => {})
+    const onConfirm = mock(() => {})
+
+    const view = await render(
+      <form
+        onSubmit={event => {
+          event.preventDefault()
+          onOuterSubmit()
+        }}
+      >
+        <ConfirmDialog
+          open
+          title="Remove this filter?"
+          description="The report stops filtering on it."
+          action="Remove filter"
+          onConfirm={onConfirm}
+        />
+      </form>,
+    )
+
+    await click(getButton("Remove filter"))
+
+    expect(onConfirm).toHaveBeenCalledTimes(1)
+    expect(onOuterSubmit).not.toHaveBeenCalled()
+
+    await view.unmount()
+  })
+
+  test("does nothing when the action settles after the dialog unmounted", async () => {
+    const { ConfirmDialog } = await import("./confirm-dialog")
+    const deferred = createDeferred()
+    const onOpenChange = mock((_open: boolean) => {})
+
+    const view = await render(
+      <ConfirmDialog
+        open
+        title="Delete this goal?"
+        description="Its conversions are deleted with it."
+        action="Delete goal"
+        onOpenChange={onOpenChange}
+        onConfirm={() => deferred.promise}
+      />,
+    )
+
+    await click(getButton("Delete goal"))
+    await view.unmount()
+    await settle(deferred)
+
+    expect(onOpenChange).not.toHaveBeenCalled()
+  })
 })
 
 describe("ConfirmItemDialog", () => {
