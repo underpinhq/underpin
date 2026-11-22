@@ -109,4 +109,17 @@ describe("TimeSeriesChart", () => {
 
     await view.unmount()
   })
+
+  test("takes its accessible name for the plot, not for the box around it", async () => {
+    const { TimeSeriesChart, loadTimeSeriesChart } = await import("./time-series-chart")
+    await loadTimeSeriesChart()
+
+    const view = await render(
+      <TimeSeriesChart {...PROPS} aria-label="Clicks over the last 30 days" className="named" />,
+    )
+
+    expect(document.querySelector(".named")?.getAttribute("aria-label")).toBeNull()
+
+    await view.unmount()
+  })
 })

@@ -170,4 +170,60 @@ describe("PerformanceCard", () => {
     expect(document.querySelector("[aria-busy]")).toBeNull()
     await settled.unmount()
   })
+
+  test("a selection with no chart behind it falls back to the first chart", async () => {
+    const { PerformanceCard } = await import("./performance-card")
+    const series = [
+      { id: "lifetime", label: "Lifetime", value: 9000 },
+      { id: "visitors", label: "Visitors", value: 120, chart: CHART },
+      { id: "pageviews", label: "Pageviews", value: 340, chart: { ...CHART, className: "pv" } },
+    ]
+
+    // A figure-only series, an id no series has, and a selection whose series was removed.
+    for (const [value, shown] of [
+      ["lifetime", series],
+      ["unknown", series],
+      ["pageviews", series.slice(0, 2)],
+    ] as const) {
+      const view = await render(<PerformanceCard series={[...shown]} value={value} />)
+      expect(document.querySelector(".chart-marker")).not.toBeNull()
+      expect(document.querySelector(".animate-pulse")).toBeNull()
+      await view.unmount()
+    }
+
+    // With two charts to pick between, the fallback is the item marked as selected.
+    const view = await render(<PerformanceCard series={series} value="unknown" />)
+    expect(document.querySelector("[aria-pressed=true]")?.textContent).toContain("Visitors")
+    await view.unmount()
+  })
+
+  test("a lone chart needs no picking, and each item takes its own classes", async () => {
+    const { PerformanceCard } = await import("./performance-card")
+
+    const view = await render(
+      <PerformanceCard
+        series={[
+          { id: "clicks", label: "Clicks", value: 12, chart: CHART },
+          { id: "ctr", label: "CTR", value: "1.2%", className: "max-sm:hidden" },
+        ]}
+      />,
+    )
+
+    expect(document.querySelector("button")).toBeNull()
+    expect(document.querySelector("[data-selected]")).toBeNull()
+    expect(document.querySelector(".chart-marker")).not.toBeNull()
+    expect(document.querySelector(".max-sm\\:hidden")?.textContent).toContain("CTR")
+
+    await view.unmount()
+  })
+
+  test("series with no chart to draw once loaded read as empty", async () => {
+    const { PerformanceCard } = await import("./performance-card")
+
+    const view = await render(<PerformanceCard series={[{ id: "a", label: "A", value: 1 }]} />)
+    expect(document.body.textContent).toContain("No data in this range")
+    expect(document.querySelector(".animate-pulse")).toBeNull()
+
+    await view.unmount()
+  })
 })

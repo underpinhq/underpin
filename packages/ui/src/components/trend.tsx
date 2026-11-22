@@ -77,7 +77,10 @@ export function Trend({
 }: TrendProps) {
   if (!Number.isFinite(change)) return null
 
-  const rounded = roundChange(change, precision)
+  // Whole decimals of a percent only; a negative or fractional precision would make the
+  // number formatter throw.
+  const digits = Number.isFinite(precision) ? Math.min(Math.max(Math.trunc(precision), 0), 20) : 0
+  const rounded = roundChange(change, digits)
   const good = invert ? rounded < 0 : rounded > 0
   const tone = rounded === 0 ? "text-ink" : good ? "text-success-ink" : "text-danger-ink"
   const Glyph = rounded === 0 ? ApproximatelyEqualIcon : rounded > 0 ? ArrowUpIcon : ArrowDownIcon
@@ -96,7 +99,7 @@ export function Trend({
         strokeWidth={2}
         className="mr-[0.1em] inline-block size-[1em] align-[-0.15em]"
       />
-      {format ? format(Math.abs(change)) : formatChange(Math.abs(rounded), precision, locale)}
+      {format ? format(Math.abs(change)) : formatChange(Math.abs(rounded), digits, locale)}
     </span>
   )
 }

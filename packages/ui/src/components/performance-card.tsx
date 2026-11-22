@@ -31,6 +31,8 @@ export interface PerformanceSeries {
    * cannot be selected, such as a lifetime total beside the range's own.
    */
   chart?: TimeSeriesChartProps
+  /** Classes for the series' strip item, such as `max-sm:hidden` for a figure a phone drops. */
+  className?: string
 }
 
 interface PerformanceCardBaseProps extends Omit<ComponentProps<"div">, "children" | "onChange"> {
@@ -101,25 +103,35 @@ interface SeriesStripProps {
   onSelect: (id: string) => void
 }
 
-/** The strip `series` describes: one item each, the ones with a chart selectable. */
+/**
+ * The strip `series` describes, one item each. Items are pressable, and the selected one marked,
+ * only when there are two charts to pick between: a lone chart needs no picking.
+ */
 function SeriesStrip({ series, selected, isLoading, onSelect }: SeriesStripProps) {
+  const isPickable = series.filter(item => item.chart).length > 1
+
   return (
     // Up to four figures fit one row on a laptop; five or six need the wider breakpoint.
     <StatStrip variant="track" row={series.length > 4 ? "wide" : "lg"}>
-      {series.map(item => (
-        <StatStripItem
-          key={item.id}
-          label={item.label}
-          name={item.name}
-          value={item.value}
-          format={item.format}
-          hint={item.hint}
-          trend={item.trend}
-          loading={isLoading}
-          selected={!!item.chart && item.id === selected}
-          onSelect={item.chart ? () => onSelect(item.id) : undefined}
-        />
-      ))}
+      {series.map(item => {
+        const pickable = isPickable && !!item.chart
+
+        return (
+          <StatStripItem
+            key={item.id}
+            label={item.label}
+            name={item.name}
+            value={item.value}
+            format={item.format}
+            hint={item.hint}
+            trend={item.trend}
+            loading={isLoading}
+            selected={pickable && item.id === selected}
+            onSelect={pickable ? () => onSelect(item.id) : undefined}
+            className={item.className}
+          />
+        )
+      })}
     </StatStrip>
   )
 }
@@ -149,10 +161,14 @@ export function PerformanceCard({
   ...props
 }: PerformanceCardProps) {
   const [uncontrolled, setUncontrolled] = useState(defaultValue)
-  // Read on every render rather than kept, so a card that mounts before its charts arrive
-  // still lands on the first one once they do.
-  const selected = value ?? uncontrolled ?? series?.find(item => item.chart)?.id
-  const chart = series ? series.find(item => item.id === selected)?.chart : stripChart
+  // Resolved on every render, and only to a series that has a chart, so a selection that names
+  // a figure-only series, an unknown id or a series since removed falls back to the first chart
+  // rather than leaving the card with nothing to draw. A card that mounts before its charts
+  // arrive lands on the first one once they do.
+  const charted = series?.filter(item => item.chart)
+  const requested = value ?? uncontrolled
+  const selected = (charted?.find(item => item.id === requested) ?? charted?.[0])?.id
+  const chart = series ? charted?.find(item => item.id === selected)?.chart : stripChart
   const isEmpty = !chart?.data.length
 
   function select(id: string) {
@@ -181,7 +197,9 @@ export function PerformanceCard({
           // Ahead of the skeleton: a first load that failed has no chart, so the skeleton would
           // win and pulse forever with no message and no way to retry.
           <div className="flex h-64 items-center justify-center">{error}</div>
-        ) : isLoading || !chart ? (
+        ) : isLoading || (!chart && !series) ? (
+          // A strip of your own with no chart yet is a chart on its way; series with none to
+          // draw once loaded are empty.
           <TimeSeriesChartSkeleton />
         ) : isEmpty ? (
           (empty ?? <EmptyState title="No data in this range" className="h-64 justify-center" />)

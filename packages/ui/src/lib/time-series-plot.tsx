@@ -279,6 +279,11 @@ export interface TimeSeriesChartProps extends Omit<ComponentProps<"div">, "child
    */
   label: string
   /**
+   * The chart's accessible name, where `label` (the series name in the tooltip) says too little
+   * on its own: "Clicks over the last 30 days".
+   */
+  "aria-label"?: string
+  /**
    * Series colour; one of the `--color-chart-*` tokens.
    */
   color?: string
@@ -423,6 +428,7 @@ export function TimeSeriesPlot({
   pointClickHint,
   hideValueAxis = false,
   className,
+  "aria-label": accessibleName,
   ...props
 }: TimeSeriesChartProps) {
   const asBars = shape === "bar"
@@ -1035,7 +1041,7 @@ export function TimeSeriesPlot({
         <RendererChart
           definition={definition}
           renderer={RENDERER}
-          ariaLabel={label}
+          ariaLabel={accessibleName ?? label}
           height={PLOT_HEIGHT}
           className={cn(
             // A sideways drag scrubs through the buckets; an upright one still scrolls the page.

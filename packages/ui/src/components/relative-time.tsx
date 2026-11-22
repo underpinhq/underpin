@@ -36,30 +36,50 @@ function Moment({ date, timeZone, locale, hourCycle }: MomentProps) {
   return formatMoment(date, { timeZone, locale, hourCycle })
 }
 
-// Nothing to subscribe to: the store only tells a server render and hydration from the rest.
-function noSubscribe() {
-  return () => {}
+const MINUTE_MS = 60_000
+
+const clockListeners = new Set<() => void>()
+let clockTimer: ReturnType<typeof setInterval> | undefined
+
+/**
+ * One timer for every stamp on the page, running while any is mounted: a page of a hundred
+ * stamps wakes once a minute, not a hundred times.
+ */
+function subscribeClock(listener: () => void) {
+  clockListeners.add(listener)
+  clockTimer ??= setInterval(() => {
+    for (const notify of clockListeners) notify()
+  }, MINUTE_MS)
+
+  return () => {
+    clockListeners.delete(listener)
+    if (clockListeners.size || clockTimer === undefined) return
+    clearInterval(clockTimer)
+    clockTimer = undefined
+  }
 }
 
-function readClient() {
-  return true
+/** The current minute, which is as often as a reading of how long ago needs to change. */
+function readClock() {
+  return Math.floor(Date.now() / MINUTE_MS)
 }
 
-function readServer() {
-  return false
+/** No clock on the server, so a server render and the hydration after it agree. */
+function readServerClock() {
+  return
 }
 
 /**
- * How long ago, once the page runs in the browser. A server render, and the hydration that
- * must agree with it, print the full moment instead, on `timeZone` (UTC by default) and in
- * `locale` (US English by default): a reading of how long ago made on the server would be
- * frozen at the moment of the render, a static page's build among them, and in the server's
- * language. React then renders again with the reading against the reader's own clock.
+ * How long ago, once the page runs in the browser, read again every minute so a page left open
+ * stays true. A server render, and the hydration that must agree with it, print the full
+ * moment instead, on `timeZone` (UTC by default) and in `locale` (US English by default): a
+ * reading of how long ago made on the server would be frozen at the moment of the render, a
+ * static page's build among them, and in the server's language.
  */
 function Ago({ date, timeZone, locale, hourCycle }: MomentProps) {
-  const isClient = useSyncExternalStore(noSubscribe, readClient, readServer)
+  const minute = useSyncExternalStore(subscribeClock, readClock, readServerClock)
 
-  if (!isClient) {
+  if (minute === undefined) {
     return formatMoment(date, {
       locale: locale ?? "en-US",
       timeZone: timeZone ?? "UTC",

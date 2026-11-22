@@ -92,6 +92,13 @@ describe("Trend", () => {
     })
   })
 
+  test("reads a negative or fractional precision as whole decimals from zero", async () => {
+    const { Trend } = await import("./trend")
+
+    expect((await read(<Trend change={0.06} precision={-2} locale="en-US" />)).text).toBe("6%")
+    expect((await read(<Trend change={0.064} precision={1.7} locale="en-US" />)).text).toBe("6.4%")
+  })
+
   test("renders nothing for a change that is not a finite number", async () => {
     const { Trend } = await import("./trend")
 
