@@ -65,6 +65,27 @@ describe("NavLink", () => {
     await view.unmount()
   })
 
+  test("is current when `active` says so", async () => {
+    const { NavLink } = await import("./nav")
+
+    const view = await render(
+      <>
+        <NavLink href="/links" active>
+          Links
+        </NavLink>
+        <NavLink href="/tags" active={false}>
+          Tags
+        </NavLink>
+      </>,
+    )
+
+    const [links, tags] = document.querySelectorAll("a")
+    expect(links?.getAttribute("aria-current")).toBe("page")
+    expect(tags?.hasAttribute("aria-current")).toBe(false)
+
+    await view.unmount()
+  })
+
   test("ends in a status dot and a count", async () => {
     const { NavLink } = await import("./nav")
 

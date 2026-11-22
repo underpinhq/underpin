@@ -1,7 +1,8 @@
 "use client"
 
-import { type ComponentProps, type MouseEvent, type ReactNode, useState } from "react"
+import { type ComponentProps, type MouseEvent, type ReactNode, useEffect, useState } from "react"
 import { SidebarIcon } from "../lib/icons"
+import { FROM_LG, useMediaQuery } from "../lib/media"
 import { cn } from "../lib/variants"
 import { Button, buttonVariants } from "./button"
 import { SideDrawer } from "./dialog"
@@ -87,6 +88,15 @@ export interface ShellProps {
    */
   navigationKey?: string
 
+  /**
+   * Whether the phone drawer is open, for a product that closes it from an action that is not
+   * a link, such as a menu item that opens a dialog. The shell keeps its own state without it.
+   */
+  open?: boolean
+
+  /** Runs when the drawer opens or closes, from the toggle, a link or `navigationKey`. */
+  onOpenChange?: (open: boolean) => void
+
   /** Classes for the part of the wide rail that scrolls: `top` and `nav`. */
   railBodyClassName?: string
 
@@ -107,26 +117,47 @@ export function Shell({
   header,
   headerEnd,
   navigationKey,
+  open: openProp,
+  onOpenChange,
   railBodyClassName,
   children,
 }: ShellProps) {
-  const [open, setOpen] = useState(false)
-  const [lastNavigationKey, setLastNavigationKey] = useState(navigationKey)
+  const [ownOpen, setOwnOpen] = useState(false)
+  const open = openProp ?? ownOpen
+  const wide = useMediaQuery(FROM_LG)
 
-  if (navigationKey !== lastNavigationKey) {
-    setLastNavigationKey(navigationKey)
-    setOpen(false)
+  function setOpen(next: boolean) {
+    if (openProp === undefined) setOwnOpen(next)
+    onOpenChange?.(next)
   }
 
+  // A navigation that did not start in the drawer closes it, and so does a screen that grows
+  // past `lg` (a tablet turned to landscape), where the rail takes the drawer's place. The own
+  // state closes during this render; a caller holding `open` hears it from the effect below,
+  // since a parent's state cannot change while this component renders.
+  const [seen, setSeen] = useState({ navigationKey, wide, closes: 0 })
+  if (seen.navigationKey !== navigationKey || seen.wide !== wide) {
+    const closes = open && (seen.navigationKey !== navigationKey || wide)
+    setSeen({ navigationKey, wide, closes: seen.closes + (closes ? 1 : 0) })
+    if (closes) setOwnOpen(false)
+  }
+
+  useEffect(() => {
+    if (seen.closes > 0) onOpenChange?.(false)
+  }, [seen.closes])
+
   // Only a link the drawer's own DOM holds closes it. A menu opened from the drawer renders in a
-  // portal, whose clicks still bubble here through React, and it closes itself. A click that
-  // opens the link elsewhere (a modifier held, `target="_blank"`) leaves the reader here.
+  // portal, whose clicks still bubble here through React, and it closes itself. A link that
+  // opens elsewhere (a modifier held, a `target` other than `_self`, a download) leaves the
+  // reader here.
   function closeOnLink(event: MouseEvent<HTMLDivElement>) {
     const target = event.target as Element
     const link = target.closest("a[href]")
     if (!link || !event.currentTarget.contains(link)) return
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    if (link.getAttribute("target") === "_blank") return
+    if (link.hasAttribute("download")) return
+    const linkTarget = link.getAttribute("target")
+    if (linkTarget && linkTarget !== "_self") return
     setOpen(false)
   }
 
@@ -150,7 +181,8 @@ export function Shell({
           height is `HEADER_HEIGHT`, written out as a class. */}
       <header className="page-container sticky top-0 z-50 flex h-[calc(3rem+env(safe-area-inset-top))] items-center gap-2 border-b bg-canvas pt-[env(safe-area-inset-top)] lg:hidden">
         <SideDrawer
-          open={open}
+          // Never shown beside the rail, even for the frame before the effect above closes it.
+          open={open && !wide}
           offset={HEADER_HEIGHT}
           trigger={<DrawerToggle open={open} />}
           className="w-70"

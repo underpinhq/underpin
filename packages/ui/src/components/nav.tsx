@@ -92,6 +92,12 @@ export interface NavLinkProps extends Omit<ComponentProps<"a">, "prefix"> {
    */
   render?: ReactElement<ComponentProps<"a">>
 
+  /**
+   * Marks the row as the current page (`aria-current="page"`), for a router whose link does not
+   * set it, such as Next.js's.
+   */
+  active?: boolean
+
   /** The 16px glyph that leads the row. */
   icon?: ReactNode
 
@@ -111,9 +117,11 @@ export interface NavLinkProps extends Omit<ComponentProps<"a">, "prefix"> {
 /**
  * A rail row that is a link. It renders an `<a>`, or the element `render` passes, such as a
  * router's link: `render={<Link to="/sites" />}`. The current page is the row whose link sets
- * `aria-current="page"`, which router links do on a match and a plain link sets by hand.
+ * `aria-current="page"`, which TanStack Router's link does on a match and `active` sets
+ * for any other.
  */
 export function NavLink({
+  active,
   icon,
   count,
   dot,
@@ -121,8 +129,9 @@ export function NavLink({
   render,
   className,
   children,
-  ...props
+  ...anchorProps
 }: NavLinkProps) {
+  const props = active ? { ...anchorProps, "aria-current": "page" as const } : anchorProps
   const hasEnd = count !== undefined || dot !== undefined
 
   return (

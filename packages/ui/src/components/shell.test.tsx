@@ -1,16 +1,28 @@
-import { describe, expect, test } from "bun:test"
+import { beforeEach, describe, expect, test } from "bun:test"
 import type { ReactNode } from "react"
-import { click, registerDom, render } from "../test-dom"
+import { click, PHONE_WIDTH, registerDom, render, resize } from "../test-dom"
 
 registerDom()
 
+// The drawer exists only under `lg`, so every test starts on a phone.
+beforeEach(async () => {
+  await resize(PHONE_WIDTH)
+})
+
 interface ShellOptions {
   navigationKey?: string
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
   /** Rendered in a portal on `document.body`, as a menu's popup is. */
   portal?: ReactNode
 }
 
-async function renderShellElement({ navigationKey, portal }: ShellOptions = {}) {
+async function renderShellElement({
+  navigationKey,
+  open,
+  onOpenChange,
+  portal,
+}: ShellOptions = {}) {
   const { createPortal } = await import("react-dom")
   const { Shell, RailBottom, RailTop } = await import("./shell")
   const { Nav, NavLink } = await import("./nav")
@@ -28,6 +40,12 @@ async function renderShellElement({ navigationKey, portal }: ShellOptions = {}) 
           <NavLink href="#tags" target="_blank">
             Tags
           </NavLink>
+          <NavLink href="#stats" target="stats">
+            Stats
+          </NavLink>
+          <NavLink href="#export.csv" download>
+            Export
+          </NavLink>
           {portal && createPortal(portal, document.body)}
         </Nav>
       }
@@ -38,6 +56,8 @@ async function renderShellElement({ navigationKey, portal }: ShellOptions = {}) 
       }
       header={<span>Acme</span>}
       navigationKey={navigationKey}
+      open={open}
+      onOpenChange={onOpenChange}
     >
       <h1>Links</h1>
     </Shell>
@@ -122,8 +142,10 @@ describe("Shell", () => {
     await modifiedClick(findDrawerLink("Links"))
     expect(isDrawerOpen()).toBe(true)
 
-    await click(findDrawerLink("Tags"))
-    expect(isDrawerOpen()).toBe(true)
+    for (const text of ["Tags", "Stats", "Export"]) {
+      await click(findDrawerLink(text))
+      expect(isDrawerOpen()).toBe(true)
+    }
 
     await view.unmount()
   })
@@ -153,6 +175,59 @@ describe("Shell", () => {
 
     await view.rerender(await renderShellElement({ navigationKey: "/tags" }))
     expect(isDrawerOpen()).toBe(false)
+
+    await view.unmount()
+  })
+
+  test("closes when the screen grows past lg", async () => {
+    const view = await render(await renderShellElement())
+
+    await openDrawer()
+    await resize(1280)
+    expect(isDrawerOpen()).toBe(false)
+
+    await resize(PHONE_WIDTH)
+    expect(isDrawerOpen()).toBe(false)
+
+    await view.unmount()
+  })
+
+  test("follows `open` and reports every change through `onOpenChange`", async () => {
+    const changes: boolean[] = []
+    function onOpenChange(next: boolean) {
+      changes.push(next)
+    }
+
+    const view = await render(await renderShellElement({ open: false, onOpenChange }))
+    await click(findToggle())
+    expect(changes).toEqual([true])
+    expect(isDrawerOpen()).toBe(false)
+
+    await view.rerender(await renderShellElement({ open: true, onOpenChange }))
+    expect(isDrawerOpen()).toBe(true)
+
+    await click(findDrawerLink("Links"))
+    expect(changes).toEqual([true, false])
+
+    await view.rerender(await renderShellElement({ open: false, onOpenChange }))
+    expect(isDrawerOpen()).toBe(false)
+
+    await view.unmount()
+  })
+
+  test("tells a caller holding `open` when a navigation closes it", async () => {
+    const changes: boolean[] = []
+    function onOpenChange(next: boolean) {
+      changes.push(next)
+    }
+
+    const view = await render(
+      await renderShellElement({ open: true, navigationKey: "/links", onOpenChange }),
+    )
+    await view.rerender(
+      await renderShellElement({ open: true, navigationKey: "/tags", onOpenChange }),
+    )
+    expect(changes).toEqual([false])
 
     await view.unmount()
   })
