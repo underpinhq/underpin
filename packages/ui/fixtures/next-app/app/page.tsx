@@ -12,6 +12,7 @@ import { DetailRow } from "@underpin/ui/detail-row"
 import { EmptyState } from "@underpin/ui/empty-state"
 import { EntityAvatar } from "@underpin/ui/entity-avatar"
 import { ErrorState } from "@underpin/ui/error-state"
+import { Favicon } from "@underpin/ui/favicon"
 import { FormSection } from "@underpin/ui/form-section"
 import { FormattedNumber } from "@underpin/ui/formatted-number"
 import { Heading } from "@underpin/ui/heading"
@@ -80,6 +81,7 @@ export default function Home() {
       <NotFound title="Not found marker" />
       <AuthCard title="Auth card marker" />
       <EntityAvatar name="Server Render" />
+      <Favicon src="/favicon.ico" name="example.com" size="lg" />
 
       <FormSection title="Form section marker">
         <Input aria-label="Input" />
