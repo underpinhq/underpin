@@ -50,6 +50,16 @@ export interface ConfirmDialogProps extends ConfirmLabels {
    * the spaces around it.
    */
   confirmMatch?: ConfirmMatch
+  /**
+   * Reports the typed text on every change, for a server that checks it again: keep the last
+   * value and send it from `onConfirm`. Each opening starts the field empty.
+   */
+  onConfirmTextChange?: (typed: string) => void
+  /**
+   * Why the action cannot run yet, e.g. a required field in `children` is empty: the button
+   * stays locked with this reason, and Enter does not submit.
+   */
+  confirmDisabledReason?: string
   /** The confirming button's meaning: danger for a loss, neutral for an undoable change. */
   tone?: ButtonProps["tone"]
   isPending?: boolean
@@ -62,10 +72,9 @@ export interface ConfirmDialogProps extends ConfirmLabels {
    * Runs the action. A returned promise (a `mutateAsync`) shows the button pending and closes
    * the dialog once it resolves, and the dialog cannot be dismissed until it settles. A rejection
    * leaves the dialog open and reaches `onError`. Anything else leaves closing to the parent,
-   * through `open`. Receives the text as typed, empty without `confirmText`, for a server that
-   * checks it again.
+   * through `open`.
    */
-  onConfirm: (typed: string) => void | Promise<unknown>
+  onConfirm: () => void | Promise<unknown>
   /** Reports a rejected `onConfirm`, e.g. in a toast. Close the dialog here to give up. */
   onError?: (error: unknown) => void
 }
@@ -86,12 +95,11 @@ export interface ConfirmItemDialogProps<T> extends ConfirmLabels {
   /** The text to type before the action unlocks, fixed or worded from the item. */
   confirmText?: ItemText<T>
   confirmMatch?: ConfirmMatch
+  onConfirmTextChange?: (typed: string) => void
+  confirmDisabledReason?: string
   tone?: ButtonProps["tone"]
-  /**
-   * Runs the action on the item, typically a `mutateAsync`, as `ConfirmDialog` runs it, with the
-   * text as typed.
-   */
-  onConfirm: (item: T, typed: string) => Promise<unknown>
+  /** Runs the action on the item, typically a `mutateAsync`, as `ConfirmDialog` runs it. */
+  onConfirm: (item: T) => Promise<unknown>
   onError?: (error: unknown) => void
 }
 
@@ -130,6 +138,8 @@ export function ConfirmDialog({
   action,
   confirmText,
   confirmMatch = "exact",
+  onConfirmTextChange,
+  confirmDisabledReason,
   tone,
   isPending = false,
   children,
@@ -147,7 +157,11 @@ export function ConfirmDialog({
   const [typed, setTyped] = useState("")
   const [shownOpen, setShownOpen] = useState(false)
   const isOpen = open ?? ownOpen
-  const locked = !!confirmText && !isTypedMatch(typed, confirmText, confirmMatch)
+  // The typed text comes first: it sits above the fields `children` add.
+  const lockedReason =
+    confirmText && !isTypedMatch(typed, confirmText, confirmMatch)
+      ? formatConfirmTextReason(confirmText)
+      : confirmDisabledReason
   const pending = isPending || isRunning
   // Counts each opening, closing and unmount. An action outlives the opening it started in when
   // the parent closes or unmounts the dialog itself, and must not then close or settle anything.
@@ -175,7 +189,7 @@ export function ConfirmDialog({
   }
 
   async function run() {
-    const result = onConfirm(typed)
+    const result = onConfirm()
     if (!result) return
 
     const session = sessionRef.current
@@ -212,7 +226,7 @@ export function ConfirmDialog({
             // submit that form too.
             event.preventDefault()
             event.stopPropagation()
-            if (!locked && !pending) void run()
+            if (!lockedReason && !pending) void run()
           }}
         >
           <DialogBody>
@@ -237,7 +251,10 @@ export function ConfirmDialog({
                     autoComplete="off"
                     autoCapitalize="none"
                     spellCheck={false}
-                    onChange={event => setTyped(event.target.value)}
+                    onChange={event => {
+                      setTyped(event.target.value)
+                      onConfirmTextChange?.(event.target.value)
+                    }}
                   />
                 </div>
               </>
@@ -249,7 +266,7 @@ export function ConfirmDialog({
           <DialogFooter>
             <DialogClose>{cancelLabel}</DialogClose>
             {/* The matching text unlocks the button; no validation message, refusing is the guard. */}
-            <DisabledReason reason={locked ? formatConfirmTextReason(confirmText) : undefined}>
+            <DisabledReason reason={lockedReason}>
               <Button type="submit" tone={tone ?? "danger"} isPending={pending}>
                 {action}
               </Button>
@@ -286,7 +303,7 @@ export function ConfirmItemDialog<T>({
       action={shown === null ? "" : formatItemText(action, shown)}
       confirmText={shown === null || !confirmText ? undefined : formatItemText(confirmText, shown)}
       onOpenChange={open => !open && onClose()}
-      onConfirm={typed => (item === null ? undefined : onConfirm(item, typed))}
+      onConfirm={() => (item === null ? undefined : onConfirm(item))}
     />
   )
 }

@@ -13,6 +13,8 @@ export interface DangerRowProps extends Pick<
   | "onOpenChange"
   | "confirmText"
   | "confirmMatch"
+  | "onConfirmTextChange"
+  | "confirmDisabledReason"
   | "isPending"
   | "onConfirm"
   | "onError"
