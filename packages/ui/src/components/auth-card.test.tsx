@@ -49,4 +49,21 @@ describe("AuthPage", () => {
 
     await view.unmount()
   })
+
+  test("renders its column as the element passed, for a layout with its own main", async () => {
+    const { AuthCard, AuthPage } = await import("./auth-card")
+
+    const view = await render(
+      <main>
+        <AuthPage logo={<span>Example</span>} render={<div />}>
+          <AuthCard title="Sign in" />
+        </AuthPage>
+      </main>,
+    )
+
+    expect(document.querySelectorAll("main")).toHaveLength(1)
+    expect(document.getElementById("main")).toBeNull()
+
+    await view.unmount()
+  })
 })

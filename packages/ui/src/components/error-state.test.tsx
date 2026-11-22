@@ -10,9 +10,9 @@ describe("ErrorState", () => {
 
     const view = await render(<ErrorState onRetry={onRetry} />)
 
-    const alert = document.querySelector('[role="alert"]')
-    expect(alert?.textContent).toContain("Couldn’t load this data")
-    const button = alert?.querySelector("button")
+    expect(document.querySelector('[role="alert"]')).toBeNull()
+    expect(document.body.textContent).toContain("Couldn’t load this data")
+    const button = document.querySelector("button")
     expect(button?.textContent).toBe("Try again")
     if (button) await click(button)
     expect(onRetry).toHaveBeenCalledTimes(1)
@@ -26,7 +26,7 @@ describe("ErrorState", () => {
 
     const view = await render(<ErrorState title="Couldn’t load the map" />)
 
-    expect(document.querySelector('[role="alert"]')?.textContent).toBe("Couldn’t load the map")
+    expect(document.body.textContent).toBe("Couldn’t load the map")
     expect(document.querySelector("button")).toBeNull()
 
     await view.unmount()
@@ -44,7 +44,7 @@ describe("ErrorState", () => {
       />,
     )
 
-    expect(document.querySelector("h1")?.textContent).toBe("Something went wrong")
+    expect(document.querySelector('[role="alert"] h1')?.textContent).toBe("Something went wrong")
     expect(document.body.textContent).toContain("The error was reported.")
     expect(document.querySelector("button")?.textContent).toBe("Réessayer")
     expect(await listAxeViolations()).toEqual([])

@@ -1,4 +1,5 @@
-import type { ReactNode } from "react"
+import { useRender } from "@base-ui/react/use-render"
+import type { ReactElement, ReactNode } from "react"
 import { descriptionClasses, iconTileClasses } from "../lib/classes"
 import { cn } from "../lib/variants"
 import { Card, CardFooter, CardPanel } from "./card"
@@ -107,6 +108,11 @@ export interface AuthPageProps {
   background?: ReactNode
   /** The `AuthCard`, and whatever sits under it. */
   children: ReactNode
+  /**
+   * The element the card's column renders as, `<main id="main">` by default. Pass `<div />`
+   * inside a layout that already has its own `<main>`, so the page keeps one.
+   */
+  render?: ReactElement
 }
 
 /**
@@ -115,7 +121,17 @@ export interface AuthPageProps {
  * put between steps. The main column is positioned, so it paints after the band and stays on
  * top of a background that runs down under the card.
  */
-export function AuthPage({ logo, background, children }: AuthPageProps) {
+export function AuthPage({ logo, background, children, render }: AuthPageProps) {
+  const column = useRender({
+    render,
+    defaultTagName: "main",
+    props: {
+      id: render ? undefined : "main",
+      className: "relative flex flex-col items-center gap-6 px-4 pt-6 pb-6 md:px-6 md:pt-24",
+      children,
+    },
+  })
+
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip">
       <header className="relative flex justify-center px-4 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-6">
@@ -123,12 +139,7 @@ export function AuthPage({ logo, background, children }: AuthPageProps) {
         <div className="relative flex">{logo}</div>
       </header>
 
-      <main
-        id="main"
-        className="relative flex flex-col items-center gap-6 px-4 pt-6 pb-6 md:px-6 md:pt-24"
-      >
-        {children}
-      </main>
+      {column}
     </div>
   )
 }

@@ -18,6 +18,14 @@ export interface CopySecretProps {
   replacing?: boolean
   /** The closing button's label. */
   doneLabel?: ReactNode
+  /** The copy button's accessible name and tooltip. */
+  copyLabel?: string
+  /** What the copy button's tooltip reads once the secret is copied. */
+  copiedLabel?: ReactNode
+  /** What the copy button's tooltip reads when the browser refused the copy. */
+  failedLabel?: ReactNode
+  /** Runs once the copy button put the secret on the clipboard. */
+  onCopied?: () => void
 }
 
 /** A short rise over a fade, so the new body reads as the form's next state, not a new page. */
@@ -35,12 +43,24 @@ export function CopySecret({
   children,
   replacing,
   doneLabel = "Done",
+  copyLabel,
+  copiedLabel,
+  failedLabel,
+  onCopied,
 }: CopySecretProps) {
   return (
     <>
       <DialogBody className={cn(replacing && REPLACE_CLASSES)}>
         <DialogHeader title={title} description={description} />
-        <CopyInput value={value} aria-label={label} className="font-mono text-xs" />
+        <CopyInput
+          value={value}
+          aria-label={label}
+          copyLabel={copyLabel}
+          copiedLabel={copiedLabel}
+          failedLabel={failedLabel}
+          className="font-mono text-xs"
+          onCopied={onCopied}
+        />
         {children}
       </DialogBody>
 

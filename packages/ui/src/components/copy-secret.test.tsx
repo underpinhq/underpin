@@ -39,7 +39,13 @@ describe("CopySecret", () => {
     const view = await render(
       <Dialog open>
         <DialogContent>
-          <CopySecret title="Copiez la clé" label="Clé" value="key" doneLabel="Terminé" />
+          <CopySecret
+            title="Copiez la clé"
+            label="Clé"
+            value="key"
+            doneLabel="Terminé"
+            copyLabel="Copier"
+          />
         </DialogContent>
       </Dialog>,
     )
@@ -47,6 +53,7 @@ describe("CopySecret", () => {
     const buttons = [...document.querySelectorAll("button")].map(button => button.textContent)
     expect(buttons).toContain("Terminé")
     expect(buttons).not.toContain("Done")
+    expect(document.querySelector('button[aria-label="Copier"]')).not.toBeNull()
 
     await view.unmount()
   })

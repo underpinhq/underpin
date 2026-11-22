@@ -41,7 +41,11 @@ export interface ErrorStateProps {
   className?: string
 }
 
-/** What a card, a section, a dialog or a whole route shows in place of what it failed to load. */
+/**
+ * What a card, a section, a dialog or a whole route shows in place of what it failed to load.
+ * Only the page variant is an alert: several cards can fail at once, and an alert from each
+ * would interrupt the reader as many times.
+ */
 export function ErrorState({
   variant = "inline",
   title,
@@ -69,7 +73,6 @@ export function ErrorState({
   return (
     <EmptyState
       variant="inline"
-      role="alert"
       title={title ?? LOAD_ERROR_TITLE}
       description={description}
       className={cn("my-auto text-center", className)}

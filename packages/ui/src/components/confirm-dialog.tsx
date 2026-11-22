@@ -1,6 +1,6 @@
 "use client"
 
-import { type ReactElement, type ReactNode, useId, useState } from "react"
+import { type ReactElement, type ReactNode, useEffect, useId, useRef, useState } from "react"
 import { Button, type ButtonProps } from "./button"
 import { Callout, CalloutText } from "./callout"
 import {
@@ -48,11 +48,15 @@ export interface ConfirmDialogProps extends ConfirmLabels {
   /** The confirming button's meaning: danger for a loss, neutral for an undoable change. */
   tone?: ButtonProps["tone"]
   isPending?: boolean
-  /** More of the dialog's body, under the description, e.g. a note field the action reads. */
+  /**
+   * More of the dialog's body, under the description, e.g. a note field the action reads. The
+   * dialog is already a form, so this renders fields and never a `<form>` of its own.
+   */
   children?: ReactNode
   /**
    * Runs the action. A returned promise (a `mutateAsync`) shows the button pending and closes
-   * the dialog once it resolves. A rejection leaves the dialog open and reaches `onError`.
+   * the dialog once it resolves, and the dialog cannot be dismissed until it settles. A rejection
+   * leaves the dialog open and reaches `onError`.
    */
   onConfirm: () => void | Promise<unknown>
   /** Reports a rejected `onConfirm`, e.g. in a toast. Close the dialog here to give up. */
@@ -117,16 +121,33 @@ export function ConfirmDialog({
   formatConfirmTextReason = formatDefaultConfirmTextReason,
 }: ConfirmDialogProps) {
   const fieldId = useId()
+  const inputRef = useRef<HTMLInputElement>(null)
   const [ownOpen, setOwnOpen] = useState(false)
   const [isRunning, setIsRunning] = useState(false)
   const [typed, setTyped] = useState("")
+  const [shownOpen, setShownOpen] = useState(false)
   const isOpen = open ?? ownOpen
   const locked = !!confirmText && typed !== confirmText
   const pending = isPending || isRunning
+  // Counts each opening and closing. An action outlives the opening it started in when the
+  // parent closes the dialog itself, and must not then close or settle the next one.
+  const sessionRef = useRef(0)
 
-  function changeOpen(next: boolean) {
+  // Each opening starts clean, however the last one closed: by a button, or by the parent.
+  if (shownOpen !== isOpen) {
+    setShownOpen(isOpen)
+    if (isOpen) {
+      setTyped("")
+      setIsRunning(false)
+    }
+  }
+
+  useEffect(() => {
+    sessionRef.current += 1
+  }, [isOpen])
+
+  function setOpen(next: boolean) {
     if (open === undefined) setOwnOpen(next)
-    if (!next) setTyped("")
     onOpenChange?.(next)
   }
 
@@ -134,73 +155,81 @@ export function ConfirmDialog({
     const result = onConfirm()
     if (!result) return
 
+    const session = sessionRef.current
     setIsRunning(true)
     try {
       await result
-      changeOpen(false)
+      if (sessionRef.current === session) setOpen(false)
     } catch (error) {
       onError?.(error)
     } finally {
-      setIsRunning(false)
+      if (sessionRef.current === session) setIsRunning(false)
     }
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={changeOpen}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={next => {
+        // Escape, Cancel and a press outside wait for the running action.
+        if (!next && pending) return
+        setOpen(next)
+      }}
+    >
       {trigger && <DialogTrigger render={trigger} />}
 
-      <DialogContent
-        // A form, so Enter in the typed field confirms. A locked button drops its own click, and
-        // the guard here covers a submit from anywhere else.
-        render={
-          <form
-            noValidate
-            onSubmit={event => {
-              event.preventDefault()
-              if (!locked) void run()
-            }}
-          />
-        }
-      >
-        <DialogBody>
-          <DialogHeader
-            title={title}
-            // A name with no spaces must wrap, or it pushes the dialog wider than the screen.
-            description={description && <span className="wrap-anywhere">{description}</span>}
-          />
+      <DialogContent initialFocus={confirmText ? inputRef : undefined}>
+        {/* A form, so Enter in the typed field confirms. A locked button drops its own click, and
+            the guard here covers a submit from anywhere else. */}
+        <form
+          noValidate
+          className="contents"
+          onSubmit={event => {
+            event.preventDefault()
+            if (!locked && !pending) void run()
+          }}
+        >
+          <DialogBody>
+            <DialogHeader
+              title={title}
+              // A name with no spaces must wrap, or it pushes the dialog wider than the screen.
+              description={description && <span className="wrap-anywhere">{description}</span>}
+            />
 
-          {confirmText && (
-            <>
-              <Callout tone="danger">
-                <CalloutText>{irreversibleLabel}</CalloutText>
-              </Callout>
+            {confirmText && (
+              <>
+                <Callout tone="danger">
+                  <CalloutText>{irreversibleLabel}</CalloutText>
+                </Callout>
 
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor={fieldId}>{formatConfirmTextLabel(confirmText)}</Label>
-                <Input
-                  id={fieldId}
-                  value={typed}
-                  autoComplete="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  onChange={event => setTyped(event.target.value)}
-                />
-              </div>
-            </>
-          )}
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor={fieldId}>{formatConfirmTextLabel(confirmText)}</Label>
+                  <Input
+                    ref={inputRef}
+                    id={fieldId}
+                    value={typed}
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    onChange={event => setTyped(event.target.value)}
+                  />
+                </div>
+              </>
+            )}
 
-          {children}
-        </DialogBody>
+            {children}
+          </DialogBody>
 
-        <DialogFooter>
-          <DialogClose>{cancelLabel}</DialogClose>
-          {/* The exact text unlocks the button; no validation message, refusing is the guard. */}
-          <DisabledReason reason={locked ? formatConfirmTextReason(confirmText) : undefined}>
-            <Button type="submit" tone={tone ?? "danger"} isPending={pending}>
-              {action}
-            </Button>
-          </DisabledReason>
-        </DialogFooter>
+          <DialogFooter>
+            <DialogClose>{cancelLabel}</DialogClose>
+            {/* The exact text unlocks the button; no validation message, refusing is the guard. */}
+            <DisabledReason reason={locked ? formatConfirmTextReason(confirmText) : undefined}>
+              <Button type="submit" tone={tone ?? "danger"} isPending={pending}>
+                {action}
+              </Button>
+            </DisabledReason>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   )
