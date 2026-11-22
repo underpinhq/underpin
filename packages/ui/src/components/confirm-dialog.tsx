@@ -59,6 +59,28 @@ export interface ConfirmDialogProps extends ConfirmLabels {
   onError?: (error: unknown) => void
 }
 
+/** A line of the dialog, fixed or worded from the item. */
+type ItemText<T> = string | ((item: T) => string)
+
+export interface ConfirmItemDialogProps<T> extends ConfirmLabels {
+  /** The list item the confirmation is about; null closes the dialog. */
+  item: T | null
+  onClose: () => void
+  title: ItemText<T>
+  description: (item: T) => ReactNode
+  action: ItemText<T>
+  /** The text to type before the action unlocks, fixed or worded from the item. */
+  confirmText?: ItemText<T>
+  tone?: ButtonProps["tone"]
+  /** Runs the action on the item, typically a `mutateAsync`, as `ConfirmDialog` runs it. */
+  onConfirm: (item: T) => Promise<unknown>
+  onError?: (error: unknown) => void
+}
+
+function formatItemText<T>(text: ItemText<T>, item: T) {
+  return typeof text === "function" ? text(item) : text
+}
+
 function formatDefaultConfirmTextLabel(confirmText: string) {
   return (
     <>
@@ -182,28 +204,6 @@ export function ConfirmDialog({
       </DialogContent>
     </Dialog>
   )
-}
-
-/** A line of the dialog, fixed or worded from the item. */
-type ItemText<T> = string | ((item: T) => string)
-
-function formatItemText<T>(text: ItemText<T>, item: T) {
-  return typeof text === "function" ? text(item) : text
-}
-
-export interface ConfirmItemDialogProps<T> extends ConfirmLabels {
-  /** The list item the confirmation is about; null closes the dialog. */
-  item: T | null
-  onClose: () => void
-  title: ItemText<T>
-  description: (item: T) => ReactNode
-  action: ItemText<T>
-  /** The text to type before the action unlocks, fixed or worded from the item. */
-  confirmText?: ItemText<T>
-  tone?: ButtonProps["tone"]
-  /** Runs the action on the item, typically a `mutateAsync`, as `ConfirmDialog` runs it. */
-  onConfirm: (item: T) => Promise<unknown>
-  onError?: (error: unknown) => void
 }
 
 /**
