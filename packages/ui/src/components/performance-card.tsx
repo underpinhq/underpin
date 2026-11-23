@@ -28,13 +28,11 @@ export interface PerformanceSeries {
   hint?: ReactNode
   /** Folds the hint line away; keep passing the hint so the line has its text as it closes. */
   hintHidden?: boolean
-  /** Shown under the item on hover, for a figure whose label does not say what it counts. */
-  tooltip?: ReactNode
   /**
-   * Draws a skeleton in place of the figure; the card's `isLoading` by default. For figures
-   * that load apart from the chart.
+   * Shown under the item on hover, for a figure whose label does not say what it counts. A
+   * screen reader hears it as the item's description.
    */
-  loading?: boolean
+  tooltip?: ReactNode
   /** The change at the end of the label row, such as a `Trend`. */
   trend?: ReactNode
   /**
@@ -64,6 +62,11 @@ export interface PerformanceCardProps extends Omit<ComponentProps<"div">, "child
   onValueChange?: (id: string) => void
   /** Draws the chart's skeleton and the figures', and starts loading the chart's code. */
   isLoading?: boolean
+  /**
+   * Draws the figures' skeletons, for figures that load apart from the chart; `isLoading` by
+   * default.
+   */
+  isStripLoading?: boolean
   /**
    * The card is showing an earlier range's data while the next one loads: the chart dims after
    * a moment, so a quick load never flickers, and reads as busy.
@@ -99,11 +102,13 @@ interface SeriesStripProps {
 }
 
 /**
- * The strip `series` describes, one item each. Items are pressable, and the selected one marked,
- * only when there are two charts to pick between: a lone chart needs no picking.
+ * The strip `series` describes, one item each. Items are pressable only when there are two
+ * charts to pick between: a lone chart needs no picking. The charted item is marked whenever
+ * the strip has another item beside it, so the strip says which figure the chart draws.
  */
 function SeriesStrip({ series, selected, isLoading, onSelect }: SeriesStripProps) {
   const isPickable = series.filter(item => item.chart).length > 1
+  const isMarked = series.length > 1
 
   return (
     // Up to four figures fit one row on a laptop; five or six need the wider breakpoint.
@@ -122,9 +127,10 @@ function SeriesStrip({ series, selected, isLoading, onSelect }: SeriesStripProps
               format={item.format}
               hint={item.hint}
               hintHidden={item.hintHidden}
+              description={item.tooltip}
               trend={item.trend}
-              loading={item.loading ?? isLoading}
-              selected={pickable && item.id === selected}
+              loading={isLoading}
+              selected={isMarked && item.id === selected}
               onSelect={pickable ? () => onSelect(item.id) : undefined}
               className={item.className}
             />
@@ -145,6 +151,7 @@ function SeriesStrip({ series, selected, isLoading, onSelect }: SeriesStripProps
 export function PerformanceCard({
   header,
   isLoading,
+  isStripLoading = isLoading,
   isPlaceholder,
   error,
   stripError,
@@ -183,7 +190,12 @@ export function PerformanceCard({
       {stripError ? (
         <ErrorState {...stripError} />
       ) : (
-        <SeriesStrip series={series} selected={selected} isLoading={isLoading} onSelect={select} />
+        <SeriesStrip
+          series={series}
+          selected={selected}
+          isLoading={isStripLoading}
+          onSelect={select}
+        />
       )}
 
       <CardPanel

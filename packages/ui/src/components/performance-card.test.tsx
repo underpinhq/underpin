@@ -210,14 +210,27 @@ describe("PerformanceCard", () => {
         series={[
           { id: "clicks", label: "Clicks", value: 12, chart: CHART },
           { id: "ctr", label: "CTR", value: "1.2%", className: "max-sm:hidden" },
+          { id: "lifetime", label: "Lifetime", value: 9000 },
         ]}
       />,
     )
 
     expect(document.querySelector("button")).toBeNull()
-    expect(document.querySelector("[data-selected]")).toBeNull()
+    // Beside figure-only items, the charted one is still marked as the one the chart draws.
+    expect(document.querySelector("[data-selected]")?.textContent).toContain("Clicks")
+    expect(document.querySelectorAll("[data-selected]")).toHaveLength(1)
     expect(document.querySelector(".chart-marker")).not.toBeNull()
     expect(document.querySelector(".max-sm\\:hidden")?.textContent).toContain("CTR")
+
+    await view.unmount()
+  })
+
+  test("a strip of one item marks nothing", async () => {
+    const { PerformanceCard } = await import("./performance-card")
+
+    const view = await render(<PerformanceCard series={only(CHART)} />)
+    expect(document.querySelector("[data-selected]")).toBeNull()
+    expect(document.querySelector(".chart-marker")).not.toBeNull()
 
     await view.unmount()
   })
@@ -255,35 +268,70 @@ describe("PerformanceCard", () => {
     await view.unmount()
   })
 
-  test("a series loads apart from the chart, folds its hint and names a tooltip", async () => {
+  test("the figures load apart from the chart, and a hint folds away", async () => {
     const { PerformanceCard } = await import("./performance-card")
 
     const view = await render(
       <PerformanceCard
         series={[
-          { id: "visitors", label: "Visitors", value: 120, chart: CHART, loading: false },
+          { id: "visitors", label: "Visitors", value: 120, chart: CHART },
           {
             id: "pageviews",
             label: "Pageviews",
             value: 340,
             hint: "Hint marker",
             hintHidden: true,
-            tooltip: "Tooltip marker",
-            loading: true,
             chart: CHART,
           },
         ]}
-        isLoading
+        isStripLoading
       />,
     )
 
     const [visitors, pageviews] = document.querySelectorAll("button")
-    expect(visitors?.querySelector(".animate-pulse")).toBeNull()
-    expect(visitors?.textContent).toContain("120")
-    expect(pageviews?.querySelector(".animate-pulse")).not.toBeNull()
+    expect(visitors?.querySelector(".animate-pulse")).not.toBeNull()
+    expect(document.querySelector(".chart-marker")).not.toBeNull()
     // A folded hint stays in the tree but no longer describes the item.
     expect(pageviews?.textContent).toContain("Hint marker")
     expect(pageviews?.getAttribute("aria-describedby")).toBeNull()
+
+    await view.unmount()
+
+    const loaded = await render(
+      <PerformanceCard series={only(CHART)} isLoading isStripLoading={false} />,
+    )
+    expect(document.body.textContent).toContain("120")
+    expect(document.querySelector(CHART_SKELETON)).not.toBeNull()
+    await loaded.unmount()
+  })
+
+  test("a tooltip describes its item to a screen reader, pressable or not", async () => {
+    const { PerformanceCard } = await import("./performance-card")
+
+    const view = await render(
+      <PerformanceCard
+        series={[
+          { id: "visitors", label: "Visitors", value: 120, chart: CHART, tooltip: "Pressable" },
+          { id: "pageviews", label: "Pageviews", value: 340, chart: CHART },
+          { id: "share", label: "Share", value: "12%", tooltip: "Figure only" },
+        ]}
+      />,
+    )
+
+    function describe(element: Element | null | undefined) {
+      return (element?.getAttribute("aria-describedby") ?? "")
+        .split(" ")
+        .map(id => document.getElementById(id)?.textContent)
+        .join(" ")
+    }
+
+    const [visitors] = document.querySelectorAll("button")
+    const share = [...document.querySelectorAll("[data-row] > div")].find(item =>
+      item.textContent?.includes("Share"),
+    )
+    expect(describe(visitors)).toContain("Pressable")
+    expect(describe(share)).toBe("Figure only")
+    expect(document.querySelector(".sr-only")?.textContent).toBe("Pressable")
 
     await view.unmount()
   })
