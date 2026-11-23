@@ -341,7 +341,10 @@ description naming its code part.
   `createDataTableColumnHelper` from `@underpin/ui/data-table-state`: each column's `meta` holds
   its `align`, `width`, `priority` and `sortable` (`true` sorts ascending first, `"descending"`
   descending first), and its `cell` returns one of the cell parts, which reads the align and
-  priority from the meta. The state (page, page size, sort, search, filters) is controlled: the
+  priority from the meta. `@underpin/ui/table-columns` sizes a column to its content:
+  `figureColumn(floor)` for a figure, a date or a short state, which never wraps, and
+  `labelColumn(cap)` for a short label, which truncates past the cap and leaves the rest of
+  its room to the name column. The state (page, page size, sort, search, filters) is controlled: the
   package never reads the URL, and each app keeps it in its router's search params.
   `changeDataTableState` applies the paging rules (a new sort, search, filter or page size goes
   back to page 1), and the table moves a page past the end to the last page, with
