@@ -1,7 +1,6 @@
 "use client"
 
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox"
-import { createChangeEventDetails } from "@base-ui/react/internals/createBaseUIEventDetails"
 import type { BaseUIEvent } from "@base-ui/react/types"
 import {
   type ClipboardEvent,
@@ -62,6 +61,33 @@ function flattenItems(items: readonly unknown[] | undefined): unknown[] {
       ? item.items
       : [item],
   )
+}
+
+/**
+ * The details Base UI hands `onValueChange`, for a change the chips parts make themselves. Built
+ * here rather than with Base UI's own factory, which is internal and missing before 1.5.
+ */
+function createChangeDetails(event: Event): ComboboxPrimitive.Root.ChangeEventDetails {
+  let isCanceled = false
+  let isPropagationAllowed = false
+
+  return {
+    reason: "none",
+    event,
+    trigger: undefined,
+    cancel: () => {
+      isCanceled = true
+    },
+    allowPropagation: () => {
+      isPropagationAllowed = true
+    },
+    get isCanceled() {
+      return isCanceled
+    },
+    get isPropagationAllowed() {
+      return isPropagationAllowed
+    },
+  }
 }
 
 /**
@@ -152,16 +178,17 @@ function Combobox<Value, Multiple extends boolean | undefined = false, Item = Va
     next: Parameters<NonNullable<typeof onValueChange>>[0],
     details: ComboboxPrimitive.Root.ChangeEventDetails,
   ) {
-    if (!isControlled) setOwnValue(next)
+    // The caller sees the change first, so `details.cancel()` keeps the value, as in Base UI.
     onValueChange?.(next, details)
+    if (!isControlled && !details.isCanceled) setOwnValue(next)
   }
 
   function handleInputValueChange(
     next: string,
     details: ComboboxPrimitive.Root.ChangeEventDetails,
   ) {
-    if (inputValue === undefined) setOwnInputValue(next)
     onInputValueChange?.(next, details)
+    if (inputValue === undefined && !details.isCanceled) setOwnInputValue(next)
   }
 
   const getLabel = (props.itemToStringLabel ?? readDefaultLabel) as (value: unknown) => string
@@ -177,10 +204,9 @@ function Combobox<Value, Multiple extends boolean | undefined = false, Item = Va
     addValues: (added, event) => {
       if (!added.length) return
       const next = [...values, ...added] as Parameters<NonNullable<typeof onValueChange>>[0]
-      handleValueChange(next, createChangeEventDetails("none", event))
+      handleValueChange(next, createChangeDetails(event))
     },
-    setInputValue: (text, event) =>
-      handleInputValueChange(text, createChangeEventDetails("none", event)),
+    setInputValue: (text, event) => handleInputValueChange(text, createChangeDetails(event)),
   }
 
   return (
@@ -209,6 +235,8 @@ function Combobox<Value, Multiple extends boolean | undefined = false, Item = Va
 }
 
 const ComboboxGroup = ComboboxPrimitive.Group
+/** Renders the current value, or a function of it: the chips of an uncontrolled `multiple` field. */
+const ComboboxValue = ComboboxPrimitive.Value
 const ComboboxCollection = ComboboxPrimitive.Collection
 
 interface ComboboxTriggerProps
@@ -453,16 +481,31 @@ function isTermOf(context: ComboboxValueContext, value: unknown, term: string) {
   return context.getLabel(value).toLocaleLowerCase() === term
 }
 
+interface PasteOptions {
+  creatable: boolean
+  /** The input's `maxLength`, or 0 for none: a longer term could never have been typed. */
+  maxLength: number
+}
+
 /**
  * The values a pasted list names: each term that an option's label reads (ignoring case) and
  * that is not picked yet, then a create option per remaining term when `creatable`. Terms left
- * over go back into the input, so nothing pasted is lost.
+ * over, and any longer than the input takes, go back into the input, so nothing pasted is lost.
  */
-function resolvePastedTerms(context: ComboboxValueContext, terms: string[], creatable: boolean) {
+function resolvePastedTerms(
+  context: ComboboxValueContext,
+  terms: string[],
+  { creatable, maxLength }: PasteOptions,
+) {
   const added: unknown[] = []
   const rest: string[] = []
 
   for (const term of terms) {
+    if (maxLength > 0 && term.length > maxLength) {
+      rest.push(term)
+      continue
+    }
+
     const key = term.toLocaleLowerCase()
     const item = context.items.find(
       candidate => !isComboboxCreateOption(candidate) && isTermOf(context, candidate, key),
@@ -493,9 +536,10 @@ interface ComboboxChipsInputProps
  * and as wide as the room the chips leave on their last row, but never narrower than a short
  * word. Its placeholder is the empty field's, so a field that holds chips usually passes none.
  *
- * A paste holding commas or line breaks adds each term an option's label reads. With
- * `creatable` the rest arrive as create options for `splitComboboxCreateValue`; without it they
- * stay in the input.
+ * A paste holding commas or line breaks adds each term the label of an option in the root's
+ * `items` reads; an option rendered without being in `items` is never matched. With `creatable`
+ * the rest arrive as create options for `splitComboboxCreateValue`; without it they stay in the
+ * input, after whatever was typed there before the paste.
  */
 function ComboboxChipsInput({
   className,
@@ -517,9 +561,14 @@ function ComboboxChipsInput({
     if (terms.length < 2) return
 
     event.preventDefault()
-    const { added, rest } = resolvePastedTerms(context, terms, creatable)
+    const input = event.currentTarget
+    const typed = input.value.trim()
+    const { added, rest } = resolvePastedTerms(context, terms, {
+      creatable,
+      maxLength: input.maxLength,
+    })
     context.addValues(added, event.nativeEvent)
-    context.setInputValue(rest.join(", "), event.nativeEvent)
+    context.setInputValue([typed, ...rest].filter(Boolean).join(", "), event.nativeEvent)
   }
 
   return (
@@ -752,4 +801,5 @@ export {
   ComboboxSeparator,
   ComboboxStatus,
   ComboboxTrigger,
+  ComboboxValue,
 }

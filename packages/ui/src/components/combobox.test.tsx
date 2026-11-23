@@ -20,6 +20,7 @@ interface TagPickerProps {
   readOnly?: boolean
   commaAdds?: boolean
   creatable?: boolean
+  maxLength?: number
   onChange?: (tags: Tag[]) => void
   onCreate?: (names: string[]) => void
 }
@@ -84,6 +85,7 @@ async function loadPicker() {
     readOnly,
     commaAdds,
     creatable,
+    maxLength,
     onChange,
     onCreate,
   }: TagPickerProps) {
@@ -124,6 +126,7 @@ async function loadPicker() {
             placeholder="Add tags"
             commaAdds={commaAdds}
             creatable={creatable}
+            maxLength={maxLength}
           />
         </combobox.ComboboxChips>
 
@@ -298,6 +301,19 @@ describe("Combobox with multiple values", () => {
     await view.unmount()
   })
 
+  test("a paste keeps the text typed before it, and terms longer than the input takes", async () => {
+    const TagPicker = await loadPicker()
+    const view = await render(<TagPicker maxLength={6} />)
+
+    await type(getInput(), "So")
+    await paste(getInput(), "React, Vue, Svelte Kit")
+
+    expect(readChips()).toEqual(["React", "Vue"])
+    expect(getInput().value).toBe("So, Svelte Kit")
+
+    await view.unmount()
+  })
+
   test("a read-only field keeps its chips and shows no remove button", async () => {
     const TagPicker = await loadPicker()
     const onChange = mock()
@@ -357,6 +373,91 @@ describe("Combobox with multiple values", () => {
     expect(readChips()).toEqual(["React"])
     expect(onChange).not.toHaveBeenCalled()
     expect(document.querySelector('[role="listbox"]')).toBeNull()
+
+    await view.unmount()
+  })
+})
+
+describe("Combobox with multiple values, uncontrolled", () => {
+  async function loadUncontrolled() {
+    const combobox = await import("./combobox")
+
+    interface PickerProps {
+      onValueChange?: (tags: Tag[], details: { cancel: () => void }) => void
+      onInputValueChange?: (text: string, details: { cancel: () => void }) => void
+    }
+
+    function Picker({ onValueChange, onInputValueChange }: PickerProps) {
+      return (
+        <combobox.Combobox
+          multiple
+          items={TAGS}
+          autoHighlight
+          itemToStringLabel={(tag: Tag) => tag.name}
+          onValueChange={onValueChange}
+          onInputValueChange={onInputValueChange}
+        >
+          <combobox.ComboboxChips>
+            <combobox.ComboboxValue>
+              {(value: Tag[]) =>
+                value.map(tag => (
+                  <combobox.ComboboxChip key={tag.id} data-chip>
+                    {tag.name}
+                  </combobox.ComboboxChip>
+                ))
+              }
+            </combobox.ComboboxValue>
+            <combobox.ComboboxChipsInput aria-label="Tags" />
+          </combobox.ComboboxChips>
+          <combobox.ComboboxContent>
+            <combobox.ComboboxList>
+              {(tag: Tag) => (
+                <combobox.ComboboxItem key={tag.id} value={tag}>
+                  {tag.name}
+                </combobox.ComboboxItem>
+              )}
+            </combobox.ComboboxList>
+          </combobox.ComboboxContent>
+        </combobox.Combobox>
+      )
+    }
+
+    return Picker
+  }
+
+  test("renders its chips through ComboboxValue and adds a paste", async () => {
+    const Picker = await loadUncontrolled()
+    const view = await render(<Picker />)
+
+    await type(getInput(), "Vu")
+    await click(getOption("Vue"))
+    await paste(getInput(), "React, Svelte")
+
+    expect(readChips()).toEqual(["Vue", "React", "Svelte"])
+
+    await view.unmount()
+  })
+
+  test("keeps its value when onValueChange cancels the change", async () => {
+    const Picker = await loadUncontrolled()
+    const view = await render(<Picker onValueChange={(_tags, details) => details.cancel()} />)
+
+    await type(getInput(), "Vu")
+    await click(getOption("Vue"))
+    await paste(getInput(), "React, Svelte")
+
+    expect(readChips()).toEqual([])
+
+    await view.unmount()
+  })
+
+  test("keeps its text when onInputValueChange cancels the change", async () => {
+    const Picker = await loadUncontrolled()
+    const view = await render(<Picker onInputValueChange={(_text, details) => details.cancel()} />)
+
+    await type(getInput(), "Vu")
+
+    expect(getInput().value).toBe("")
 
     await view.unmount()
   })
