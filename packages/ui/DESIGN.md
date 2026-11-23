@@ -360,6 +360,13 @@ description naming its code part.
   (Shift selects a range, a function disables rows), `bulkActions` fills the bar and
   `isRowInactive` fades archived records. With a `storageKey`, the column picker the toolbar
   receives remembers its choice in `localStorage`. Every label is a prop with an English default.
+- **Rows in the reader's order.** `SortableDataTable` from `@underpin/ui/sortable-data-table` is a
+  `DataTable` whose rows drag into a new order, with the same head, columns and row links. The
+  name cell places the grip with `DataTableDragHandle`: in the cell's left gutter for a `box`
+  table, where the pointer picks up the whole row and the grip shows on hover for the keyboard,
+  or before the leading mark for a `handle` table, where only the grip picks a row up. The
+  lifted copy is a one-row table of the same columns. It lives apart from `DataTable` so a table
+  that never sorts never loads the drag library.
 - **State in the URL.** `@underpin/ui/data-table-search` keeps a table's state in search params
   with no router. One `createDataTableSearch` call per table takes the param names (`keys`, which
   may not repeat), the page sizes (`perPageOptions`), the default `perPage` and `sort`,
