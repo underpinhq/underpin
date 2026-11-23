@@ -75,13 +75,19 @@ export interface AreaRailProps {
   label: string
 
   /**
-   * The link the back row renders, such as a router's: `<Link to="/" />`. The row's classes,
-   * label and accessible name merge onto it. Where it leads is the caller's: the page the
-   * reader came from, or the product's home.
+   * The link the back row renders, such as a router's:
+   * `<Link to="/" activeOptions={{ exact: true }} />`. The row's classes, label and accessible
+   * name merge onto it. Where it leads is the caller's: the page the reader came from, or the
+   * product's home. A TanStack Router link to `/` needs `exact`: it matches every path by
+   * prefix and would mark the back row as the current page across the whole area.
    */
   back: ReactElement<ComponentProps<"a">>
 
-  /** The back row's accessible name, which says where it goes. "Leave settings" by default. */
+  /**
+   * The back row's accessible name, which says where it goes. "Leave" and the label by
+   * default ("Leave settings"). A name of your own must contain the label, so a reader who
+   * speaks the visible word can still reach the row.
+   */
   backLabel?: string
 
   /** The area's groups, each an `AreaRailGroup`. */
@@ -224,7 +230,11 @@ export interface ShellProps {
   /** Runs when the drawer opens or closes, from the toggle, a link or `navigationKey`. */
   onOpenChange?: (open: boolean) => void
 
-  /** Classes for the part of the wide rail that scrolls: `top` and `nav`. */
+  /**
+   * Classes for the part of the wide rail that scrolls: `top` and `nav`. It carries
+   * `view-transition-name: shell-rail`, and a view transition name must be unique on the page,
+   * so a second Shell renames it here (`[view-transition-name:preview-rail]`).
+   */
   railBodyClassName?: string
 
   /** The page, inside `<main>` on the shared content container. */
@@ -236,6 +246,7 @@ export interface ShellProps {
  * content. Under `lg` the rail gives way to one sticky bar holding the drawer toggle and the
  * `header`. The drawer and its scrim start below the bar and show the rail's rows and footer.
  * A plain click on any link in the drawer closes it, so a row needs no handler of its own.
+ * Render one Shell per document: its rail's view transition name must be unique on the page.
  */
 export function Shell({
   top,

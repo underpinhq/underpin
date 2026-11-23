@@ -307,6 +307,40 @@ describe("AreaRail", () => {
     await view.unmount()
   })
 
+  test("names the rail body from `railBodyClassName` for a second Shell", async () => {
+    const { Shell } = await import("./shell")
+    const view = await render(
+      <Shell
+        nav={<nav aria-label="Workspace" />}
+        railBodyClassName="[view-transition-name:preview-rail]"
+      >
+        <h1>Preview</h1>
+      </Shell>,
+    )
+
+    const body = document.querySelector('aside nav[aria-label="Workspace"]')?.parentElement
+    expect(body?.className).toContain("[view-transition-name:preview-rail]")
+    expect(body?.className).not.toContain("[view-transition-name:shell-rail]")
+
+    await view.unmount()
+  })
+
+  test("builds the back row's default name from the label", async () => {
+    const { AreaRail } = await import("./shell")
+    const view = await render(
+      // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- the rail adds the label and the name
+      <AreaRail label="Admin" back={<a href="#home" />}>
+        {null}
+      </AreaRail>,
+    )
+
+    expect(document.querySelector('a[href="#home"]')?.getAttribute("aria-label")).toBe(
+      "Leave admin",
+    )
+
+    await view.unmount()
+  })
+
   test("shows the same rail in the phone drawer", async () => {
     const view = await render(await renderAreaRailElement())
 

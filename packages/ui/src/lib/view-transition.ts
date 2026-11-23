@@ -22,18 +22,26 @@ export function hasViewTransitionTypes() {
 }
 
 /**
- * The view transition types for a navigation from one area to another, or `false` for none.
- * Pass the area of each page, `undefined` for a page outside every area. A move between two
- * pages of one area leaves the rail still, and so does every move under `lg`, where the rail
- * is hidden and the drawer closes as the page changes. Hand it to the router from both
- * locations rather than from the link, so the browser's Back travels the way the links do:
- * TanStack Router's `defaultViewTransition.types`, for one.
+ * The view transition types for a navigation between two pages, or `false` for none. Pass the
+ * router's two locations and a function that names a location's area, `undefined` for a page
+ * outside every area. Answer from the two locations rather than from the link, so the
+ * browser's Back travels the way the links do: TanStack Router's `defaultViewTransition.types`
+ * hands this its `fromLocation` and `toLocation`.
+ *
+ * Nothing steps on the first page (no `from`), between two pages of one area, or under `lg`,
+ * where the rail is hidden and the drawer closes as the page changes. Nor does anything step
+ * without `matchMedia`, on the server or in a test without a DOM.
  */
-export function getAreaRailTypes(
-  from: string | undefined,
-  to: string | undefined,
+export function getAreaRailTypes<Location>(
+  from: Location | undefined,
+  to: Location,
+  findArea: (location: Location) => string | undefined,
 ): AreaRailType[] | false {
-  if (from === to || !matchesMedia(FROM_LG)) return false
+  if (from === undefined || !matchesMedia(FROM_LG)) return false
 
-  return [to ? "area-enter" : "area-leave"]
+  const fromArea = findArea(from)
+  const toArea = findArea(to)
+  if (fromArea === toArea) return false
+
+  return [toArea ? "area-enter" : "area-leave"]
 }

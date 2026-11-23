@@ -148,6 +148,8 @@ export default function Home() {
             </AreaRailGroup>
           </AreaRail>
         }
+        // A second Shell on one page renames its rail, since a view transition name is unique.
+        railBodyClassName="[view-transition-name:fixture-area-rail]"
       >
         <AreaRailSkeleton groups={[{ label: "Account", rows: 2 }]} />
         Area rail marker
