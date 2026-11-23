@@ -7,9 +7,9 @@ const pageVariants = variants({
 
   variants: {
     width: {
-      // Single-column forms and settings. Left off, the page runs full width: dashboards,
-      // lists, detail pages.
-      narrow: "max-w-3xl",
+      // Single-column forms and settings, centred in the content column. Left off, the page
+      // runs full width: dashboards, lists, detail pages.
+      narrow: "mx-auto max-w-3xl",
     },
   },
 })
