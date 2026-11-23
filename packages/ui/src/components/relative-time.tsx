@@ -3,12 +3,12 @@
 import { type ComponentProps, type ReactNode, useSyncExternalStore } from "react"
 import {
   type AgoStyle,
-  assertInstant,
   formatAgo,
   formatMoment,
   type MomentFormatOptions,
   type ZonedStamp,
 } from "../lib/day"
+import { assertInstant } from "../lib/instant"
 import { Badge } from "./badge"
 import { Tooltip } from "./tooltip"
 

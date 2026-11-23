@@ -1,4 +1,5 @@
 import { isDevelopment } from "./env"
+import { assertInstant, DAY_KEY } from "./instant"
 import { dateFormat, numberFormat, relativeFormat } from "./intl"
 
 /**
@@ -19,10 +20,10 @@ export function dateToDay(date: Date): string {
   return `${date.getFullYear()}-${month}-${day}`
 }
 
-// The readings below turn an instant into text for a person: how long ago it was, the full
-// moment, and the same moment on several clocks. Every one takes the clock it reads on as
-// `timeZone` (the reader's own by default) and the language as `locale` (the reader's by
-// default).
+// The readings below turn an instant, or a calendar day, into text for a person: how long ago
+// it was, the full moment, and the same moment on several clocks. Every one takes the language
+// as `locale`, and a reading made on a clock takes that clock as `timeZone` (both the reader's
+// own by default).
 
 export interface MomentFormatOptions {
   /** A BCP 47 language tag; the reader's own when left out. */
@@ -77,18 +78,6 @@ const DAY_MS = 24 * HOUR_MS
 
 /** Closer to now than this reads as now, since "0 seconds ago" reads as a glitch. */
 const NOW_MS = 10 * SECOND_MS
-
-const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/
-
-/**
- * Throws in development on a bare "YYYY-MM-DD": a reading of how long ago takes an instant,
- * and a day key parses as UTC midnight, which miscounts the day for every reader away from
- * Greenwich near midnight. A day goes through `formatDayAgo` instead.
- */
-export function assertInstant(date: Date | string) {
-  if (typeof date !== "string" || !DAY_KEY.test(date) || !isDevelopment()) return
-  throw new Error(`"${date}" is a calendar day, not an instant: read it with formatDayAgo.`)
-}
 
 /** Whole calendar days from one day key to another; negative when `to` comes first. */
 function countDays(from: string, to: string) {
