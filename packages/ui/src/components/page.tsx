@@ -14,7 +14,7 @@ const pageVariants = variants({
   },
 })
 
-type PageProps = ComponentProps<"div"> & VariantProps<typeof pageVariants>
+interface PageProps extends ComponentProps<"div">, VariantProps<typeof pageVariants> {}
 
 /**
  * The root of a workspace route: owns the vertical rhythm between the page header and its
