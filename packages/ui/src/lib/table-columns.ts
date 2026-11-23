@@ -1,7 +1,6 @@
 /**
- * Grid tracks for the columns of a `Table` or a `DataTable`. A table's rows are subgrids of one
- * grid, so a content-sized track is as wide as its widest cell in the table, the column's name
- * included.
+ * Grid tracks for the columns of a `Table` or a `DataTable`. A table's rows are subgrids of one grid, so a content-sized
+ * track is as wide as its widest cell in the table, the column's name included.
  */
 
 /**
@@ -14,21 +13,29 @@ export function figureColumn(floor: string) {
 }
 
 /**
- * A short label, such as a plan or a status: as wide as its longest value up to `cap`, where it
- * truncates, so a column of short values gives its room back to the name column.
+ * A short label, such as a tier or an advertiser name: as wide as its longest value up to `cap`,
+ * where it truncates, so a column of short names gives its room back to the name column.
  */
 export function labelColumn(cap = "12rem") {
   return `fit-content(${cap})`
 }
 
 /**
- * A figure, a date or a short state in a wide table: at least `floor` wide and as wide as its
- * widest cell past that, like `figureColumn`, plus `share` parts of the spare width, so the
- * columns spread out instead of packing against the table's end. The floor holds the column
- * still while the skeleton rows load. Pair it with `nameColumn`.
+ * A figure, a date or a short state in a wide table: as wide as its widest cell, like
+ * {@link figureColumn}, plus `share` parts of the spare width, so the columns spread out instead
+ * of packing against the table's end. Pair it with {@link nameColumn}.
  */
-export function shareColumn(floor: string, share = 1) {
-  return `minmax(max(${floor},max-content),${share}fr)`
+export function shareColumn(share = 1) {
+  return `minmax(max-content,${share}fr)`
+}
+
+/**
+ * A short label in a wide table: `floor` wide, plus `share` parts of the spare width, truncating
+ * past that. The track ignores its content, so the column holds still when data replaces the
+ * skeleton rows. Pair it with {@link nameColumn}.
+ */
+export function labelShareColumn(floor: string, share = 1) {
+  return `minmax(${floor},${share}fr)`
 }
 
 /**

@@ -345,7 +345,8 @@ description naming its code part.
   `figureColumn(floor)` for a figure, a date or a short state, which never wraps, and
   `labelColumn(cap)` for a short label, which truncates past the cap and leaves the rest of
   its room to the name column. In a wide table whose figures should spread out, they take
-  `shareColumn(floor)` and the name column `nameColumn()`, which split the spare width 1 to 3.
+  `shareColumn()`, short labels `labelShareColumn(floor)`, and the name column `nameColumn()`,
+  which split the spare width 1 to 3.
   The state (page, page size, sort, search, filters) is controlled: the
   package never reads the URL, and each app keeps it in its router's search params.
   `changeDataTableState` applies the paging rules (a new sort, search, filter or page size goes
