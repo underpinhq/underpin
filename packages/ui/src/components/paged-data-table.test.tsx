@@ -26,7 +26,7 @@ type View = "all" | "staff" | "archived"
 /** A query that has its page, which a test overrides part of. */
 function createQuery(query: Partial<PagedDataTableQuery<Account>> = {}) {
   return {
-    data: { rows: ACCOUNTS, total: 60 },
+    data: { items: ACCOUNTS, total: 60 },
     error: null,
     isPending: false,
     isPlaceholderData: false,
@@ -131,14 +131,14 @@ describe("PagedDataTable", () => {
   })
 
   test("says the table is empty when nothing narrows it", async () => {
-    await renderExample({ query: createQuery({ data: { rows: [], total: 0 } }) })
+    await renderExample({ query: createQuery({ data: { items: [], total: 0 } }) })
     expect(readMessage()).toContain("No accounts yet")
   })
 
   test("says a search matches nothing, with the hint, and clears it back to page 1", async () => {
     const { onSearchChange } = await renderExample({
       search: { query: "zed", page: 3, sort: "name" },
-      query: createQuery({ data: { rows: [], total: 0 } }),
+      query: createQuery({ data: { items: [], total: 0 } }),
       filtered: { title: "No account matches", hint: "Try a name or an email." },
     })
 
@@ -154,7 +154,7 @@ describe("PagedDataTable", () => {
   test("treats a view with no empty message as a filter, and clears it to the first view", async () => {
     const { onSearchChange } = await renderExample({
       search: { status: "staff" },
-      query: createQuery({ data: { rows: [], total: 0 } }),
+      query: createQuery({ data: { items: [], total: 0 } }),
       views: VIEWS,
       filtered: { title: "No account matches", hint: "Unused", clearLabel: "Show all" },
     })
@@ -165,10 +165,54 @@ describe("PagedDataTable", () => {
     expect(onSearchChange.mock.calls[0]?.[0]).toMatchObject({ status: undefined, query: undefined })
   })
 
+  test("treats a view that narrows as a filter, even with an empty message of its own", async () => {
+    const { onSearchChange } = await renderExample({
+      search: { status: "archived" },
+      query: createQuery({ data: { items: [], total: 0 } }),
+      views: {
+        ...VIEWS,
+        options: [VIEWS.options[0], { ...VIEWS.options[2], narrows: true }],
+      },
+    })
+
+    expect(readMessage()).toContain("Nothing matches")
+    await click(getButton("Clear filters"))
+    expect(onSearchChange.mock.calls[0]?.[0]).toMatchObject({ status: undefined })
+  })
+
+  test("keeps a view that does not narrow when it clears a search", async () => {
+    const { onSearchChange } = await renderExample({
+      search: { status: "staff", query: "zed" },
+      query: createQuery({ data: { items: [], total: 0 } }),
+      views: {
+        ...VIEWS,
+        options: [VIEWS.options[0], { ...VIEWS.options[1], narrows: false }],
+      },
+    })
+
+    await click(getButton("Clear filters"))
+    const written = onSearchChange.mock.calls[0]?.[0] ?? {}
+    expect(written).toMatchObject({ query: undefined })
+    expect("status" in written).toBe(false)
+  })
+
+  test("says a view that does not narrow is empty, with no empty message of its own", async () => {
+    await renderExample({
+      search: { status: "staff" },
+      query: createQuery({ data: { items: [], total: 0 } }),
+      views: {
+        ...VIEWS,
+        options: [VIEWS.options[0], { ...VIEWS.options[1], narrows: false }],
+      },
+    })
+
+    expect(readMessage()).toContain("No accounts yet")
+  })
+
   test("says a view with its own empty message is empty, keeping the table's glyph", async () => {
     await renderExample({
       search: { status: "archived" },
-      query: createQuery({ data: { rows: [], total: 0 } }),
+      query: createQuery({ data: { items: [], total: 0 } }),
       views: VIEWS,
     })
 
@@ -207,7 +251,7 @@ describe("PagedDataTable", () => {
     const { onSearchChange } = await renderExample({
       table: createDataTableSearch({ keys: { query: "q" }, clearValue: null }),
       search: { q: "zed", status: "staff" },
-      query: createQuery({ data: { rows: [], total: 0 } }),
+      query: createQuery({ data: { items: [], total: 0 } }),
       views: VIEWS,
     })
 
@@ -223,7 +267,7 @@ describe("PagedDataTable", () => {
         writeFilters: filters => ({ plan: filters.plan?.[0] }),
       }),
       search: { plan: "pro" },
-      query: createQuery({ data: { rows: [], total: 0 } }),
+      query: createQuery({ data: { items: [], total: 0 } }),
     })
 
     expect(readMessage()).toContain("Nothing matches")

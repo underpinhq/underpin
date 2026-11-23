@@ -104,7 +104,7 @@ export function DataTables() {
         table={SITE_TABLE_SEARCH}
         search={search}
         query={{
-          data: { rows: QUERY_SITES, total: 1 },
+          data: { items: QUERY_SITES, total: 1 },
           error: null,
           isPending: false,
           isPlaceholderData: false,

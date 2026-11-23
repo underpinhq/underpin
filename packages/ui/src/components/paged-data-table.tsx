@@ -65,10 +65,13 @@ export function DataTableViews<Value extends string>({
   )
 }
 
-/** What the table reads from the query of one page. A TanStack Query result fits as it is. */
+/**
+ * What the table reads from the query of one page. A TanStack Query result fits as it is, for
+ * an API that answers `{ items, total }`; another shape maps onto it with the query's `select`.
+ */
 export interface PagedDataTableQuery<TData> {
   /** This page's rows, and how many match across every page. */
-  data?: { rows: TData[]; total: number }
+  data?: { items: TData[]; total: number }
   error: unknown
   isPending: boolean
   /** True while a page's rows stand in for the next one, which a dimmed body shows. */
@@ -85,12 +88,16 @@ export interface PagedDataTableEmpty {
 }
 
 export interface PagedDataTableView<Value extends string = string> extends DataTableView<Value> {
-  /**
-   * The parts of the empty message this view says instead of the table's own. A view other
-   * than the first with none narrows the first: with no rows it shows the filtered message,
-   * whose button returns to the first view.
-   */
+  /** The parts of the empty message this view says instead of the table's own. */
   empty?: Partial<PagedDataTableEmpty>
+  /**
+   * The view is a filter over the first view ("Staff" within "All"): with no rows it shows the
+   * filtered message, and "Clear filters" returns to the first view. False makes it a list of
+   * its own ("Churned" beside "Active"): with no rows it shows its empty message, and "Clear
+   * filters" keeps it. Defaults to true for a view with no `empty` of its own. The first view
+   * never narrows.
+   */
+  narrows?: boolean
 }
 
 export interface PagedDataTableViews<Value extends string = string> {
@@ -189,8 +196,7 @@ export function PagedDataTable<TData extends RowData, Value extends string = str
   const view = findView(views, search)
   const firstView = views?.options[0]
 
-  // A view with no empty message of its own is a filter over the first view.
-  const viewNarrows = view !== undefined && view !== firstView && !view.empty
+  const viewNarrows = view !== undefined && view !== firstView && (view.narrows ?? !view.empty)
   const searched = !!state.search?.trim()
 
   function writeView(value: Value | undefined) {
@@ -262,7 +268,7 @@ export function PagedDataTable<TData extends RowData, Value extends string = str
 
   return (
     <DataTable
-      data={query.data?.rows ?? NO_ROWS}
+      data={query.data?.items ?? NO_ROWS}
       pagination={{ type: "pages", total: query.data?.total }}
       loading={query.isPending || query.isPlaceholderData}
       message={renderMessage()}

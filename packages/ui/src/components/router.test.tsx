@@ -84,7 +84,7 @@ describe("RouterPagedDataTable", () => {
           table={table}
           search={search}
           query={{
-            data: { rows: [{ id: "user_1", name: "Ada" }], total: 60 },
+            data: { items: [{ id: "user_1", name: "Ada" }], total: 60 },
             error: null,
             isPending: false,
             isPlaceholderData: false,
