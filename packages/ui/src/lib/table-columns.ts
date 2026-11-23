@@ -1,6 +1,7 @@
 /**
- * Grid tracks for the columns of a `Table` or a `DataTable`. A table's rows are subgrids of one grid, so a content-sized
- * track is as wide as its widest cell in the table, the column's name included.
+ * Grid tracks for the columns of a `Table` or a `DataTable`. A table's rows are subgrids of one
+ * grid, so a content-sized track is as wide as its widest cell in the table, the column's name
+ * included.
  */
 
 /**
@@ -14,7 +15,10 @@ export function figureColumn(floor: string) {
 
 /**
  * A short label, such as a tier or an advertiser name: as wide as its longest value up to `cap`,
- * where it truncates, so a column of short names gives its room back to the name column.
+ * where it truncates, so a column of short names gives its room back to the name column. The
+ * track follows its content, so it changes width when data replaces the skeleton rows and can
+ * end up narrower than `cap`. A column that must hold still takes a fixed width or
+ * {@link labelShareColumn}.
  */
 export function labelColumn(cap = "12rem") {
   return `fit-content(${cap})`

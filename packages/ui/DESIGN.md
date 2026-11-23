@@ -344,10 +344,10 @@ description naming its code part.
   priority from the meta. `@underpin/ui/table-columns` sizes a column to its content:
   `figureColumn(floor)` for a figure, a date or a short state, which never wraps, and
   `labelColumn(cap)` for a short label, which truncates past the cap and leaves the rest of
-  its room to the name column. In a wide table whose figures should spread out, they take
-  `shareColumn()`, short labels `labelShareColumn(floor)`, and the name column `nameColumn()`,
-  which split the spare width 1 to 3.
-  The state (page, page size, sort, search, filters) is controlled: the
+  its room to the name column but changes width as the rows load. In a wide table whose figures
+  should spread out, they take `shareColumn()`, short labels `labelShareColumn(floor)`, and the
+  name column `nameColumn()`, which split the spare width 1 to 3. The state (page, page size,
+  sort, search, filters) is controlled: the
   package never reads the URL, and each app keeps it in its router's search params.
   `changeDataTableState` applies the paging rules (a new sort, search, filter or page size goes
   back to page 1), and the table moves a page past the end to the last page, with
