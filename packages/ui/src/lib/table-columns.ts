@@ -20,3 +20,20 @@ export function figureColumn(floor: string) {
 export function labelColumn(cap = "12rem") {
   return `fit-content(${cap})`
 }
+
+/**
+ * A figure, a date or a short state in a wide table: as wide as its widest cell, like
+ * `figureColumn`, plus `share` parts of the spare width, so the columns spread out instead of
+ * packing against the table's end. Pair it with `nameColumn`.
+ */
+export function shareColumn(share = 1) {
+  return `minmax(max-content,${share}fr)`
+}
+
+/**
+ * The name column of a table whose other columns take a share of the spare width: `share` parts
+ * of it, so the name stays the widest column without taking every spare pixel.
+ */
+export function nameColumn(share = 3) {
+  return `minmax(0,${share}fr)`
+}
