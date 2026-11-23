@@ -155,21 +155,22 @@ export default function Home() {
         Area rail marker
       </Shell>
 
-      <PerformanceCard
-        strip={
-          <StatStrip variant="track">
-            <StatStripItem
-              label="Performance marker"
-              value={12}
-              trend={<Trend id="trend-marker" change={0.06} />}
-            />
-          </StatStrip>
-        }
-        isLoading
-      />
+      <StatStrip>
+        <StatStripItem
+          label="Performance marker"
+          value={12}
+          trend={<Trend id="trend-marker" change={0.06} />}
+        />
+      </StatStrip>
       <PerformanceCard
         series={[
-          { id: "visitors", label: "Series marker", value: 34, trend: <Trend change={-0.02} /> },
+          {
+            id: "visitors",
+            label: "Series marker",
+            value: 34,
+            tooltip: "Visitors in the range",
+            trend: <Trend change={-0.02} />,
+          },
         ]}
         isLoading
       />
