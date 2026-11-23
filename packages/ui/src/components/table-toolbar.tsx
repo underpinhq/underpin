@@ -101,8 +101,8 @@ interface TableFacetFilterProps {
 /**
  * A column filter in the toolbar, 32px like a button. Off, it is a dashed button with a plus;
  * on, it shows the chosen value, or how many are chosen, after a divider. Its menu ticks values
- * on and off, or with `multiple={false}` picks one, and clears the filter. A filter with a relation (is not, contains) is a
- * `TableFilterChip`.
+ * on and off, or with `multiple={false}` picks one, and clears the filter. A filter with a
+ * relation (is not, contains) is a `TableFilterChip`.
  */
 export function TableFacetFilter({
   label,
@@ -153,7 +153,12 @@ export function TableFacetFilter({
         ) : (
           <MenuRadioGroup
             value={chosen[0]?.value ?? null}
-            onValueChange={(picked: string) => onValueChange([picked])}
+            onValueChange={(picked: string) => {
+              // Picking the one chosen value again changes nothing, so it writes nothing. A pick
+              // from several values (a hand-edited URL) still narrows them to one.
+              if (value.length === 1 && value[0] === picked) return
+              onValueChange([picked])
+            }}
           >
             {options.map(option => (
               <MenuRadioItem key={option.value} value={option.value} closeOnClick>

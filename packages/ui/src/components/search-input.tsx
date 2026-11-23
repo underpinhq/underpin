@@ -2,6 +2,7 @@
 
 import {
   type ComponentProps,
+  type CompositionEvent,
   type KeyboardEvent,
   useEffect,
   useEffectEvent,
@@ -19,7 +20,8 @@ type SearchInputProps = Omit<ComponentProps<typeof Input>, "value" | "onChange">
   onValueChange: (value: string) => void
   /**
    * Milliseconds the typing pauses before `onValueChange` runs, for a search that loads a list.
-   * Enter, the clear button and an emptied field apply at once. Left out, every key applies.
+   * Enter, the clear button and an emptied field apply at once. Text an input method is still
+   * composing waits until the composition ends. Left out, every key applies.
    */
   debounce?: number
 }
@@ -72,6 +74,8 @@ function DebouncedSearchField({
   value,
   onValueChange,
   onKeyDown,
+  onCompositionStart,
+  onCompositionEnd,
   debounce,
   ...props
 }: DebouncedSearchFieldProps) {
@@ -79,6 +83,9 @@ function DebouncedSearchField({
   const [seen, setSeen] = useState(value)
   const [written, setWritten] = useState(value)
   const [urgent, setUrgent] = useState(false)
+  // An input method (Japanese, Chinese, Korean) holds half-composed text until the reader
+  // confirms a candidate, so nothing is handed on before the composition ends.
+  const [composing, setComposing] = useState(false)
 
   if (value !== seen) {
     setSeen(value)
@@ -97,15 +104,28 @@ function DebouncedSearchField({
   })
 
   useEffect(() => {
-    if (text === written) return
+    if (text === written || composing) return
 
     const timer = setTimeout(() => write(text), urgent || !text ? 0 : debounce)
     return () => clearTimeout(timer)
-  }, [text, written, urgent, debounce])
+  }, [text, written, urgent, composing, debounce])
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     onKeyDown?.(event)
-    if (event.key === "Enter" && !event.defaultPrevented) setUrgent(true)
+    // An Enter that confirms a candidate belongs to the input method, not to the search.
+    if (event.key === "Enter" && !event.defaultPrevented && !event.nativeEvent.isComposing) {
+      setUrgent(true)
+    }
+  }
+
+  function handleCompositionStart(event: CompositionEvent<HTMLInputElement>) {
+    onCompositionStart?.(event)
+    setComposing(true)
+  }
+
+  function handleCompositionEnd(event: CompositionEvent<HTMLInputElement>) {
+    onCompositionEnd?.(event)
+    setComposing(false)
   }
 
   return (
@@ -116,6 +136,8 @@ function DebouncedSearchField({
         setUrgent(false)
       }}
       onKeyDown={handleKeyDown}
+      onCompositionStart={handleCompositionStart}
+      onCompositionEnd={handleCompositionEnd}
       {...props}
     />
   )

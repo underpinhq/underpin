@@ -122,6 +122,29 @@ describe("TableFacetFilter", () => {
 
     await view.unmount()
   })
+
+  test("writes nothing when the chosen value is picked again", async () => {
+    const { TableFacetFilter } = await import("./table-toolbar")
+    const onValueChange = mock((_value: string[]) => {})
+
+    const view = await render(
+      <TableFacetFilter
+        label="Tier"
+        options={OPTIONS}
+        value={["free"]}
+        multiple={false}
+        onValueChange={onValueChange}
+      />,
+    )
+
+    await click(getTrigger())
+    const free = document.querySelector<HTMLElement>('[role="menuitemradio"]')
+    if (!free) throw new Error("No Free option")
+    await click(free)
+    expect(onValueChange).not.toHaveBeenCalled()
+
+    await view.unmount()
+  })
 })
 
 describe("TableFilterChip", () => {

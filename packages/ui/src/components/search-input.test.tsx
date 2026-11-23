@@ -103,6 +103,31 @@ describe("SearchInput with debounce", () => {
     await view.unmount()
   })
 
+  test("waits for an input method to finish composing", async () => {
+    const { act, calls, input, view, type, wait } = await renderSearch()
+
+    await act(async () => {
+      input.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }))
+    })
+    await type("にほ")
+    await act(async () => {
+      input.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true, isComposing: true }),
+      )
+    })
+    await wait(80)
+    expect(calls).toEqual([])
+
+    await type("日本")
+    await act(async () => {
+      input.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }))
+    })
+    await wait(80)
+    expect(calls).toEqual(["日本"])
+
+    await view.unmount()
+  })
+
   test("takes a value changed from outside, as Back does", async () => {
     const { act, calls, input, view, wait, outside } = await renderSearch("acme")
 
