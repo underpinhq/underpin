@@ -28,6 +28,7 @@ describe("BreakdownCardTabs", () => {
             title="Devices"
             actions={
               <BreakdownCardTabs
+                aria-label="Devices"
                 options={OPTIONS}
                 value={value}
                 onChange={next => changes.push(next)}
@@ -50,6 +51,7 @@ describe("BreakdownCardTabs", () => {
     expect(panel?.getAttribute("aria-labelledby")).toBe(browser?.id ?? "")
     expect(os?.id).not.toBe(browser?.id ?? "")
     expect(document.querySelector('[role="tablist"]')?.className).toContain("justify-end")
+    expect(document.querySelector('[role="tablist"]')?.getAttribute("aria-label")).toBe("Devices")
     expect(await listAxeViolations()).toEqual([])
 
     if (!os) throw new Error("No second tab")

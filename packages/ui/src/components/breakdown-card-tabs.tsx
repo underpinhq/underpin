@@ -49,6 +49,11 @@ export function BreakdownCardTab({ selected, ...props }: BreakdownCardTabProps) 
 }
 
 interface BreakdownCardTabsProps<T extends string> {
+  /**
+   * Names the tab row for a screen reader, usually the card's title, so a page of cards does not
+   * read out a run of unnamed tab lists.
+   */
+  "aria-label"?: string
   options: readonly { value: T; label: string }[]
   /** The active tab: one of the options, or the value of a tab passed as `children`. */
   value: T | (string & {})
@@ -74,6 +79,7 @@ export function BreakdownCardTabs<T extends string>({
   onChange,
   children,
   scroll,
+  "aria-label": label,
 }: BreakdownCardTabsProps<T>) {
   return (
     <Tabs
@@ -89,6 +95,7 @@ export function BreakdownCardTabs<T extends string>({
           A scrolling row clips its tabs, so it pads 1px all round, and its margins give the
           pixel back: a focused tab's outline reaches 1px past the tab. */}
       <TabsList
+        aria-label={label}
         variant="plain"
         size="sm"
         className={cn(
