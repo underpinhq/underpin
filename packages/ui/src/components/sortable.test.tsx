@@ -11,7 +11,11 @@ interface RowProps {
   name: string
 }
 
-async function renderList(activator: SortableActivator, moves: [number, number][]) {
+async function renderList(
+  activator: SortableActivator,
+  moves: [number, number][],
+  disabled = false,
+) {
   const { DragHandle, SortableList, useSortableItem } = await import("./sortable")
 
   function Row({ id, name }: RowProps) {
@@ -32,6 +36,7 @@ async function renderList(activator: SortableActivator, moves: [number, number][
       noun="page"
       describe={index => NAMES[index]}
       activator={activator}
+      disabled={disabled}
       onMove={(from, to) => moves.push([from, to])}
     >
       <ul>
@@ -83,6 +88,19 @@ describe("SortableList", () => {
 
     expect(moves).toEqual([])
     expect(document.body.textContent).not.toContain("Moved")
+
+    await view.unmount()
+  })
+
+  test("a disabled list moves nothing from the keyboard and marks its grips", async () => {
+    const moves: [number, number][] = []
+    const view = await renderList("handle", moves, true)
+
+    await press(findHandle("Docs"), "ArrowDown")
+
+    expect(moves).toEqual([])
+    expect(document.body.textContent).not.toContain("Moved")
+    expect(findHandle("Docs")?.getAttribute("aria-disabled")).toBe("true")
 
     await view.unmount()
   })

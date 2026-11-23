@@ -165,6 +165,7 @@ export function SortableList({
     : `To move the ${noun} up or down, press the arrow keys.`
 
   function step(id: string, offset: -1 | 1) {
+    if (disabled) return
     const from = ids.indexOf(id)
     const to = from + offset
     if (from < 0 || to < 0 || to >= ids.length) return
