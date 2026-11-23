@@ -137,8 +137,10 @@ export function SortableDataTable<TData extends RowData>({
 
   function renderOverlay(index: number) {
     const row = data[index]
-    const name = describe(index)
-    if (!row || !name) return
+    if (!row) return
+    // A row whose label is still blank (a field with no name yet) is named by its id.
+    // oxlint-disable-next-line typescript/prefer-nullish-coalescing
+    const name = describe(index) || getRowId(row)
 
     return (
       <DragHandleContext value={{ ...settings, name }}>

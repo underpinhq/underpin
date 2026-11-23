@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test"
-import { listAxeViolations, press, registerDom, render } from "../test-dom"
+import { click, listAxeViolations, press, registerDom, render } from "../test-dom"
 import type { SortableActivator } from "./sortable"
 import type { SortableDataTableProps } from "./sortable-data-table"
 
@@ -44,7 +44,7 @@ async function getColumns() {
     }),
     helper.accessor("key", {
       header: "Key",
-      meta: { width: "8rem" },
+      meta: { width: "8rem", sortable: true },
       cell: ({ getValue }) => <TableCell>{getValue()}</TableCell>,
     }),
   ])
@@ -76,6 +76,17 @@ async function renderExample(activator: SortableActivator, props: ExampleProps =
   return { moves }
 }
 
+/** Presses a key with its `code` too, which the keyboard drag reads: Space, the arrows, Escape. */
+async function pressCode(element: Element, code: string) {
+  const { act } = await import("react")
+  const key = code === "Space" ? " " : code
+
+  await act(async () => {
+    element.dispatchEvent(new KeyboardEvent("keydown", { key, code, bubbles: true }))
+    await new Promise(resolve => setTimeout(resolve, 20))
+  })
+}
+
 function findHandle(name: string) {
   return document.querySelector<HTMLElement>(`button[aria-label="Reorder ${name}"]`)
 }
@@ -102,6 +113,54 @@ describe("SortableDataTable", () => {
     expect(document.querySelector('[aria-live="assertive"]')?.textContent).toBe(
       "Moved Logo to position 3 of 3.",
     )
+  })
+
+  test("a box row lifts as a one-row copy of the same columns and leaves a blank slot", async () => {
+    const { moves } = await renderExample("box")
+
+    const handle = findHandle("Logo")
+    if (!handle) throw new Error("No grip for Logo")
+    handle.focus()
+    await pressCode(handle, "Space")
+
+    const copy = document.querySelector('[role="list"][aria-label="Logo"]')
+    expect(copy?.querySelectorAll('[role="listitem"]')).toHaveLength(1)
+    expect(copy?.querySelectorAll('[role="listitem"] > *')).toHaveLength(2)
+    expect(copy?.querySelector('[role="columnheader"]')).toBeNull()
+    expect(handle.closest('[role="row"]')?.className).toContain("*:invisible")
+
+    await pressCode(handle, "Escape")
+
+    expect(document.querySelector('[role="list"][aria-label="Logo"]')).toBeNull()
+    expect(moves).toEqual([])
+  })
+
+  test("names the lifted copy by the row's id when its label is blank", async () => {
+    await renderExample("box", { getRowLabel: field => (field.id === "field_2" ? "" : field.name) })
+
+    const handle = findHandle("")
+    if (!handle) throw new Error("No grip for the blank row")
+    handle.focus()
+    await pressCode(handle, "Space")
+
+    expect(document.querySelector('[role="list"][aria-label="field_2"]')).not.toBeNull()
+    await pressCode(handle, "Escape")
+  })
+
+  test("still sorts by a column's head", async () => {
+    const sorts: unknown[] = []
+    await renderExample("handle", {
+      state: {},
+      onStateChange: state => sorts.push(state.sort),
+    })
+
+    const head = [...document.querySelectorAll<HTMLElement>("th button")].find(
+      button => button.textContent === "Key",
+    )
+    if (!head) throw new Error("No sort button on Key")
+    await click(head)
+
+    expect(sorts).toEqual([{ id: "key", desc: false }])
   })
 
   test("names each grip through the labels", async () => {
