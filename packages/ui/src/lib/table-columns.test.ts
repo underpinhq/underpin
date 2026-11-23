@@ -18,9 +18,9 @@ describe("labelColumn", () => {
 })
 
 describe("shareColumn", () => {
-  test("fits its widest cell and takes a share of the spare width", () => {
-    expect(shareColumn()).toBe("minmax(max-content,1fr)")
-    expect(shareColumn(2)).toBe("minmax(max-content,2fr)")
+  test("fits its widest cell past its floor and takes a share of the spare width", () => {
+    expect(shareColumn("5rem")).toBe("minmax(max(5rem,max-content),1fr)")
+    expect(shareColumn("4rem", 2)).toBe("minmax(max(4rem,max-content),2fr)")
   })
 })
 

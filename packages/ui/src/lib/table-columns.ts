@@ -22,12 +22,13 @@ export function labelColumn(cap = "12rem") {
 }
 
 /**
- * A figure, a date or a short state in a wide table: as wide as its widest cell, like
- * `figureColumn`, plus `share` parts of the spare width, so the columns spread out instead of
- * packing against the table's end. Pair it with `nameColumn`.
+ * A figure, a date or a short state in a wide table: at least `floor` wide and as wide as its
+ * widest cell past that, like `figureColumn`, plus `share` parts of the spare width, so the
+ * columns spread out instead of packing against the table's end. The floor holds the column
+ * still while the skeleton rows load. Pair it with `nameColumn`.
  */
-export function shareColumn(share = 1) {
-  return `minmax(max-content,${share}fr)`
+export function shareColumn(floor: string, share = 1) {
+  return `minmax(max(${floor},max-content),${share}fr)`
 }
 
 /**
