@@ -6,16 +6,23 @@ const pingVariants = variants({
   base: "relative flex shrink-0 rounded-full",
 
   variants: {
+    /**
+     * The status tones, plus `brand`: a data colour, for a dot that marks a place or a series
+     * rather than a state, such as a city on a map. It stays out of the shared `Tone`, which
+     * other components read as a meaning.
+     */
     tone: {
       success: "text-success",
       warning: "text-warning",
       danger: "text-danger",
       neutral: "text-ink-muted",
-    } satisfies Record<Tone, string>,
+      brand: "text-brand",
+    } satisfies Record<Tone | "brand", string>,
     size: {
       sm: "size-1.5",
       md: "size-2",
       lg: "size-2.5",
+      xl: "size-3.5",
     },
     /**
      * An outline in the surface colour, for a dot laid over an image or another element.
