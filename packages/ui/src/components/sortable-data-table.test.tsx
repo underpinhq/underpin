@@ -74,17 +74,54 @@ async function renderExample(props: ExampleProps = {}) {
   return { moves }
 }
 
-/** Puts a finger down on an element and leaves it there, as the start of a drag. */
-async function touch(element: Element) {
+/** Dispatches an event inside `act`, then waits, so timers and renders it starts settle. */
+async function dispatch(target: EventTarget, event: Event, wait = 20) {
   const { act } = await import("react")
-  const point = new Touch({ identifier: 0, target: element, clientX: 10, clientY: 10 })
 
   await act(async () => {
-    element.dispatchEvent(
-      new TouchEvent("touchstart", { bubbles: true, cancelable: true, touches: [point] }),
-    )
-    await new Promise(resolve => setTimeout(resolve, 20))
+    target.dispatchEvent(event)
+    await new Promise(resolve => setTimeout(resolve, wait))
   })
+}
+
+/** A finger on an element at a point, starting (`touchstart`) or moving (`touchmove`). */
+function createTouchEvent(type: string, element: Element, clientY: number) {
+  const point = new Touch({ identifier: 0, target: element, clientX: 10, clientY })
+  return new TouchEvent(type, { bubbles: true, cancelable: true, touches: [point] })
+}
+
+function createMouseEvent(type: string, clientY: number) {
+  return new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: 10, clientY })
+}
+
+/** Counts the clicks that reach the row link of a row. */
+function countClicks(name: string) {
+  const link = [...document.querySelectorAll<HTMLElement>("[data-row-link]")].find(
+    element => element.textContent === name,
+  )
+  if (!link) throw new Error(`No row link for ${name}`)
+  const clicks = { count: 0 }
+  link.addEventListener("click", event => {
+    event.preventDefault()
+    clicks.count += 1
+  })
+  return { link, clicks }
+}
+
+function findCopy(name: string) {
+  return document.querySelector(`[role="list"][aria-label="${name}"]`)
+}
+
+/**
+ * The cells the table's gutter classes reach, found with the selectors Tailwind writes for them:
+ * `[&_<selector>]:pl-7` becomes `<table> <selector>`.
+ */
+function findGutterCells(table: Element): (Element | null)[] {
+  const selectors = [...table.classList]
+    .map(name => /^\[&_(.+)\]:pl-7$/.exec(name)?.[1])
+    .filter(selector => selector !== undefined)
+    .map(selector => `:scope ${selector.replaceAll("_", " ")}`)
+  return selectors.flatMap(selector => [...table.querySelectorAll(selector)])
 }
 
 /**
@@ -128,14 +165,16 @@ describe("SortableDataTable", () => {
     )
   })
 
-  test("a finger on the grip lifts the row at once as a one-row copy, leaving a blank slot", async () => {
+  test("a finger that moves 2px on the grip lifts the row as a one-row copy, leaving a slot", async () => {
     const { moves } = await renderExample()
 
     const handle = findHandle("Logo")
     if (!handle) throw new Error("No grip for Logo")
-    await touch(handle)
+    await dispatch(handle, createTouchEvent("touchstart", handle, 10))
+    expect(findCopy("Logo")).toBeNull()
+    await dispatch(handle, createTouchEvent("touchmove", handle, 14))
 
-    const copy = document.querySelector('[role="list"][aria-label="Logo"]')
+    const copy = findCopy("Logo")
     expect(copy?.querySelectorAll('[role="listitem"]')).toHaveLength(1)
     expect(copy?.querySelectorAll('[role="listitem"] > *')).toHaveLength(2)
     expect(copy?.querySelector('[role="columnheader"]')).toBeNull()
@@ -143,19 +182,58 @@ describe("SortableDataTable", () => {
 
     await cancelDrag()
 
-    expect(document.querySelector('[role="list"][aria-label="Logo"]')).toBeNull()
+    expect(findCopy("Logo")).toBeNull()
     expect(moves).toEqual([])
   })
 
-  test("a finger elsewhere on the row waits for a long press, so a swipe still scrolls", async () => {
+  test("a tap or a click on the grip opens the row, and a key press on it does not", async () => {
+    await renderExample()
+    const { clicks } = countClicks("Logo")
+
+    const handle = findHandle("Logo")
+    if (!handle) throw new Error("No grip for Logo")
+    await dispatch(handle, createTouchEvent("touchstart", handle, 10))
+    await dispatch(handle, new TouchEvent("touchend", { bubbles: true, cancelable: true }))
+    await dispatch(handle, new MouseEvent("click", { bubbles: true, detail: 1 }))
+
+    expect(findCopy("Logo")).toBeNull()
+    expect(clicks.count).toBe(1)
+
+    await dispatch(handle, new MouseEvent("click", { bubbles: true, detail: 0 }))
+    expect(clicks.count).toBe(1)
+  })
+
+  test("a finger elsewhere on the row lifts it after a 250ms press, not before", async () => {
     await renderExample()
 
-    const link = document.querySelector('a[href="/fields/field_2"]')
-    if (!link) throw new Error("No row link for Logo")
-    await touch(link)
+    const { link } = countClicks("Logo")
+    await dispatch(link, createTouchEvent("touchstart", link, 10), 100)
+    expect(findCopy("Logo")).toBeNull()
 
-    expect(document.querySelector('[role="list"][aria-label="Logo"]')).toBeNull()
+    await dispatch(document, new Event("noop"), 250)
+    expect(findCopy("Logo")).not.toBeNull()
     await cancelDrag()
+  })
+
+  test("a pointer that moves under 6px clicks the row, and one that moves further drags it", async () => {
+    await renderExample()
+    const { link, clicks } = countClicks("Logo")
+
+    await dispatch(link, createMouseEvent("mousedown", 10))
+    await dispatch(document, createMouseEvent("mousemove", 14))
+    expect(findCopy("Logo")).toBeNull()
+    await dispatch(document, createMouseEvent("mouseup", 14))
+    await dispatch(link, new MouseEvent("click", { bubbles: true, detail: 1 }), 60)
+    expect(clicks.count).toBe(1)
+
+    await dispatch(link, createMouseEvent("mousedown", 10))
+    await dispatch(document, createMouseEvent("mousemove", 20))
+    expect(findCopy("Logo")).not.toBeNull()
+    await dispatch(document, new KeyboardEvent("keydown", { key: "Escape", code: "Escape" }), 0)
+    await dispatch(link, new MouseEvent("click", { bubbles: true, detail: 1 }), 60)
+
+    // The click that ends a drag opens nothing.
+    expect(clicks.count).toBe(1)
   })
 
   test("names the lifted copy by the row's id when its label is blank", async () => {
@@ -163,9 +241,10 @@ describe("SortableDataTable", () => {
 
     const handle = findHandle("")
     if (!handle) throw new Error("No grip for the blank row")
-    await touch(handle)
+    await dispatch(handle, createTouchEvent("touchstart", handle, 10))
+    await dispatch(handle, createTouchEvent("touchmove", handle, 14))
 
-    expect(document.querySelector('[role="list"][aria-label="field_2"]')).not.toBeNull()
+    expect(findCopy("field_2")).not.toBeNull()
     await cancelDrag()
   })
 
@@ -191,22 +270,41 @@ describe("SortableDataTable", () => {
     expect(document.querySelector('button[aria-label="Move Headline"]')).not.toBeNull()
   })
 
-  test("every grip shows at rest, quieter than under the pointer", async () => {
+  test("puts a grip in every row, and its gutter in the head and the rows", async () => {
     await renderExample()
 
-    const className = findHandle("Headline")?.className ?? ""
-    expect(className).toContain("opacity-45")
-    expect(className).toContain("group-hover/row:opacity-100")
-    expect(className).not.toContain("opacity-0")
-    expect(className).not.toContain("pointer-coarse:hidden")
+    const table = document.querySelector('[role="table"]')
+    if (!table) throw new Error("No table")
+    const rows = [...table.querySelectorAll('tbody [role="row"]')]
+    expect(rows.map(row => row.querySelector('button[aria-label^="Reorder"]') !== null)).toEqual([
+      true,
+      true,
+      true,
+    ])
+    expect(findGutterCells(table)).toEqual([
+      table.querySelector('[role="columnheader"]'),
+      ...rows.map(row => row.firstElementChild),
+    ])
   })
 
-  test("leaves a gutter for the grips in the head and the rows", async () => {
-    await renderExample()
+  test("leaves the gutter out of a message across the whole table", async () => {
+    const { TableMessage } = await import("./table")
+    await renderExample({ data: [], message: <TableMessage kind="filtered" title="No fields" /> })
 
-    expect(document.querySelector('[role="table"]')?.className).toContain(
-      "[&_[role=row]>:first-child]:pl-7",
-    )
+    const table = document.querySelector('[role="table"]')
+    if (!table) throw new Error("No table")
+    expect(findGutterCells(table)).toEqual([table.querySelector('[role="columnheader"]')])
+  })
+
+  test("a finger on a disabled grip lifts nothing", async () => {
+    await renderExample({ disabled: true })
+
+    const handle = findHandle("Logo")
+    if (!handle) throw new Error("No grip for Logo")
+    await dispatch(handle, createTouchEvent("touchstart", handle, 10))
+    await dispatch(handle, createTouchEvent("touchmove", handle, 40), 300)
+
+    expect(findCopy("Logo")).toBeNull()
   })
 
   test("keeps its grips while disabled, and they move nothing", async () => {

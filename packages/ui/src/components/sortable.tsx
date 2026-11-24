@@ -10,6 +10,7 @@ import {
   KeyboardSensor,
   type Modifier,
   MouseSensor,
+  type PointerSensorProps,
   TouchSensor,
   type UniqueIdentifier,
   useSensor,
@@ -29,6 +30,7 @@ import {
   createContext,
   type KeyboardEvent,
   type MouseEvent,
+  type MouseEventHandler,
   type ReactNode,
   type TouchEvent,
   use,
@@ -43,8 +45,8 @@ import { cn } from "../lib/variants"
  * keys. `handle`: only the grip, for an item full of fields the pointer has to keep. The arrow
  * keys on that grip move the item one place at once, with no pick-up: a dialog stops arrow keys
  * at its popup, short of the document a keyboard drag listens on. `both`: the whole item as in
- * `box`, except that a finger on the grip lifts it at once, and the arrow keys on the grip move
- * it one place, as in `handle`.
+ * `box`, except that a finger on the grip lifts it after 2px of movement rather than a long
+ * press, and the arrow keys on the grip move it one place, as in `handle`.
  */
 export type SortableActivator = "box" | "handle" | "both"
 
@@ -73,11 +75,24 @@ const DROP_ANIMATION: DropAnimation = {
   sideEffects: defaultDropAnimationSideEffects({ styles: { active: { opacity: "0" } } }),
 }
 
-/** Marks the grip, so a press that starts on it skips the wait a press on the whole item has. */
+/** Marks the grip, so a finger that starts on it skips the long press the whole item waits for. */
 const GRIP_ATTRIBUTE = "data-sortable-grip"
 
-function isOnGrip({ event }: { event: Event }) {
+function isOnGrip(event: Event) {
   return event.target instanceof Element && event.target.closest(`[${GRIP_ATTRIBUTE}]`) !== null
+}
+
+/**
+ * The finger for a `both` list. On the grip it lifts the item after 2px of movement, so a tap
+ * stays a tap; anywhere else it waits for the long press, so a swipe still scrolls.
+ */
+class GripTouchSensor extends TouchSensor {
+  constructor(props: PointerSensorProps) {
+    const options = isOnGrip(props.event)
+      ? { ...props.options, activationConstraint: { distance: 2 } }
+      : props.options
+    super({ ...props, options })
+  }
 }
 
 /**
@@ -126,7 +141,7 @@ interface SortableListProps {
  * Lets the reader drag a list into their own order. A pointer that picks up a whole item does so
  * once it moves 6px, so a click still reaches the item's links, and a finger after a 250ms
  * press, so a swipe still scrolls. A grip in a `handle` list, and a finger on the grip in a
- * `both` list, picks its item up at once, since the grip does nothing else.
+ * `both` list, picks its item up after 2px, since the grip does nothing else.
  * The keyboard always starts from the grip: in a `box` list it drags the item, in the others it
  * moves the item one place per arrow key. Each item reads its part through `useSortableItem`.
  */
@@ -150,9 +165,8 @@ export function SortableList({
   const keyboard = useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: box ? 6 : 2 } }),
-    useSensor(TouchSensor, {
+    useSensor(activator === "both" ? GripTouchSensor : TouchSensor, {
       activationConstraint: box ? { delay: 250, tolerance: 5 } : { distance: 2 },
-      bypassActivationConstraint: activator === "both" ? isOnGrip : undefined,
     }),
     keyboardDrags ? keyboard : undefined,
   )
@@ -293,14 +307,16 @@ interface DragHandleProps {
   /** The item's part from `useSortableItem`; without one the grip draws but does nothing. */
   sortable: SortableItem | undefined
   className?: string
+  /** A press that ends without a drag, by pointer, finger or key. */
+  onClick?: MouseEventHandler<HTMLButtonElement>
 }
 
 /**
- * The grip that moves its item, by the keyboard always and by the pointer in a list whose
- * `activator` is `handle`. A phone sheet leaves a drag that starts on it alone, rather than
- * taking it as a swipe to close.
+ * The grip that moves its item, by the keyboard always, by the pointer in a list whose
+ * `activator` is `handle`, and by the finger in a `handle` or `both` list. A phone sheet leaves
+ * a drag that starts on it alone, rather than taking it as a swipe to close.
  */
-export function DragHandle({ label, sortable, className }: DragHandleProps) {
+export function DragHandle({ label, sortable, className, onClick }: DragHandleProps) {
   return (
     <button
       type="button"
@@ -311,6 +327,7 @@ export function DragHandle({ label, sortable, className }: DragHandleProps) {
         "flex shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-ink-muted active:cursor-grabbing",
         className,
       )}
+      onClick={onClick}
     >
       <GripIcon className="size-4" />
     </button>
