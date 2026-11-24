@@ -127,6 +127,26 @@ export function formatAgo(
 }
 
 /**
+ * How long ago an instant was as a bare age, for a narrow column of them such as a live
+ * stream's: "now", "14s", "3m", "2h", in the language's narrowest unit. Within ten seconds of
+ * now it is the language's own word for now; an instant in the future reads as now too.
+ */
+export function formatAge(
+  date: Date | string,
+  { locale, now = new Date() }: Omit<AgoFormatOptions, "style"> = {},
+) {
+  assertInstant(date)
+  const elapsed = now.getTime() - new Date(date).getTime()
+
+  if (elapsed < NOW_MS) {
+    return relativeFormat(locale, { numeric: "auto" }).format(0, "second")
+  }
+
+  const [value, unit] = pickAgoUnit(elapsed)
+  return numberFormat(locale, { style: "unit", unit, unitDisplay: "narrow" }).format(value)
+}
+
+/**
  * How far a calendar day ("YYYY-MM-DD") is from today, counted on the calendar: "today",
  * "yesterday", "in 2 days", "3 days ago". For a reading kept by the day, or one printed beside
  * a date, where counting an instant's hours would land a day off around midnight.
