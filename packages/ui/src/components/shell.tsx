@@ -13,6 +13,7 @@ import {
 } from "react"
 import { ChevronLeftIcon, SearchIcon, SidebarIcon } from "../lib/icons"
 import { FROM_LG, useMediaQuery } from "../lib/media"
+import { formatAriaKeys, useIsMac } from "../lib/shortcuts"
 import { cn } from "../lib/variants"
 import { Button, buttonVariants } from "./button"
 import { SideDrawer } from "./dialog"
@@ -96,6 +97,8 @@ export function RailSearch({
   className,
   ...props
 }: RailSearchProps) {
+  const mac = useIsMac()
+
   return (
     <>
       {separator && <NavSeparator />}
@@ -106,11 +109,12 @@ export function RailSearch({
         <button
           type="button"
           aria-haspopup="dialog"
+          aria-keyshortcuts={keys && formatAriaKeys(keys, mac)}
           className={inputVariants({
             interactive: true,
             bordered: false,
             className: cn(
-              "flex items-center gap-2.25 bg-fill pr-1.5 pl-2 text-left text-ink-muted hover:bg-fill-strong",
+              "flex items-center gap-2.25 bg-fill pr-1.5 pl-2 text-left text-ink-muted hover:not-disabled:not-aria-disabled:bg-fill-strong",
               className,
             ),
           })}
@@ -118,7 +122,12 @@ export function RailSearch({
         >
           <SearchIcon className="size-3.5 shrink-0" />
           <span className="min-w-0 flex-1 truncate">{label}</span>
-          {keys && <ShortcutKeys keys={keys} variant="soft" />}
+          {/* The name is the label alone; `aria-keyshortcuts` announces the shortcut. */}
+          {keys && (
+            <span aria-hidden className="contents">
+              <ShortcutKeys keys={keys} variant="soft" />
+            </span>
+          )}
         </button>
       </div>
     </>

@@ -403,7 +403,10 @@ describe("RailSearch", () => {
     expect(button?.getAttribute("type")).toBe("button")
     expect(button?.getAttribute("aria-haspopup")).toBe("dialog")
     expect(button?.textContent).toContain("Search or jump to…")
-    expect(button?.querySelector('[data-shortcut="mod+k"]')).not.toBeNull()
+    expect(
+      button?.querySelector('[data-shortcut="mod+k"]')?.closest("[aria-hidden]"),
+    ).not.toBeNull()
+    expect(button?.getAttribute("aria-keyshortcuts")).toMatch(/^(Meta|Control)\+K$/)
     expect(document.querySelector("hr")).toBeNull()
 
     await click(button as HTMLElement)
@@ -422,6 +425,7 @@ describe("RailSearch", () => {
     expect(button?.className).toContain("bg-fill")
     expect(button?.className).not.toContain("bg-field")
     expect(document.querySelector("kbd")).toBeNull()
+    expect(button?.hasAttribute("aria-keyshortcuts")).toBe(false)
 
     await view.unmount()
   })
