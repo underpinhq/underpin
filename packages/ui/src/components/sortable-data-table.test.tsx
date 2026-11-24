@@ -74,6 +74,12 @@ async function renderExample(props: ExampleProps = {}) {
   return { moves }
 }
 
+/** Lets time pass inside `act`, so timers that fire in it settle. */
+async function wait(ms: number) {
+  const { act } = await import("react")
+  await act(() => new Promise(resolve => setTimeout(resolve, ms)))
+}
+
 /** Dispatches an event inside `act`, then waits, so timers and renders it starts settle. */
 async function dispatch(target: EventTarget, event: Event, wait = 20) {
   const { act } = await import("react")
@@ -116,7 +122,7 @@ function findCopy(name: string) {
  * The cells the table's gutter classes reach, found with the selectors Tailwind writes for them:
  * `[&_<selector>]:pl-7` becomes `<table> <selector>`.
  */
-function findGutterCells(table: Element): (Element | null)[] {
+function getGutterCells(table: Element): (Element | null)[] {
   const selectors = [...table.classList]
     .map(name => /^\[&_(.+)\]:pl-7$/.exec(name)?.[1])
     .filter(selector => selector !== undefined)
@@ -210,7 +216,7 @@ describe("SortableDataTable", () => {
     await dispatch(link, createTouchEvent("touchstart", link, 10), 100)
     expect(findCopy("Logo")).toBeNull()
 
-    await dispatch(document, new Event("noop"), 250)
+    await wait(250)
     expect(findCopy("Logo")).not.toBeNull()
     await cancelDrag()
   })
@@ -281,7 +287,7 @@ describe("SortableDataTable", () => {
       true,
       true,
     ])
-    expect(findGutterCells(table)).toEqual([
+    expect(getGutterCells(table)).toEqual([
       table.querySelector('[role="columnheader"]'),
       ...rows.map(row => row.firstElementChild),
     ])
@@ -293,7 +299,7 @@ describe("SortableDataTable", () => {
 
     const table = document.querySelector('[role="table"]')
     if (!table) throw new Error("No table")
-    expect(findGutterCells(table)).toEqual([table.querySelector('[role="columnheader"]')])
+    expect(getGutterCells(table)).toEqual([table.querySelector('[role="columnheader"]')])
   })
 
   test("a finger on a disabled grip lifts nothing", async () => {
