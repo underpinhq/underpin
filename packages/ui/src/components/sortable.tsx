@@ -125,7 +125,8 @@ interface SortableListProps {
 /**
  * Lets the reader drag a list into their own order. A pointer that picks up a whole item does so
  * once it moves 6px, so a click still reaches the item's links, and a finger after a 250ms
- * press, so a swipe still scrolls. A grip picks its item up at once, since it does nothing else.
+ * press, so a swipe still scrolls. A grip in a `handle` list, and a finger on the grip in a
+ * `both` list, picks its item up at once, since the grip does nothing else.
  * The keyboard always starts from the grip: in a `box` list it drags the item, in the others it
  * moves the item one place per arrow key. Each item reads its part through `useSortableItem`.
  */
@@ -145,7 +146,7 @@ export function SortableList({
   const [stepped, setStepped] = useState("")
   // Whether the whole item takes a pointer, and whether the arrow keys drag it rather than step.
   const box = activator !== "handle"
-  const drags = activator === "box"
+  const keyboardDrags = activator === "box"
   const keyboard = useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: box ? 6 : 2 } }),
@@ -153,7 +154,7 @@ export function SortableList({
       activationConstraint: box ? { delay: 250, tolerance: 5 } : { distance: 2 },
       bypassActivationConstraint: activator === "both" ? isOnGrip : undefined,
     }),
-    drags ? keyboard : undefined,
+    keyboardDrags ? keyboard : undefined,
   )
 
   function at(id: UniqueIdentifier) {
@@ -169,7 +170,7 @@ export function SortableList({
     onDragCancel: () => "Move cancelled.",
   }
 
-  const instructions = drags
+  const instructions = keyboardDrags
     ? [
         `To pick up a ${noun}, press Space or Enter.`,
         "Use the arrow keys to move it, then press Space or Enter to drop it, or Escape to cancel.",
@@ -219,7 +220,7 @@ export function SortableList({
         </SortableContext>
       </SortableListContext>
 
-      {!drags && (
+      {!keyboardDrags && (
         <span aria-live="assertive" className="sr-only">
           {stepped}
         </span>

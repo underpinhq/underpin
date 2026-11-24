@@ -115,8 +115,8 @@ export interface SortableDataTableProps<TData extends RowData> extends Omit<
  * opens the row's link. A finger picks it up at once from the grip, or after a 250ms press
  * anywhere else, so a swipe still scrolls. The arrow keys on the grip move the row one place.
  * While a row moves, its own box stays behind as the slot it lands in, and a copy drawn as a
- * one-row table of the same columns follows the pointer. The order is `data`'s, so the app owns it: `onMove` reports
- * a move and the app hands back the reordered rows.
+ * one-row table of the same columns follows the pointer. The order is `data`'s, so the app owns
+ * it: `onMove` reports a move and the app hands back the reordered rows.
  */
 export function SortableDataTable<TData extends RowData>({
   noun,
