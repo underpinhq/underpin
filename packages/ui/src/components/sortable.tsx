@@ -309,6 +309,8 @@ interface DragHandleProps {
   className?: string
   /** A press that ends without a drag, by pointer, finger or key. */
   onClick?: MouseEventHandler<HTMLButtonElement>
+  /** A press with another button than the main one, such as a middle click. */
+  onAuxClick?: MouseEventHandler<HTMLButtonElement>
 }
 
 /**
@@ -316,7 +318,7 @@ interface DragHandleProps {
  * `activator` is `handle`, and by the finger in a `handle` or `both` list. A phone sheet leaves
  * a drag that starts on it alone, rather than taking it as a swipe to close.
  */
-export function DragHandle({ label, sortable, className, onClick }: DragHandleProps) {
+export function DragHandle({ label, sortable, className, onClick, onAuxClick }: DragHandleProps) {
   return (
     <button
       type="button"
@@ -328,6 +330,7 @@ export function DragHandle({ label, sortable, className, onClick }: DragHandlePr
         className,
       )}
       onClick={onClick}
+      onAuxClick={onAuxClick}
     >
       <GripIcon className="size-4" />
     </button>

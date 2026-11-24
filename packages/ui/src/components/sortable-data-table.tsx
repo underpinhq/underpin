@@ -1,7 +1,7 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import { createContext, type MouseEvent, use } from "react"
+import { createContext, type MouseEvent as ReactMouseEvent, use } from "react"
 import { DataTableRowWrapperContext, type DataTableRowWrapperProps } from "../lib/data-table-row"
 import { cn } from "../lib/variants"
 import { DataTable, type DataTableLabels, type DataTableProps } from "./data-table"
@@ -78,14 +78,43 @@ interface DataTableDragHandleProps {
 }
 
 /**
+ * Clicks the link of the row a grip sits in with the same button and modifier keys, so a
+ * cmd-click or a middle click on the grip opens the row in a new tab, as it would on the link.
+ */
+function forwardToRowLink(event: ReactMouseEvent<HTMLButtonElement>) {
+  const row = event.currentTarget.closest('[role="row"], [role="listitem"]')
+  const link = row?.querySelector("[data-row-link]")
+  if (!link) return
+  const { detail, button, metaKey, ctrlKey, shiftKey, altKey } = event
+  link.dispatchEvent(
+    new MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+      view: window,
+      detail,
+      button,
+      metaKey,
+      ctrlKey,
+      shiftKey,
+      altKey,
+    }),
+  )
+}
+
+/**
  * Opens the row a grip sits in when a pointer or a finger presses it without dragging, as a
  * press anywhere else on the row does. A key press clicks the grip too, with no `detail`, and
  * opens nothing: the keys on the grip move the row.
  */
-function openRow(event: MouseEvent<HTMLButtonElement>) {
+function openRow(event: ReactMouseEvent<HTMLButtonElement>) {
   if (event.detail === 0) return
-  const row = event.currentTarget.closest('[role="row"], [role="listitem"]')
-  row?.querySelector<HTMLElement>("[data-row-link]")?.click()
+  forwardToRowLink(event)
+}
+
+/** Opens the row in a new tab on a middle click, which fires no `click` on the grip. */
+function openRowInNewTab(event: ReactMouseEvent<HTMLButtonElement>) {
+  if (event.button !== 1) return
+  forwardToRowLink(event)
 }
 
 /**
@@ -118,6 +147,7 @@ export function DataTableDragHandle({ className }: DataTableDragHandleProps) {
         className,
       )}
       onClick={handle.sortable ? openRow : undefined}
+      onAuxClick={handle.sortable ? openRowInNewTab : undefined}
     />
   )
 }

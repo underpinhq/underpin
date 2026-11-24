@@ -106,10 +106,11 @@ function countClicks(name: string) {
     element => element.textContent === name,
   )
   if (!link) throw new Error(`No row link for ${name}`)
-  const clicks = { count: 0 }
+  const clicks = { count: 0, events: [] as MouseEvent[] }
   link.addEventListener("click", event => {
     event.preventDefault()
     clicks.count += 1
+    clicks.events.push(event)
   })
   return { link, clicks }
 }
@@ -207,6 +208,22 @@ describe("SortableDataTable", () => {
 
     await dispatch(handle, new MouseEvent("click", { bubbles: true, detail: 0 }))
     expect(clicks.count).toBe(1)
+  })
+
+  test("a click on the grip reaches the row link with its button and modifier keys", async () => {
+    await renderExample()
+    const { clicks } = countClicks("Logo")
+
+    const handle = findHandle("Logo")
+    if (!handle) throw new Error("No grip for Logo")
+    await dispatch(handle, new MouseEvent("click", { bubbles: true, detail: 1, metaKey: true }))
+    await dispatch(handle, new MouseEvent("auxclick", { bubbles: true, detail: 1, button: 1 }))
+    await dispatch(handle, new MouseEvent("auxclick", { bubbles: true, detail: 1, button: 2 }))
+
+    expect(clicks.events.map(event => [event.button, event.metaKey])).toEqual([
+      [0, true],
+      [1, false],
+    ])
   })
 
   test("a finger elsewhere on the row lifts it after a 250ms press, not before", async () => {
