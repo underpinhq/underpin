@@ -25,11 +25,16 @@ function formatInitials(name: string) {
 // Radius lives on the root, which clips its children, and grows with the box (`sm`, `lg`, `xl`). The
 // edge is an inset outline rather than a border, so it draws over the artwork instead of shrinking
 // the box it sits in. Initials are two letters at most, in 500, about 40% of the box.
+//
+// At `md` and `lg` the inset is padding on the root and the image takes the frame's radius minus
+// that padding. Padding on the image itself would leave the picture's corners square, since a
+// radius rounds only the outer edge of the padding. The fallback is absolutely placed, so its fill
+// still covers the whole frame inside the padding.
 const entityAvatar = variants({
   slots: {
     root: "outline outline-edge-subtle -outline-offset-1",
     image: "p-[7.5%]",
-    fallback: "font-medium text-ink-secondary",
+    fallback: "absolute inset-0 font-medium text-ink-secondary",
   },
 
   variants: {
@@ -40,16 +45,24 @@ const entityAvatar = variants({
         image: "p-0",
         fallback: "text-2xs",
       },
-      // 36px: list rows and cards.
-      md: { root: "size-9 rounded-lg", fallback: "text-control" },
-      // 56px: the logo field.
-      lg: { root: "size-14 rounded-xl", fallback: "text-xl" },
+      // 36px: list rows and cards. A 2px inset inside a 10px frame leaves an 8px image radius.
+      md: {
+        root: "size-9 rounded-lg p-0.5",
+        image: "rounded-md p-0",
+        fallback: "text-control",
+      },
+      // 56px: the logo field. A 4px inset inside a 14px frame leaves a 10px image radius.
+      lg: {
+        root: "size-14 rounded-xl p-1",
+        image: "rounded-lg p-0",
+        fallback: "text-xl",
+      },
     },
     /**
-     * Drop the inset around the image, for artwork that already fills its square (a favicon).
+     * Drop the inset around the image, for artwork that already fills its square edge to edge.
      */
     flush: {
-      true: { image: "p-0" },
+      true: { root: "p-0", image: "rounded-none p-0" },
     },
   },
 })
