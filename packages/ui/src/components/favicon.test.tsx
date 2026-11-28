@@ -1,23 +1,7 @@
-import { afterEach, describe, expect, test } from "bun:test"
-import { listAxeViolations, registerDom, render } from "../test-dom"
+import { describe, expect, test } from "bun:test"
+import { listAxeViolations, registerDom, render, stubImages } from "../test-dom"
 
 registerDom()
-
-// happy-dom fetches no image, so an `<img>` with an absolute URL reads as settled and broken. A
-// test that needs another state replaces `complete` and `naturalWidth`, then fires the image's
-// events itself.
-const stubbed = new Map<string, PropertyDescriptor | undefined>()
-
-function stubImages(values: { complete: boolean; naturalWidth?: number }) {
-  for (const [key, value] of Object.entries(values)) {
-    stubbed.set(key, Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, key))
-
-    Object.defineProperty(HTMLImageElement.prototype, key, {
-      configurable: true,
-      get: () => value,
-    })
-  }
-}
 
 function holdImagesLoading() {
   stubImages({ complete: false })
@@ -33,14 +17,6 @@ async function fire(image: Element | null, type: "load" | "error") {
 function findImage() {
   return document.querySelector("img")
 }
-
-afterEach(() => {
-  for (const [key, descriptor] of stubbed) {
-    if (descriptor) Object.defineProperty(HTMLImageElement.prototype, key, descriptor)
-  }
-
-  stubbed.clear()
-})
 
 describe("Favicon", () => {
   test("shows the first letter, past `www.`, while the icon loads", async () => {
