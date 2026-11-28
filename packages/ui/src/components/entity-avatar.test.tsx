@@ -1,30 +1,7 @@
-import { afterEach, describe, expect, test } from "bun:test"
-import { listAxeViolations, registerDom, render } from "../test-dom"
+import { describe, expect, test } from "bun:test"
+import { listAxeViolations, registerDom, render, stubImages } from "../test-dom"
 
 registerDom()
-
-// happy-dom fetches no image, so Base UI would keep the fallback up. Reading every image as
-// decoded makes it render the `<img>`.
-const stubbed = new Map<string, PropertyDescriptor | undefined>()
-
-function loadImages() {
-  for (const [key, value] of Object.entries({ complete: true, naturalWidth: 64 })) {
-    stubbed.set(key, Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, key))
-
-    Object.defineProperty(HTMLImageElement.prototype, key, {
-      configurable: true,
-      get: () => value,
-    })
-  }
-}
-
-afterEach(() => {
-  for (const [key, descriptor] of stubbed) {
-    if (descriptor) Object.defineProperty(HTMLImageElement.prototype, key, descriptor)
-  }
-
-  stubbed.clear()
-})
 
 describe("EntityAvatar", () => {
   test("is hidden from assistive tech beside a visible name", async () => {
@@ -70,7 +47,7 @@ describe("EntityAvatar", () => {
   ] as const)(
     "insets the frame at %s and rounds the image inside it",
     async (size, frameRadius, inset, imageRadius) => {
-      loadImages()
+      stubImages({ complete: true, naturalWidth: 64 })
       const { EntityAvatar } = await import("./entity-avatar")
 
       const view = await render(<EntityAvatar name="Acme" size={size} src="/logo.png" />)
@@ -87,7 +64,7 @@ describe("EntityAvatar", () => {
   )
 
   test("draws a flush image edge to edge, clipped by the frame", async () => {
-    loadImages()
+    stubImages({ complete: true, naturalWidth: 64 })
     const { EntityAvatar } = await import("./entity-avatar")
 
     const view = await render(<EntityAvatar flush name="Acme" size="lg" src="/logo.png" />)

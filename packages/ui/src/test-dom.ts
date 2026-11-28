@@ -1,4 +1,4 @@
-import { afterAll, beforeAll } from "bun:test"
+import { afterAll, afterEach, beforeAll } from "bun:test"
 import { GlobalRegistrator } from "@happy-dom/global-registrator"
 import type { ReactElement } from "react"
 
@@ -10,6 +10,8 @@ import type { ReactElement } from "react"
 /** Viewport widths either side of `sm`. */
 export const PHONE_WIDTH = 375
 export const DESKTOP_WIDTH = 1024
+
+const stubbedImageProperties = new Map<string, PropertyDescriptor | undefined>()
 
 interface Rendered {
   rerender: (element: ReactElement) => Promise<void>
@@ -38,10 +40,39 @@ export function registerDom() {
     ;(globalThis as ActEnvironment).IS_REACT_ACT_ENVIRONMENT = true
   })
 
+  afterEach(() => {
+    for (const [key, descriptor] of stubbedImageProperties) {
+      if (descriptor) Object.defineProperty(HTMLImageElement.prototype, key, descriptor)
+    }
+
+    stubbedImageProperties.clear()
+  })
+
   afterAll(async () => {
     delete (globalThis as ActEnvironment).IS_REACT_ACT_ENVIRONMENT
     await GlobalRegistrator.unregister()
   })
+}
+
+/**
+ * Fixes how every image reads its load state until the test ends. happy-dom fetches no image, so
+ * an `<img>` with an absolute URL reads as settled and broken. A test that needs another state
+ * sets `complete` and `naturalWidth` here, then fires the image's events itself.
+ */
+export function stubImages(values: { complete: boolean; naturalWidth?: number }) {
+  for (const [key, value] of Object.entries(values)) {
+    if (!stubbedImageProperties.has(key)) {
+      stubbedImageProperties.set(
+        key,
+        Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, key),
+      )
+    }
+
+    Object.defineProperty(HTMLImageElement.prototype, key, {
+      configurable: true,
+      get: () => value,
+    })
+  }
 }
 
 /** Mounts an element into the document, flushing its effects before returning. */
