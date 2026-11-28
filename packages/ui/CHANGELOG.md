@@ -1,5 +1,11 @@
 # @underpin/ui
 
+## 2.15.2
+
+### Patch Changes
+
+- `EntityAvatar` rounds the corners of an image that fills its square at the `md` and `lg` sizes. The inset moved from the image onto the frame (2px at `md`, 4px at `lg`), and the image takes the frame's radius minus that inset (8px and 10px). Before, the padding sat on the `<img>`, so a photo or a full-bleed logo showed square corners inside the rounded frame. `flush` still draws the image edge to edge, clipped by the frame's radius. The `md` inset is 2px rather than the old 7.5% (2.7px), so the image radius lands on a token.
+
 ## 2.15.1
 
 ### Patch Changes
