@@ -217,8 +217,6 @@ function resolvePreference(
   return { enabled: preference.enabled, isDefault: false }
 }
 
-const INVALID_LINK_MESSAGE = "This unsubscribe link is not valid."
-
 function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, character => `&#${character.charCodeAt(0)};`)
 }
@@ -242,6 +240,10 @@ function getHtmlResponse(html: string, status: number): Response {
   return new Response(html, { status, headers: { "Content-Type": "text/html; charset=utf-8" } })
 }
 
+function getInvalidLinkResponse(): Response {
+  return getHtmlResponse(getMessagePage("This unsubscribe link is not valid."), 400)
+}
+
 export function createNotifications<
   Channels extends NotificationChannels,
   const Categories extends readonly NotificationCategory[],
@@ -256,8 +258,12 @@ export function createNotifications<
   assertSecret(secret)
   assertUnsubscribeUrl(url)
 
+  function findCategory(id: string): NotificationCategory | undefined {
+    return categories.find(category => category.id === id)
+  }
+
   function getCategory(id: string): NotificationCategory {
-    const category = categories.find(category => category.id === id)
+    const category = findCategory(id)
 
     if (!category) {
       throw new Error(`Unknown notification category "${id}".`)
@@ -376,7 +382,7 @@ export function createNotifications<
 
   function verifyToken(token: string): UnsubscribeTarget | undefined {
     const target = verifyUnsubscribeToken(secret, token)
-    const category = target && categories.find(category => category.id === target.category)
+    const category = target && findCategory(target.category)
 
     if (!target || !category?.unsubscribable || !channels[target.channel]) {
       return
@@ -413,7 +419,7 @@ export function createNotifications<
 
       return category
         ? getHtmlResponse(getConfirmationPage(category.label, request.url), 200)
-        : getHtmlResponse(getMessagePage(INVALID_LINK_MESSAGE), 400)
+        : getInvalidLinkResponse()
     }
 
     if (request.method !== "POST") {
@@ -426,7 +432,7 @@ export function createNotifications<
     const result = await unsubscribe(token)
 
     if (result.status === "invalid") {
-      return getHtmlResponse(getMessagePage(INVALID_LINK_MESSAGE), 400)
+      return getInvalidLinkResponse()
     }
 
     return getHtmlResponse(getMessagePage("You are unsubscribed."), 200)
