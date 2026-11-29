@@ -98,9 +98,134 @@ if (isRetryable(result)) {
 | --- | --- |
 | `throttled` | Yes |
 | `send-unconfirmed`, `missing-message-id` (the `ambiguous` results) | Yes, but SES may have sent the first attempt |
-| `ses-rejected`, `invalid-message`, `credentials-unavailable`, `region-unavailable` | No |
+| `credentials-unavailable`, `region-unavailable` | Yes. A fix to the configuration and a redeploy let the same email go out. |
+| `ses-rejected` with `providerCode` `SendingPausedException` or `AccountSuspendedException` | Yes. The account blocks every send until someone resolves it in AWS. |
+| Any other `ses-rejected`, and `invalid-message` | No |
 
 A retry after an `ambiguous` result can deliver a duplicate. Retry those only where a duplicate is acceptable, and use a message tag to match the send with SES events if the response is lost.
+
+## Delivery table
+
+`createEmailDelivery` sends each email at most once per `dedupeKey` and records the outcome in a table the app owns. Use it for emails a job queue sends, such as pg-boss jobs, where a job can run twice. It works with `createMailer` and `createReactMailer`:
+
+```ts
+import { createEmailDelivery } from "@underpin/email"
+
+export const delivery = createEmailDelivery({ mailer, store: emailDeliveryStore })
+
+const result = await delivery.send(
+  { to: user.email, subject: "Your first site is live", react: <FirstSiteEmail /> },
+  { type: "first-site", dedupeKey: `first-site-${user.id}` },
+)
+
+if (result.status === "retry") {
+  throw new Error("Retry the email job")
+}
+```
+
+`send` creates the row for the key, or claims the existing one, then sends and records the result. It never throws for a failed send, and it resolves one of these:
+
+| Status | Meaning | Row |
+| --- | --- | --- |
+| `sent` | The transport accepted the email. | `sent`, with `providerMessageId` (the SES message ID) and `sentAt` |
+| `skipped` | The mailer runs with `dryRun`, or `skip` recorded the email. | `skipped`, with a `reason` |
+| `duplicate` | An earlier call with the key already sent or skipped the email. Nothing is sent. | Unchanged |
+| `failed` | The transport refused the email for good. A later `send` with the same key tries again. When the message has no valid recipient, no row is written and `delivery` is unset. | `failed`, with the `error` code |
+| `retry` | The send failed with a retryable error (see [Retries](#retries)), or another call is sending the same email now. | `pending`, with the `error` code, ready for the next run |
+
+Throw from the job on `retry`, so the queue runs it again. The next run claims the same row. Each claim increments `attempts`, so a queue that gives up leaves the row `pending` with its count. A row left in `sending` for 10 minutes (`staleAfterMs`) counts as abandoned and is taken over. Until then, every run resolves `retry`. **Keep the queue's total retry window longer than `staleAfterMs`**, or a row left `sending` by a crashed worker uses up the retries and never sends. With pg-boss, for example, `retryLimit: 5` with `retryDelay: 60` and `retryBackoff: true` spans about 31 minutes.
+
+`skip` records an email the app decided not to send, with a reason such as `preference-disabled`. A `pending` or `failed` row for the key becomes the skip. A later `send` with the same key resolves as `duplicate`:
+
+```ts
+await delivery.skip({ type: "no-traffic", dedupeKey, to: user.email, reason: "preference-disabled" })
+```
+
+The table holds the recipient's address, because support needs to find a user's emails. The delivery helper logs nothing itself, and the mailer's failure logs never include the address. Only a `dryRun` mailer logs the full message.
+
+Two gaps remain, and both need a retry to show up:
+
+- **A crash after SES accepts the email** but before the row is updated leaves the row in `sending`. Once the row turns stale, the next run sends the email again, so the reader gets it twice.
+- **An `ambiguous` result** (see [Retries](#retries)) puts the row back to `pending`. SES may have sent the first attempt, so the retry can deliver a duplicate.
+
+### Pruning
+
+`delivery.prune()` deletes the `sent`, `skipped` and `failed` rows created more than 30 days ago and resolves the count. `pending` and `sending` rows stay, because a queue may still retry them. Query those for stuck emails. Pass `{ olderThanDays }` for another window of at least 1 day. A shorter one throws a `RangeError`. Run it from a daily job. A key whose row was pruned can send again, so keep the window longer than any job's retries, and put a date or round in keys that should repeat, such as `weekly-digest-${user.id}-2026-48`.
+
+### Prisma store
+
+The app implements `EmailDeliveryStore` over its own table. With Prisma, add this model:
+
+```prisma
+enum EmailDeliveryStatus {
+  pending
+  sending
+  sent
+  failed
+  skipped
+}
+
+model EmailDelivery {
+  id                String              @id @default(cuid())
+  type              String
+  dedupeKey         String              @unique
+  recipient         String
+  status            EmailDeliveryStatus @default(pending)
+  reason            String?
+  providerMessageId String?
+  attempts          Int                 @default(0)
+  error             String?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  sentAt            DateTime?
+
+  @@index([status, createdAt])
+}
+```
+
+Then the store:
+
+```ts
+import type { EmailDeliveryStore } from "@underpin/email"
+import { Prisma } from "~/generated/prisma/client"
+import { db } from "~/lib/db"
+
+export const emailDeliveryStore: EmailDeliveryStore = {
+  async create(data) {
+    try {
+      return await db.emailDelivery.create({ data })
+    } catch (error) {
+      // P2002 is Prisma's unique constraint violation: another call created the row first.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        return
+      }
+
+      throw error
+    }
+  },
+
+  async find(dedupeKey) {
+    return (await db.emailDelivery.findUnique({ where: { dedupeKey } })) ?? undefined
+  },
+
+  // The `where` holds the expected status and attempts, so of two racing workers only one wins.
+  async update(id, expected, data) {
+    const { count } = await db.emailDelivery.updateMany({ where: { id, ...expected }, data })
+
+    return count === 1
+  },
+
+  async prune({ createdBefore, statuses }) {
+    const { count } = await db.emailDelivery.deleteMany({
+      where: { createdAt: { lt: createdBefore }, status: { in: [...statuses] } },
+    })
+
+    return count
+  },
+}
+```
+
+The `status` column must be an enum with these lowercase values, or a `String`, for the store to type-check. Any other database works the same way: `create` must fail on a duplicate `dedupeKey`, `update` must apply only while the row still has the expected `status` and `attempts`, and `prune` must delete only the given statuses.
 
 ## React Email
 
@@ -125,6 +250,28 @@ await mailer.send({
 
 A message with `react` is rendered to both the HTML and the plain-text part. A message with `html` or `text` passes through unchanged. When rendering throws, `send` throws an `EmailSendError` with the `invalid-message` code, and `trySend` resolves the same failure as a `rejected` result. The warning log names the render error's type but not its message, which can quote template data. Dry runs render too, so a broken template fails locally. `renderEmail(element)` returns the `{ html, text }` pair on its own, for previews and tests. The core `@underpin/email` entry never imports React.
 
+### Render options
+
+`render` on `createReactMailer` applies to every template. `wrap` wraps each element before it renders, such as in a context provider that every template reads. `plainText` goes to [`html-to-text`](https://github.com/html-to-text/node-html-to-text), which builds the plain-text part. Its `selectors` come after the `react-email` defaults, so a selector here overrides the default for the same element:
+
+```tsx
+export const mailer = createReactMailer({
+  transport,
+  from: "Example <mail@example.com>",
+  render: {
+    wrap: element => <EmailOrigin value={env.APP_URL}>{element}</EmailOrigin>,
+    plainText: {
+      selectors: [
+        { selector: "table.facts", format: "dataTable" },
+        { selector: ".step-number", format: "inlineSurround", options: { suffix: ". " } },
+      ],
+    },
+  },
+})
+```
+
+`renderEmail(element, options)` takes the same options.
+
 ## Errors
 
 `EmailSendError` carries the failure's `status` (`rejected` or `ambiguous`), a transport error `code`, a `message` and, when available, the `httpStatusCode` and a recognized SES `providerCode`. Its `result` property holds the full failed result. Recipients and bodies never reach the error, so it is safe to log.
@@ -141,6 +288,20 @@ try {
 ```
 
 Both `send` and `trySend` log a failed send with `logger.warn`, using the same safe fields. With `dryRun` set, they log the full message with `logger.info` instead of calling the transport. The logger defaults to `console`, and any object with `info` and `warn` methods works.
+
+## Mailpit
+
+[Mailpit](https://mailpit.axllent.org) catches email in development. `createMailpitTransport` posts each email to its [send API](https://mailpit.axllent.org/docs/api-v1/) (`POST /api/v1/send`), so no SMTP setup is needed:
+
+```ts
+import { createMailpitTransport, createSesTransport } from "@underpin/email"
+
+const transport = env.MAILPIT_URL
+  ? createMailpitTransport({ url: env.MAILPIT_URL })
+  : createSesTransport()
+```
+
+Headers pass through. Tags go into the `X-SES-MESSAGE-TAGS` header, which SES reads in raw and SMTP email, so Mailpit shows them. When Mailpit is not running or does not answer within 10 seconds (`timeoutMs`), the send resolves `ambiguous` with the `send-unconfirmed` code and a message naming the URL. A `400` from Mailpit resolves `rejected` with the `invalid-message` code.
 
 ## Transport
 

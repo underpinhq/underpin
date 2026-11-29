@@ -5,10 +5,32 @@ import {
   type SendEmailCommandInput,
   type SESv2ClientConfig,
 } from "@aws-sdk/client-sesv2"
-import { type Address, formatAddress, toAddressList } from "./address.js"
+import { type Address, formatMessage, toAddressList } from "./address.js"
+import { getInvalidAddressFailure } from "./mailer.js"
 
 export { formatAddress } from "./address.js"
 export type { Address, Addresses, NamedAddress } from "./address.js"
+
+export { createEmailDelivery } from "./delivery.js"
+export type {
+  EmailDelivery,
+  EmailDeliveryCreate,
+  EmailDeliveryKey,
+  EmailDeliveryMailer,
+  EmailDeliveryOptions,
+  EmailDeliveryPruneFilter,
+  EmailDeliveryRecord,
+  EmailDeliveryResult,
+  EmailDeliverySkip,
+  EmailDeliveryStatus,
+  EmailDeliveryStore,
+  EmailDeliveryUpdate,
+  EmailDeliveryVersion,
+  EmailPruneOptions,
+} from "./delivery.js"
+
+export { createMailpitTransport } from "./mailpit.js"
+export type { MailpitTransportOptions } from "./mailpit.js"
 
 export { createMailer, EmailSendError, isRetryable, isSent } from "./mailer.js"
 export type {
@@ -159,8 +181,16 @@ export function createSesTransport({
 }: SesTransportOptions = {}): SesTransport {
   const client = new SESv2Client({ region, credentials, maxAttempts: 1 })
 
-  async function send(message: EmailMessageInput): Promise<EmailSendResult> {
-    const from = message.from && formatAddress(message.from)
+  async function send(input: EmailMessageInput): Promise<EmailSendResult> {
+    let message: EmailMessage
+
+    try {
+      message = formatMessage(input)
+    } catch {
+      return getInvalidAddressFailure()
+    }
+
+    const { from } = message
     const recipients = toAddressList(message.to)
 
     if (
@@ -177,7 +207,7 @@ export function createSesTransport({
       }
     }
 
-    const input: SendEmailCommandInput = {
+    const command: SendEmailCommandInput = {
       ConfigurationSetName: configurationSet,
       FromEmailAddress: from,
       Destination: {
@@ -212,7 +242,7 @@ export function createSesTransport({
     }
 
     try {
-      const { MessageId } = await client.send(new SendEmailCommand(input))
+      const { MessageId } = await client.send(new SendEmailCommand(command))
 
       if (typeof MessageId === "string" && MessageId.trim()) {
         return { status: "accepted", messageId: MessageId }

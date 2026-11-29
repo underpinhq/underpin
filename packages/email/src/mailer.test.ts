@@ -141,6 +141,33 @@ describe("createMailer", () => {
   })
 
   describe("failed sends", () => {
+    // A sender built from a missing environment variable, which the types cannot catch.
+    const missingSender = { email: undefined as unknown as string, name: "Reports" }
+
+    it("resolves an invalid-message result when an address has no email", async () => {
+      expect(await createTestMailer({ from: missingSender }).trySend(message)).toEqual({
+        status: "rejected",
+        error: { code: "invalid-message", message: "An address in the email has no valid email." },
+      })
+      expect(sent).toHaveLength(0)
+      expect(logs).toEqual([
+        {
+          level: "warn",
+          message: "Email send failed",
+          details: { status: "rejected", code: "invalid-message" },
+        },
+      ])
+    })
+
+    it("throws an EmailSendError from send when an address has no email", async () => {
+      const error = await createTestMailer({ from: missingSender })
+        .send(message)
+        .catch((caught: unknown) => caught)
+
+      expect(error).toBeInstanceOf(EmailSendError)
+      expect(error).toMatchObject({ code: "invalid-message" })
+    })
+
     it.each([rejected, ambiguous])(
       "throws an EmailSendError for a $status result",
       async failure => {
@@ -265,8 +292,14 @@ describe("isRetryable", () => {
     [failure("ambiguous", "missing-message-id"), true],
     [rejected, false],
     [failure("rejected", "invalid-message"), false],
-    [failure("rejected", "credentials-unavailable"), false],
-    [failure("rejected", "region-unavailable"), false],
+    [failure("rejected", "credentials-unavailable"), true],
+    [failure("rejected", "region-unavailable"), true],
+    [{ ...rejected, error: { ...rejected.error, providerCode: "SendingPausedException" } }, true],
+    [
+      { ...rejected, error: { ...rejected.error, providerCode: "AccountSuspendedException" } },
+      true,
+    ],
+    [{ ...rejected, error: { ...rejected.error, providerCode: "AccessDeniedException" } }, false],
     [{ status: "accepted", messageId: "ses-message-id" }, false],
     [{ status: "skipped" }, false],
   ] as const)("treats %j as retryable: %p", (sendResult, expected) => {

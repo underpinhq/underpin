@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "bun:test"
 import { createElement } from "react"
 import type { EmailMessage, EmailSendResult, EmailTransport, MailerLogger } from "~/index"
 import { EmailSendError } from "~/index"
-import { createReactMailer, renderEmail } from "~/react"
+import { createReactMailer, type RenderOptions, renderEmail } from "~/react"
 
 interface LogEntry {
   level: "info" | "warn"
@@ -29,6 +29,32 @@ describe("renderEmail", () => {
     expect(html).toContain("<p>Hello, Łukasz.</p>")
     expect(text).toBe("Hello, Łukasz.")
   })
+
+  it("wraps the element before rendering both parts", async () => {
+    const { html, text } = await renderEmail(createElement(Greeting, { name: "Łukasz" }), {
+      wrap: element => createElement("main", { className: "origin" }, element),
+    })
+
+    expect(html).toContain('<main class="origin"><p>Hello, Łukasz.</p></main>')
+    expect(text).toBe("Hello, Łukasz.")
+  })
+
+  it("passes plain-text options to the converter", async () => {
+    const element = createElement(
+      "div",
+      null,
+      createElement("span", { className: "step" }, "1"),
+      createElement("span", null, "Add your site"),
+    )
+
+    const { text } = await renderEmail(element, {
+      plainText: {
+        selectors: [{ selector: ".step", format: "inlineSurround", options: { suffix: ". " } }],
+      },
+    })
+
+    expect(text).toBe("1. Add your site")
+  })
 })
 
 describe("createReactMailer", () => {
@@ -48,12 +74,13 @@ describe("createReactMailer", () => {
     warn: (message, details) => logs.push({ level: "warn", message, details }),
   }
 
-  function createTestMailer(dryRun = false) {
+  function createTestMailer(dryRun = false, render?: RenderOptions) {
     return createReactMailer({
       transport,
       from: { email: "reports@example.com", name: "Reports" },
       logger,
       dryRun,
+      render,
     })
   }
 
@@ -83,6 +110,19 @@ describe("createReactMailer", () => {
     expect(sent[0]).not.toHaveProperty("react")
   })
 
+  it("applies the mailer's render options to every template", async () => {
+    await createTestMailer(false, {
+      wrap: element => createElement("main", null, createElement("h1", null, "Reports"), element),
+    }).send({
+      to: "reader@example.net",
+      subject: "Welcome",
+      react: createElement(Greeting, { name: "Reader" }),
+    })
+
+    expect(sent[0]?.html).toContain("<main><h1>Reports</h1><p>Hello, Reader.</p></main>")
+    expect(sent[0]?.text).toBe("REPORTS\n\nHello, Reader.")
+  })
+
   it("passes html and text messages through unchanged", async () => {
     await createTestMailer().send({ to: "reader@example.net", subject: "Hi", text: "Hi." })
 
@@ -101,6 +141,17 @@ describe("createReactMailer", () => {
 
     expect(sent).toHaveLength(0)
     expect(logs[0]?.details).toMatchObject({ text: "Hello, Reader." })
+  })
+
+  it("resolves an invalid-message result when an address has no email", async () => {
+    const result = await createTestMailer().trySend({
+      to: { email: undefined as unknown as string, name: "Reader" },
+      subject: "Welcome",
+      react: createElement(Greeting, { name: "Reader" }),
+    })
+
+    expect(result).toMatchObject({ status: "rejected", error: { code: "invalid-message" } })
+    expect(sent).toHaveLength(0)
   })
 
   describe("render failures", () => {

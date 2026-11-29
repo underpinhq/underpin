@@ -1,6 +1,7 @@
 import { formatMessage } from "./address.js"
 import type {
   EmailErrorDetails,
+  EmailMessage,
   EmailMessageInput,
   EmailSendResult,
   EmailTransport,
@@ -54,6 +55,13 @@ export class EmailSendError extends Error {
   }
 }
 
+export function getInvalidAddressFailure(): MailerFailedResult {
+  return {
+    status: "rejected",
+    error: { code: "invalid-message", message: "An address in the email has no valid email." },
+  }
+}
+
 export function createMailer({
   transport,
   from,
@@ -62,7 +70,15 @@ export function createMailer({
   logger = console,
 }: MailerOptions): Mailer {
   async function trySend(message: MailerMessage): Promise<MailerSendResult> {
-    const email = formatMessage({ ...message, from, replyTo: message.replyTo ?? replyTo })
+    let email: EmailMessage
+
+    try {
+      email = formatMessage({ ...message, from, replyTo: message.replyTo ?? replyTo })
+    } catch {
+      const failure = getInvalidAddressFailure()
+      logger.warn("Email send failed", { status: failure.status, code: failure.error.code })
+      return failure
+    }
 
     if (dryRun) {
       logger.info("Email not sent (dry run)", email)
@@ -92,19 +108,32 @@ export function createMailer({
   return { send, trySend }
 }
 
-// Codes worth retrying: a throttled send, or a send whose acceptance SES never confirmed.
+// Codes worth retrying: a throttled send, a send whose acceptance SES never confirmed, and a
+// configuration failure (missing credentials or region) that a fix and a redeploy resolve.
 const RETRYABLE_CODES = new Set<EmailErrorDetails["code"]>([
   "throttled",
   "send-unconfirmed",
   "missing-message-id",
+  "credentials-unavailable",
+  "region-unavailable",
 ])
+
+// Account states that block every send until someone resolves them in AWS. The same email can
+// then go out, so a queue should keep it.
+const RETRYABLE_PROVIDER_CODES = new Set(["SendingPausedException", "AccountSuspendedException"])
 
 // An ambiguous result is retryable, but SES may already have accepted it, so a retry can
 // deliver a duplicate. Every other refusal fails again on retry.
 export function isRetryable(resultOrError: MailerSendResult | EmailSendError): boolean {
   const result = resultOrError instanceof EmailSendError ? resultOrError.result : resultOrError
 
-  return "error" in result && RETRYABLE_CODES.has(result.error.code)
+  if (!("error" in result)) {
+    return false
+  }
+
+  const { code, providerCode } = result.error
+
+  return RETRYABLE_CODES.has(code) || RETRYABLE_PROVIDER_CODES.has(providerCode ?? "")
 }
 
 // A dry run counts as sent, so flows that require the email, such as sign-in links, work locally.
