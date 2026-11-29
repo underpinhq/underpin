@@ -10,6 +10,26 @@ import { type Address, formatAddress, toAddressList } from "./address.js"
 export { formatAddress } from "./address.js"
 export type { Address, Addresses, NamedAddress } from "./address.js"
 
+export { createEmailDelivery } from "./delivery.js"
+export type {
+  EmailDelivery,
+  EmailDeliveryCreate,
+  EmailDeliveryKey,
+  EmailDeliveryMailer,
+  EmailDeliveryOptions,
+  EmailDeliveryRecord,
+  EmailDeliveryResult,
+  EmailDeliverySkip,
+  EmailDeliveryStatus,
+  EmailDeliveryStore,
+  EmailDeliveryUpdate,
+  EmailDeliveryVersion,
+  EmailPruneOptions,
+} from "./delivery.js"
+
+export { createMailpitTransport } from "./mailpit.js"
+export type { MailpitTransportOptions } from "./mailpit.js"
+
 export { createMailer, EmailSendError, isRetryable, isSent } from "./mailer.js"
 export type {
   Mailer,

@@ -10,6 +10,27 @@ import {
   type MailerSentResult,
 } from "./mailer.js"
 
+// The `react-email` render options that take `htmlToTextOptions`.
+type PlainTextRenderOptions = Extract<
+  NonNullable<Parameters<typeof render>[1]>,
+  { plainText?: true; unstableTextConversion?: false }
+>
+
+// Options for `html-to-text`, which turns the rendered HTML into the plain-text part.
+export type PlainTextOptions = NonNullable<PlainTextRenderOptions["htmlToTextOptions"]>
+
+export interface RenderOptions {
+  // Wraps every template before rendering, such as in a context provider or a shared layout.
+  wrap?: (element: ReactElement) => ReactElement
+  // Passed to `html-to-text` for the plain-text part. `react-email` adds `selectors` after its
+  // own defaults, so a selector here overrides the default for the same element.
+  plainText?: PlainTextOptions
+}
+
+export interface ReactMailerOptions extends MailerOptions {
+  render?: RenderOptions
+}
+
 export interface RenderedEmail {
   html: string
   text: string
@@ -40,15 +61,22 @@ function isReactMessage(message: ReactMailerMessage): message is ReactEmailMessa
 }
 
 // Renders a React Email element to the HTML and plain-text parts of one email.
-export async function renderEmail(element: ReactElement): Promise<RenderedEmail> {
-  const [html, text] = await Promise.all([render(element), render(element, { plainText: true })])
+export async function renderEmail(
+  element: ReactElement,
+  { wrap, plainText }: RenderOptions = {},
+): Promise<RenderedEmail> {
+  const template = wrap ? wrap(element) : element
+  const [html, text] = await Promise.all([
+    render(template),
+    render(template, { plainText: true, htmlToTextOptions: plainText }),
+  ])
 
   return { html, text }
 }
 
 // A mailer whose messages take a `react` element in place of `html` and `text`.
 // Messages with `html` or `text` pass through unchanged.
-export function createReactMailer(options: MailerOptions): ReactMailer {
+export function createReactMailer(options: ReactMailerOptions): ReactMailer {
   const mailer = createMailer(options)
   const logger = options.logger ?? console
 
@@ -61,7 +89,7 @@ export function createReactMailer(options: MailerOptions): ReactMailer {
     let rendered: RenderedEmail
 
     try {
-      rendered = await renderEmail(react)
+      rendered = await renderEmail(react, options.render)
     } catch (error) {
       const failure = getRenderFailure()
 
