@@ -7,3 +7,5 @@ Add `createEmailDelivery`, which sends each email at most once per `dedupeKey` a
 Add `createMailpitTransport({ url })`, which sends through Mailpit's HTTP send API for local development. Headers pass through, and tags go into the `X-SES-MESSAGE-TAGS` header.
 
 `createReactMailer` and `renderEmail` take `render` options: `wrap` wraps every template, such as in a context provider, and `plainText` passes options such as custom `selectors` to `html-to-text`. Existing calls keep working unchanged.
+
+Fix `trySend` throwing a `TypeError` when an address object has no `email`, such as a sender built from a missing environment variable. `trySend` and `createSesTransport().send` now resolve a `rejected` result with the `invalid-message` code, and `send` throws an `EmailSendError`.

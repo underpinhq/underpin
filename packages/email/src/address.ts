@@ -67,6 +67,11 @@ export function formatAddress(address: Address): string {
     return address
   }
 
+  // The types forbid it, but a sender built from a missing environment variable gets here.
+  if (typeof address?.email !== "string") {
+    throw new TypeError("An address needs an email.")
+  }
+
   const name = address.name === undefined ? "" : formatDisplayName(address.name)
 
   return name && address.email.trim() ? `${name} <${address.email}>` : address.email

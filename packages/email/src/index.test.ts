@@ -177,6 +177,16 @@ describe("createSesTransport", () => {
       expect(result).toMatchObject({ status: "rejected", error: { code: "invalid-message" } })
       expect(requests).toHaveLength(0)
     })
+
+    it("rejects a recipient object without an email instead of throwing", async () => {
+      const to = { email: undefined as unknown as string, name: "Reader" }
+
+      expect(await createTransport().send({ ...message, to })).toMatchObject({
+        status: "rejected",
+        error: { code: "invalid-message" },
+      })
+      expect(requests).toHaveLength(0)
+    })
   })
 
   describe("region resolution", () => {

@@ -55,6 +55,10 @@ describe("formatDisplayName", () => {
 })
 
 describe("formatAddress", () => {
+  it("throws a TypeError for an address object without an email", () => {
+    expect(() => formatAddress({ email: undefined as unknown as string })).toThrow(TypeError)
+  })
+
   it.each([
     ["reader@example.net", "reader@example.net"],
     ["Reader <reader@example.net>", "Reader <reader@example.net>"],

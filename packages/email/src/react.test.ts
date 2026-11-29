@@ -143,6 +143,17 @@ describe("createReactMailer", () => {
     expect(logs[0]?.details).toMatchObject({ text: "Hello, Reader." })
   })
 
+  it("resolves an invalid-message result when an address has no email", async () => {
+    const result = await createTestMailer().trySend({
+      to: { email: undefined as unknown as string, name: "Reader" },
+      subject: "Welcome",
+      react: createElement(Greeting, { name: "Reader" }),
+    })
+
+    expect(result).toMatchObject({ status: "rejected", error: { code: "invalid-message" } })
+    expect(sent).toHaveLength(0)
+  })
+
   describe("render failures", () => {
     const message = { to: "reader@example.net", subject: "Broken", react: createElement(Broken) }
 

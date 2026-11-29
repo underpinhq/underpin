@@ -1,6 +1,7 @@
 import { formatMessage } from "./address.js"
 import type {
   EmailErrorDetails,
+  EmailMessage,
   EmailMessageInput,
   EmailSendResult,
   EmailTransport,
@@ -54,6 +55,13 @@ export class EmailSendError extends Error {
   }
 }
 
+export function getInvalidAddressFailure(): MailerFailedResult {
+  return {
+    status: "rejected",
+    error: { code: "invalid-message", message: "An address in the email has no valid email." },
+  }
+}
+
 export function createMailer({
   transport,
   from,
@@ -62,7 +70,15 @@ export function createMailer({
   logger = console,
 }: MailerOptions): Mailer {
   async function trySend(message: MailerMessage): Promise<MailerSendResult> {
-    const email = formatMessage({ ...message, from, replyTo: message.replyTo ?? replyTo })
+    let email: EmailMessage
+
+    try {
+      email = formatMessage({ ...message, from, replyTo: message.replyTo ?? replyTo })
+    } catch {
+      const failure = getInvalidAddressFailure()
+      logger.warn("Email send failed", { status: failure.status, code: failure.error.code })
+      return failure
+    }
 
     if (dryRun) {
       logger.info("Email not sent (dry run)", email)
