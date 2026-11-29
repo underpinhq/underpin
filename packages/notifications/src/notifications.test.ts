@@ -10,6 +10,7 @@ import {
   createEmailChannel,
   createNotifications,
   createUnsubscribeToken,
+  type NotificationChannel,
   type NotificationPreference,
   type NotificationPreferenceStore,
 } from "~/index"
@@ -84,7 +85,7 @@ function createMemoryDeliveryStore(rows: EmailDeliveryRecord[]): EmailDeliverySt
       return true
     },
 
-    async deleteBefore() {
+    async prune() {
       return 0
     },
   }
@@ -187,7 +188,11 @@ describe("createNotifications", () => {
           to: { email: "lukasz@example.net", name: "Łukasz" },
           subject: "No visits on example.com yet",
         })
-        expect(deliveries[0]).toMatchObject({ type: "no-traffic", status: "sent" })
+        expect(deliveries[0]).toMatchObject({
+          type: "no-traffic",
+          dedupeKey: "email:no-traffic-site_1-lukasz@example.net",
+          status: "sent",
+        })
       })
 
       it("adds the RFC 8058 headers with a token for the category, channel and scope", async () => {
@@ -258,7 +263,7 @@ describe("createNotifications", () => {
         expect(result).toEqual({ email: expect.objectContaining({ status: "skipped" }) })
         expect(sent).toHaveLength(0)
         expect(deliveries[0]).toMatchObject({
-          dedupeKey: "no-traffic-site_1-lukasz@example.net",
+          dedupeKey: "email:no-traffic-site_1-lukasz@example.net",
           recipient: "lukasz@example.net",
           status: "skipped",
           reason: "preference-disabled",
@@ -324,6 +329,45 @@ describe("createNotifications", () => {
 
         expect(result.email?.status).toBe("duplicate")
         expect(sent).toHaveLength(1)
+      })
+
+      it("resolves a channel that throws as retry and keeps the other outcomes", async () => {
+        const failure = new Error("Database connection lost")
+        const delivery = createEmailDelivery({
+          mailer,
+          store: createMemoryDeliveryStore(deliveries),
+        })
+        const notifications = createNotifications({
+          categories,
+          channels: {
+            email: createEmailChannel(delivery),
+            slack: {
+              async deliver() {
+                throw failure
+              },
+              async skip() {
+                return { status: "skipped" as const }
+              },
+            } satisfies NotificationChannel<string>,
+          },
+          preferences: createMemoryPreferenceStore(preferenceRows),
+          unsubscribe: { secret, url: "https://app.example.com/api/unsubscribe" },
+        })
+        const noTraffic = notifications.define({
+          id: "no-traffic",
+          category: "site-reports",
+          channels: {
+            email: (props: NoTrafficProps) => ({ subject: props.domain, text: props.domain }),
+            slack: (props: NoTrafficProps) => `No visits on ${props.domain} yet`,
+          },
+        })
+
+        const result = await notifications.notify(noTraffic, input)
+
+        expect(result).toEqual({
+          email: expect.objectContaining({ status: "sent" }),
+          slack: { status: "retry", error: { code: "channel-error" }, cause: failure },
+        })
       })
 
       it("passes a retryable failure through for the job to retry", async () => {
@@ -456,22 +500,25 @@ describe("createNotifications", () => {
     })
     const url = `https://app.example.com/api/unsubscribe?token=${token}`
 
+    function post(target: string) {
+      return new Request(target, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "List-Unsubscribe=One-Click",
+      })
+    }
+
     it("unsubscribes on the one-click POST", async () => {
-      const response = await createTestNotifications().handleUnsubscribe(
-        new Request(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: "List-Unsubscribe=One-Click",
-        }),
-      )
+      const response = await createTestNotifications().handleUnsubscribe(post(url))
 
       expect(response.status).toBe(200)
+      expect(await response.text()).toContain("You are unsubscribed.")
       expect(preferenceRows.get("user_1")?.[0]?.enabled).toBe(false)
     })
 
     it("answers 400 for an invalid token", async () => {
       const response = await createTestNotifications().handleUnsubscribe(
-        new Request("https://app.example.com/api/unsubscribe?token=forged", { method: "POST" }),
+        post("https://app.example.com/api/unsubscribe?token=forged"),
       )
 
       expect(response.status).toBe(400)
@@ -489,8 +536,29 @@ describe("createNotifications", () => {
       expect(preferenceRows.size).toBe(0)
     })
 
-    it("answers 405 to a GET when no preferences page is set", async () => {
+    it("shows a confirmation form on GET when no preferences page is set", async () => {
       const response = await createTestNotifications().handleUnsubscribe(new Request(url))
+      const html = await response.text()
+
+      expect(response.status).toBe(200)
+      expect(response.headers.get("Content-Type")).toBe("text/html; charset=utf-8")
+      expect(html).toContain("Stop receiving Site reports emails?")
+      expect(html).toContain(`<form method="post" action="${url}">`)
+      expect(preferenceRows.size).toBe(0)
+    })
+
+    it("answers 400 to a GET with an invalid token", async () => {
+      const response = await createTestNotifications().handleUnsubscribe(
+        new Request("https://app.example.com/api/unsubscribe?token=forged"),
+      )
+
+      expect(response.status).toBe(400)
+    })
+
+    it("answers 405 to other methods", async () => {
+      const response = await createTestNotifications().handleUnsubscribe(
+        new Request(url, { method: "DELETE" }),
+      )
 
       expect(response.status).toBe(405)
     })

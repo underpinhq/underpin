@@ -6,6 +6,12 @@ Auth and account emails, such as sign-in links, verification codes and password 
 
 ## Setup
 
+Install it next to `@underpin/email` 0.5.0 or later, which is a peer dependency:
+
+```bash
+bun add @underpin/notifications @underpin/email
+```
+
 Declare the categories in code, then create one instance for the app:
 
 ```ts
@@ -83,6 +89,10 @@ if (result.email?.status === "retry") {
 
 `notify` checks the user's preference on each channel the type supports. When the preference is on, it builds the content and delivers it. When it is off, the channel records a skip with the reason `preference-disabled`: the email delivery table gets a `skipped` row, and a later `notify` with the same key resolves as `duplicate`. The result holds one outcome per channel, with the statuses of `createEmailDelivery` (`sent`, `skipped`, `duplicate`, `failed` or `retry`).
 
+Each channel receives the key with its own ID in front, so the email delivery table stores `email:no-traffic-site_1-user_1` for the call above. Look rows up by that key.
+
+The channels settle on their own. A channel that throws, such as on a lost database connection, resolves `{ status: "retry", error: { code: "channel-error" }, cause }`, and the other channels keep their outcomes. Throw from the job on any `retry`. The channels that already sent resolve `duplicate` on the next run.
+
 ## Preferences
 
 A preference row is one user, category, channel and scope, with `enabled`. The scope narrows a row to one part of the account, such as a site. A missing row means the category default:
@@ -113,9 +123,15 @@ export const POST = (request: Request) => notifications.handleUnsubscribe(reques
 export const GET = POST
 ```
 
-A POST with a valid token disables the one category, channel and scope the token names, and answers `200`. An invalid token answers `400`. A GET never unsubscribes, because RFC 8058 forbids it: link scanners follow links. It redirects to `preferencesUrl` with the token, or answers `405` without one.
+A POST with a valid token disables the one category, channel and scope the token names, and answers `200`. An invalid token answers `400`. A GET never unsubscribes, because RFC 8058 forbids it: link scanners follow links. Mail clients without one-click support open the URL in a browser, so a GET redirects to `preferencesUrl` with the token. Without `preferencesUrl`, it shows a short page that names the category and confirms with a button, which POSTs to the same URL. An invalid token shows an error page with a `400`.
 
 On the preferences page, `notifications.verifyToken(token)` returns `{ userId, category, channel, scope }` for a valid token, so the page can show that category to a reader who is not signed in. `notifications.unsubscribe(token)` does what the POST does, for a page button.
+
+### DKIM signature
+
+RFC 8058 requires a valid DKIM signature that covers both `List-Unsubscribe` and `List-Unsubscribe-Post`. The [SES Easy DKIM documentation](https://docs.aws.amazon.com/ses/latest/dg/send-email-authentication-dkim-easy.html) does not list the headers SES signs, and neither do the [DKIM overview](https://docs.aws.amazon.com/ses/latest/dg/send-email-authentication-dkim.html) and [subscription management](https://docs.aws.amazon.com/ses/latest/dg/sending-email-subscription-management.html) pages. So check one delivered message before relying on it. Open the original message in Gmail, find the `DKIM-Signature` header whose `d=` is your domain, and confirm that its `h=` tag names `List-Unsubscribe` and `List-Unsubscribe-Post`.
+
+SES's own subscription management (`ListManagementOptions`) is the other way to get these headers. It replaces any `List-Unsubscribe` headers in the message, and it keeps unsubscribes in SES contact lists rather than in your preference table, so it does not fit this package.
 
 ### Tokens
 

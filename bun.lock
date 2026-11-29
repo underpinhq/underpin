@@ -159,15 +159,16 @@
     "packages/notifications": {
       "name": "@underpin/notifications",
       "version": "0.0.0",
-      "dependencies": {
-        "@underpin/email": "workspace:^",
-      },
       "devDependencies": {
         "@arethetypeswrong/core": "^0.18.5",
         "@types/bun": "^1.2.21",
+        "@underpin/email": "workspace:^",
         "publint": "^0.3.25",
         "tsdown": "^0.23.0",
         "typescript": "^5.9.3",
+      },
+      "peerDependencies": {
+        "@underpin/email": ">=0.5.0",
       },
     },
     "packages/ui": {

@@ -35,11 +35,15 @@ export type NotificationStatus = "sent" | "skipped" | "duplicate" | "failed" | "
 export interface NotificationOutcome {
   status: NotificationStatus
   error?: { code: string }
+  // What a channel threw, when it threw instead of resolving. The outcome is then `retry`.
+  cause?: unknown
 }
 
 export interface NotificationMessage<Content> {
   type: string
   category: string
+  // The caller's key with the channel in front, such as `email:no-traffic-site_1`, so each
+  // channel's record is its own.
   dedupeKey: string
   recipient: NotificationRecipient
   content: Content
@@ -49,6 +53,7 @@ export interface NotificationMessage<Content> {
 export interface NotificationSkip {
   type: string
   category: string
+  // The caller's key with the channel in front, as in `NotificationMessage`.
   dedupeKey: string
   recipient: NotificationRecipient
   reason: string
@@ -166,7 +171,8 @@ export interface Notifications<Channels extends NotificationChannels, CategoryId
   setPreference(userId: string, preference: PreferenceInput<CategoryId>): Promise<void>
   // Disables the one category, channel and scope the token names.
   unsubscribe(token: string): Promise<UnsubscribeResult>
-  // Answers the one-click POST, and sends a GET to the preferences page.
+  // Answers the one-click POST. A GET redirects to the preferences page when one is set, and
+  // otherwise shows a form that confirms with a POST.
   handleUnsubscribe(request: Request): Promise<Response>
   // Returns what a token names, such as for the preferences page, or `undefined`.
   verifyToken(token: string): UnsubscribeTarget | undefined
@@ -211,8 +217,29 @@ function resolvePreference(
   return { enabled: preference.enabled, isDefault: false }
 }
 
-function getMethodNotAllowed(): Response {
-  return new Response("Method not allowed.", { status: 405, headers: { Allow: "POST" } })
+const INVALID_LINK_MESSAGE = "This unsubscribe link is not valid."
+
+function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, character => `&#${character.charCodeAt(0)};`)
+}
+
+function getPage(body: string): string {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Unsubscribe</title></head><body style="font-family: system-ui, sans-serif; max-width: 32rem; margin: 4rem auto; padding: 0 1rem; line-height: 1.5">${body}</body></html>`
+}
+
+function getMessagePage(message: string): string {
+  return getPage(`<p>${escapeHtml(message)}</p>`)
+}
+
+// The form posts back to the same URL, which holds the token, so the POST does the unsubscribe.
+function getConfirmationPage(label: string, action: string): string {
+  return getPage(
+    `<p>Stop receiving ${escapeHtml(label)} emails?</p><form method="post" action="${escapeHtml(action)}"><button type="submit">Unsubscribe</button></form>`,
+  )
+}
+
+function getHtmlResponse(html: string, status: number): Response {
+  return new Response(html, { status, headers: { "Content-Type": "text/html; charset=utf-8" } })
 }
 
 export function createNotifications<
@@ -280,14 +307,20 @@ export function createNotifications<
     const rows = category.unsubscribable ? await preferences.list(recipient.userId) : []
     const builders: [string, unknown][] = Object.entries(type.channels)
 
-    const outcomes = await Promise.all(
+    // Each channel settles on its own, so one that throws never hides the others' outcomes.
+    const settled = await Promise.allSettled(
       builders.map(async ([channelId, build]) => {
         const channel = getChannel(channelId)
         const { enabled } = resolvePreference(rows, category, channelId, scope)
-        const base = { type: type.id, category: category.id, dedupeKey, recipient }
+        const base = {
+          type: type.id,
+          category: category.id,
+          dedupeKey: `${channelId}:${dedupeKey}`,
+          recipient,
+        }
 
         if (!enabled) {
-          return [channelId, await channel.skip({ ...base, reason: DISABLED_REASON })] as const
+          return await channel.skip({ ...base, reason: DISABLED_REASON })
         }
 
         const links = getLinks(category, {
@@ -298,9 +331,16 @@ export function createNotifications<
         })
         const content = (build as (props: Props, links: NotificationLinks) => unknown)(props, links)
 
-        return [channelId, await channel.deliver({ ...base, content, links })] as const
+        return await channel.deliver({ ...base, content, links })
       }),
     )
+
+    const outcomes = settled.map((result, index): [string, NotificationOutcome] => [
+      builders[index]?.[0] ?? "",
+      result.status === "fulfilled"
+        ? result.value
+        : { status: "retry", error: { code: "channel-error" }, cause: result.reason },
+    ])
 
     return Object.fromEntries(outcomes) as NotifyResult<Channels>
   }
@@ -361,26 +401,35 @@ export function createNotifications<
   async function handleUnsubscribe(request: Request): Promise<Response> {
     const token = new URL(request.url).searchParams.get("token") ?? ""
 
+    // RFC 8058 forbids unsubscribing on GET, since link scanners follow links. A reader whose
+    // mail client opens the link in a browser gets the preferences page or a confirmation form.
     if (request.method === "GET" || request.method === "HEAD") {
-      // RFC 8058 forbids unsubscribing on GET, since link scanners follow links.
-      if (!preferencesUrl) {
-        return getMethodNotAllowed()
+      if (preferencesUrl) {
+        return Response.redirect(withToken(preferencesUrl, token), 303)
       }
 
-      return Response.redirect(withToken(preferencesUrl, token), 303)
+      const target = verifyToken(token)
+      const category = target && getCategory(target.category)
+
+      return category
+        ? getHtmlResponse(getConfirmationPage(category.label, request.url), 200)
+        : getHtmlResponse(getMessagePage(INVALID_LINK_MESSAGE), 400)
     }
 
     if (request.method !== "POST") {
-      return getMethodNotAllowed()
+      return new Response("Method not allowed.", {
+        status: 405,
+        headers: { Allow: "GET, HEAD, POST" },
+      })
     }
 
     const result = await unsubscribe(token)
 
     if (result.status === "invalid") {
-      return new Response("This unsubscribe link is not valid.", { status: 400 })
+      return getHtmlResponse(getMessagePage(INVALID_LINK_MESSAGE), 400)
     }
 
-    return new Response("You are unsubscribed.", { status: 200 })
+    return getHtmlResponse(getMessagePage("You are unsubscribed."), 200)
   }
 
   return {
