@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it } from "bun:test"
 import {
   createMailer,
+  type EmailErrorDetails,
   type EmailMessage,
   EmailSendError,
   type EmailSendResult,
   type EmailTransport,
+  isRetryable,
   isSent,
+  type MailerFailedResult,
   type MailerLogger,
   type MailerOptions,
 } from "~/index"
@@ -88,6 +91,18 @@ describe("createMailer", () => {
         { ...message, from: "Reports <reports@example.com>", replyTo: "support@example.com" },
       ])
       expect(logs).toEqual([])
+    })
+
+    it("accepts a named default sender and reply-to address", async () => {
+      await createTestMailer({
+        from: { email: "reports@example.com", name: "Reports" },
+        replyTo: { email: "support@example.com", name: "Support" },
+      }).send(message)
+
+      expect(sent[0]).toMatchObject({
+        from: { email: "reports@example.com", name: "Reports" },
+        replyTo: { email: "support@example.com", name: "Support" },
+      })
     })
 
     it("lets a message override the reply-to address", async () => {
@@ -211,5 +226,33 @@ describe("isSent", () => {
     [ambiguous, false],
   ] as const)("treats %j as sent: %p", (sendResult, expected) => {
     expect(isSent(sendResult)).toBe(expected)
+  })
+})
+
+describe("isRetryable", () => {
+  function failure(
+    status: "rejected" | "ambiguous",
+    code: EmailErrorDetails["code"],
+  ): EmailSendResult {
+    return { status, error: { code, message: "Failed." } }
+  }
+
+  it.each([
+    [failure("rejected", "throttled"), true],
+    [failure("ambiguous", "send-unconfirmed"), true],
+    [failure("ambiguous", "missing-message-id"), true],
+    [rejected, false],
+    [failure("rejected", "invalid-message"), false],
+    [failure("rejected", "credentials-unavailable"), false],
+    [failure("rejected", "region-unavailable"), false],
+    [{ status: "accepted", messageId: "ses-message-id" }, false],
+    [{ status: "skipped" }, false],
+  ] as const)("treats %j as retryable: %p", (sendResult, expected) => {
+    expect(isRetryable(sendResult)).toBe(expected)
+  })
+
+  it("reads the result from a thrown EmailSendError", () => {
+    expect(isRetryable(new EmailSendError(ambiguous as MailerFailedResult))).toBe(true)
+    expect(isRetryable(new EmailSendError(rejected as MailerFailedResult))).toBe(false)
   })
 })

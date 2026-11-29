@@ -18,7 +18,7 @@ export interface MailerLogger {
 
 export interface MailerOptions {
   transport: EmailTransport
-  from: string
+  from: EmailMessage["from"]
   replyTo?: EmailMessage["replyTo"]
   dryRun?: boolean
   logger?: MailerLogger
@@ -90,6 +90,21 @@ export function createMailer({
   }
 
   return { send, trySend }
+}
+
+// Codes worth retrying: a throttled send, or a send whose acceptance SES never confirmed.
+const RETRYABLE_CODES = new Set<EmailErrorDetails["code"]>([
+  "throttled",
+  "send-unconfirmed",
+  "missing-message-id",
+])
+
+// An ambiguous result is retryable, but SES may already have accepted it, so a retry can
+// deliver a duplicate. Every other refusal fails again on retry.
+export function isRetryable(failure: MailerSendResult | EmailSendError): boolean {
+  const result = failure instanceof EmailSendError ? failure.result : failure
+
+  return "error" in result && RETRYABLE_CODES.has(result.error.code)
 }
 
 // A dry run counts as sent, so flows that require the email, such as sign-in links, work locally.

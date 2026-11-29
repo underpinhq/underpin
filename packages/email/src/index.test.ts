@@ -149,6 +149,36 @@ describe("createSesTransport", () => {
     })
   })
 
+  describe("named addresses", () => {
+    it("formats named addresses in every address field", async () => {
+      await createTransport().send({
+        ...message,
+        from: { email: "reports@example.com", name: "Reports" },
+        to: { email: "lukasz@example.net", name: "Łukasz" },
+        cc: [{ email: "reviewer@example.net" }, "Owner <owner@example.net>"],
+        bcc: { email: "archive@example.com", name: "Archive, Reports" },
+        replyTo: [{ email: "support@example.com", name: "Support" }],
+      })
+
+      expect(requests[0]?.body).toMatchObject({
+        FromEmailAddress: "Reports <reports@example.com>",
+        Destination: {
+          ToAddresses: ["=?UTF-8?B?xYF1a2Fzeg==?= <lukasz@example.net>"],
+          CcAddresses: ["reviewer@example.net", "Owner <owner@example.net>"],
+          BccAddresses: ['"Archive, Reports" <archive@example.com>'],
+        },
+        ReplyToAddresses: ["Support <support@example.com>"],
+      })
+    })
+
+    it("rejects a named sender without an email before making a request", async () => {
+      const result = await createTransport().send({ ...message, from: { email: " ", name: "X" } })
+
+      expect(result).toMatchObject({ status: "rejected", error: { code: "invalid-message" } })
+      expect(requests).toHaveLength(0)
+    })
+  })
+
   describe("region resolution", () => {
     it("resolves the region from AWS_REGION when none is passed", async () => {
       process.env.AWS_REGION = "eu-west-1"

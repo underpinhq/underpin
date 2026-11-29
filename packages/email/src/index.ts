@@ -5,8 +5,12 @@ import {
   type SendEmailCommandInput,
   type SESv2ClientConfig,
 } from "@aws-sdk/client-sesv2"
+import { type Address, type Addresses, formatAddress, toAddressList } from "./address.js"
 
-export { createMailer, EmailSendError, isSent } from "./mailer.js"
+export { formatAddress } from "./address.js"
+export type { Address, Addresses, NamedAddress } from "./address.js"
+
+export { createMailer, EmailSendError, isRetryable, isSent } from "./mailer.js"
 export type {
   Mailer,
   MailerFailedResult,
@@ -25,10 +29,8 @@ export interface SesTransportOptions {
   credentials?: SESv2ClientConfig["credentials"]
 }
 
-type Addresses = string | readonly string[]
-
 interface EmailEnvelope {
-  from: string
+  from: Address
   to: Addresses
   subject: string
   replyTo?: Addresses
@@ -89,14 +91,6 @@ const SAFE_SES_ERROR_CODES = new Set([
   "ThrottlingException",
   "TooManyRequestsException",
 ])
-
-function toAddressList(addresses: Addresses | undefined): string[] | undefined {
-  if (typeof addresses === "string") {
-    return [addresses]
-  }
-
-  return addresses && [...addresses]
-}
 
 function toNameValueList(
   entries: Readonly<Record<string, string>> | undefined,
@@ -159,10 +153,11 @@ export function createSesTransport({
   const client = new SESv2Client({ region, credentials, maxAttempts: 1 })
 
   async function send(message: EmailMessage): Promise<EmailSendResult> {
+    const from = message.from && formatAddress(message.from)
     const recipients = toAddressList(message.to)
 
     if (
-      !message.from?.trim() ||
+      !from?.trim() ||
       !recipients?.length ||
       (message.html === undefined && message.text === undefined)
     ) {
@@ -177,7 +172,7 @@ export function createSesTransport({
 
     const input: SendEmailCommandInput = {
       ConfigurationSetName: configurationSet,
-      FromEmailAddress: message.from,
+      FromEmailAddress: from,
       Destination: {
         ToAddresses: recipients,
         CcAddresses: toAddressList(message.cc),
