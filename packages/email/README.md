@@ -78,7 +78,7 @@ await mailer.send({
 })
 ```
 
-The mailer formats each object as `Name <email>`. A name with special characters such as commas or quotes is quoted, so `Team, Example` stays one recipient. A name with non-ASCII characters, such as `Łukasz`, is encoded with MIME encoded-word syntax ([RFC 2047](https://www.rfc-editor.org/rfc/rfc2047)), which [SES requires](https://docs.aws.amazon.com/ses/latest/dg/send-email-raw.html) for Unicode display names. A string passes through unchanged, so encode any non-ASCII name in it yourself. The email part itself must be 7-bit ASCII, with a non-ASCII domain encoded as Punycode.
+The mailer formats each object as `Name <email>` before it calls the transport, so a custom `EmailTransport` still receives only strings. A name with special characters such as commas or quotes is quoted, so `Team, Example` stays one recipient. A name with non-ASCII characters, such as `Łukasz`, is encoded with MIME encoded-word syntax ([RFC 2047](https://www.rfc-editor.org/rfc/rfc2047)), which [SES requires](https://docs.aws.amazon.com/ses/latest/dg/send-email-raw.html) for Unicode display names. A string passes through unchanged, so encode any non-ASCII name in it yourself. The email part itself must be 7-bit ASCII, with a non-ASCII domain encoded as Punycode.
 
 ## Retries
 

@@ -6,9 +6,9 @@ function decodeEncodedWords(value: string): string {
     .split(" ")
     .map(word => {
       const match = /^=\?UTF-8\?B\?(.*)\?=$/.exec(word)
-      return match?.[1] ? Buffer.from(match[1], "base64") : Buffer.alloc(0)
+      return Buffer.from(match?.[1] ?? "", "base64").toString("utf8")
     })
-    .reduce((decoded, bytes) => decoded + bytes.toString("utf8"), "")
+    .join("")
 }
 
 describe("formatDisplayName", () => {

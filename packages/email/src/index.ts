@@ -5,7 +5,7 @@ import {
   type SendEmailCommandInput,
   type SESv2ClientConfig,
 } from "@aws-sdk/client-sesv2"
-import { type Address, type Addresses, formatAddress, toAddressList } from "./address.js"
+import { type Address, formatAddress, toAddressList } from "./address.js"
 
 export { formatAddress } from "./address.js"
 export type { Address, Addresses, NamedAddress } from "./address.js"
@@ -29,28 +29,32 @@ export interface SesTransportOptions {
   credentials?: SESv2ClientConfig["credentials"]
 }
 
-interface EmailEnvelope {
-  from: Address
-  to: Addresses
+interface EmailEnvelope<Recipient> {
+  from: Recipient
+  to: Recipient | readonly Recipient[]
   subject: string
-  replyTo?: Addresses
-  cc?: Addresses
-  bcc?: Addresses
+  replyTo?: Recipient | readonly Recipient[]
+  cc?: Recipient | readonly Recipient[]
+  bcc?: Recipient | readonly Recipient[]
   tags?: Readonly<Record<string, string>>
   headers?: Readonly<Record<string, string>>
 }
 
-interface HtmlEmail extends EmailEnvelope {
+interface HtmlEmail<Recipient> extends EmailEnvelope<Recipient> {
   html: string
   text?: string
 }
 
-interface TextEmail extends EmailEnvelope {
+interface TextEmail<Recipient> extends EmailEnvelope<Recipient> {
   html?: string
   text: string
 }
 
-export type EmailMessage = HtmlEmail | TextEmail
+// What a transport receives: every address is already a formatted string.
+export type EmailMessage = HtmlEmail<string> | TextEmail<string>
+
+// What callers pass: an address may also be a `{ email, name }` object.
+export type EmailMessageInput = HtmlEmail<Address> | TextEmail<Address>
 
 export interface EmailErrorDetails {
   code:
@@ -74,7 +78,10 @@ export interface EmailTransport {
   send(message: EmailMessage): Promise<EmailSendResult>
 }
 
-export type SesTransport = EmailTransport
+// Unlike a plain `EmailTransport`, the SES transport also formats named addresses itself.
+export interface SesTransport extends EmailTransport {
+  send(message: EmailMessageInput): Promise<EmailSendResult>
+}
 
 // Only known SES error codes are safe to expose in the result.
 const SAFE_SES_ERROR_CODES = new Set([
@@ -152,7 +159,7 @@ export function createSesTransport({
 }: SesTransportOptions = {}): SesTransport {
   const client = new SESv2Client({ region, credentials, maxAttempts: 1 })
 
-  async function send(message: EmailMessage): Promise<EmailSendResult> {
+  async function send(message: EmailMessageInput): Promise<EmailSendResult> {
     const from = message.from && formatAddress(message.from)
     const recipients = toAddressList(message.to)
 

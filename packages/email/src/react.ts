@@ -2,8 +2,7 @@ import type { ReactElement } from "react"
 import { render } from "react-email"
 import {
   createMailer,
-  EmailSendError,
-  isSent,
+  getSentResult,
   type MailerFailedResult,
   type MailerMessage,
   type MailerOptions,
@@ -80,13 +79,7 @@ export function createReactMailer(options: MailerOptions): ReactMailer {
   }
 
   async function send(message: ReactMailerMessage): Promise<MailerSentResult> {
-    const result = await trySend(message)
-
-    if (!isSent(result)) {
-      throw new EmailSendError(result)
-    }
-
-    return result
+    return getSentResult(await trySend(message))
   }
 
   return { send, trySend }

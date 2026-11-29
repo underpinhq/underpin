@@ -93,16 +93,38 @@ describe("createMailer", () => {
       expect(logs).toEqual([])
     })
 
-    it("accepts a named default sender and reply-to address", async () => {
+    it("formats named addresses before they reach the transport", async () => {
       await createTestMailer({
         from: { email: "reports@example.com", name: "Reports" },
         replyTo: { email: "support@example.com", name: "Support" },
-      }).send(message)
-
-      expect(sent[0]).toMatchObject({
-        from: { email: "reports@example.com", name: "Reports" },
-        replyTo: { email: "support@example.com", name: "Support" },
+      }).send({
+        ...message,
+        to: { email: "lukasz@example.net", name: "Łukasz" },
+        cc: ["owner@example.net", { email: "team@example.net", name: "Team, Reports" }],
       })
+
+      expect(sent).toEqual([
+        {
+          ...message,
+          from: "Reports <reports@example.com>",
+          to: "=?UTF-8?B?xYF1a2Fzeg==?= <lukasz@example.net>",
+          cc: ["owner@example.net", '"Team, Reports" <team@example.net>'],
+          replyTo: "Support <support@example.com>",
+        },
+      ])
+    })
+
+    it("passes string addresses to the transport unchanged", async () => {
+      await createTestMailer().send({ ...message, bcc: ["archive@example.com"] })
+
+      expect(sent).toEqual([
+        {
+          ...message,
+          from: "Reports <reports@example.com>",
+          replyTo: "support@example.com",
+          bcc: ["archive@example.com"],
+        },
+      ])
     })
 
     it("lets a message override the reply-to address", async () => {

@@ -1,3 +1,5 @@
+import type { EmailMessage, EmailMessageInput } from "./index.js"
+
 export interface NamedAddress {
   email: string
   name?: string
@@ -70,12 +72,32 @@ export function formatAddress(address: Address): string {
   return name && address.email.trim() ? `${name} <${address.email}>` : address.email
 }
 
+function isAddressList(addresses: Addresses): addresses is readonly Address[] {
+  return Array.isArray(addresses)
+}
+
+function formatAddresses(addresses: Addresses): string | string[] {
+  return isAddressList(addresses) ? addresses.map(formatAddress) : formatAddress(addresses)
+}
+
 export function toAddressList(addresses: Addresses | undefined): string[] | undefined {
   if (addresses === undefined) {
     return
   }
 
-  const list: readonly Address[] = Array.isArray(addresses) ? addresses : [addresses as Address]
+  return isAddressList(addresses) ? addresses.map(formatAddress) : [formatAddress(addresses)]
+}
 
-  return list.map(formatAddress)
+// Turns every named address into a header string, so a transport only ever sees strings.
+export function formatMessage(message: EmailMessageInput): EmailMessage {
+  const { from, to, replyTo, cc, bcc, ...content } = message
+
+  return {
+    ...content,
+    from: formatAddress(from),
+    to: formatAddresses(to),
+    ...(replyTo !== undefined && { replyTo: formatAddresses(replyTo) }),
+    ...(cc !== undefined && { cc: formatAddresses(cc) }),
+    ...(bcc !== undefined && { bcc: formatAddresses(bcc) }),
+  }
 }

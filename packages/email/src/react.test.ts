@@ -10,7 +10,11 @@ interface LogEntry {
   details: object
 }
 
-function Greeting({ name }: { name: string }) {
+interface GreetingProps {
+  name: string
+}
+
+function Greeting({ name }: GreetingProps) {
   return createElement("p", null, `Hello, ${name}.`)
 }
 
@@ -70,8 +74,8 @@ describe("createReactMailer", () => {
 
     expect(sent).toHaveLength(1)
     expect(sent[0]).toMatchObject({
-      from: { email: "reports@example.com", name: "Reports" },
-      to: { email: "lukasz@example.net", name: "Łukasz" },
+      from: "Reports <reports@example.com>",
+      to: "=?UTF-8?B?xYF1a2Fzeg==?= <lukasz@example.net>",
       subject: "Welcome",
       text: "Hello, Łukasz.",
       html: expect.stringContaining("<p>Hello, Łukasz.</p>"),
