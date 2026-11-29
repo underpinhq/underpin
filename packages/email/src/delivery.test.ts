@@ -70,8 +70,10 @@ function createMemoryStore() {
       return true
     },
 
-    async deleteBefore(date) {
-      const old = [...rows.values()].filter(row => row.createdAt < date)
+    async prune({ createdBefore, statuses }) {
+      const old = [...rows.values()].filter(
+        row => row.createdAt < createdBefore && statuses.includes(row.status),
+      )
       old.forEach(row => rows.delete(row.id))
 
       return old.length
@@ -184,17 +186,56 @@ describe("createEmailDelivery", () => {
       expect(getRow()).toMatchObject({ status: "sent", attempts: 2, error: null })
     })
 
-    it("marks the row failed on a permanent failure and never retries it", async () => {
+    it("marks the row failed on a permanent failure", async () => {
       results = [refused]
+
+      const result = await createTestDelivery().send(message, key)
+
+      expect(result).toMatchObject({ status: "failed", error: { code: "ses-rejected" } })
+      expect(getRow()).toMatchObject({ status: "failed", error: "ses-rejected" })
+    })
+
+    it("sends a failed row again on a later send with the same key", async () => {
+      results = [refused, accepted]
       const delivery = createTestDelivery()
 
-      const first = await delivery.send(message, key)
-      const second = await delivery.send(message, key)
+      await delivery.send(message, key)
+      const result = await delivery.send(message, key)
 
-      expect(first).toMatchObject({ status: "failed", error: { code: "ses-rejected" } })
-      expect(second.status).toBe("duplicate")
-      expect(sent).toHaveLength(1)
-      expect(getRow()).toMatchObject({ status: "failed", error: "ses-rejected" })
+      expect(result.status).toBe("sent")
+      expect(sent).toHaveLength(2)
+      expect(getRow()).toMatchObject({ status: "sent", attempts: 2, error: null })
+    })
+
+    it("treats missing AWS credentials as retryable", async () => {
+      results = [
+        {
+          status: "rejected",
+          error: {
+            code: "credentials-unavailable",
+            message: "AWS credentials could not be resolved.",
+          },
+        },
+      ]
+
+      const result = await createTestDelivery().send(message, key)
+
+      expect(result).toMatchObject({ status: "retry", error: { code: "credentials-unavailable" } })
+      expect(getRow()).toMatchObject({ status: "pending", error: "credentials-unavailable" })
+    })
+
+    it("resolves failed without a row for a recipient that is not an address", async () => {
+      const result = await createTestDelivery().send(
+        { ...message, to: [null] as unknown as string[] },
+        key,
+      )
+
+      expect(result).toEqual({
+        status: "failed",
+        error: { code: "invalid-message", message: "An address in the email has no valid email." },
+      })
+      expect(rows.size).toBe(0)
+      expect(sent).toHaveLength(0)
     })
 
     it("releases the row and rethrows when the mailer throws", async () => {
@@ -280,6 +321,32 @@ describe("createEmailDelivery", () => {
       const result = await delivery.skip({ ...key, to: message.to, reason: "preference-disabled" })
 
       expect(result).toMatchObject({ status: "duplicate", delivery: { status: "sent" } })
+    })
+
+    it("turns a pending row into the skip", async () => {
+      results = [throttled]
+      const delivery = createTestDelivery()
+
+      await delivery.send(message, key)
+      const result = await delivery.skip({ ...key, to: message.to, reason: "preference-disabled" })
+
+      expect(result).toMatchObject({ status: "skipped", delivery: { status: "skipped" } })
+      expect(getRow()).toMatchObject({ status: "skipped", reason: "preference-disabled" })
+    })
+
+    it("keeps pending and sending rows when pruning", async () => {
+      results = [throttled]
+      const delivery = createTestDelivery()
+      date = new Date("2026-10-01T12:00:00Z")
+      await delivery.send(message, key)
+      date = new Date("2026-11-29T12:00:00Z")
+
+      expect(await delivery.prune()).toBe(0)
+      expect(getRow()?.status).toBe("pending")
+    })
+
+    it.each([0, 0.5, -1, Number.NaN])("refuses to prune a window of %p days", async days => {
+      await expect(createTestDelivery().prune({ olderThanDays: days })).rejects.toThrow(RangeError)
     })
 
     it("prunes rows older than 30 days by default", async () => {

@@ -18,6 +18,7 @@ export type {
   EmailDeliveryKey,
   EmailDeliveryMailer,
   EmailDeliveryOptions,
+  EmailDeliveryPruneFilter,
   EmailDeliveryRecord,
   EmailDeliveryResult,
   EmailDeliverySkip,

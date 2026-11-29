@@ -1,6 +1,6 @@
 import type { Address, Addresses } from "./address.js"
 import type { EmailErrorDetails } from "./index.js"
-import { isRetryable, type MailerSendResult } from "./mailer.js"
+import { getInvalidAddressFailure, isRetryable, type MailerSendResult } from "./mailer.js"
 
 export type EmailDeliveryStatus = "pending" | "sending" | "sent" | "failed" | "skipped"
 
@@ -43,6 +43,11 @@ export interface EmailDeliveryVersion {
   attempts: number
 }
 
+export interface EmailDeliveryPruneFilter {
+  createdBefore: Date
+  statuses: readonly EmailDeliveryStatus[]
+}
+
 // The app implements this over its own table. The README has a Prisma version.
 export interface EmailDeliveryStore {
   // Inserts the row and resolves it, or resolves `undefined` when a row with the same
@@ -52,8 +57,9 @@ export interface EmailDeliveryStore {
   // Applies `data` only when the row still has the `expected` status and attempts, and resolves
   // whether it did. Two workers racing for one row cannot both win.
   update(id: string, expected: EmailDeliveryVersion, data: EmailDeliveryUpdate): Promise<boolean>
-  // Deletes every row created before `date` and resolves how many it deleted.
-  deleteBefore(date: Date): Promise<number>
+  // Deletes the rows created before `createdBefore` whose status is one of `statuses`, and
+  // resolves how many it deleted.
+  prune(filter: EmailDeliveryPruneFilter): Promise<number>
 }
 
 // Any mailer works: `createMailer`, `createReactMailer` or a wrapper around either.
@@ -79,10 +85,11 @@ export type EmailDeliveryResult =
   | { status: "sent"; delivery: EmailDeliveryRecord }
   // The caller skipped the email, or the mailer runs with `dryRun`. `reason` says which.
   | { status: "skipped"; delivery: EmailDeliveryRecord }
-  // An earlier call with the same key already sent, skipped or failed the email.
+  // An earlier call with the same key already sent or skipped the email.
   | { status: "duplicate"; delivery: EmailDeliveryRecord }
-  // The transport refused the email for good. The row is `failed`.
-  | { status: "failed"; delivery: EmailDeliveryRecord; error: EmailErrorDetails }
+  // The transport refused the email for good, and the row is `failed`. A later `send` with the
+  // same key tries again. Without `delivery`, the message was invalid and no row was written.
+  | { status: "failed"; delivery?: EmailDeliveryRecord; error: EmailErrorDetails }
   // Run the job again later. Either the send failed with a retryable error, which `error` holds
   // and the row records, or another call is sending the same email right now.
   | { status: "retry"; delivery?: EmailDeliveryRecord; error?: EmailErrorDetails }
@@ -97,7 +104,7 @@ export interface EmailDeliveryOptions<Message> {
 }
 
 export interface EmailPruneOptions {
-  // Defaults to 30 days.
+  // Defaults to 30 days. At least 1.
   olderThanDays?: number
 }
 
@@ -108,7 +115,8 @@ export interface EmailDelivery<Message> {
   // Records that the email was not sent, such as for a disabled preference, so a later send
   // with the same key resolves as a duplicate.
   skip(input: EmailDeliverySkip): Promise<EmailDeliveryResult>
-  // Deletes the rows older than the window. A key whose row is gone can send again.
+  // Deletes the `sent`, `skipped` and `failed` rows older than the window. A key whose row is gone
+  // can send again. Throws a `RangeError` for a window shorter than 1 day.
   prune(options?: EmailPruneOptions): Promise<number>
 }
 
@@ -118,15 +126,30 @@ const DEFAULT_PRUNE_DAYS = 30
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-const HANDLED_STATUSES = new Set<EmailDeliveryStatus>(["sent", "skipped", "failed"])
+// A key whose row has one of these never sends again. A `failed` row can, after a fix.
+const HANDLED_STATUSES = new Set<EmailDeliveryStatus>(["sent", "skipped"])
 
-// Only the email part is stored, so a display name never reaches the table.
-function formatRecipient(to: Addresses): string {
-  const addresses: readonly Address[] = Array.isArray(to) ? to : [to]
+// Rows no call is working on. `pending` and `sending` rows stay, so pruning never frees a key
+// that a queue may still retry.
+const PRUNABLE_STATUSES: readonly EmailDeliveryStatus[] = ["sent", "skipped", "failed"]
 
-  return addresses
-    .map(address => (typeof address === "string" ? address : address.email))
-    .join(", ")
+const MIN_PRUNE_DAYS = 1
+
+// Only the email part is stored, so a display name never reaches the table. Resolves `undefined`
+// for an entry that is not an address, which the types forbid but untyped data can hold.
+function formatRecipient(to: Addresses): string | undefined {
+  const addresses: readonly (Address | null | undefined)[] = Array.isArray(to) ? to : [to]
+  const emails = addresses.map(address => (typeof address === "string" ? address : address?.email))
+
+  if (!emails.length || !emails.every(email => typeof email === "string")) {
+    return
+  }
+
+  return emails.join(", ")
+}
+
+function getInvalidRecipientResult(): EmailDeliveryResult {
+  return { status: "failed", error: getInvalidAddressFailure().error }
 }
 
 // Records sends in the app's delivery table, so a retried or repeated job sends each email once.
@@ -249,9 +272,15 @@ export function createEmailDelivery<Message extends { to: Addresses }>({
 
   async function send(message: Message, key: EmailDeliveryKey): Promise<EmailDeliveryResult> {
     const date = now()
+    const recipient = formatRecipient(message.to)
+
+    if (recipient === undefined) {
+      return getInvalidRecipientResult()
+    }
+
     const { created, delivery } = await createOrFind({
       ...key,
-      recipient: formatRecipient(message.to),
+      recipient,
       status: "pending",
       reason: null,
       createdAt: date,
@@ -285,9 +314,15 @@ export function createEmailDelivery<Message extends { to: Addresses }>({
 
   async function skip({ to, reason, ...key }: EmailDeliverySkip): Promise<EmailDeliveryResult> {
     const date = now()
+    const recipient = formatRecipient(to)
+
+    if (recipient === undefined) {
+      return getInvalidRecipientResult()
+    }
+
     const { created, delivery } = await createOrFind({
       ...key,
-      recipient: formatRecipient(to),
+      recipient,
       status: "skipped",
       reason,
       createdAt: date,
@@ -298,11 +333,41 @@ export function createEmailDelivery<Message extends { to: Addresses }>({
       return { status: "retry" }
     }
 
-    return { status: created ? "skipped" : "duplicate", delivery }
+    if (created || HANDLED_STATUSES.has(delivery.status)) {
+      return { status: created ? "skipped" : "duplicate", delivery }
+    }
+
+    if (delivery.status === "sending") {
+      return { status: "retry", delivery }
+    }
+
+    // A `pending` or `failed` row that was never sent becomes the skip.
+    const { status, attempts } = delivery
+    const isSkipped = await store.update(
+      delivery.id,
+      { status, attempts },
+      { status: "skipped", reason, updatedAt: date },
+    )
+
+    if (!isSkipped) {
+      return { status: "retry", delivery }
+    }
+
+    return {
+      status: "skipped",
+      delivery: { ...delivery, status: "skipped", reason, updatedAt: date },
+    }
   }
 
   async function prune({ olderThanDays = DEFAULT_PRUNE_DAYS }: EmailPruneOptions = {}) {
-    return await store.deleteBefore(new Date(now().getTime() - olderThanDays * DAY_MS))
+    if (!(olderThanDays >= MIN_PRUNE_DAYS)) {
+      throw new RangeError(`Prune rows at least ${MIN_PRUNE_DAYS} day old.`)
+    }
+
+    return await store.prune({
+      createdBefore: new Date(now().getTime() - olderThanDays * DAY_MS),
+      statuses: PRUNABLE_STATUSES,
+    })
   }
 
   return { send, skip, prune }

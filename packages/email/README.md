@@ -98,7 +98,9 @@ if (isRetryable(result)) {
 | --- | --- |
 | `throttled` | Yes |
 | `send-unconfirmed`, `missing-message-id` (the `ambiguous` results) | Yes, but SES may have sent the first attempt |
-| `ses-rejected`, `invalid-message`, `credentials-unavailable`, `region-unavailable` | No |
+| `credentials-unavailable`, `region-unavailable` | Yes. A fix to the configuration and a redeploy let the same email go out. |
+| `ses-rejected` with `providerCode` `SendingPausedException` or `AccountSuspendedException` | Yes. The account blocks every send until someone resolves it in AWS. |
+| Any other `ses-rejected`, and `invalid-message` | No |
 
 A retry after an `ambiguous` result can deliver a duplicate. Retry those only where a duplicate is acceptable, and use a message tag to match the send with SES events if the response is lost.
 
@@ -127,13 +129,13 @@ if (result.status === "retry") {
 | --- | --- | --- |
 | `sent` | The transport accepted the email. | `sent`, with `providerMessageId` (the SES message ID) and `sentAt` |
 | `skipped` | The mailer runs with `dryRun`, or `skip` recorded the email. | `skipped`, with a `reason` |
-| `duplicate` | An earlier call with the key already sent, skipped or failed the email. Nothing is sent. | Unchanged |
-| `failed` | The transport refused the email for good. | `failed`, with the `error` code |
+| `duplicate` | An earlier call with the key already sent or skipped the email. Nothing is sent. | Unchanged |
+| `failed` | The transport refused the email for good. A later `send` with the same key tries again. When the message has no valid recipient, no row is written and `delivery` is unset. | `failed`, with the `error` code |
 | `retry` | The send failed with a retryable error (see [Retries](#retries)), or another call is sending the same email now. | `pending`, with the `error` code, ready for the next run |
 
-Throw from the job on `retry`, so the queue runs it again. The next run claims the same row. Each claim increments `attempts`, so a queue that gives up leaves the row `pending` with its count. A row left in `sending` for 10 minutes (`staleAfterMs`) counts as abandoned and is taken over.
+Throw from the job on `retry`, so the queue runs it again. The next run claims the same row. Each claim increments `attempts`, so a queue that gives up leaves the row `pending` with its count. A row left in `sending` for 10 minutes (`staleAfterMs`) counts as abandoned and is taken over. Until then, every run resolves `retry`. **Keep the queue's total retry window longer than `staleAfterMs`**, or a row left `sending` by a crashed worker uses up the retries and never sends. With pg-boss, for example, `retryLimit: 5` with `retryDelay: 60` and `retryBackoff: true` spans about 31 minutes.
 
-`skip` records an email the app decided not to send, with a reason such as `preference-disabled`. A later `send` with the same key resolves as `duplicate`:
+`skip` records an email the app decided not to send, with a reason such as `preference-disabled`. A `pending` or `failed` row for the key becomes the skip. A later `send` with the same key resolves as `duplicate`:
 
 ```ts
 await delivery.skip({ type: "no-traffic", dedupeKey, to: user.email, reason: "preference-disabled" })
@@ -148,7 +150,7 @@ Two gaps remain, and both need a retry to show up:
 
 ### Pruning
 
-`delivery.prune()` deletes the rows created more than 30 days ago and resolves the count. Pass `{ olderThanDays }` for another window. Run it from a daily job. A key whose row was pruned can send again, so keep the window longer than any job's retries, and put a date or round in keys that should repeat, such as `weekly-digest-${user.id}-2026-48`.
+`delivery.prune()` deletes the `sent`, `skipped` and `failed` rows created more than 30 days ago and resolves the count. `pending` and `sending` rows stay, because a queue may still retry them. Query those for stuck emails. Pass `{ olderThanDays }` for another window of at least 1 day. A shorter one throws a `RangeError`. Run it from a daily job. A key whose row was pruned can send again, so keep the window longer than any job's retries, and put a date or round in keys that should repeat, such as `weekly-digest-${user.id}-2026-48`.
 
 ### Prisma store
 
@@ -177,7 +179,7 @@ model EmailDelivery {
   updatedAt         DateTime            @updatedAt
   sentAt            DateTime?
 
-  @@index([createdAt])
+  @@index([status, createdAt])
 }
 ```
 
@@ -213,15 +215,17 @@ export const emailDeliveryStore: EmailDeliveryStore = {
     return count === 1
   },
 
-  async deleteBefore(date) {
-    const { count } = await db.emailDelivery.deleteMany({ where: { createdAt: { lt: date } } })
+  async prune({ createdBefore, statuses }) {
+    const { count } = await db.emailDelivery.deleteMany({
+      where: { createdAt: { lt: createdBefore }, status: { in: [...statuses] } },
+    })
 
     return count
   },
 }
 ```
 
-The `status` column must be an enum with these lowercase values, or a `String`, for the store to type-check. Any other database works the same way: `create` must fail on a duplicate `dedupeKey`, and `update` must apply only while the row still has the expected `status` and `attempts`.
+The `status` column must be an enum with these lowercase values, or a `String`, for the store to type-check. Any other database works the same way: `create` must fail on a duplicate `dedupeKey`, `update` must apply only while the row still has the expected `status` and `attempts`, and `prune` must delete only the given statuses.
 
 ## React Email
 

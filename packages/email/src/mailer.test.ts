@@ -292,8 +292,14 @@ describe("isRetryable", () => {
     [failure("ambiguous", "missing-message-id"), true],
     [rejected, false],
     [failure("rejected", "invalid-message"), false],
-    [failure("rejected", "credentials-unavailable"), false],
-    [failure("rejected", "region-unavailable"), false],
+    [failure("rejected", "credentials-unavailable"), true],
+    [failure("rejected", "region-unavailable"), true],
+    [{ ...rejected, error: { ...rejected.error, providerCode: "SendingPausedException" } }, true],
+    [
+      { ...rejected, error: { ...rejected.error, providerCode: "AccountSuspendedException" } },
+      true,
+    ],
+    [{ ...rejected, error: { ...rejected.error, providerCode: "AccessDeniedException" } }, false],
     [{ status: "accepted", messageId: "ses-message-id" }, false],
     [{ status: "skipped" }, false],
   ] as const)("treats %j as retryable: %p", (sendResult, expected) => {
