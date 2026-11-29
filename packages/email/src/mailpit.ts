@@ -13,8 +13,8 @@ interface MailpitAddress {
   Name?: string
 }
 
-// SES reads message tags from this header when a message carries no `EmailTags`, so Mailpit shows
-// the tags the way SES would receive them.
+// SES reads message tags from this header in raw and SMTP email, so Mailpit shows tags in a
+// format SES would accept.
 const TAGS_HEADER = "X-SES-MESSAGE-TAGS"
 
 const DEFAULT_TIMEOUT_MS = 10_000

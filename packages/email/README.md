@@ -297,7 +297,7 @@ const transport = env.MAILPIT_URL
   : createSesTransport()
 ```
 
-Headers pass through. Tags go into the `X-SES-MESSAGE-TAGS` header, the format SES reads tags from, so Mailpit shows them. When Mailpit is not running or does not answer within 10 seconds (`timeoutMs`), the send resolves `ambiguous` with the `send-unconfirmed` code and a message naming the URL. A `400` from Mailpit resolves `rejected` with the `invalid-message` code.
+Headers pass through. Tags go into the `X-SES-MESSAGE-TAGS` header, which SES reads in raw and SMTP email, so Mailpit shows them. When Mailpit is not running or does not answer within 10 seconds (`timeoutMs`), the send resolves `ambiguous` with the `send-unconfirmed` code and a message naming the URL. A `400` from Mailpit resolves `rejected` with the `invalid-message` code.
 
 ## Transport
 
