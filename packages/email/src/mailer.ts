@@ -1,9 +1,15 @@
-import type { EmailErrorDetails, EmailMessage, EmailSendResult, EmailTransport } from "./index.js"
+import { formatMessage } from "./address.js"
+import type {
+  EmailErrorDetails,
+  EmailMessageInput,
+  EmailSendResult,
+  EmailTransport,
+} from "./index.js"
 
 // `Omit` does not distribute over a union, so each message shape drops `from` on its own.
 type WithoutSender<Message> = Message extends unknown ? Omit<Message, "from"> : never
 
-export type MailerMessage = WithoutSender<EmailMessage>
+export type MailerMessage = WithoutSender<EmailMessageInput>
 
 export type MailerSendResult = EmailSendResult | { status: "skipped" }
 
@@ -18,8 +24,8 @@ export interface MailerLogger {
 
 export interface MailerOptions {
   transport: EmailTransport
-  from: string
-  replyTo?: EmailMessage["replyTo"]
+  from: EmailMessageInput["from"]
+  replyTo?: EmailMessageInput["replyTo"]
   dryRun?: boolean
   logger?: MailerLogger
 }
@@ -56,7 +62,7 @@ export function createMailer({
   logger = console,
 }: MailerOptions): Mailer {
   async function trySend(message: MailerMessage): Promise<MailerSendResult> {
-    const email = { ...message, from, replyTo: message.replyTo ?? replyTo }
+    const email = formatMessage({ ...message, from, replyTo: message.replyTo ?? replyTo })
 
     if (dryRun) {
       logger.info("Email not sent (dry run)", email)
@@ -80,19 +86,37 @@ export function createMailer({
   }
 
   async function send(message: MailerMessage): Promise<MailerSentResult> {
-    const result = await trySend(message)
-
-    if (!isSent(result)) {
-      throw new EmailSendError(result)
-    }
-
-    return result
+    return getSentResult(await trySend(message))
   }
 
   return { send, trySend }
 }
 
+// Codes worth retrying: a throttled send, or a send whose acceptance SES never confirmed.
+const RETRYABLE_CODES = new Set<EmailErrorDetails["code"]>([
+  "throttled",
+  "send-unconfirmed",
+  "missing-message-id",
+])
+
+// An ambiguous result is retryable, but SES may already have accepted it, so a retry can
+// deliver a duplicate. Every other refusal fails again on retry.
+export function isRetryable(resultOrError: MailerSendResult | EmailSendError): boolean {
+  const result = resultOrError instanceof EmailSendError ? resultOrError.result : resultOrError
+
+  return "error" in result && RETRYABLE_CODES.has(result.error.code)
+}
+
 // A dry run counts as sent, so flows that require the email, such as sign-in links, work locally.
 export function isSent(result: MailerSendResult): result is MailerSentResult {
   return result.status === "accepted" || result.status === "skipped"
+}
+
+// Returns a sent result and throws an `EmailSendError` for any other.
+export function getSentResult(result: MailerSendResult): MailerSentResult {
+  if (!isSent(result)) {
+    throw new EmailSendError(result)
+  }
+
+  return result
 }

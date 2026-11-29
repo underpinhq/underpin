@@ -65,7 +65,65 @@ if (!isSent(result)) {
 
 Each recipient field (`to`, `cc`, `bcc`, and `replyTo`) accepts one address or an array. Supply `html`, `text`, or both. Use `tags` for SES message tags and `headers` for custom headers with string values. A message can set its own `replyTo` to override the default.
 
-Every send makes one attempt. A resend after an ambiguous result can deliver a duplicate. Use a message tag to match the send with SES events if the response is lost.
+## Addresses
+
+Every address field (`from`, `to`, `cc`, `bcc`, and `replyTo`) takes a string or an object with an `email` and an optional `name`, alone or in an array:
+
+```ts
+await mailer.send({
+  to: { email: user.email, name: user.name },
+  cc: ["owner@example.net", { email: "team@example.net", name: "Team, Example" }],
+  subject: "Welcome",
+  text: "Welcome to Example.",
+})
+```
+
+The mailer formats each object as `Name <email>` before it calls the transport, so a custom `EmailTransport` still receives only strings. A name with special characters such as commas or quotes is quoted, so `Team, Example` stays one recipient. A name with non-ASCII characters, such as `Łukasz`, is encoded with MIME encoded-word syntax ([RFC 2047](https://www.rfc-editor.org/rfc/rfc2047)), which [SES requires](https://docs.aws.amazon.com/ses/latest/dg/send-email-raw.html) for Unicode display names. A string passes through unchanged, so encode any non-ASCII name in it yourself. The email part itself must be 7-bit ASCII, with a non-ASCII domain encoded as Punycode.
+
+## Retries
+
+Every send makes one attempt. `isRetryable` tells a job queue whether a failed send is worth another attempt. It takes a result or a thrown `EmailSendError`:
+
+```ts
+import { isRetryable } from "@underpin/email"
+
+const result = await mailer.trySend(email)
+
+if (isRetryable(result)) {
+  throw new Error("Retry the email job")
+}
+```
+
+| Code | Retryable |
+| --- | --- |
+| `throttled` | Yes |
+| `send-unconfirmed`, `missing-message-id` (the `ambiguous` results) | Yes, but SES may have sent the first attempt |
+| `ses-rejected`, `invalid-message`, `credentials-unavailable`, `region-unavailable` | No |
+
+A retry after an `ambiguous` result can deliver a duplicate. Retry those only where a duplicate is acceptable, and use a message tag to match the send with SES events if the response is lost.
+
+## React Email
+
+`@underpin/email/react` renders [React Email](https://react.email) templates. Install `react` and `react-email` (6.0 or later) next to the package, then create the mailer from this entry:
+
+```tsx
+import { createSesTransport } from "@underpin/email"
+import { createReactMailer } from "@underpin/email/react"
+
+export const mailer = createReactMailer({
+  transport: createSesTransport(),
+  from: { email: "mail@example.com", name: "Example" },
+  dryRun: process.env.NODE_ENV !== "production",
+})
+
+await mailer.send({
+  to: { email: user.email, name: user.name },
+  subject: "Welcome",
+  react: <WelcomeEmail name={user.name} />,
+})
+```
+
+A message with `react` is rendered to both the HTML and the plain-text part. A message with `html` or `text` passes through unchanged. When rendering throws, `send` throws an `EmailSendError` with the `invalid-message` code, and `trySend` resolves the same failure as a `rejected` result. The warning log names the render error's type but not its message, which can quote template data. Dry runs render too, so a broken template fails locally. `renderEmail(element)` returns the `{ html, text }` pair on its own, for previews and tests. The core `@underpin/email` entry never imports React.
 
 ## Errors
 
