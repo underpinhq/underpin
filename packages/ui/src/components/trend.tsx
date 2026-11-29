@@ -22,6 +22,12 @@ export interface TrendProps extends Omit<ComponentProps<"span">, "children"> {
   format?: (magnitude: number) => string
   /** The language of the default figure; the reader's own when left out. */
   locale?: string
+  /**
+   * Renders nothing for a change that rounds to zero. Only for a place where the blank cannot
+   * be misread, such as a stat that prints its compared figure beside it: a table column of
+   * blanks reads as "no comparison" as much as "no change".
+   */
+  hideZero?: boolean
 }
 
 /**
@@ -62,7 +68,7 @@ function formatChange(magnitude: number, precision: number, locale?: string) {
  * The change against a compared period beside a figure: an arrow for the direction and the
  * unsigned figure, coloured by whether the move is good. A change that rounds to zero gets an
  * "about equal" glyph in the full ink, so it reads as a result rather than as part of the muted
- * text around it. Sized by the text around it, so it fits a stat's label row
+ * text around it, unless `hideZero` leaves it out. Sized by the text around it, so it fits a stat's label row
  * (`StatStripItem`'s `trend`) or a table cell alike. A change that is not a finite number (a
  * division by a compared figure of zero) renders nothing, since no figure would be true.
  */
@@ -72,6 +78,7 @@ export function Trend({
   precision = 0,
   format,
   locale,
+  hideZero,
   className,
   ...props
 }: TrendProps) {
@@ -81,6 +88,8 @@ export function Trend({
   // number formatter throw.
   const digits = Number.isFinite(precision) ? Math.min(Math.max(Math.trunc(precision), 0), 20) : 0
   const rounded = roundChange(change, digits)
+  if (hideZero && rounded === 0) return null
+
   const good = invert ? rounded < 0 : rounded > 0
   const tone = rounded === 0 ? "text-ink" : good ? "text-success-ink" : "text-danger-ink"
   const Glyph = rounded === 0 ? ApproximatelyEqualIcon : rounded > 0 ? ArrowUpIcon : ArrowDownIcon

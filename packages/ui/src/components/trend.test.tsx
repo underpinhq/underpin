@@ -43,6 +43,18 @@ describe("Trend", () => {
     expect(flat.className).toContain("text-ink")
   })
 
+  test("hideZero leaves out a change that rounds to zero, and only that one", async () => {
+    const { Trend } = await import("./trend")
+
+    const flat = await render(<Trend change={0.004} hideZero locale="en-US" />)
+    expect(document.body.textContent).toBe("")
+    await flat.unmount()
+
+    // Read to a decimal, the same change is a move and stays.
+    const precise = await read(<Trend change={0.004} precision={1} hideZero locale="en-US" />)
+    expect(precise).toMatchObject({ text: "0.4%", label: "Up" })
+  })
+
   test("a multiplier from tenfold up, with a tenth only under 100×", async () => {
     const { Trend } = await import("./trend")
 
