@@ -211,6 +211,10 @@ function resolvePreference(
   return { enabled: preference.enabled, isDefault: false }
 }
 
+function getMethodNotAllowed(): Response {
+  return new Response("Method not allowed.", { status: 405, headers: { Allow: "POST" } })
+}
+
 export function createNotifications<
   Channels extends NotificationChannels,
   const Categories extends readonly NotificationCategory[],
@@ -218,11 +222,9 @@ export function createNotifications<
   categories,
   channels,
   preferences,
-  unsubscribe: unsubscribeOptions,
+  unsubscribe: { secret, url, preferencesUrl },
 }: NotificationsOptions<Channels, Categories>): Notifications<Channels, Categories[number]["id"]> {
   type CategoryId = Categories[number]["id"]
-
-  const { secret, url, preferencesUrl } = unsubscribeOptions
 
   assertSecret(secret)
   assertUnsubscribeUrl(url)
@@ -362,14 +364,14 @@ export function createNotifications<
     if (request.method === "GET" || request.method === "HEAD") {
       // RFC 8058 forbids unsubscribing on GET, since link scanners follow links.
       if (!preferencesUrl) {
-        return new Response("Method not allowed.", { status: 405, headers: { Allow: "POST" } })
+        return getMethodNotAllowed()
       }
 
       return Response.redirect(withToken(preferencesUrl, token), 303)
     }
 
     if (request.method !== "POST") {
-      return new Response("Method not allowed.", { status: 405, headers: { Allow: "POST" } })
+      return getMethodNotAllowed()
     }
 
     const result = await unsubscribe(token)
