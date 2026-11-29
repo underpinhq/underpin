@@ -70,8 +70,8 @@ export interface EmailDeliveryMailer<Message> {
 export interface EmailDeliveryKey {
   // The kind of email, such as `first-site`. Stored for queries and pruning by kind.
   type: string
-  // Names one email for good, such as `first-site-${user.id}`. A second send with the same key
-  // never sends again.
+  // Names one email for good, such as `first-site-${user.id}`. Once the email is sent or skipped,
+  // a send with the same key never sends again.
   dedupeKey: string
 }
 
@@ -219,18 +219,15 @@ export function createEmailDelivery<Message extends { to: Addresses }>({
     const delivery = { ...claimed, ...data, updatedAt: now() }
     const { status, reason, providerMessageId, error, sentAt, updatedAt } = delivery
 
-    await store.update(
-      claimed.id,
-      { status: claimed.status, attempts: claimed.attempts },
-      {
-        status,
-        reason,
-        providerMessageId,
-        error,
-        sentAt,
-        updatedAt,
-      },
-    )
+    const version = { status: claimed.status, attempts: claimed.attempts }
+    await store.update(claimed.id, version, {
+      status,
+      reason,
+      providerMessageId,
+      error,
+      sentAt,
+      updatedAt,
+    })
 
     return delivery
   }
@@ -291,13 +288,13 @@ export function createEmailDelivery<Message extends { to: Addresses }>({
       return { status: "retry" }
     }
 
-    const attempt = await claimRow(delivery, created, date)
+    const claim = await claimRow(delivery, created, date)
 
-    if ("result" in attempt) {
-      return attempt.result
+    if ("result" in claim) {
+      return claim.result
     }
 
-    const { claimed } = attempt
+    const { claimed } = claim
 
     let result: MailerSendResult
 
@@ -360,7 +357,7 @@ export function createEmailDelivery<Message extends { to: Addresses }>({
   }
 
   async function prune({ olderThanDays = DEFAULT_PRUNE_DAYS }: EmailPruneOptions = {}) {
-    if (!(olderThanDays >= MIN_PRUNE_DAYS)) {
+    if (Number.isNaN(olderThanDays) || olderThanDays < MIN_PRUNE_DAYS) {
       throw new RangeError(`Prune rows at least ${MIN_PRUNE_DAYS} day old.`)
     }
 
