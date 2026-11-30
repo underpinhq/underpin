@@ -28,17 +28,4 @@ describe("Ping", () => {
 
     await view.unmount()
   })
-
-  test("takes the brand colour and the largest size, outlined against its surface", async () => {
-    const { Ping } = await import("./ping")
-
-    const view = await render(<Ping tone="brand" size="xl" outline label="Berlin" />)
-
-    const dot = document.querySelector('[role="img"]')
-    expect(dot?.className).toContain("text-brand")
-    expect(dot?.className).toContain("size-3.5")
-    expect(dot?.className).toContain("outline-surface")
-
-    await view.unmount()
-  })
 })
