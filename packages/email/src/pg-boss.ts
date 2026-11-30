@@ -93,9 +93,26 @@ export interface EmailQueueSender {
   send(name: string, data: object, options: EmailQueueRetryOptions): Promise<string | null>
 }
 
-// A pg-boss job, of which the handler reads only the payload.
+// A pg-boss job, as `work` fetches it: with metadata, so the handler knows the last attempt.
 export interface EmailQueueJob {
   data: unknown
+  retryCount?: number
+  retryLimit?: number
+}
+
+export interface EmailQueueRun {
+  // Whether a throw from this run fails the job for good instead of retrying it.
+  isFinalAttempt?: boolean
+}
+
+// Worker options `work` passes through. It sets the batch size and metadata itself.
+export type EmailQueueWorkOptions = Omit<
+  WorkOptions,
+  "batchSize" | "includeMetadata" | "perJobResults" | "transactional"
+>
+
+export interface EmailQueueLogger {
+  error(message: string, details: object): void
 }
 
 export type EmailQueueHook<Context> = (
@@ -119,11 +136,16 @@ export interface EmailQueueOptions<Context> {
   // Runs once the email went out, in this run or an earlier one with the same key, and never for
   // a failed or skipped email. A throw retries the job, so keep it idempotent.
   onSent?: EmailQueueHook<Context>
-  // Runs when the email failed for good, such as to log it. The job then completes.
+  // Runs when the email failed for good, such as to log it: on a `failed` outcome, which
+  // completes the job, and on a `retry` outcome in the last attempt, after which pg-boss marks
+  // the job failed. A throw is logged and never retries the job, so a refusal is never sent again.
   onFailed?: EmailQueueHook<Context>
-  // Runs before the job throws for a retry, such as to log a channel that threw.
+  // Runs before the job throws for a retry, such as to log a channel that threw. The last
+  // attempt runs `onFailed` instead.
   onRetry?: EmailQueueHook<Context>
   retry?: EmailRetryConfig
+  // Logs a job that holds no queued email and a throw from `onFailed`. Defaults to `console`.
+  logger?: EmailQueueLogger
 }
 
 export interface EmailQueue<Context> {
@@ -145,13 +167,16 @@ export interface EmailQueue<Context> {
     options: EnqueueEmailOptions<Context>,
   ): Promise<string | null>
   // Sends one job's email. Throws an `EmailRetryError` when the send is worth another run.
-  handle(data: unknown): Promise<EmailSendOutcome>
-  // The pg-boss handler: sends each job in the batch in turn.
+  // Resolves `undefined` for a job that holds no queued email, which no retry can fix.
+  handle(data: unknown, run?: EmailQueueRun): Promise<EmailSendOutcome | undefined>
+  // The pg-boss handler. Give it one job per batch: a throw fails every job in the batch, so a
+  // retry for one job would send the others again.
   handler(jobs: readonly EmailQueueJob[]): Promise<void>
-  // Creates or updates the queue with the retry options, then starts a worker.
+  // Creates or updates the queue with the retry options, then starts a worker that fetches one
+  // job at a time with its metadata.
   work(
     boss: Pick<PgBoss, "createQueue" | "getQueue" | "updateQueue" | "work">,
-    options?: WorkOptions,
+    options?: EmailQueueWorkOptions,
   ): Promise<string>
 }
 
@@ -288,6 +313,7 @@ export function createEmailQueue<Context = undefined>({
   onFailed,
   onRetry,
   retry,
+  logger = console,
 }: EmailQueueOptions<Context>): EmailQueue<Context> {
   const registry = new Map<string, EmailTemplate<never>>()
 
@@ -336,9 +362,23 @@ export function createEmailQueue<Context = undefined>({
     return await boss.send(name, createJob(template, props, options), retryOptions)
   }
 
-  async function handle(data: unknown): Promise<EmailSendOutcome> {
+  // A throw here would retry the job and send a refused email again, so it is only logged.
+  async function runOnFailed(email: QueuedEmail<Context>, outcome: EmailSendOutcome) {
+    try {
+      await onFailed?.(email, outcome)
+    } catch (error) {
+      logger.error("Email onFailed hook failed", { queue: name, type: email.type, error })
+    }
+  }
+
+  async function handle(
+    data: unknown,
+    { isFinalAttempt = false }: EmailQueueRun = {},
+  ): Promise<EmailSendOutcome | undefined> {
+    // Completed, not thrown: a retry reads the same payload and fails the same way.
     if (!isQueuedEmail(data)) {
-      throw new TypeError(`A ${name} job holds no queued email.`)
+      logger.error("Email job holds no queued email", { queue: name })
+      return
     }
 
     const email = data as QueuedEmail<Context>
@@ -364,12 +404,17 @@ export function createEmailQueue<Context = undefined>({
       ))
 
     if (outcome.status === "retry") {
-      await onRetry?.(email, outcome)
+      if (isFinalAttempt) {
+        await runOnFailed(email, outcome)
+      } else {
+        await onRetry?.(email, outcome)
+      }
+
       throw new EmailRetryError(email.type, outcome.error?.code ?? "in-flight")
     }
 
     if (outcome.status === "failed") {
-      await onFailed?.(email, outcome)
+      await runOnFailed(email, outcome)
     }
 
     if (isDelivered(outcome)) {
@@ -380,14 +425,17 @@ export function createEmailQueue<Context = undefined>({
   }
 
   async function handler(jobs: readonly EmailQueueJob[]): Promise<void> {
-    for (const job of jobs) {
-      await handle(job.data)
+    for (const { data, retryCount, retryLimit } of jobs) {
+      const isFinalAttempt =
+        retryCount !== undefined && retryLimit !== undefined && retryCount >= retryLimit
+
+      await handle(data, { isFinalAttempt })
     }
   }
 
   async function work(
     boss: Pick<PgBoss, "createQueue" | "getQueue" | "updateQueue" | "work">,
-    options: WorkOptions = {},
+    options: EmailQueueWorkOptions = {},
   ): Promise<string> {
     // `createQueue` leaves an existing queue as it is, so changed retry options need an update.
     if (await boss.getQueue(name)) {
@@ -396,7 +444,7 @@ export function createEmailQueue<Context = undefined>({
       await boss.createQueue(name, retryOptions)
     }
 
-    return await boss.work(name, options, handler)
+    return await boss.work(name, { ...options, batchSize: 1, includeMetadata: true }, handler)
   }
 
   return {

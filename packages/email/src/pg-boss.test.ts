@@ -154,7 +154,7 @@ describe("createEmailQueue", () => {
     it("renders the template in the job and sends it through the delivery table", async () => {
       const outcome = await createTestQueue().handle(createReminderJob())
 
-      expect(outcome.status).toBe("sent")
+      expect(outcome?.status).toBe("sent")
       expect(sent).toHaveLength(1)
       expect(sent[0]).toMatchObject({
         to: { email: "Lukasz@Example.net", name: "Łukasz" },
@@ -219,6 +219,7 @@ describe("createEmailQueue", () => {
     it("creates the queue and starts a worker that sends each job", async () => {
       const calls: string[] = []
       let handler: ((jobs: { data: unknown }[]) => Promise<void>) | undefined
+      let workOptions: object | undefined
       const boss = {
         async getQueue() {
           return null
@@ -229,18 +230,24 @@ describe("createEmailQueue", () => {
         async updateQueue(name: string) {
           calls.push(`update:${name}`)
         },
-        async work(name: string, _options: object, work: typeof handler) {
+        async work(name: string, options: object, work: typeof handler) {
           calls.push(`work:${name}`)
+          workOptions = options
           handler = work
           return "worker_1"
         },
       }
 
-      const workerId = await createTestQueue().work(boss as never)
+      const workerId = await createTestQueue().work(boss as never, { pollingIntervalSeconds: 1 })
       await handler?.([{ data: createReminderJob() }])
 
       expect(workerId).toBe("worker_1")
       expect(calls).toEqual(["create:email.send", "work:email.send"])
+      expect(workOptions).toEqual({
+        pollingIntervalSeconds: 1,
+        batchSize: 1,
+        includeMetadata: true,
+      })
       expect(sent).toHaveLength(1)
     })
 
@@ -256,7 +263,7 @@ describe("createEmailQueue", () => {
 
       const outcome = await queue.handle(job)
 
-      expect(outcome.status).toBe("sent")
+      expect(outcome?.status).toBe("sent")
       expect(routed).toEqual(["user_1:Your ad on example.net"])
       expect(sent).toEqual([])
     })
@@ -281,9 +288,55 @@ describe("createEmailQueue", () => {
 
       const outcome = await queue.handle(createReminderJob())
 
-      expect(outcome.status).toBe("failed")
-      expect(failures).toEqual([outcome])
+      expect(outcome?.status).toBe("failed")
+      expect(failures).toEqual([outcome as EmailSendOutcome])
       expect(effects).toEqual([])
+    })
+
+    it("runs onFailed instead of onRetry when the last attempt resolves retry", async () => {
+      results = [throttled]
+      const calls: string[] = []
+      const queue = createTestQueue({
+        onFailed: (_email, outcome) => void calls.push(`failed:${outcome.error?.code}`),
+        onRetry: () => void calls.push("retry"),
+      })
+
+      const handled = queue.handle(createReminderJob(), { isFinalAttempt: true })
+
+      expect(handled).rejects.toThrow(EmailRetryError)
+      await handled.catch(() => {})
+      expect(calls).toEqual(["failed:throttled"])
+    })
+
+    it("marks the last attempt from the job's retry count", async () => {
+      results = [throttled, throttled]
+      const calls: string[] = []
+      const queue = createTestQueue({
+        onFailed: () => void calls.push("failed"),
+        onRetry: () => void calls.push("retry"),
+      })
+      const data = createReminderJob()
+
+      await queue.handler([{ data, retryCount: 5, retryLimit: 6 }]).catch(() => {})
+      await queue.handler([{ data, retryCount: 6, retryLimit: 6 }]).catch(() => {})
+
+      expect(calls).toEqual(["retry", "failed"])
+    })
+
+    it("logs a throw from onFailed and completes, so a refusal is never sent again", async () => {
+      results = [refused]
+      const errors: string[] = []
+      const queue = createTestQueue({
+        onFailed: () => {
+          throw new Error("Logger is down")
+        },
+        logger: { error: message => void errors.push(message) },
+      })
+
+      const outcome = await queue.handle(createReminderJob())
+
+      expect(outcome?.status).toBe("failed")
+      expect(errors).toEqual(["Email onFailed hook failed"])
     })
 
     it("never runs onSent for a skipped email", async () => {
@@ -328,10 +381,15 @@ describe("createEmailQueue", () => {
       )
     })
 
-    it("throws for a job that holds no queued email", () => {
-      expect(createTestQueue().handle({ type: "ad-reminder" })).rejects.toThrow(
-        "A email.send job holds no queued email.",
-      )
+    it("logs and completes a job that holds no queued email, since a retry cannot fix it", async () => {
+      const errors: string[] = []
+      const queue = createTestQueue({ logger: { error: message => void errors.push(message) } })
+
+      const outcome = await queue.handle({ type: "ad-reminder" })
+
+      expect(outcome).toBeUndefined()
+      expect(errors).toEqual(["Email job holds no queued email"])
+      expect(sent).toEqual([])
     })
 
     it("throws for two templates with the same type", () => {
@@ -349,8 +407,8 @@ describe("createEmailQueue", () => {
       const first = await queue.handle(job)
       const second = await queue.handle(job)
 
-      expect(first.status).toBe("sent")
-      expect(second.status).toBe("duplicate")
+      expect(first?.status).toBe("sent")
+      expect(second?.status).toBe("duplicate")
       expect(sent).toHaveLength(1)
       expect(effects).toEqual(["sent:sub_1", "sent:sub_1"])
     })
@@ -367,7 +425,7 @@ describe("createEmailQueue", () => {
 
       const outcome = await queue.handle(job)
 
-      expect(outcome.status).toBe("duplicate")
+      expect(outcome?.status).toBe("duplicate")
       expect(effects).toEqual([])
     })
 
@@ -379,7 +437,7 @@ describe("createEmailQueue", () => {
       await queue.handle(job).catch(() => {})
       const outcome = await queue.handle(job)
 
-      expect(outcome.status).toBe("sent")
+      expect(outcome?.status).toBe("sent")
       expect(sent).toHaveLength(2)
       expect(effects).toEqual(["sent:sub_1"])
     })

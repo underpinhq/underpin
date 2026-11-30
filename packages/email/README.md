@@ -278,7 +278,7 @@ export const mailer = createReactMailer({
 
 ## Job queue
 
-`@underpin/email/pg-boss` sends every email that is not an auth email through one [pg-boss](https://github.com/timgit/pg-boss) queue, one job per recipient. Install `pg-boss` 12 or later and `react`. The job stores the template's `emailType` and its props as JSON, renders the template when it runs, and sends through the delivery table, so a job that runs twice sends once:
+`@underpin/email/pg-boss` sends every email that is not an auth email through one [pg-boss](https://github.com/timgit/pg-boss) queue, one job per recipient. Install `pg-boss` 12 and `react`. The job stores the template's `emailType` and its props as JSON, renders the template when it runs, and sends through the delivery table, so a job that runs twice sends once:
 
 ```ts
 import { createEmailQueue } from "@underpin/email/pg-boss"
@@ -309,11 +309,14 @@ Each job resolves one of these, through the delivery table's statuses:
 | Outcome | What the job does |
 | --- | --- |
 | `sent`, or `duplicate` of a sent row | Runs `onSent`, then completes |
-| `retry` | Runs `onRetry`, then throws an `EmailRetryError`, so pg-boss runs it again |
+| `retry` | Runs `onRetry`, then throws an `EmailRetryError`, so pg-boss runs it again. On the last attempt it runs `onFailed` instead, and pg-boss marks the job failed. |
 | `failed` | Runs `onFailed`, then completes. A retry would fail the same way. |
+| No queued email in the payload | Logs an error and completes. A retry would read the same payload. |
 | `skipped`, or `duplicate` of a skipped row | Completes. Nothing was sent. |
 
-`onSent` never runs for a failed or skipped email. When it throws, the job retries, and the next run resolves `duplicate` and calls `onSent` again, so keep it idempotent.
+`onSent` never runs for a failed or skipped email. When it throws, the job retries, and the next run resolves `duplicate` and calls `onSent` again, so keep it idempotent. A throw from `onFailed` is logged through `logger` (`console` by default) and never retries the job, so a refused email is never sent again. After the last attempt of a retryable failure, the delivery row stays `pending`. Query those rows for stuck emails.
+
+**One job per batch.** `work(boss)` fetches one job at a time with its metadata (`batchSize: 1`, `includeMetadata: true`), whatever options you pass. In pg-boss 12, a throw fails every job in a batch, so a retry for one email would send the others again and spend their retries. An app that calls `emailQueue.handler` from its own worker must keep the batch size at 1, and should pass jobs with `retryCount` and `retryLimit`, or call `emailQueue.handle(data, { isFinalAttempt })`, so `onFailed` runs on the last attempt.
 
 **Dedupe keys.** `occasion` names what the email is about and which round of it, such as `${ad.id}-round-2`. The key is the template, the URI-encoded occasion and the address in lower case (`ad-approved:ad_1-round-2:owner@example.net`), so a rerun of the same round sends nobody a second copy, and a new round sends again. A key without a round blocks every later email of that kind for good. Pass `dedupeKey` in place of `occasion` to keep keys an app already stores.
 
