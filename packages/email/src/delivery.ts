@@ -48,7 +48,7 @@ export interface EmailDeliveryPruneFilter {
   statuses: readonly EmailDeliveryStatus[]
 }
 
-// The app implements this over its own table. The README has a Prisma version.
+// The app implements this over its own table, or uses the Prisma one from `@underpin/email/prisma`.
 export interface EmailDeliveryStore {
   // Inserts the row and resolves it, or resolves `undefined` when a row with the same
   // `dedupeKey` exists. The insert must be atomic on `dedupeKey`, such as a unique index.
@@ -93,6 +93,23 @@ export type EmailDeliveryResult =
   // Run the job again later. Either the send failed with a retryable error, which `error` holds
   // and the row records, or another call is sending the same email right now.
   | { status: "retry"; delivery?: EmailDeliveryRecord; error?: EmailErrorDetails }
+
+// What a send resolved, from `createEmailDelivery` or from a wrapper such as a notification
+// channel. `delivery` holds the row's status when the delivery table answered.
+export interface EmailSendOutcome {
+  status: EmailDeliveryResult["status"]
+  error?: { code: string }
+  delivery?: Pick<EmailDeliveryRecord, "status">
+  // What a wrapper caught when the send threw.
+  cause?: unknown
+}
+
+// Whether the email went out, in this call or an earlier one with the same key. A `duplicate`
+// alone is not enough: the earlier row may be a skip, which sent nothing. Run a side effect that
+// needs the email, such as marking a reminder as sent, only when this returns `true`.
+export function isDelivered({ status, delivery }: EmailSendOutcome): boolean {
+  return status === "sent" || (status === "duplicate" && delivery?.status === "sent")
+}
 
 export interface EmailDeliveryOptions<Message> {
   mailer: EmailDeliveryMailer<Message>
