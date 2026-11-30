@@ -15,9 +15,7 @@ export interface KnipPresetOptions extends KnipConfiguration {
    * public API: an export nothing in the repository imports is dead there.
    */
   internalPackages?: string[]
-  /**
-   * The project root, where Knip runs. Defaults to the current directory.
-   */
+  /** The project root, where Knip runs. Defaults to the current directory. */
   cwd?: string
 }
 

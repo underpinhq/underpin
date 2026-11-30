@@ -7,7 +7,10 @@ import { defineKnipConfig } from "./knip.ts"
 let root: string | undefined
 
 afterEach(() => {
-  if (root) rmSync(root, { recursive: true, force: true })
+  if (root) {
+    rmSync(root, { recursive: true, force: true })
+  }
+
   root = undefined
 })
 
@@ -28,6 +31,7 @@ describe("defineKnipConfig", () => {
 
   it("should pass every other Knip option through", () => {
     const config = defineKnipConfig({
+      cwd: createRoot(),
       ignoreFiles: [".docs/**"],
       ignore: ["apps/app/public/embed.js"],
     })
