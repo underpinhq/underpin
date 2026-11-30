@@ -561,6 +561,23 @@ describe("createEmailQueue", () => {
       ])
     })
 
+    it("logs no outcome with logOutcomes off, so hooks that still log are not doubled", async () => {
+      results = [refused]
+      const { queue, logs } = createLoggedQueue({ logOutcomes: false })
+
+      await queue.handle(createReminderJob())
+
+      expect(logs).toEqual([])
+    })
+
+    it("still logs a job that holds no queued email with logOutcomes off", async () => {
+      const { queue, logs } = createLoggedQueue({ logOutcomes: false })
+
+      await queue.handle({ type: "ad-reminder" })
+
+      expect(logs.map(([message]) => message)).toEqual(["Email job holds no queued email"])
+    })
+
     it("logs nothing for a sent email", async () => {
       const { queue, logs } = createLoggedQueue()
 
@@ -632,6 +649,18 @@ describe("createEmailQueue", () => {
       expect(updated.calls[0]).toEqual(["update", { heartbeatSeconds: 30, ...queue.retryOptions }])
     })
 
+    it("throws for a retentionSeconds that a waiting retry could outlast", () => {
+      expect(() => createTestQueue({ queue: { retentionSeconds: 3600 } })).toThrow(
+        "The email queue's retentionSeconds (3600) must exceed its longest retry window (7560 seconds).",
+      )
+    })
+
+    it("takes a retentionSeconds longer than the longest retry window", () => {
+      const queue = createTestQueue({ queue: { retentionSeconds: 14 * 24 * 60 * 60 } })
+
+      expect(queue.retryWindow.maxMs).toBe(7_560_000)
+    })
+
     it("keeps the retry options over a queue setting that names one", async () => {
       const { boss, calls } = createBoss()
       const settings = { heartbeatSeconds: 30, retryLimit: 1 } as never
@@ -695,6 +724,47 @@ describe("createEmailQueue", () => {
 
       expect(result).rejects.toBeInstanceOf(EmailRetryError)
       await result?.catch(() => {})
+      expect(errors).toHaveLength(1)
+    })
+
+    it("reads the type in wrapRun's info from the payload readPayload returns", async () => {
+      const runs: object[] = []
+      const { boss, run } = createBoss()
+      const queue = createTestQueue({
+        readPayload: data => ({ ...(data as object), type: "ad-reminder" }),
+        wrapRun: async (send, info) => {
+          runs.push(info)
+          await send()
+        },
+      })
+
+      await queue.work(boss)
+      await run([{ data: { ...createReminderJob(), type: "legacy-reminder" } }])
+
+      expect(runs).toEqual([{ queue: "email.send", type: "ad-reminder", isFinalAttempt: false }])
+      expect(sent).toHaveLength(1)
+    })
+
+    it("throws a readPayload error inside wrapRun, so the wrapper reports it", async () => {
+      const errors: unknown[] = []
+      const { boss, run } = createBoss()
+      const queue = createTestQueue({
+        readPayload: () => {
+          throw new Error("Unreadable payload")
+        },
+        wrapRun: async send => {
+          try {
+            await send()
+          } catch (error) {
+            errors.push(error)
+            throw error
+          }
+        },
+      })
+
+      await queue.work(boss)
+
+      await expect(run([{ data: createReminderJob() }])).rejects.toThrow("Unreadable payload")
       expect(errors).toHaveLength(1)
     })
 

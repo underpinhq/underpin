@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "bun:test"
+import { beforeEach, describe, expect, it, spyOn } from "bun:test"
 import {
   createEmailDelivery,
   type EmailDeliveryRecord,
@@ -236,7 +236,7 @@ describe("createNotifications", () => {
         )
       })
 
-      it("links this call's preferencesUrl in place of the shared one, with the token", async () => {
+      it("links this call's preferencesUrl in place of the shared one, without the token", async () => {
         const notifications = createTestNotifications("https://app.example.com/settings/emails")
 
         await notifications.notify(defineNoTraffic(notifications), {
@@ -244,9 +244,10 @@ describe("createNotifications", () => {
           preferencesUrl: "https://app.example.com/ws_1/settings/notifications",
         })
 
-        expect(sent[0]?.text).toContain(
-          "Manage emails: https://app.example.com/ws_1/settings/notifications?token=",
+        expect(sent[0]?.text).toEndWith(
+          "Manage emails: https://app.example.com/ws_1/settings/notifications",
         )
+        expect(sent[0]?.headers?.["List-Unsubscribe"]).toContain("?token=")
       })
 
       it("builds this call's preferencesUrl from the target", async () => {
@@ -257,9 +258,39 @@ describe("createNotifications", () => {
           preferencesUrl: ({ scope, channel }) => `https://app.example.com/${scope}/${channel}`,
         })
 
-        expect(sent[0]?.text).toContain(
-          "Manage emails: https://app.example.com/site_1/email?token=",
+        expect(sent[0]?.text).toEndWith("Manage emails: https://app.example.com/site_1/email")
+      })
+
+      it("resolves a path in this call's preferencesUrl against the unsubscribe URL", async () => {
+        const notifications = createTestNotifications()
+
+        await notifications.notify(defineNoTraffic(notifications), {
+          ...input,
+          preferencesUrl: "/ws_1/settings/notifications",
+        })
+
+        expect(sent[0]?.text).toEndWith(
+          "Manage emails: https://app.example.com/ws_1/settings/notifications",
         )
+      })
+
+      it("leaves out a preferencesUrl that does not parse, warns once and still sends", async () => {
+        const warn = spyOn(console, "warn").mockImplementation(() => {})
+        const notifications = createTestNotifications()
+        const type = defineNoTraffic(notifications)
+
+        const first = await notifications.notify(type, { ...input, preferencesUrl: "https://" })
+        await notifications.notify(type, {
+          ...input,
+          dedupeKey: "no-traffic-site_2",
+          preferencesUrl: "https://",
+        })
+        const warnings = warn.mock.calls.length
+        warn.mockRestore()
+
+        expect(first.email?.status).toBe("sent")
+        expect(sent[0]?.text).toEndWith("Manage emails: undefined")
+        expect(warnings).toBe(1)
       })
 
       it("links no preferences page when this call's function returns undefined", async () => {

@@ -183,15 +183,12 @@ describe("createEmailQueueNotifications", () => {
       expect(effects).toEqual(["sent:ad-reminder"])
     })
 
-    it("links the job's preferences page with a token, through content", async () => {
+    it("links the job's preferences page without the token, through content", async () => {
       const { queue } = createTestQueue()
 
       await queue.handle(createReminderJob({ userId: "user_1", workspaceId: "ws_1" }))
 
-      expect(sent[0]?.subject).toStartWith(
-        "Your ad on example.net [https://app.example.com/ws_1?token=",
-      )
-      expect(sent[0]?.subject).toEndWith("] user_1")
+      expect(sent[0]?.subject).toBe("Your ad on example.net [https://app.example.com/ws_1] user_1")
     })
 
     it("links no preferences page when preferencesUrl returns undefined", async () => {

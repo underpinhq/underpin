@@ -4,11 +4,11 @@
 
 Move more of the queue wiring into `@underpin/email/pg-boss`:
 
-- **Default logging.** The queue logs a refusal (`Email refused, not retrying`), exhausted retries (`Email retries exhausted`) and a retry that carries a cause (`Email send threw, retrying`) with `queue`, `type`, `code` and `err`. `onFailed` and `onRetry` no longer need to log.
+- **Default logging.** The queue logs a refusal (`Email refused, not retrying`), exhausted retries (`Email retries exhausted`) and a retry that carries a cause (`Email send threw, retrying`) with `queue`, `type`, `code` and `err`. When you upgrade, drop the logging from your `onFailed` and `onRetry` hooks, or each failure is logged twice. Pass `logOutcomes: false` to keep your own logging until then.
 - **`createEmailQueueClient`** builds and enqueues jobs without a delivery, for a process that queues email but runs no worker.
 - **`formatDedupeKey`** builds the key from an `occasion` in an app's own format. The default key is unchanged.
 - **`getTemplate(type)`** on the client and the queue, and a **`readPayload`** option that upgrades an older job's data before the queue checks it.
-- **`queue`** passes pg-boss queue settings such as `heartbeatSeconds` to `createQueue` and `updateQueue`. The retry options still win.
+- **`queue`** passes pg-boss queue settings such as `heartbeatSeconds` to `createQueue` and `updateQueue`. The retry options still win, and a `retentionSeconds` no longer than the longest retry window throws a `RangeError`.
 - **`wrapRun`** wraps each run `work` starts, with the job's ID, type, attempt and whether it is the last, so an app can trace it and report a throw.
 - **`HtmlEmail`, `TextEmail` and `EmailEnvelope`** are exported, so a `createNotifications` result can be exported without an annotation (TS4023).
 

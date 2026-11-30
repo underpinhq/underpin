@@ -190,6 +190,9 @@ export interface EmailQueueOptions<Context> extends EmailQueueClientOptions {
   // Logs a refusal, exhausted retries, a retry with a cause (such as a channel that threw), a
   // job that holds no queued email and a throw from `onFailed`. Defaults to `console`.
   logger?: EmailQueueLogger
+  // Whether to log a refusal, exhausted retries and a retry with a cause. Defaults to `true`. Turn
+  // it off while `onFailed` and `onRetry` still log these themselves.
+  logOutcomes?: boolean
   // Reads a job's data before the queue checks it, such as to upgrade a payload an older release
   // queued. Returns the payload in the current shape.
   readPayload?: (data: unknown, reader: EmailPayloadReader) => unknown
@@ -346,6 +349,22 @@ function isQueuedEmail(value: unknown): value is QueuedEmail<unknown> {
   )
 }
 
+// pg-boss deletes a job left waiting in `created` or `retry` for `retentionSeconds`, counted again
+// at each retry. A retention shorter than the longest wait would delete a job before its last
+// attempt, so `onFailed` would never run. `deleteAfterSeconds` only removes finished jobs.
+function assertRetention(
+  settings: EmailQueueSettings | undefined,
+  { maxMs }: EmailRetryWindow,
+): void {
+  const retentionSeconds = settings?.retentionSeconds
+
+  if (retentionSeconds !== undefined && retentionSeconds * SECOND_MS <= maxMs) {
+    throw new RangeError(
+      `The email queue's retentionSeconds (${retentionSeconds}) must exceed its longest retry window (${maxMs / SECOND_MS} seconds).`,
+    )
+  }
+}
+
 function getRunInfo(
   name: string,
   { id, data, retryCount, retryLimit }: EmailQueueJob,
@@ -459,13 +478,16 @@ export function createEmailQueue<Context = undefined>({
   onFailed,
   onRetry,
   logger = console,
+  logOutcomes = true,
   readPayload,
   queue: settings,
   wrapRun,
   ...clientOptions
 }: EmailQueueOptions<Context>): EmailQueue<Context> {
   const client = createEmailQueueClient<Context>(clientOptions)
-  const { name, retryOptions, getTemplate } = client
+  const { name, retryOptions, retryWindow, getTemplate } = client
+
+  assertRetention(settings, retryWindow)
 
   // A throw here would retry the job and send a refused email again, so it is only logged.
   async function runOnFailed(email: QueuedEmail<Context>, outcome: EmailSendOutcome) {
@@ -499,12 +521,14 @@ export function createEmailQueue<Context = undefined>({
     }
   }
 
-  async function handle(
-    data: unknown,
+  function read(data: unknown): unknown {
+    return readPayload ? readPayload(data, { getTemplate }) : data
+  }
+
+  async function handlePayload(
+    payload: unknown,
     { isFinalAttempt = false }: EmailQueueRun = {},
   ): Promise<EmailSendOutcome | undefined> {
-    const payload = readPayload ? readPayload(data, { getTemplate }) : data
-
     // Completed, not thrown: a retry reads the same payload and fails the same way.
     if (!isQueuedEmail(payload)) {
       logger.error("Email job holds no queued email", { queue: name })
@@ -533,7 +557,9 @@ export function createEmailQueue<Context = undefined>({
         { type: email.type, dedupeKey: email.dedupeKey },
       ))
 
-    logOutcome(email, outcome, isFinalAttempt)
+    if (logOutcomes) {
+      logOutcome(email, outcome, isFinalAttempt)
+    }
 
     if (outcome.status === "retry") {
       if (isFinalAttempt) {
@@ -556,12 +582,30 @@ export function createEmailQueue<Context = undefined>({
     return outcome
   }
 
+  async function handle(data: unknown, run?: EmailQueueRun): Promise<EmailSendOutcome | undefined> {
+    return await handlePayload(read(data), run)
+  }
+
   async function handler(jobs: readonly EmailQueueJob[]): Promise<void> {
     for (const job of jobs) {
-      const info = getRunInfo(name, job)
+      // A throw from `readPayload` surfaces inside the run, so `wrapRun` sees it too.
+      let payload: unknown
+      let readFailure: { error: unknown } | undefined
+
+      try {
+        payload = read(job.data)
+      } catch (error) {
+        readFailure = { error }
+      }
+
+      const info = getRunInfo(name, { ...job, data: payload })
 
       async function run() {
-        await handle(job.data, { isFinalAttempt: info.isFinalAttempt })
+        if (readFailure) {
+          throw readFailure.error
+        }
+
+        await handlePayload(payload, { isFinalAttempt: info.isFinalAttempt })
       }
 
       await (wrapRun ? wrapRun(run, info) : run())

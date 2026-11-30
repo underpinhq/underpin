@@ -147,8 +147,8 @@ export interface NotifyInput<Props> {
   // Narrows the preference to one scope, such as a site ID.
   scope?: string
   // The preferences page for this notification's links, in place of `unsubscribe.preferencesUrl`,
-  // such as a page per workspace. It gets a token in an unsubscribable category, as the shared one
-  // does. `handleUnsubscribe` still redirects to the shared one.
+  // such as a page per workspace. Unlike the shared one, it never gets the unsubscribe token. A
+  // path resolves against `unsubscribe.url`. `handleUnsubscribe` still redirects to the shared one.
   preferencesUrl?: PreferencesUrl
 }
 
@@ -291,25 +291,54 @@ export function createNotifications<
     return channel as NotificationChannel<unknown>
   }
 
+  let hasWarnedOfPageUrl = false
+
+  // Resolves a path against the unsubscribe URL. A URL that does not parse drops the link, since
+  // throwing would retry the notification until its retries run out.
+  function resolvePageUrl(pageUrl: string): string | undefined {
+    try {
+      return new URL(pageUrl, url).toString()
+    } catch {
+      if (!hasWarnedOfPageUrl) {
+        hasWarnedOfPageUrl = true
+        console.warn("A notification preferencesUrl is not a valid URL, so its link is left out.")
+      }
+    }
+  }
+
+  // A call's own preferences page never carries the token: the token names the reader and never
+  // expires, so it stays on the unsubscribe link, where nothing else could take its place.
+  function getCallPageUrl(
+    callPreferencesUrl: PreferencesUrl,
+    target: UnsubscribeTarget,
+  ): string | undefined {
+    const pageUrl =
+      typeof callPreferencesUrl === "function" ? callPreferencesUrl(target) : callPreferencesUrl
+
+    return pageUrl ? resolvePageUrl(pageUrl) : undefined
+  }
+
   function getLinks(
     category: NotificationCategory,
     target: UnsubscribeTarget,
-    linkedPreferencesUrl: PreferencesUrl | undefined = preferencesUrl,
+    callPreferencesUrl: PreferencesUrl | undefined,
   ): NotificationLinks {
-    const pageUrl =
-      typeof linkedPreferencesUrl === "function"
-        ? linkedPreferencesUrl(target)
-        : linkedPreferencesUrl
+    const callPageUrl = callPreferencesUrl && getCallPageUrl(callPreferencesUrl, target)
 
     if (!category.unsubscribable) {
+      const pageUrl = callPreferencesUrl ? callPageUrl : preferencesUrl
+
       return pageUrl ? { preferencesUrl: pageUrl } : {}
     }
 
     const token = createUnsubscribeToken(secret, target)
+    const pageUrl = callPreferencesUrl
+      ? callPageUrl
+      : preferencesUrl && withToken(preferencesUrl, token)
 
     return {
       unsubscribeUrl: withToken(url, token),
-      ...(pageUrl && { preferencesUrl: withToken(pageUrl, token) }),
+      ...(pageUrl && { preferencesUrl: pageUrl }),
     }
   }
 
@@ -329,7 +358,7 @@ export function createNotifications<
       props,
       dedupeKey,
       scope = "",
-      preferencesUrl: linkedPreferencesUrl,
+      preferencesUrl: callPreferencesUrl,
     }: NotifyInput<Props>,
   ): Promise<NotifyResult<Channels>> {
     const category = getCategory(type.category)
@@ -358,7 +387,7 @@ export function createNotifications<
           channel: channelId,
           scope,
         }
-        const links = getLinks(category, target, linkedPreferencesUrl)
+        const links = getLinks(category, target, callPreferencesUrl)
         const content = (build as (props: Props, links: NotificationLinks) => unknown)(props, links)
 
         return await channel.deliver({ ...base, content, links })

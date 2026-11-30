@@ -89,7 +89,9 @@ if (result.email?.status === "retry") {
 
 `notify` checks the user's preference on each channel the type supports. When the preference is on, it builds the content and delivers it. When it is off, the channel records a skip with the reason `preference-disabled`: the email delivery table gets a `skipped` row, and a later `notify` with the same key resolves as `duplicate`. The result holds one outcome per channel, with the statuses of `createEmailDelivery` (`sent`, `skipped`, `duplicate`, `failed` or `retry`).
 
-`preferencesUrl` on a `notify` call replaces `unsubscribe.preferencesUrl` in that call's links, such as for a page per workspace. It takes a URL or a function that receives the target (`userId`, `category`, `channel`, `scope`) and returns a URL, or `undefined` for no link. In an unsubscribable category it gets the same token as the shared page. `handleUnsubscribe` still redirects a browser to `unsubscribe.preferencesUrl`, so an app can link a signed-in settings page in emails and keep the signed-out confirmation page for the unsubscribe link:
+`preferencesUrl` on a `notify` call replaces `unsubscribe.preferencesUrl` in that call's links, such as for a page per workspace. It takes a URL or a function that receives the target (`userId`, `category`, `channel`, `scope`) and returns a URL, or `undefined` for no link. A path, such as `/settings/notifications`, resolves against `unsubscribe.url`. A URL that does not parse leaves the link out and logs one warning, and the notification still sends.
+
+Unlike the shared page, a call's page never gets the unsubscribe token. The token names the reader and never expires, so it stays on the unsubscribe link and the `List-Unsubscribe` header, out of the browser history, logs and `Referer` headers a settings page would put it in. `handleUnsubscribe` still redirects a browser to `unsubscribe.preferencesUrl`, so an app can link a signed-in settings page in emails and keep the signed-out confirmation page for the unsubscribe link:
 
 ```ts
 await notifications.notify(noTraffic, {
@@ -247,7 +249,7 @@ export const emailQueue = createEmailQueue<JobContext>({
 
 A job of a listed template sends through `notify` with the job's dedupe key, so the reader's preference applies and the one-click headers are added. The recipient is the job's `userId` and `to`. A listed job without `userId` resolves `failed` with the code `missing-user-id`, which the queue logs and completes, since no retry adds a reader. Every other template sends through the queue's `delivery`. The queue's `onSent` still runs only for a delivered email, never for one the preference skipped.
 
-`content` receives the rendered message, the links and the job, and returns the message to send. `preferencesUrl` gives one job's preferences page, or `undefined` for none. `queueNotifications.types` maps each listed `emailType` to its notification type, such as to list the categories a settings page shows.
+`content` receives the rendered message, the links and the job, and returns the message to send. `preferencesUrl` gives one job's preferences page, without the token, or `undefined` for none. `queueNotifications.types` maps each listed `emailType` to its notification type, such as to list the categories a settings page shows.
 
 ## Other channels
 
