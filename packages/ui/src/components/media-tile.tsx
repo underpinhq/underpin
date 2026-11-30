@@ -52,7 +52,7 @@ type MediaTileProps = ComponentProps<"div"> & {
   /** The image's URL: the upload, its local preview while it uploads, or a video's thumbnail. */
   src?: string | null
 
-  /** The image's text alternative, usually the caption. */
+  /** The image's text alternative. Defaults to the caption when that is plain text. */
   alt?: string
 
   /** Shown over a gradient at the foot of the tile. */
@@ -99,7 +99,7 @@ type MediaTileProps = ComponentProps<"div"> & {
  */
 export function MediaTile({
   src,
-  alt = "",
+  alt,
   caption,
   status = "ready",
   message,
@@ -122,10 +122,11 @@ export function MediaTile({
     message ??
     (status === "waiting" ? waitingLabel : status === "uploading" ? uploadingLabel : undefined)
   const hasBadges = [cover, capture, provider].some(Boolean)
+  const imageAlt = alt ?? (typeof caption === "string" ? caption : "")
 
   return (
     <div className={styles.root({ className })} {...props}>
-      {src && <img src={src} alt={alt} className={styles.media()} />}
+      {src && <img src={src} alt={imageAlt} className={styles.media()} />}
       {children}
 
       {provider && (
@@ -162,9 +163,13 @@ export function MediaTile({
         </div>
       )}
 
+      {/* Mounted for the tile's whole life with only its text changing, so a screen reader
+          announces each new status. The veil's own copy of the text is hidden from it. */}
+      <output className="sr-only">{status === "ready" ? "" : veilMessage}</output>
+
       {status !== "ready" && (
-        <div role={status === "error" ? "alert" : "status"} className={styles.veil()}>
-          {veilMessage && <p>{veilMessage}</p>}
+        <div className={styles.veil()}>
+          {veilMessage && <p aria-hidden>{veilMessage}</p>}
 
           {status === "error" && onRetry && (
             <Button variant="secondary" size="xs" onClick={onRetry}>

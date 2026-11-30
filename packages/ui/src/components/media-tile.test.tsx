@@ -7,13 +7,12 @@ describe("MediaTile", () => {
   test("shows the image with its caption and no veil when ready", async () => {
     const { MediaTile } = await import("./media-tile")
 
-    const view = await render(
-      <MediaTile src="https://cdn.test/shot.png" alt="Dashboard" caption="Dashboard" />,
-    )
+    const view = await render(<MediaTile src="https://cdn.test/shot.png" caption="Dashboard" />)
 
+    // The alt falls back to a plain-text caption.
     expect(document.querySelector("img")?.getAttribute("alt")).toBe("Dashboard")
     expect(document.body.textContent).toBe("Dashboard")
-    expect(document.querySelector('[role="status"], [role="alert"]')).toBeNull()
+    expect(document.querySelector("output")?.textContent).toBe("")
     expect(await listAxeViolations()).toEqual([])
 
     await view.unmount()
@@ -22,11 +21,19 @@ describe("MediaTile", () => {
   test("veils a waiting or uploading tile with its status", async () => {
     const { MediaTile } = await import("./media-tile")
 
-    const view = await render(<MediaTile src="blob:preview" status="waiting" />)
-    expect(document.querySelector('[role="status"]')?.textContent).toBe("Waiting")
+    const view = await render(<MediaTile src="blob:preview" />)
+    const region = document.querySelector("output")
+
+    await view.rerender(<MediaTile src="blob:preview" status="waiting" />)
+    expect(region?.textContent).toBe("Waiting")
 
     await view.rerender(<MediaTile src="blob:preview" status="uploading" />)
-    expect(document.querySelector('[role="status"]')?.textContent).toBe("Uploading…")
+    expect(region?.textContent).toBe("Uploading…")
+
+    // One region for the tile's whole life, so each change is announced.
+    await view.rerender(<MediaTile src="blob:preview" />)
+    expect(document.querySelector("output")).toBe(region)
+    expect(region?.textContent).toBe("")
 
     await view.unmount()
   })
@@ -43,9 +50,8 @@ describe("MediaTile", () => {
       />,
     )
 
-    const alert = document.querySelector<HTMLElement>('[role="alert"]')
-    expect(alert?.textContent).toBe("File exceeds the 1 MB upload limit" + "Retry")
-    const retry = alert?.querySelector("button")
+    expect(document.querySelector("output")?.textContent).toBe("File exceeds the 1 MB upload limit")
+    const retry = document.querySelector("button")
     if (!retry) throw new Error("No retry button")
     await click(retry)
     expect(retries).toBe(1)
@@ -59,6 +65,7 @@ describe("MediaTile", () => {
     const view = await render(<MediaTile cover capture provider="YouTube" />)
 
     expect(document.body.textContent).toBe("CoverWebsiteYouTube")
+    expect(document.querySelector("img")).toBeNull()
     expect(document.querySelectorAll("svg")).toHaveLength(1)
 
     await view.unmount()
