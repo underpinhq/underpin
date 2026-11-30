@@ -13,6 +13,7 @@ import {
   type NotificationChannel,
   type NotificationPreference,
   type NotificationPreferenceStore,
+  type UnsubscribePageOptions,
 } from "~/index"
 
 interface NoTrafficProps {
@@ -124,14 +125,19 @@ describe("createNotifications", () => {
     },
   }
 
-  function createTestNotifications(preferencesUrl?: string) {
+  function createTestNotifications(preferencesUrl?: string, page?: UnsubscribePageOptions) {
     const delivery = createEmailDelivery({ mailer, store: createMemoryDeliveryStore(deliveries) })
 
     return createNotifications({
       categories,
       channels: { email: createEmailChannel(delivery) },
       preferences: createMemoryPreferenceStore(preferenceRows),
-      unsubscribe: { secret, url: "https://app.example.com/api/unsubscribe", preferencesUrl },
+      unsubscribe: {
+        secret,
+        url: "https://app.example.com/api/unsubscribe",
+        preferencesUrl,
+        page,
+      },
     })
   }
 
@@ -512,8 +518,18 @@ describe("createNotifications", () => {
       const response = await createTestNotifications().handleUnsubscribe(post(url))
 
       expect(response.status).toBe(200)
-      expect(await response.text()).toContain("You are unsubscribed.")
+      expect(await response.text()).toContain("You won&#39;t receive site reports emails anymore.")
       expect(preferenceRows.get("user_1")?.[0]?.enabled).toBe(false)
+    })
+
+    it("links the preferences page with the token after unsubscribing", async () => {
+      const response = await createTestNotifications(
+        "https://app.example.com/settings/emails",
+      ).handleUnsubscribe(post(url))
+
+      expect(await response.text()).toContain(
+        `<a href="https://app.example.com/settings/emails?token=${token}">`,
+      )
     })
 
     it("answers 400 for an invalid token", async () => {
@@ -542,9 +558,68 @@ describe("createNotifications", () => {
 
       expect(response.status).toBe(200)
       expect(response.headers.get("Content-Type")).toBe("text/html; charset=utf-8")
-      expect(html).toContain("Stop receiving Site reports emails?")
+      expect(html).toContain("Unsubscribe from site reports emails?")
       expect(html).toContain(`<form method="post" action="${url}">`)
       expect(preferenceRows.size).toBe(0)
+    })
+
+    it("posts the form to the configured URL when the request arrives on an internal address", async () => {
+      const internal = new Request(`http://api:3000/api/unsubscribe?token=${token}`)
+
+      const html = await (await createTestNotifications().handleUnsubscribe(internal)).text()
+
+      expect(html).toContain(`<form method="post" action="${url}">`)
+    })
+
+    it("unsubscribes on a POST that arrives on an internal address", async () => {
+      const internal = post(`http://api:3000/api/unsubscribe?token=${token}`)
+
+      const response = await createTestNotifications().handleUnsubscribe(internal)
+
+      expect(response.status).toBe(200)
+      expect(preferenceRows.get("user_1")?.[0]?.enabled).toBe(false)
+    })
+
+    it("brands the page with the product name, logo and accent color", async () => {
+      const response = await createTestNotifications(undefined, {
+        productName: "Highseat",
+        logoUrl: "https://cdn.example.com/logo.svg",
+        accentColor: "#4f46e5",
+      }).handleUnsubscribe(new Request(url))
+      const html = await response.text()
+
+      expect(html).toContain("<title>Unsubscribe from site reports emails? · Highseat</title>")
+      expect(html).toContain('<img src="https://cdn.example.com/logo.svg" alt="Highseat">')
+      expect(html).toContain("--accent: #4f46e5")
+    })
+
+    it("uses the given wording", async () => {
+      const response = await createTestNotifications(undefined, {
+        text: { confirmTitle: label => `Stop ${label}?`, confirmButton: "Stop" },
+      }).handleUnsubscribe(new Request(url))
+      const html = await response.text()
+
+      expect(html).toContain("<h1>Stop site reports?</h1>")
+      expect(html).toContain('<button type="submit">Stop</button>')
+    })
+
+    it("renders the page with the given function", async () => {
+      const response = await createTestNotifications(undefined, {
+        render: page =>
+          page.kind === "confirm" ? `confirm:${page.label}:${page.actionUrl}` : page.kind,
+      }).handleUnsubscribe(new Request(url))
+
+      expect(response.status).toBe(200)
+      expect(await response.text()).toBe(`confirm:Site reports:${url}`)
+    })
+
+    it("renders the invalid page with the given function and a 400", async () => {
+      const response = await createTestNotifications(undefined, {
+        render: page => page.kind,
+      }).handleUnsubscribe(post("https://app.example.com/api/unsubscribe?token=forged"))
+
+      expect(response.status).toBe(400)
+      expect(await response.text()).toBe("invalid")
     })
 
     it("answers 400 to a GET with an invalid token", async () => {
@@ -574,6 +649,36 @@ describe("createNotifications", () => {
           unsubscribe: { secret, url: "http://app.example.com/api/unsubscribe" },
         }),
       ).toThrow("The unsubscribe URL must use HTTPS.")
+    })
+
+    it("throws for an accent color that is not a CSS color", () => {
+      expect(() =>
+        createNotifications({
+          categories,
+          channels: {},
+          preferences: createMemoryPreferenceStore(new Map()),
+          unsubscribe: {
+            secret,
+            url: "https://app.example.com/api/unsubscribe",
+            page: { accentColor: "red; background: url(x)" },
+          },
+        }),
+      ).toThrow("is not a CSS color")
+    })
+
+    it("throws for a logo URL that is not HTTP or HTTPS", () => {
+      expect(() =>
+        createNotifications({
+          categories,
+          channels: {},
+          preferences: createMemoryPreferenceStore(new Map()),
+          unsubscribe: {
+            secret,
+            url: "https://app.example.com/api/unsubscribe",
+            page: { logoUrl: "javascript:alert(1)" },
+          },
+        }),
+      ).toThrow("The unsubscribe page logo URL must use HTTP or HTTPS.")
     })
 
     it("allows plain HTTP on localhost", () => {
