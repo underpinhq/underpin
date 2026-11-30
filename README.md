@@ -14,6 +14,7 @@ The source of the `@underpin` npm packages, shared by the products built on them
 | [`@underpin/favicon`](packages/favicon) | A server-side favicon lookup: the site's own icon, Google's service or logo.dev |
 | [`@underpin/email`](packages/email) | A server-side Amazon SES transport for rendered email |
 | [`@underpin/notifications`](packages/notifications) | Notification categories, per-channel preferences and one-click unsubscribe |
+| [`@underpin/checks`](packages/checks) | A CLI for repository checks: comments, Intl, colours, hosts, radii, get/find names and runtime imports |
 | [`@underpin/config`](packages/config) | Shared lint, format and commit configs, and the `underpin` release CLI and workflows, renamed from `@dirstack/kodeks` ([npm](https://www.npmjs.com/package/@underpin/config)) |
 
 Upgrading from `@dirstack/ui` 1.x: [`packages/ui/MIGRATION.md`](packages/ui/MIGRATION.md).
