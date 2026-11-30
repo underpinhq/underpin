@@ -309,7 +309,7 @@ Each job resolves one of these, through the delivery table's statuses:
 | Outcome | What the job does |
 | --- | --- |
 | `sent`, or `duplicate` of a sent row | Runs `onSent`, then completes |
-| `retry` | Runs `onRetry`, then throws an `EmailRetryError`, so pg-boss runs it again. On the last attempt it runs `onFailed` instead, and pg-boss marks the job failed. |
+| `retry` | Runs `onRetry`, then throws an `EmailRetryError`, so pg-boss runs it again. When the send threw, the error holds it as `cause` and adds its message. On the last attempt it runs `onFailed` instead, and pg-boss marks the job failed. |
 | `failed` | Runs `onFailed`, then completes. A retry would fail the same way. |
 | No queued email in the payload | Logs an error and completes. A retry would read the same payload. |
 | `skipped`, or `duplicate` of a skipped row | Completes. Nothing was sent. |

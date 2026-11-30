@@ -240,13 +240,18 @@ export interface EmailQueue<Context> extends EmailQueueClient<Context> {
   ): Promise<string>
 }
 
-// Thrown for a send worth another run, so pg-boss retries the job.
+// Thrown for a send worth another run, so pg-boss retries the job. `cause` holds what the send
+// threw, such as a notification channel's error, so an error reporter shows the real failure.
 export class EmailRetryError extends Error {
   override readonly name = "EmailRetryError"
   readonly code: string
 
-  constructor(type: string, code: string) {
-    super(`The ${type} email will be retried: ${code}.`)
+  constructor(type: string, code: string, cause?: unknown) {
+    const reason = cause instanceof Error ? ` (${cause.message})` : ""
+    super(
+      `The ${type} email will be retried: ${code}${reason}.`,
+      cause === undefined ? undefined : { cause },
+    )
     this.code = code
   }
 }
@@ -568,7 +573,7 @@ export function createEmailQueue<Context = undefined>({
         await onRetry?.(email, outcome)
       }
 
-      throw new EmailRetryError(email.type, outcome.error?.code ?? "in-flight")
+      throw new EmailRetryError(email.type, outcome.error?.code ?? "in-flight", outcome.cause)
     }
 
     if (outcome.status === "failed") {
