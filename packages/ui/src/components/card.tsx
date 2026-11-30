@@ -6,8 +6,8 @@ import { SectionHeader } from "./section-header"
 /**
  * The one raised surface in the app: a white panel on the canvas, `lg` corners, clipping whatever
  * sits in its corners, with a 1px border and `shadow-card` under it. A card that links somewhere
- * lifts to `shadow-card-hover` under the pointer and drops 1px under a press. Every
- * card, list card and stat strip is this recipe; change it here and it changes everywhere.
+ * lifts to `shadow-card-hover` under the pointer and drops 1px under a press. Every card, list
+ * card and stat strip is this recipe; change it here and it changes everywhere.
  */
 export const cardSurfaceClasses = "overflow-clip rounded-lg border bg-surface shadow-card"
 
