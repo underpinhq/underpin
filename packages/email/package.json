@@ -1,10 +1,12 @@
 {
   "name": "@underpin/email",
   "version": "0.5.0",
-  "description": "Server-side transport for sending rendered email through Amazon SES",
+  "description": "Server-side email for Amazon SES: a mailer, a once-per-key delivery table, a pg-boss queue and React Email templates",
   "keywords": [
     "amazon-ses",
     "email",
+    "pg-boss",
+    "prisma",
     "react-email",
     "transactional-email"
   ],
@@ -37,6 +39,14 @@
       "types": "./dist/react.d.ts",
       "default": "./dist/react.js"
     },
+    "./prisma": {
+      "types": "./dist/prisma.d.ts",
+      "default": "./dist/prisma.js"
+    },
+    "./pg-boss": {
+      "types": "./dist/pg-boss.d.ts",
+      "default": "./dist/pg-boss.js"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -54,6 +64,7 @@
     "@arethetypeswrong/core": "^0.18.5",
     "@types/bun": "^1.2.21",
     "@types/react": "^19.3.0",
+    "pg-boss": "^12.33.3",
     "publint": "^0.3.25",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -62,11 +73,19 @@
     "typescript": "^5.9.3"
   },
   "peerDependencies": {
+    "@prisma/client": ">=6",
+    "pg-boss": ">=12",
     "react": ">=18",
     "react-dom": ">=18",
     "react-email": ">=6"
   },
   "peerDependenciesMeta": {
+    "@prisma/client": {
+      "optional": true
+    },
+    "pg-boss": {
+      "optional": true
+    },
     "react": {
       "optional": true
     },
