@@ -121,7 +121,7 @@
     },
     "packages/email": {
       "name": "@underpin/email",
-      "version": "0.7.0",
+      "version": "0.7.1",
       "dependencies": {
         "@aws-sdk/client-sesv2": "^3.1177.0",
       },

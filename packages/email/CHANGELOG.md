@@ -1,5 +1,11 @@
 # @underpin/email
 
+## 0.7.1
+
+### Patch Changes
+
+- `EmailRetryError` now carries what the send threw. A notification channel that throws used to surface only as `channel-error`. The error now holds the original error as `cause` and adds its message, for example `The ad-reminder email will be retried: channel-error (SES timed out).`, so an error reporter shows the real failure. ([dbff198](https://github.com/underpinhq/underpin/commit/dbff1984ddcfdfdd1e5878858cc01080465d956b))
+
 ## 0.7.0
 
 ### Minor Changes
