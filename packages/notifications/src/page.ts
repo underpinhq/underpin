@@ -49,7 +49,7 @@ const DEFAULT_TEXT: UnsubscribePageText = {
 const COLOR_PATTERN =
   /^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla|oklch|oklab)\([0-9a-z\s.,%/+-]+\)|[a-z]+)$/i
 
-export function escapeHtml(text: string): string {
+function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, character => `&#${character.charCodeAt(0)};`)
 }
 
