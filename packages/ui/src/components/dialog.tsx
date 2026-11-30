@@ -246,12 +246,12 @@ interface DialogContentProps
 }
 
 /**
- * The side panel's shape from `sm` up: pinned to the right edge at full height, 480px wide unless
- * the caller's class sets another width, sliding in from that edge. The left hairline is the
+ * The side panel's shape from `sm` up: pinned to the right edge at full height, as wide as
+ * `SheetContent`'s `width`, sliding in from that edge. The left hairline is the
  * panel's one edge, and the shadow is the drawer's turned to fall on the page to its left.
  */
 const panelClasses = [
-  "fixed inset-y-0 right-0 z-50 flex w-120 max-w-[calc(100vw-2rem)] flex-col overflow-hidden border-l border-edge-subtle bg-surface outline-none",
+  "fixed inset-y-0 right-0 z-50 flex max-w-[calc(100vw-2rem)] flex-col overflow-hidden border-l border-edge-subtle bg-surface outline-none",
   "shadow-[-1px_0_2px_var(--color-drop),-6px_0_8px_-4px_var(--color-drop-strong),-24px_0_48px_-12px_var(--color-drop-ambient)]",
   "has-[[data-slot=dialog-header]]:[&>[data-slot=dialog-corner-close]]:hidden",
   ...dialogAnimationClasses,
@@ -276,8 +276,10 @@ function DialogSurface({
   hideClose,
   instant,
   shape = "dialog",
+  width,
+  style,
   ...props
-}: DialogContentProps & { shape?: DialogShape }) {
+}: DialogContentProps & { shape?: DialogShape; width?: number }) {
   const sheet = usePopupSheet()
   // Important, because `tailwindcss-animate` emits `animate-in` after `animate-none`.
   const instantClasses = instant ? "data-open:animate-none! data-closed:animate-none!" : undefined
@@ -303,7 +305,7 @@ function DialogSurface({
         <DialogOverlay />
 
         <Drawer.Viewport className="fixed inset-0 z-50 flex items-end">
-          <Drawer.Popup className={cn(sheetPopup)} {...props}>
+          <Drawer.Popup className={cn(sheetPopup)} style={style} {...props}>
             {/* The grabber: says the sheet pulls down, and is the one part always in reach. A
                 raised key rather than a line, and a tap on it closes the sheet. Its `::before`
                 spills past the 24px band to a 44px target. Out of the tab order, since the
@@ -333,6 +335,8 @@ function DialogSurface({
             ? cn(panelClasses, instantClasses, className)
             : dialogContentVariants({ size, fixed, className: cn(instantClasses, className) })
         }
+        // The panel's width applies here alone: the phone's sheet spans the screen.
+        style={shape === "panel" ? { width, ...style } : style}
         {...props}
       >
         {body}
@@ -556,19 +560,26 @@ function SideDrawer({ trigger, offset, className, children, ...props }: SideDraw
   )
 }
 
-type SheetContentProps = Omit<DialogContentProps, "size" | "fixed">
+type SheetContentProps = Omit<DialogContentProps, "size" | "fixed"> & {
+  /**
+   * The panel's width in pixels from `sm` up, 400 to 640 by use. The phone's bottom sheet always
+   * spans the screen, so a width set here never reaches it.
+   */
+  width?: number
+}
 
 /**
  * A side panel: a dialog that slides in from the right edge over the page, for reviewing or
  * editing one record without leaving the list it sits in. It is the dialog's own popup in
- * another shape, so focus, Escape, the scrim and nesting behave as a dialog's do. 480px wide;
- * set another width (400 to 640px) through `className`. Under `sm` it opens as the same bottom
- * sheet a dialog does. Hold a `SheetHeader`, a `SheetBody` and, for actions, a `SheetFooter`.
+ * another shape, so focus, Escape, the scrim and nesting behave as a dialog's do. 480px wide
+ * unless `width` says otherwise. Under `sm` it opens as the same bottom sheet a dialog does, and
+ * `className` lands on that sheet's content, so keep widths out of it. Hold a `SheetHeader`, a
+ * `SheetBody` and, for actions, a `SheetFooter`.
  */
-function SheetContent(props: SheetContentProps) {
+function SheetContent({ width = 480, ...props }: SheetContentProps) {
   return (
     <DialogPrimitive.Portal>
-      <DialogSurface shape="panel" {...props} />
+      <DialogSurface shape="panel" width={width} {...props} />
     </DialogPrimitive.Portal>
   )
 }
@@ -664,6 +675,7 @@ export {
   DialogTrigger,
   Dialog as Sheet,
   SheetBody,
+  DialogClose as SheetClose,
   SheetContent,
   SheetFooter,
   SheetHeader,

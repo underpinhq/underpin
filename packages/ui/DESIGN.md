@@ -274,8 +274,8 @@ a table where the frame has prose), and only as part of design work on that scre
   The footer band holds "Download CSV" at the start and Done at the end; the phone sheet has no
   footer.
 - **Side panels**: a record reviewed or edited without leaving its list (a report, a submission)
-  opens in a `Sheet` from `@underpin/ui/dialog`: a dialog in the shape of a 480px panel on the
-  right edge, with `SheetHeader` (title, a one-line description, any `actions` such as previous and
+  opens in a `Sheet` from `@underpin/ui/dialog`: a dialog in the shape of a panel on the right
+  edge, 480px wide unless `SheetContent`'s `width` sets another (400 to 640), with `SheetHeader` (title, a one-line description, any `actions` such as previous and
   next, then close), a scrolling `SheetBody` and a `SheetFooter` of small buttons, primary last.
   On a phone it is the dialog's bottom sheet.
 - **Dialog footers** are a band on every dialog with actions: hairline above, buttons at the
