@@ -119,7 +119,7 @@ export function buildCommentsPattern(options: CommentsCheckOptions): string {
  * Builds the JavaScript pattern of each issue ID, pull request number or agent marker in
  * a comment, without the comment start, so `allow` applies to each one.
  */
-export function buildCommentsMatches(options: CommentsCheckOptions): string {
+function buildCommentsMatches(options: CommentsCheckOptions): string {
   const start = toJavaScriptPattern(COMMENT_START)
 
   return `(?<=${start}.*)(?:${toJavaScriptPattern(buildCommentAlternatives(options))})`

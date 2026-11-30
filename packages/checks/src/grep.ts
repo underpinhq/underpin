@@ -72,9 +72,9 @@ export interface MatchCounts {
 export function countMatches(text: string, matches: RegExp, allow: RegExp[]): MatchCounts {
   const spans = findSpans(text, matches)
   const allowed = allow.flatMap(pattern => findSpans(text, pattern))
-  const forbidden = spans.filter(([start, end]) => {
-    return !allowed.some(([from, to]) => from < end && start < to)
-  })
+  const forbidden = spans.filter(
+    ([start, end]) => !allowed.some(([from, to]) => from < end && start < to),
+  )
 
   return { total: spans.length, forbidden: forbidden.length }
 }

@@ -86,7 +86,6 @@ export async function main(args: string[]): Promise<number> {
   }
 
   const config = await loadConfig(configFile)
-  const configPath = configFile.path
   const configured = getConfiguredChecks(config)
 
   if (values.list) {
@@ -95,7 +94,7 @@ export async function main(args: string[]): Promise<number> {
   }
 
   if (positionals.includes("all") && configured.length === 0) {
-    console.error(`${configPath} turns on no checks, so "all" has nothing to run.`)
+    console.error(`${configFile.path} turns on no checks, so "all" has nothing to run.`)
     return 2
   }
 
@@ -113,7 +112,7 @@ export async function main(args: string[]): Promise<number> {
     return 2
   }
 
-  const context = { root: dirname(configPath), config }
+  const context = { root: dirname(configFile.path), config }
   let failed = false
 
   for (const { name, check } of selected) {
