@@ -1,0 +1,105 @@
+import { describe, expect, test } from "bun:test"
+import {
+  click,
+  DESKTOP_WIDTH,
+  listAxeViolations,
+  PHONE_WIDTH,
+  press,
+  registerDom,
+  render,
+  resize,
+} from "../test-dom"
+
+registerDom()
+
+async function createSheet(open: boolean, onOpenChange?: (open: boolean) => void) {
+  const { Button } = await import("./button")
+  const { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader } = await import("./dialog")
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent>
+        <SheetHeader
+          title="Report #42"
+          description="Submitted by Alex Morgan"
+          actions={<Button variant="ghost" size="sm" aria-label="Next report" />}
+        />
+        <SheetBody>
+          <input aria-label="Note" />
+        </SheetBody>
+        <SheetFooter>
+          <Button size="sm">Resolve</Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+function getPopup() {
+  const popup = document.querySelector<HTMLElement>('[role="dialog"]')
+  if (!popup) throw new Error("No sheet is open")
+  return popup
+}
+
+describe("Sheet", () => {
+  test("opens as a panel on the right edge from `sm` up", async () => {
+    await resize(DESKTOP_WIDTH)
+    const view = await render(await createSheet(true))
+    const popup = getPopup()
+
+    expect(popup.className).toContain("right-0")
+    expect(popup.hasAttribute("data-swipe-direction")).toBe(false)
+
+    await view.unmount()
+  })
+
+  test("opens as the dialog's bottom sheet on a phone", async () => {
+    await resize(PHONE_WIDTH)
+    const view = await render(await createSheet(true))
+
+    expect(getPopup().hasAttribute("data-swipe-direction")).toBe(true)
+
+    await view.unmount()
+    await resize(DESKTOP_WIDTH)
+  })
+
+  test("names itself by its title and description", async () => {
+    const view = await render(await createSheet(true))
+    const popup = getPopup()
+    const title = document.getElementById(popup.getAttribute("aria-labelledby") ?? "")
+    const description = document.getElementById(popup.getAttribute("aria-describedby") ?? "")
+
+    expect(title?.textContent).toBe("Report #42")
+    expect(description?.textContent).toBe("Submitted by Alex Morgan")
+    expect(await listAxeViolations()).toEqual([])
+
+    await view.unmount()
+  })
+
+  test("draws one close button, after the header actions", async () => {
+    const view = await render(await createSheet(true))
+    // The corner X stays in the tree for a sheet without a header, hidden by CSS once one is in.
+    const buttons = getPopup().querySelectorAll(
+      "button[aria-label]:not([data-slot=dialog-corner-close])",
+    )
+    const labels = [...buttons].map(button => button.getAttribute("aria-label"))
+
+    expect(labels).toEqual(["Next report", "Close"])
+
+    await view.unmount()
+  })
+
+  test("closes on Escape and on its close button, as a dialog does", async () => {
+    const changes: boolean[] = []
+    const view = await render(await createSheet(true, open => changes.push(open)))
+
+    await press(getPopup(), "Escape")
+    const close = getPopup().querySelector<HTMLElement>('button[aria-label="Close"]')
+    if (!close) throw new Error("No close button")
+    await click(close)
+
+    expect(changes).toEqual([false, false])
+
+    await view.unmount()
+  })
+})
