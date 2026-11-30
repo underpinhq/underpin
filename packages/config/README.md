@@ -457,6 +457,137 @@ underpin changesets init [--repo <owner/name>] [--force]
 
 Run `underpin <command> --help` for details. Run `underpin publish --dry-run` to print the publish and release decisions without publishing. `underpin publish` creates releases through the GitHub REST API with `GITHUB_TOKEN` (or `GH_TOKEN`). The repository comes from `GITHUB_REPOSITORY` or the `origin` remote.
 
+## CI workflows
+
+Two reusable workflows run a Bun repository's pull request checks, so each repository keeps only its own commands and Dockerfiles.
+
+- `quality.yml` checks out the repository, installs Bun (and Node.js when asked) and the dependencies, then runs each line of `commands`. Every command runs even after one fails, the job fails when any did, and the run's summary page lists each command's result.
+- `docker-image.yml` builds a Dockerfile without pushing the image. Its layers go to the GitHub Actions cache: a pull request reads the default branch's scope and its own `<scope>-pr`, and writes only `<scope>-pr`, so it never writes a layer the deploy reads. A check that must run against the image's own install, such as `bunx underpin-checks imports`, stays in the Dockerfile as a `RUN` step, where it fails this build.
+
+### Pinning and permissions
+
+Pin each call to the full commit SHA of an `@underpin/config` release, with the version in a comment, as the release workflows above do:
+
+```yaml
+uses: underpinhq/underpin/.github/workflows/quality.yml@<release commit SHA> # @underpin/config@<version>
+```
+
+A tag such as `v1` can be moved to another commit, so whoever can push a tag here could change what runs in your CI without a change in your repository. That matters most for a private repository: the called workflow runs with your checkout and your `GITHUB_TOKEN`. A SHA runs exactly the code you reviewed, and Renovate and Dependabot both update SHA pins with the version comment. This repository publishes no moving tag.
+
+Both workflows need `contents: read` and nothing else: the Actions cache uses the runner's own token. A called workflow can never get more permissions than the calling job grants. Neither workflow takes secrets, so never pass `secrets: inherit`. A private repository must allow reusable workflows from `underpinhq/underpin` under *Settings*, then *Actions*, then *General*.
+
+### Inputs
+
+`quality.yml`:
+
+| Input | Default | Use |
+| --- | --- | --- |
+| `commands` | type check, oxlint, oxfmt, `underpin-checks all`, Knip, tests | One command per line. A blank line or a `#` line is skipped |
+| `bun-version`, `bun-version-file` | `packageManager` in `package.json` | The Bun version |
+| `node-version` | none | Installs Node.js next to Bun |
+| `install-command` | `bun install --frozen-lockfile` | Retried three times |
+| `env` | none | `NAME=value` lines for every command. Plain values only: inputs are never masked |
+| `postgres-image` | none | Runs Postgres beside the job and sets `DATABASE_URL=postgresql://ci:ci@127.0.0.1:5432/ci` |
+| `cache-path` | none | Paths restored and saved around the commands, such as `.turbo` |
+| `runs-on`, `timeout-minutes` | `ubuntu-latest`, `15` | The runner and its limit |
+
+`docker-image.yml`:
+
+| Input | Default | Use |
+| --- | --- | --- |
+| `cache-scope` | required | The image's scope on the default branch. Give the deploy's build the same scope |
+| `file`, `context`, `target` | `Dockerfile`, `.`, last stage | What to build |
+| `platforms` | the runner's own | Such as `linux/amd64` |
+| `build-args` | none | `NAME=value` lines. Plain values only |
+| `cache-mode` | `max` | `max` also caches the build stages, `min` only the final image's layers |
+| `runs-on`, `timeout-minutes` | `ubuntu-latest`, `15` | The runner and its limit |
+
+### Callers
+
+A monorepo with its own runner, a path filter and an image deploy that writes the `api` scope:
+
+```yaml
+# .github/workflows/ci.yml
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    needs: changes
+    uses: underpinhq/underpin/.github/workflows/quality.yml@<release commit SHA> # @underpin/config@<version>
+    with:
+      runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+      timeout-minutes: 10
+      commands: |
+        bun run check-types
+        bunx oxlint --deny-warnings .
+        bunx oxfmt --check .
+        bunx underpin-checks all
+        bun run lint:knip
+        bun run --cwd apps/www build
+
+  build:
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.scope == 'full'
+    uses: underpinhq/underpin/.github/workflows/docker-image.yml@<release commit SHA> # @underpin/config@<version>
+    with:
+      file: apps/api/Dockerfile
+      cache-scope: api
+      runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+```
+
+A monorepo whose checks sit in one `quality` script, with a Turborepo cache and build-time variables:
+
+```yaml
+jobs:
+  quality:
+    uses: underpinhq/underpin/.github/workflows/quality.yml@<release commit SHA> # @underpin/config@<version>
+    with:
+      cache-path: .turbo
+      env: |
+        VITE_BASE_URL=http://localhost:6273
+        VITE_API_URL=http://localhost:6271
+      commands: |
+        bun run quality
+        bunx underpin-checks all
+
+  build-api:
+    if: github.event_name == 'pull_request'
+    uses: underpinhq/underpin/.github/workflows/docker-image.yml@<release commit SHA> # @underpin/config@<version>
+    with:
+      file: apps/api/Dockerfile
+      cache-scope: revinel-api
+      cache-mode: min
+      platforms: linux/amd64
+```
+
+An app whose tests need Postgres:
+
+```yaml
+jobs:
+  check:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    uses: underpinhq/underpin/.github/workflows/quality.yml@<release commit SHA> # @underpin/config@<version>
+    with:
+      postgres-image: postgres:17-alpine
+      timeout-minutes: 10
+      commands: |
+        bun run check-types
+        bunx oxlint --deny-warnings .
+        bunx oxfmt --check .
+        bunx underpin-checks all
+        bun run lint:knip
+        bun run --cwd apps/edge bundle
+        bun run test
+```
+
+A job that calls a reusable workflow cannot add steps of its own. A step that needs an action, such as an API contract check, stays in a job of the caller's.
+
 ## Agentic Coding
 
 ### Skills
