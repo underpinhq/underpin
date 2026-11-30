@@ -1,5 +1,11 @@
 # @underpin/config
 
+## 1.15.0
+
+### Minor Changes
+
+- Update `actions/checkout` in the reusable workflows (`quality.yml`, `docker-image.yml`, `public-sync.yml`, `public-version.yml` and `public-release.yml`) to v7.0.1, pinned by commit SHA. A calling repository picks this up when it moves its workflow pin to the release commit. ([28548e7](https://github.com/underpinhq/underpin/commit/28548e797e3763e13345eaf0046f739550049f65))
+
 ## 1.14.0
 
 ### Minor Changes

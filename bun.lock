@@ -64,7 +64,7 @@
     },
     "packages/checks": {
       "name": "@underpin/checks",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "bin": {
         "underpin-checks": "./bin/underpin-checks.js",
       },
@@ -81,7 +81,7 @@
     },
     "packages/config": {
       "name": "@underpin/config",
-      "version": "1.14.0",
+      "version": "1.15.0",
       "bin": {
         "kodeks": "./bin/underpin.js",
         "underpin": "./bin/underpin.js",
