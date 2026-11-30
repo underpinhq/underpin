@@ -67,6 +67,57 @@ Add to your `package.json` scripts:
 cp ./node_modules/@underpin/config/configs/oxfmt.json ./.oxfmtrc.json
 ```
 
+### TypeScript
+
+```bash
+bun add -d @underpin/config typescript
+```
+
+Three bases, for Bun workspace monorepos that type-check with `tsc --noEmit` and build with a bundler:
+
+| Base | Adds |
+| --- | --- |
+| `@underpin/config/tsconfig/base.json` | Strict, `ESNext` with the DOM libraries, `Bundler` resolution, `noUncheckedIndexedAccess`, `noEmit` |
+| `@underpin/config/tsconfig/react.json` | The base with `"jsx": "react-jsx"` |
+| `@underpin/config/tsconfig/library.json` | The base with `declaration` and `isolatedDeclarations`, for a published package whose bundler emits the declarations |
+
+Extend one in each workspace and set what differs, such as `types`:
+
+```json
+{
+  "extends": "@underpin/config/tsconfig/react.json",
+  "compilerOptions": {
+    "types": ["bun", "vite/client"],
+    "paths": { "~/*": ["./src/*"] }
+  }
+}
+```
+
+A repository with an internal tsconfig package, such as `packages/tsconfig`, can keep it: add `@underpin/config` to that package's devDependencies and make its `base.json` extend this one. Under Bun's isolated install, a workspace resolves `extends` only through the packages it declares.
+
+### Knip
+
+```bash
+bun add -d @underpin/config knip
+```
+
+`defineKnipConfig` builds a Knip config for a Bun workspace monorepo. Knip reads the workspaces from the root `package.json`, and every Knip option passes through. Create `knip.ts` in the project root:
+
+```ts
+import { defineKnipConfig } from "@underpin/config/knip"
+
+export default defineKnipConfig({
+  // Workspaces whose `exports` are not a public API: an export nothing imports is dead.
+  internalPackages: ["packages/core"],
+  workspaces: {
+    // Imported by the generated Prisma client, which is gitignored.
+    "packages/database": { ignoreDependencies: ["@prisma/client"] },
+  },
+})
+```
+
+Set `exports: false` to check only dependencies and files. It turns off the `exports`, `types`, `nsExports`, `nsTypes`, `enumMembers` and `duplicates` rules, and a rule you set in `rules` still wins.
+
 ### Commitlint
 
 ```bash
