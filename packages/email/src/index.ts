@@ -11,7 +11,7 @@ import { getInvalidAddressFailure } from "./mailer.js"
 export { formatAddress } from "./address.js"
 export type { Address, Addresses, NamedAddress } from "./address.js"
 
-export { createEmailDelivery } from "./delivery.js"
+export { createEmailDelivery, isDelivered } from "./delivery.js"
 export type {
   EmailDelivery,
   EmailDeliveryCreate,
@@ -27,7 +27,11 @@ export type {
   EmailDeliveryUpdate,
   EmailDeliveryVersion,
   EmailPruneOptions,
+  EmailSendOutcome,
 } from "./delivery.js"
+
+export { sendWithRetry } from "./retry.js"
+export type { RetryMailer, SendWithRetryOptions } from "./retry.js"
 
 export { createMailpitTransport } from "./mailpit.js"
 export type { MailpitTransportOptions } from "./mailpit.js"
