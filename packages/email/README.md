@@ -104,6 +104,22 @@ if (isRetryable(result)) {
 
 A retry after an `ambiguous` result can deliver a duplicate. Retry those only where a duplicate is acceptable, and use a message tag to match the send with SES events if the response is lost.
 
+### Inline retries
+
+An email a reader is waiting for, such as a sign-in link or a verification code, cannot wait for a job queue. `sendWithRetry` sends it now and tries again after 500 ms and 1.5 s while the failure is retryable, then resolves the last result:
+
+```ts
+import { isSent, sendWithRetry } from "@underpin/email"
+
+const result = await sendWithRetry(mailer, { to: user.email, subject: "Your sign-in link", react: <SignIn url={url} /> })
+
+if (!isSent(result)) {
+  logger.error("Sign-in email failed", { code: result.error.code })
+}
+```
+
+It never throws for a failed send. Pass `{ delaysMs }` for other waits. A retry after an `ambiguous` result can deliver a second copy, which beats a sign-in link that never arrives.
+
 ## Delivery table
 
 `createEmailDelivery` sends each email at most once per `dedupeKey` and records the outcome in a table the app owns. Use it for emails a job queue sends, such as pg-boss jobs, where a job can run twice. It works with `createMailer` and `createReactMailer`:
@@ -133,7 +149,9 @@ if (result.status === "retry") {
 | `failed` | The transport refused the email for good. A later `send` with the same key tries again. When the message has no valid recipient, no row is written and `delivery` is unset. | `failed`, with the `error` code |
 | `retry` | The send failed with a retryable error (see [Retries](#retries)), or another call is sending the same email now. | `pending`, with the `error` code, ready for the next run |
 
-Throw from the job on `retry`, so the queue runs it again. The next run claims the same row. Each claim increments `attempts`, so a queue that gives up leaves the row `pending` with its count. A row left in `sending` for 10 minutes (`staleAfterMs`) counts as abandoned and is taken over. Until then, every run resolves `retry`. **Keep the queue's total retry window longer than `staleAfterMs`**, or a row left `sending` by a crashed worker uses up the retries and never sends. With pg-boss, for example, `retryLimit: 5` with `retryDelay: 60` and `retryBackoff: true` spans about 31 minutes.
+Throw from the job on `retry`, so the queue runs it again. The next run claims the same row. Each claim increments `attempts`, so a queue that gives up leaves the row `pending` with its count. A row left in `sending` for 10 minutes (`staleAfterMs`) counts as abandoned and is taken over. Until then, every run resolves `retry`. **Keep the queue's total retry window longer than `staleAfterMs`**, or a row left `sending` by a crashed worker uses up the retries and never sends. The [job queue](#job-queue) derives pg-boss retry options that do.
+
+Run a side effect that needs the email, such as marking a reminder as sent, only when `isDelivered(result)` returns `true`. It is `true` for `sent`, and for a `duplicate` whose row was sent. A `duplicate` of a skipped row sent nothing, and a `failed` or `skipped` email never counts.
 
 `skip` records an email the app decided not to send, with a reason such as `preference-disabled`. A `pending` or `failed` row for the key becomes the skip. A later `send` with the same key resolves as `duplicate`:
 
@@ -154,7 +172,7 @@ Two gaps remain, and both need a retry to show up:
 
 ### Prisma store
 
-The app implements `EmailDeliveryStore` over its own table. With Prisma, add this model:
+`@underpin/email/prisma` implements `EmailDeliveryStore` over a Prisma model. Add this model:
 
 ```prisma
 enum EmailDeliveryStatus {
@@ -183,49 +201,20 @@ model EmailDelivery {
 }
 ```
 
-Then the store:
+Then pass the model to the store:
 
 ```ts
-import type { EmailDeliveryStore } from "@underpin/email"
-import { Prisma } from "~/generated/prisma/client"
+import { createEmailDelivery } from "@underpin/email"
+import { createPrismaEmailDeliveryStore } from "@underpin/email/prisma"
 import { db } from "~/lib/db"
 
-export const emailDeliveryStore: EmailDeliveryStore = {
-  async create(data) {
-    try {
-      return await db.emailDelivery.create({ data })
-    } catch (error) {
-      // P2002 is Prisma's unique constraint violation: another call created the row first.
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-        return
-      }
-
-      throw error
-    }
-  },
-
-  async find(dedupeKey) {
-    return (await db.emailDelivery.findUnique({ where: { dedupeKey } })) ?? undefined
-  },
-
-  // The `where` holds the expected status and attempts, so of two racing workers only one wins.
-  async update(id, expected, data) {
-    const { count } = await db.emailDelivery.updateMany({ where: { id, ...expected }, data })
-
-    return count === 1
-  },
-
-  async prune({ createdBefore, statuses }) {
-    const { count } = await db.emailDelivery.deleteMany({
-      where: { createdAt: { lt: createdBefore }, status: { in: [...statuses] } },
-    })
-
-    return count
-  },
-}
+export const emailDelivery = createEmailDelivery({
+  mailer,
+  store: createPrismaEmailDeliveryStore(db.emailDelivery),
+})
 ```
 
-The `status` column must be an enum with these lowercase values, or a `String`, for the store to type-check. Any other database works the same way: `create` must fail on a duplicate `dedupeKey`, `update` must apply only while the row still has the expected `status` and `attempts`, and `prune` must delete only the given statuses.
+The store never imports `@prisma/client`: it takes any object with the model's `create`, `findUnique`, `updateMany` and `deleteMany`, so each app's generated client fits. `create` resolves `undefined` on Prisma's unique violation (`P2002`), and `update` matches the expected `status` and `attempts` in its `where`, so of two racing workers only one wins. The `status` column may also be a `String`. Any other database works through your own `EmailDeliveryStore`: `create` must fail on a duplicate `dedupeKey`, `update` must apply only while the row still has the expected `status` and `attempts`, and `prune` must delete only the given statuses.
 
 ## React Email
 
@@ -250,6 +239,21 @@ await mailer.send({
 
 A message with `react` is rendered to both the HTML and the plain-text part. A message with `html` or `text` passes through unchanged. When rendering throws, `send` throws an `EmailSendError` with the `invalid-message` code, and `trySend` resolves the same failure as a `rejected` result. The warning log names the render error's type but not its message, which can quote template data. Dry runs render too, so a broken template fails locally. `renderEmail(element)` returns the `{ html, text }` pair on its own, for previews and tests. The core `@underpin/email` entry never imports React.
 
+### Templates
+
+`EmailTemplate<Props>` types a React Email component with a static `emailType`, which names the template in the SES `type` tag, the delivery table and queued jobs. It may hold only letters, digits, `_` and `-`, because SES tag values allow nothing else. An optional `subject` function gives the subject for the props:
+
+```tsx
+import type { EmailTemplate } from "@underpin/email/react"
+
+export const FirstSite: EmailTemplate<{ name: string }> = Object.assign(
+  ({ name }: { name: string }) => <Layout>Welcome, {name}. Add your first site.</Layout>,
+  { emailType: "first-site", subject: () => "Add your first site" },
+)
+```
+
+A function declaration with `FirstSite.emailType = "first-site"` after it works too. `composeEmail(template, props)` returns `{ react, tags: { type }, subject }` for a message, with `subject` only when the template has one.
+
 ### Render options
 
 `render` on `createReactMailer` applies to every template. `wrap` wraps each element before it renders, such as in a context provider that every template reads. `plainText` goes to [`html-to-text`](https://github.com/html-to-text/node-html-to-text), which builds the plain-text part. Its `selectors` come after the `react-email` defaults, so a selector here overrides the default for the same element:
@@ -271,6 +275,53 @@ export const mailer = createReactMailer({
 ```
 
 `renderEmail(element, options)` takes the same options.
+
+## Job queue
+
+`@underpin/email/pg-boss` sends every email that is not an auth email through one [pg-boss](https://github.com/timgit/pg-boss) queue, one job per recipient. Install `pg-boss` 12 or later and `react`. The job stores the template's `emailType` and its props as JSON, renders the template when it runs, and sends through the delivery table, so a job that runs twice sends once:
+
+```ts
+import { createEmailQueue } from "@underpin/email/pg-boss"
+
+export const emailQueue = createEmailQueue({
+  templates: [FirstSite, NoTraffic, Receipt],
+  delivery: emailDelivery,
+  onSent: async email => {
+    if (email.context?.reminderId) {
+      await markReminderSent(email.context.reminderId)
+    }
+  },
+  onFailed: (email, outcome) => logger.error("Email refused", { type: email.type, code: outcome.error?.code }),
+})
+
+// At boot, after `boss.start()`: creates or updates the queue, then starts a worker.
+await emailQueue.work(boss)
+
+// Anywhere:
+await emailQueue.enqueue(boss, FirstSite, { name: user.name }, {
+  to: { email: user.email, name: user.name },
+  occasion: user.id,
+})
+```
+
+Each job resolves one of these, through the delivery table's statuses:
+
+| Outcome | What the job does |
+| --- | --- |
+| `sent`, or `duplicate` of a sent row | Runs `onSent`, then completes |
+| `retry` | Runs `onRetry`, then throws an `EmailRetryError`, so pg-boss runs it again |
+| `failed` | Runs `onFailed`, then completes. A retry would fail the same way. |
+| `skipped`, or `duplicate` of a skipped row | Completes. Nothing was sent. |
+
+`onSent` never runs for a failed or skipped email. When it throws, the job retries, and the next run resolves `duplicate` and calls `onSent` again, so keep it idempotent.
+
+**Dedupe keys.** `occasion` names what the email is about and which round of it, such as `${ad.id}-round-2`. The key is the template, the occasion and the address in lower case (`ad-approved-ad_1-round-2-owner@example.net`), so a rerun of the same round sends nobody a second copy, and a new round sends again. A key without a round blocks every later email of that kind for good. Pass `dedupeKey` in place of `occasion` to keep keys an app already stores.
+
+**Retries.** The queue's retry options (`emailQueue.retryOptions`) default to six retries a minute apart and doubling, with each run expiring after 15 minutes. pg-boss jitters each wait between half and all of its nominal length, so the retries span 63 to 126 minutes. The shortest span must exceed the delivery helper's `staleAfterMs`, or a row a crashed worker left `sending` uses up every retry. `createEmailQueue` raises the delay to fit a longer `retry.staleAfterMs`, and throws a `RangeError` for a `retry.retryDelay` that is too short. `emailQueue.retryWindow.maxLifetimeMs` is the longest a job can live (231 minutes with the defaults). A claim that waits for an email's outcome, such as a "notified" flag, must outlast it.
+
+**Payload changes.** Jobs an older release queued may still run after a deploy. Give a new payload format a new queue `name`, such as `email.send.v2`, and keep the old worker until its queue drains. A job whose template the running release does not know throws, so it retries until a release that knows it picks it up.
+
+**Other sends.** `send(email, content)` sends a job another way, such as through `@underpin/notifications`, and returns `undefined` to use `delivery`. `content` is the rendered message without `to`. An app that wraps pg-boss in its own job registry calls `emailQueue.createJob(template, props, options)` for the payload, `emailQueue.handle(job.data)` in its handler, and passes `emailQueue.retryOptions` to its queue.
 
 ## Errors
 
@@ -308,3 +359,14 @@ Headers pass through. Tags go into the `X-SES-MESSAGE-TAGS` header, which SES re
 `createSesTransport().send` is the low-level primitive the mailer builds on. It takes a full message, including `from`, and resolves an `accepted`, `rejected` or `ambiguous` result without throwing. Use it directly only when an app needs no sender defaults or dry runs.
 
 [SES SendEmail API](https://docs.aws.amazon.com/ses/latest/APIReference-V2/API_SendEmail.html)
+
+## Adopting in an app
+
+1. Add the `EmailDelivery` model from [Prisma store](#prisma-store) and run a migration.
+2. Set `AWS_REGION`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` in production, and `MAILPIT_URL` in development.
+3. Create one React mailer (`createReactMailer`) on `createSesTransport()` in production and `createMailpitTransport()` elsewhere, and one `createEmailDelivery` on `createPrismaEmailDeliveryStore(db.emailDelivery)`.
+4. Give each template a static `emailType`, list the queued ones in `createEmailQueue`, call `emailQueue.work(boss)` at boot, and replace each direct send with `emailQueue.enqueue`.
+5. Send auth emails inline with `sendWithRetry`.
+6. Schedule `emailDelivery.prune()` daily.
+
+For emails a reader can turn off, add [`@underpin/notifications`](../notifications) on top.
