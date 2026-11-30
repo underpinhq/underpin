@@ -116,14 +116,39 @@ Gmail requires one-click unsubscribe on marketing and subscribed messages from b
 
 ```ts
 // Hono
-app.on(["GET", "POST"], "/api/unsubscribe", context => notifications.handleUnsubscribe(context.req.raw))
+app.on(["GET", "POST"], "/api/unsubscribe", context =>
+  notifications.handleUnsubscribe(context.req.raw),
+)
 
 // Next.js route handler
 export const POST = (request: Request) => notifications.handleUnsubscribe(request)
 export const GET = POST
 ```
 
-A POST with a valid token disables the one category, channel and scope the token names, and answers `200`. An invalid token answers `400`. A GET never unsubscribes, because RFC 8058 forbids it: link scanners follow links. Mail clients without one-click support open the URL in a browser, so a GET redirects to `preferencesUrl` with the token. Without `preferencesUrl`, it shows a short page that names the category and confirms with a button, which POSTs to the same URL. An invalid token shows an error page with a `400`.
+A POST with a valid token disables the one category, channel and scope the token names, and answers `200`. An invalid token answers `400`. A GET never unsubscribes, because RFC 8058 forbids it: link scanners follow links. Mail clients without one-click support open the URL in a browser, so a GET redirects to `preferencesUrl` with the token. Without `preferencesUrl`, it shows a page that names the category and confirms with a button. An invalid token shows an error page with a `400`.
+
+The button POSTs to the configured `url`, never to the request's own URL. Behind a proxy, the request can arrive on an internal HTTP address that the public origin would redirect, turning the POST into a GET, so the route passes the request through as it is.
+
+### Unsubscribe page
+
+The page is one centered card that follows the reader's light or dark mode. `unsubscribe.page` brands it and changes its wording:
+
+```ts
+unsubscribe: {
+  secret: env.UNSUBSCRIBE_SECRET,
+  url: `${env.APP_URL}/api/unsubscribe`,
+  page: {
+    productName: "Example",
+    logoUrl: "https://example.com/logo.png",
+    accentColor: "#4f46e5",
+    text: { confirmButton: "Turn off" },
+  },
+},
+```
+
+`accentColor` colors the button and takes a hex, `rgb()`, `hsl()` or `oklch()` color. The button text is white, so pick a color dark enough for it. `logoUrl` shows in place of the product name. `text` overrides any of `confirmTitle`, `confirmBody`, `confirmButton`, `unsubscribedTitle`, `unsubscribedBody`, `preferencesLink`, `invalidTitle` and `invalidBody`. The functions among them receive the category label in lower case, so "Site reports" reads "site reports" inside a sentence. A word with more than its first letter capitalized, such as "SEO", keeps its case.
+
+`page.render(page)` replaces the whole page. It receives `{ kind: "confirm", label, actionUrl }`, `{ kind: "unsubscribed", label, preferencesUrl? }` or `{ kind: "invalid" }` and returns the HTML, which it must escape itself. `renderUnsubscribePage(page, options)` renders the default page on its own, for previews.
 
 On the preferences page, `notifications.verifyToken(token)` returns `{ userId, category, channel, scope }` for a valid token, so the page can show that category to a reader who is not signed in. `notifications.unsubscribe(token)` does what the POST does, for a page button.
 
@@ -139,7 +164,7 @@ A token is the target (`userId`, `category`, `channel`, `scope`) as base64url JS
 
 ## Prisma store
 
-The app implements `NotificationPreferenceStore` over its own table. With Prisma, add this model, plus a relation to your `User` model if you want one:
+`@underpin/notifications/prisma` implements `NotificationPreferenceStore` over a Prisma model. Add this model, plus a relation to your `User` model if you want one:
 
 ```prisma
 model NotificationPreference {
@@ -157,31 +182,69 @@ model NotificationPreference {
 
 `scope` is an empty string, not `NULL`, for the row that covers every scope. PostgreSQL treats two `NULL` values as distinct in a unique index, and Prisma does not accept `null` in a compound unique `where`, so `upsert` would not work with a nullable scope.
 
-Then the store:
+Then pass the model to the store:
 
 ```ts
-import type { NotificationPreferenceStore } from "@underpin/notifications"
-import { db } from "~/lib/db"
+import { createPrismaNotificationPreferenceStore } from "@underpin/notifications/prisma"
 
-export const notificationPreferenceStore: NotificationPreferenceStore = {
-  async list(userId) {
-    return await db.notificationPreference.findMany({
-      where: { userId },
-      select: { category: true, channel: true, scope: true, enabled: true },
-    })
-  },
-
-  async set(userId, { category, channel, scope, enabled }) {
-    await db.notificationPreference.upsert({
-      where: { userId_category_channel_scope: { userId, category, channel, scope } },
-      create: { userId, category, channel, scope, enabled },
-      update: { enabled },
-    })
-  },
-}
+const preferences = createPrismaNotificationPreferenceStore(db.notificationPreference)
 ```
 
+When the reader's column has another name, such as `recipientId` for readers who are not all users, pass it as `userField`. The unique index must then be `@@unique([recipientId, category, channel, scope])`:
+
+```ts
+createPrismaNotificationPreferenceStore(db.notificationPreference, { userField: "recipientId" })
+```
+
+The store never imports `@prisma/client`: it takes any object with the model's `findMany` and `upsert`, so each app's generated client fits, and a wrong `userField` fails to type-check. It needs TypeScript 5.4 or later.
+
 The email channel also needs the delivery table from [`@underpin/email`](../email#prisma-store).
+
+## Adopting in an app
+
+1. Add the `NotificationPreference` model above and the `EmailDelivery` model from [`@underpin/email`](../email#prisma-store), and run a migration.
+2. Set `UNSUBSCRIBE_SECRET` to a random string of at least 32 characters, and keep it: changing it breaks every link already sent.
+3. Declare the categories and create one `createNotifications` instance with `createEmailChannel(emailDelivery)`, `createPrismaNotificationPreferenceStore(db.notificationPreference)` and `unsubscribe: { secret, url, page }`.
+4. Serve `url` with `handleUnsubscribe` for both GET and POST, with no auth and no CSRF check: the signed token is the proof.
+5. Define a notification type for each email a reader can turn off, and send it with `notify`, or through the email queue as below.
+6. Link `links.preferencesUrl` or `links.unsubscribeUrl` in the email footer.
+
+### With the email queue
+
+The `@underpin/email/pg-boss` queue (`@underpin/email` 0.6.0 or later) renders each job and sends it through the delivery table. Its `send` hook routes the jobs of an unsubscribable template through `notify` instead, so the reader's preference applies and the one-click headers are added:
+
+```ts
+import { createEmailQueue, type QueuedEmailContent } from "@underpin/email/pg-boss"
+
+const adReminder = notifications.define({
+  id: "ad-reminder",
+  category: "reminders",
+  channels: { email: ({ content }: { content: QueuedEmailContent }) => content },
+})
+
+const NOTIFICATION_TYPES = new Map([["ad-reminder", adReminder]])
+
+export const emailQueue = createEmailQueue({
+  templates: [AdReminder, Receipt],
+  delivery: emailDelivery,
+  send: (email, content) => {
+    const type = NOTIFICATION_TYPES.get(email.type)
+
+    if (!type || !email.userId) {
+      return
+    }
+
+    const to = typeof email.to === "string" ? { email: email.to } : email.to
+    const recipient = { userId: email.userId, ...to }
+
+    return notifications
+      .notify(type, { recipient, props: { content }, dedupeKey: email.dedupeKey })
+      .then(result => result.email ?? { status: "failed" })
+  },
+})
+```
+
+Enqueue those emails with `userId` set. The queue's `onSent` still runs only for a delivered email, never for one the preference skipped.
 
 ## Other channels
 
