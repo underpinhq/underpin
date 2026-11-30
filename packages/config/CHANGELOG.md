@@ -1,5 +1,11 @@
 # @underpin/config
 
+## 1.13.0
+
+### Minor Changes
+
+- Add a Knip preset and TypeScript bases for Bun workspace monorepos. `defineKnipConfig` from `@underpin/config/knip` builds a Knip config: `internalPackages` reports unused entry exports in workspaces whose `exports` are not a public API, `exports: false` checks only dependencies and files, and every other Knip option passes through. `@underpin/config/tsconfig/base.json`, `react.json` and `library.json` are strict, `noEmit` bases with `Bundler` resolution, so a repository's own tsconfig package can become an `extends`. Knip 6 is a new optional peer dependency. The oxlint, oxfmt and other exports are unchanged. ([f7e9552](https://github.com/underpinhq/underpin/commit/f7e955296316c123fdd992d630fe4f525a8a1717))
+
 ## 1.12.4
 
 ### Patch Changes
