@@ -8,6 +8,7 @@ import { Callout, CalloutText } from "@underpin/ui/callout"
 import { Card, CardFooter, CardHeader, CardPanel } from "@underpin/ui/card"
 import { CodeBlock } from "@underpin/ui/code-block"
 import { Collapse } from "@underpin/ui/collapse"
+import { CoverImageField } from "@underpin/ui/cover-image-field"
 import { DangerZoneCard } from "@underpin/ui/danger-zone-card"
 import { DetailRow } from "@underpin/ui/detail-row"
 import { EmptyState } from "@underpin/ui/empty-state"
@@ -15,6 +16,7 @@ import { EntityAvatar } from "@underpin/ui/entity-avatar"
 import { ErrorState } from "@underpin/ui/error-state"
 import { FactsCard } from "@underpin/ui/facts-card"
 import { Favicon } from "@underpin/ui/favicon"
+import { FaviconStack } from "@underpin/ui/favicon-stack"
 import { FormSection } from "@underpin/ui/form-section"
 import { FormattedNumber } from "@underpin/ui/formatted-number"
 import { Heading } from "@underpin/ui/heading"
@@ -22,12 +24,14 @@ import { IconSwap } from "@underpin/ui/icon-swap"
 import { InlineAction } from "@underpin/ui/inline-action"
 import { Input } from "@underpin/ui/input"
 import { Kbd } from "@underpin/ui/kbd"
+import { MediaAddTile, MediaTile } from "@underpin/ui/media-tile"
 import { Nav, NavLabel, NavLink, NavSeparator } from "@underpin/ui/nav"
 import { NavButtonSkeleton, NavIdentity } from "@underpin/ui/nav-button"
 import { NotFound } from "@underpin/ui/not-found"
 import { Page } from "@underpin/ui/page"
 import { PerformanceCard } from "@underpin/ui/performance-card"
 import { Ping } from "@underpin/ui/ping"
+import { SearchPreview } from "@underpin/ui/search-preview"
 import {
   AreaRail,
   AreaRailGroup,
@@ -103,6 +107,11 @@ export default function Home() {
       <EntityAvatar name="Server Render" />
       <Favicon src="/favicon.ico" name="example.com" size="lg" label="Favicon marker" />
       <Favicon src={LOADED_ICON} name="example.com" />
+      <FaviconStack items={[{ name: "example.com" }]} total={3} label="Favicon stack marker" />
+      <SearchPreview site="Example" url="https://example.com/a" title="Search preview marker" />
+      <MediaTile src={LOADED_ICON} caption="Media tile marker" cover provider="YouTube" />
+      <MediaAddTile label="Media add tile marker" />
+      <CoverImageField addLabel="Cover image field marker" />
 
       <FormSection title="Form section marker">
         <Input aria-label="Input" />
