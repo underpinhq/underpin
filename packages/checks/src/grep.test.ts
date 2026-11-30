@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test"
-import { buildGrepArgs, parseGrepOutput } from "./grep.js"
+import { buildGrepArgs, countMatches, parseGrepOutput, toJavaScriptPattern } from "./grep.js"
 
 describe("buildGrepArgs", () => {
   it("should search tracked text files with an extended pattern", () => {
@@ -32,30 +32,16 @@ describe("buildGrepArgs", () => {
     expect(args).toContain("-i")
   })
 
-  it("should subtract allowed lines with --and --not", () => {
+  it("should leave allowed patterns out of the command", () => {
     const args = buildGrepArgs({
       root: ".",
       pattern: "https?://",
       paths: ["src"],
-      allow: ["href=", String.raw`\.invalid`],
+      allow: ["href="],
       message: "found",
     })
 
-    expect(args).toEqual([
-      "grep",
-      "-n",
-      "-z",
-      "-E",
-      "-I",
-      "-e",
-      "https?://",
-      "--and",
-      "--not",
-      "-e",
-      String.raw`(href=)|(\.invalid)`,
-      "--",
-      "src",
-    ])
+    expect(args).toEqual(["grep", "-n", "-z", "-E", "-I", "-e", "https?://", "--", "src"])
   })
 
   it("should turn excluded paths into negative pathspecs", () => {
@@ -99,5 +85,43 @@ describe("parseGrepOutput", () => {
 
   it("should return no findings for empty output", () => {
     expect(parseGrepOutput("", "found")).toEqual([])
+  })
+})
+
+describe("toJavaScriptPattern", () => {
+  it("should translate POSIX classes into ranges", () => {
+    expect(toJavaScriptPattern("https?://[[:alnum:]][^[:space:]]*")).toBe(
+      String.raw`https?://[A-Za-z0-9][^\s]*`,
+    )
+  })
+
+  it("should keep an unknown class as written", () => {
+    expect(toJavaScriptPattern("[[:graph:]]")).toBe("[[:graph:]]")
+  })
+
+  it("should keep a pattern without classes unchanged", () => {
+    expect(toJavaScriptPattern(String.raw`Intl\.[A-Z][A-Za-z]+\(`)).toBe(
+      String.raw`Intl\.[A-Z][A-Za-z]+\(`,
+    )
+  })
+})
+
+describe("countMatches", () => {
+  it("should count the matches no allowed span overlaps", () => {
+    const counts = countMatches('"https://a.com" "https://b.com"', /https:\/\/[a-z.]+/g, [
+      /a\.com/g,
+    ])
+
+    expect(counts).toEqual({ total: 2, forbidden: 1 })
+  })
+
+  it("should not count an allowed span that only touches a match", () => {
+    const counts = countMatches('href="https://a.com"', /https:\/\/[a-z.]+/g, [/href="/g])
+
+    expect(counts).toEqual({ total: 1, forbidden: 1 })
+  })
+
+  it("should count nothing in a line without a match", () => {
+    expect(countMatches("plain text", /https:/g, [])).toEqual({ total: 0, forbidden: 0 })
   })
 })

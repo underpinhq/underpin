@@ -2,7 +2,7 @@ import type { ChecksConfig, CommentsCheckOptions, GrepCheckOptions } from "./con
 import { ConfigError } from "./errors.js"
 import type { Finding } from "./finding.js"
 import type { GrepSearch } from "./grep.js"
-import { grep } from "./grep.js"
+import { grep, toJavaScriptPattern } from "./grep.js"
 
 export interface CheckContext {
   root: string // The directory of the config file. Every path is relative to it.
@@ -69,7 +69,8 @@ const GREP_PRESETS: Record<"intl" | "colors" | "hosts" | "radius", GrepPreset> =
     message: "colour literal: use a design token",
   },
   hosts: {
-    pattern: String.raw`https?://[[:alnum:]]`,
+    // The match runs to the end of the URL, so an `allow` pattern for a host overlaps it.
+    pattern: "https?://[[:alnum:]][^[:space:]\"'`<>()]*",
     paths: SOURCE_FILES,
     message: "absolute URL: load nothing from a third-party host",
   },
@@ -88,10 +89,10 @@ function escapeRegExp(value: string) {
 }
 
 /**
- * Builds the pattern for an issue ID, a pull request number or an agent marker inside
- * a comment.
+ * Builds the alternatives a comment must not hold: an issue ID, a pull request number or
+ * an agent marker.
  */
-export function buildCommentsPattern(options: CommentsCheckOptions): string {
+function buildCommentAlternatives(options: CommentsCheckOptions) {
   const alternatives: string[] = []
   const prefixes = options.prefixes ?? []
   const markers = options.markers ?? DEFAULT_MARKERS
@@ -103,7 +104,25 @@ export function buildCommentsPattern(options: CommentsCheckOptions): string {
   alternatives.push("([^[:alnum:]_]|^)issue #[0-9]+", String.raw`\(#[0-9]+\)`)
   alternatives.push(...markers.map(escapeRegExp))
 
-  return `${COMMENT_START}.*(${alternatives.join("|")})`
+  return alternatives.join("|")
+}
+
+/**
+ * Builds the `git grep` pattern for an issue ID, a pull request number or an agent marker
+ * inside a comment.
+ */
+export function buildCommentsPattern(options: CommentsCheckOptions): string {
+  return `${COMMENT_START}.*(${buildCommentAlternatives(options)})`
+}
+
+/**
+ * Builds the JavaScript pattern of each issue ID, pull request number or agent marker in
+ * a comment, without the comment start, so `allow` applies to each one.
+ */
+export function buildCommentsMatches(options: CommentsCheckOptions): string {
+  const start = toJavaScriptPattern(COMMENT_START)
+
+  return `(?<=${start}.*)(?:${toJavaScriptPattern(buildCommentAlternatives(options))})`
 }
 
 function grepCheck(search: GrepSearch): CheckResult {
@@ -143,6 +162,7 @@ const checks: Record<BuiltInCheckName, Check> = {
       return grepCheck({
         root: context.root,
         pattern: buildCommentsPattern(options),
+        matches: buildCommentsMatches(options),
         binary: options.binary,
         paths: options.paths ?? COMMENT_FILES,
         exclude: exclude(context, options),

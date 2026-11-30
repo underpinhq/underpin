@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import { ChecksError } from "./errors.js"
 import type { Finding } from "./finding.js"
 
@@ -6,7 +8,8 @@ export interface GrepSearch {
   pattern: string // An extended regular expression.
   paths: string[]
   exclude?: string[]
-  allow?: string[]
+  allow?: string[] // Extended regular expressions. A match that one of them overlaps passes.
+  matches?: string // The JavaScript pattern of the spans `allow` filters. Defaults to `pattern`.
   ignoreCase?: boolean
   binary?: boolean // Searches binary files too, which `-I` skips.
   message: string
@@ -15,9 +18,70 @@ export interface GrepSearch {
 // Without `-I`, a match in a binary file prints as this line, with no line number.
 const BINARY_MATCH = /^Binary file (.+) matches$/
 
+// The POSIX character classes an extended regular expression may use, as JavaScript ranges.
+const POSIX_CLASSES: Record<string, string> = {
+  alnum: "A-Za-z0-9",
+  alpha: "A-Za-z",
+  digit: "0-9",
+  lower: "a-z",
+  space: String.raw`\s`,
+  upper: "A-Z",
+  xdigit: "0-9A-Fa-f",
+}
+
 /**
- * Builds the `git grep` arguments for a search. Excluded paths become `:!` pathspecs,
- * and allowed lines are subtracted with `--and --not`.
+ * Translates an extended regular expression, as `git grep -E` reads it, into JavaScript
+ * regular expression source. The two syntaxes differ only in the POSIX classes the checks
+ * use, such as `[[:alnum:]]`.
+ */
+export function toJavaScriptPattern(pattern: string): string {
+  return pattern.replace(/\[:([a-z]+):\]/g, (match, name: string) => POSIX_CLASSES[name] ?? match)
+}
+
+function compile(pattern: string, ignoreCase?: boolean) {
+  try {
+    return new RegExp(pattern, ignoreCase ? "gi" : "g")
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+
+    throw new ChecksError(`Invalid pattern ${pattern}: ${reason}`)
+  }
+}
+
+function findSpans(text: string, pattern: RegExp) {
+  const spans: [number, number][] = []
+
+  for (const match of text.matchAll(pattern)) {
+    // A zero-length match covers nothing, and `matchAll` moves past it on its own.
+    if (match[0].length > 0) {
+      spans.push([match.index, match.index + match[0].length])
+    }
+  }
+
+  return spans
+}
+
+export interface MatchCounts {
+  total: number // Every match of the pattern in the line.
+  forbidden: number // The matches no allowed span overlaps.
+}
+
+/**
+ * Counts the matches in a line and how many of them no allowed span overlaps.
+ */
+export function countMatches(text: string, matches: RegExp, allow: RegExp[]): MatchCounts {
+  const spans = findSpans(text, matches)
+  const allowed = allow.flatMap(pattern => findSpans(text, pattern))
+  const forbidden = spans.filter(([start, end]) => {
+    return !allowed.some(([from, to]) => from < end && start < to)
+  })
+
+  return { total: spans.length, forbidden: forbidden.length }
+}
+
+/**
+ * Builds the `git grep` arguments for a search. Excluded paths become `:!` pathspecs.
+ * `allow` is applied to each match afterwards, so it is not part of the command.
  */
 export function buildGrepArgs(search: GrepSearch): string[] {
   const args = ["grep", "-n", "-z", "-E"]
@@ -31,10 +95,6 @@ export function buildGrepArgs(search: GrepSearch): string[] {
   }
 
   args.push("-e", search.pattern)
-
-  if (search.allow && search.allow.length > 0) {
-    args.push("--and", "--not", "-e", search.allow.map(pattern => `(${pattern})`).join("|"))
-  }
 
   const exclude = (search.exclude ?? []).map(path => `:!${path}`)
 
@@ -76,6 +136,35 @@ function spawnGit(args: string[], cwd: string) {
 }
 
 /**
+ * Drops the findings whose every match an allowed pattern overlaps. A binary file has no
+ * line in its finding, so its content is read and checked line by line. A finding where
+ * the JavaScript pattern finds nothing stays, since `git grep` matched it.
+ */
+function filterAllowed(findings: Finding[], search: GrepSearch): Finding[] {
+  if (!search.allow || search.allow.length === 0) {
+    return findings
+  }
+
+  const matches = compile(search.matches ?? toJavaScriptPattern(search.pattern), search.ignoreCase)
+  const allow = search.allow.map(pattern =>
+    compile(toJavaScriptPattern(pattern), search.ignoreCase),
+  )
+
+  return findings.filter(finding => {
+    if (finding.text !== undefined) {
+      const { total, forbidden } = countMatches(finding.text, matches, allow)
+
+      return total === 0 || forbidden > 0
+    }
+
+    const content = readFileSync(join(search.root, finding.file), "latin1")
+    const counts = content.split("\n").map(line => countMatches(line, matches, allow))
+
+    return counts.every(({ total }) => total === 0) || counts.some(({ forbidden }) => forbidden > 0)
+  })
+}
+
+/**
  * Searches the tracked files of the repository at `root`. `git grep` exits with 1 when
  * nothing matches and with 2 or more on an error, such as an invalid pattern.
  */
@@ -90,5 +179,5 @@ export function grep(search: GrepSearch): Finding[] {
     throw new ChecksError(`git grep failed: ${result.stderr.toString().trim()}`)
   }
 
-  return parseGrepOutput(result.stdout.toString(), search.message)
+  return filterAllowed(parseGrepOutput(result.stdout.toString(), search.message), search)
 }
