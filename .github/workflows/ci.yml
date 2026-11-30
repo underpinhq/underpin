@@ -44,13 +44,13 @@ jobs:
         mkdir -p .fixture-cache && date > .fixture-cache/stamp
         bun -e 'const [row] = await Bun.sql`select 1 as ok`; if (row.ok !== 1) process.exit(1)'
 
-  # Builds the fixture's `check` stage. The last stage always fails, so the job also proves
-  # that `target` reaches the build.
+  # Builds the fixture's `check` stage. The fixture fails unless `file`, `context`, `target` and
+  # `build-args` all reach the build.
   docker-image:
     uses: ./.github/workflows/docker-image.yml
     with:
       context: .github/fixtures/docker-image
-      file: .github/fixtures/docker-image/Dockerfile
+      file: .github/fixtures/docker-image/fixture.Dockerfile
       target: check
       cache-scope: fixture
       build-args: GREETING=hello
@@ -63,7 +63,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Lint workflows
-        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
 
   test-node:
     # `@underpin/utils` supports Node.js 22.12 and later, so its suite also runs on Node.js.

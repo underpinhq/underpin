@@ -461,8 +461,8 @@ Run `underpin <command> --help` for details. Run `underpin publish --dry-run` to
 
 Two reusable workflows run a Bun repository's pull request checks, so each repository keeps only its own commands and Dockerfiles.
 
-- `quality.yml` checks out the repository, installs Bun (and Node.js when asked) and the dependencies, then runs each line of `commands`. Every command runs even after one fails, the job fails when any did, and the run's summary page lists each command's result.
-- `docker-image.yml` builds a Dockerfile without pushing the image. Its layers go to the GitHub Actions cache: a pull request reads the default branch's scope and its own `<scope>-pr`, and writes only `<scope>-pr`, so it never writes a layer the deploy reads. A push to the default branch reads and writes only `<scope>`. A check that must run against the image's own install, such as `bunx underpin-checks imports`, stays in the Dockerfile as a `RUN` step, where it fails this build.
+- `quality.yml` checks out the repository, installs Bun (and Node.js when asked) and the dependencies, then runs each line of `commands` with `bash`. Every command runs even after one fails, the job fails when any did, and the run's summary page lists each command's result. A command is one line: a trailing `\` does not join it to the next. Put a longer command in a `package.json` script.
+- `docker-image.yml` builds a Dockerfile without pushing the image. Its layers go to the GitHub Actions cache: a pull request reads the default branch's scope and its own `<scope>-pr`, and writes only `<scope>-pr`, so it never writes a layer the deploy reads. A push to the default branch reads and writes only `<scope>`. A check that must run against the image's own install, such as `underpin-checks imports` from `@underpin/checks`, stays in the Dockerfile as a `RUN` step, where it fails this build.
 
 ### Pinning and permissions
 
@@ -472,7 +472,13 @@ Pin each call to the full commit SHA of an `@underpin/config` release, with the 
 uses: underpinhq/underpin/.github/workflows/quality.yml@<release commit SHA> # @underpin/config@<version>
 ```
 
-A tag such as `v1` can be moved to another commit, so whoever can push a tag here could change what runs in your CI without a change in your repository. That matters most for a private repository: the called workflow runs with your checkout and your `GITHUB_TOKEN`. A SHA runs exactly the code you reviewed, and Renovate and Dependabot both update SHA pins with the version comment. This repository publishes no moving tag.
+A tag such as `v1` can be moved to another commit, so whoever can push a tag here could change what runs in your CI without a change in your repository. That matters most for a private repository: the called workflow runs with your checkout and your `GITHUB_TOKEN`. A SHA runs exactly the code you reviewed. This repository publishes no moving tag.
+
+Expect no automated update of the pin. Dependabot and Renovate both read reusable workflow references, but they resolve a SHA through version tags such as `v1.2.3`. This repository tags each release `<package>@<version>`, such as `@underpin/config@1.14.0`, which neither tool documents as a version. Bump the pin when you bump `@underpin/config` in `package.json`, which Dependabot and Renovate do update. The tag `@underpin/config@<version>` points at the release commit:
+
+```bash
+git ls-remote https://github.com/underpinhq/underpin "refs/tags/@underpin/config@<version>"
+```
 
 Both workflows need `contents: read` and nothing else: the Actions cache uses the runner's own token. A called workflow can never get more permissions than the calling job grants. Neither workflow takes secrets, so never pass `secrets: inherit`. A private repository must allow reusable workflows from `underpinhq/underpin` under *Settings*, then *Actions*, then *General*.
 
@@ -482,8 +488,8 @@ Both workflows need `contents: read` and nothing else: the Actions cache uses th
 
 | Input | Default | Use |
 | --- | --- | --- |
-| `commands` | type check, oxlint, oxfmt, `underpin-checks all`, Knip, tests | One command per line. A blank line or a `#` line is skipped |
-| `bun-version`, `bun-version-file` | `packageManager` in `package.json` | The Bun version |
+| `commands` | type check, oxlint, oxfmt, Knip, tests | One command per line. A blank line or a `#` line is skipped |
+| `bun-version`, `bun-version-file` | `packageManager` in `package.json` | The Bun version. The file is read only when `bun-version` is empty |
 | `node-version` | none | Installs Node.js next to Bun |
 | `install-command` | `bun install --frozen-lockfile` | Retried three times |
 | `env` | none | `NAME=value` lines for every command. Plain values only: inputs are never masked |
@@ -527,9 +533,14 @@ jobs:
         bun run check-types
         bunx oxlint --deny-warnings .
         bunx oxfmt --check .
-        bunx underpin-checks all
+        bun run lint:checks
+        bun run lint:sql
+        bun run lint:components
+        bun run lint:compose-xml
         bun run lint:knip
+        bun run --cwd apps/web bundle:report | tee -a "$GITHUB_STEP_SUMMARY"
         bun run --cwd apps/www build
+        docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
 
   build:
     needs: changes
@@ -554,7 +565,6 @@ jobs:
         VITE_API_URL=http://localhost:6271
       commands: |
         bun run quality
-        bunx underpin-checks all
 
   build-api:
     if: github.event_name == 'pull_request'
@@ -580,11 +590,14 @@ jobs:
         bun run check-types
         bunx oxlint --deny-warnings .
         bunx oxfmt --check .
-        bunx underpin-checks all
+        bun run lint:checks
+        bun run lint:components
         bun run lint:knip
         bun run --cwd apps/edge bundle
         bun run test
 ```
+
+Each repository keeps its own scripts, so a check the shared tools do not cover stays a line of its own. `lint:checks` above is a script that runs `underpin-checks all`, with `@underpin/checks` in `devDependencies`. Call a tool through `bun run` or a package it installs. A bare `bunx <name>` of a tool the repository does not install downloads the npm package with that exact name, which may not be the tool's.
 
 A job that calls a reusable workflow cannot add steps of its own. A step that needs an action, such as an API contract check, stays in a job of the caller's.
 

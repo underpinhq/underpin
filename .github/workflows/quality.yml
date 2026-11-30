@@ -14,13 +14,12 @@ on:
   workflow_call:
     inputs:
       commands:
-        description: Commands to run, one per line. A blank line or a line that starts with `#` is skipped.
+        description: Commands to run with bash, one per line. A trailing `\` does not join lines. A blank line or a line that starts with `#` is skipped.
         type: string
         default: |
           bun run check-types
           bunx oxlint --deny-warnings .
           bunx oxfmt --check .
-          bunx underpin-checks all
           bunx knip
           bun run test
       bun-version:
@@ -28,7 +27,7 @@ on:
         type: string
         default: ""
       bun-version-file:
-        description: File that holds the Bun version, such as `.bun-version`. Overrides `bun-version`.
+        description: File that holds the Bun version, such as `.bun-version`. Read only when `bun-version` is empty.
         type: string
         default: ""
       node-version:
@@ -84,6 +83,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
 
       # The cache would only save the Bun binary, which downloads in about the time its
       # post-step takes to upload.
@@ -100,16 +101,41 @@ jobs:
         with:
           node-version: ${{ inputs.node-version }}
 
-      # Each run saves a new entry and restores the newest one, so the cache follows the
-      # branch. GitHub scopes an entry to the branch that saved it, so a pull request reads the
-      # entries of main but never writes one that main reads.
+      # A pull request restores the default branch's newest entry, then its own, and saves under
+      # the `-pr` prefix. A push to the default branch restores and saves only its own prefix,
+      # so no pull request entry reaches it, even on a runner whose cache does not separate
+      # branches.
+      - name: Pick cache key
+        id: cache-key
+        if: inputs.cache-path != ''
+        env:
+          DEFAULT_REF: refs/heads/${{ github.event.repository.default_branch }}
+          PREFIX: quality-${{ runner.os }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = "$DEFAULT_REF" ]; then
+            {
+              echo "key=$PREFIX-main-$GITHUB_SHA"
+              echo "restore<<EOF"
+              echo "$PREFIX-main-"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          else
+            {
+              echo "key=$PREFIX-pr-$GITHUB_SHA"
+              echo "restore<<EOF"
+              echo "$PREFIX-main-"
+              echo "$PREFIX-pr-"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Cache
         if: inputs.cache-path != ''
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ inputs.cache-path }}
-          key: quality-${{ runner.os }}-${{ github.sha }}
-          restore-keys: quality-${{ runner.os }}-
+          key: ${{ steps.cache-key.outputs.key }}
+          restore-keys: ${{ steps.cache-key.outputs.restore }}
 
       - name: Set environment
         env:
