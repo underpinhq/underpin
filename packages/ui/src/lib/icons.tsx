@@ -25,6 +25,7 @@ import {
   Loading03Icon,
   Moon02Icon,
   MoreHorizontalCircle01Icon,
+  PlayIcon as PlayDef,
   PlusSignCircleIcon,
   Refresh01Icon,
   Remove01Icon,
@@ -69,6 +70,7 @@ export const LoadingIcon = icon(Loading03Icon, "LoadingIcon")
 export const MoonIcon = icon(Moon02Icon, "MoonIcon")
 // Filled: a hollow dot all but disappears at the size a menu trigger draws it.
 export const MoreIcon = icon(MoreHorizontalCircle01Icon, "MoreIcon", { fill: "currentColor" })
+export const PlayIcon = icon(PlayDef, "PlayIcon", { fill: "currentColor" })
 export const PlusIcon = icon(Add01Icon, "PlusIcon")
 export const PlusCircleIcon = icon(PlusSignCircleIcon, "PlusCircleIcon")
 export const RefreshIcon = icon(Refresh01Icon, "RefreshIcon")
