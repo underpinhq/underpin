@@ -35,12 +35,13 @@ jobs:
     uses: ./.github/workflows/quality.yml
     with:
       postgres-image: postgres:17-alpine
-      cache-path: .turbo
+      cache-path: .fixture-cache
       env: |
         # A comment line is skipped.
         GREETING=hello
       commands: |
         test "$GREETING" = hello
+        mkdir -p .fixture-cache && date > .fixture-cache/stamp
         bun -e 'const [row] = await Bun.sql`select 1 as ok`; if (row.ok !== 1) process.exit(1)'
 
   # Builds the fixture's `check` stage. The last stage always fails, so the job also proves

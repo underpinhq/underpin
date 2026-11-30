@@ -103,7 +103,7 @@ jobs:
       # Each run saves a new entry and restores the newest one, so the cache follows the
       # branch. GitHub scopes an entry to the branch that saved it, so a pull request reads the
       # entries of main but never writes one that main reads.
-      - name: Restore cache
+      - name: Cache
         if: inputs.cache-path != ''
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

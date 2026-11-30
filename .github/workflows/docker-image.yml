@@ -4,11 +4,11 @@
 # step: it then fails this build.
 #
 # Nothing runs the image, so the build writes none: only its layers go to the GitHub Actions
-# cache. It reads the layers of the default branch (`cache-scope`), then the pull request's own
-# (`<cache-scope>-pr`). A pull request writes only to `<cache-scope>-pr`, so it never writes a
-# layer the deploy reads, even on a runner whose cache does not separate branches. A push to the
-# default branch writes `cache-scope`. Give the deploy's own build the same `cache-scope`, so a
-# pull request starts from the layers of the last deploy.
+# cache. A pull request reads the layers of the default branch (`cache-scope`), then its own
+# (`<cache-scope>-pr`), and writes only `<cache-scope>-pr`. So it never writes a layer the deploy
+# reads, even on a runner whose cache does not separate branches. A push to the default branch
+# reads and writes only `cache-scope`, so no pull request layer reaches it. Give the deploy's own
+# build the same `cache-scope`, so a pull request starts from the layers of the last deploy.
 #
 # The calling job needs `contents: read`. The cache uses the runner's own token, so it needs no
 # other permission.
@@ -76,9 +76,20 @@ jobs:
           DEFAULT_REF: refs/heads/${{ github.event.repository.default_branch }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = "$DEFAULT_REF" ]; then
-            echo "write=$SCOPE" >> "$GITHUB_OUTPUT"
+            {
+              echo "write=$SCOPE"
+              echo "read<<EOF"
+              echo "type=gha,scope=$SCOPE"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
           else
-            echo "write=$SCOPE-pr" >> "$GITHUB_OUTPUT"
+            {
+              echo "write=$SCOPE-pr"
+              echo "read<<EOF"
+              echo "type=gha,scope=$SCOPE"
+              echo "type=gha,scope=$SCOPE-pr"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
           fi
 
       - name: Build image
@@ -90,7 +101,5 @@ jobs:
           platforms: ${{ inputs.platforms }}
           build-args: ${{ inputs.build-args }}
           outputs: type=cacheonly
-          cache-from: |
-            type=gha,scope=${{ inputs.cache-scope }}
-            type=gha,scope=${{ inputs.cache-scope }}-pr
+          cache-from: ${{ steps.scope.outputs.read }}
           cache-to: type=gha,mode=${{ inputs.cache-mode }},scope=${{ steps.scope.outputs.write }}

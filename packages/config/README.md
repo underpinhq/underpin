@@ -462,7 +462,7 @@ Run `underpin <command> --help` for details. Run `underpin publish --dry-run` to
 Two reusable workflows run a Bun repository's pull request checks, so each repository keeps only its own commands and Dockerfiles.
 
 - `quality.yml` checks out the repository, installs Bun (and Node.js when asked) and the dependencies, then runs each line of `commands`. Every command runs even after one fails, the job fails when any did, and the run's summary page lists each command's result.
-- `docker-image.yml` builds a Dockerfile without pushing the image. Its layers go to the GitHub Actions cache: a pull request reads the default branch's scope and its own `<scope>-pr`, and writes only `<scope>-pr`, so it never writes a layer the deploy reads. A check that must run against the image's own install, such as `bunx underpin-checks imports`, stays in the Dockerfile as a `RUN` step, where it fails this build.
+- `docker-image.yml` builds a Dockerfile without pushing the image. Its layers go to the GitHub Actions cache: a pull request reads the default branch's scope and its own `<scope>-pr`, and writes only `<scope>-pr`, so it never writes a layer the deploy reads. A push to the default branch reads and writes only `<scope>`. A check that must run against the image's own install, such as `bunx underpin-checks imports`, stays in the Dockerfile as a `RUN` step, where it fails this build.
 
 ### Pinning and permissions
 
