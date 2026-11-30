@@ -146,7 +146,7 @@ describe("createEmailQueue", () => {
         props: { domain: "example.net" },
         to: { email: "Lukasz@Example.net", name: "Łukasz" },
         subject: "Your ad on example.net",
-        dedupeKey: "ad-reminder-sub_1-2026-11-30-lukasz@example.net",
+        dedupeKey: "ad-reminder:sub_1-2026-11-30:lukasz@example.net",
         context: { subscriptionId: "sub_1" },
       })
     })
@@ -468,15 +468,27 @@ describe("getEmailRetryWindow", () => {
 })
 
 describe("getEmailDedupeKey", () => {
+  it("keeps keys apart when a dash moves between the type and the occasion", () => {
+    expect(getEmailDedupeKey("ad-approved", "1", "owner@example.net")).not.toBe(
+      getEmailDedupeKey("ad", "approved-1", "owner@example.net"),
+    )
+  })
+
+  it("encodes a colon in the occasion", () => {
+    expect(getEmailDedupeKey("receipt", "in:1", "owner@example.net")).toBe(
+      "receipt:in%3A1:owner@example.net",
+    )
+  })
+
   it("joins the type, the occasion and the address in lower case", () => {
     expect(getEmailDedupeKey("ad-approved", "ad_1-round-2", "Owner@Example.net")).toBe(
-      "ad-approved-ad_1-round-2-owner@example.net",
+      "ad-approved:ad_1-round-2:owner@example.net",
     )
   })
 
   it("reads the address from a named recipient", () => {
     expect(
       getEmailDedupeKey("ad-approved", "ad_1", { email: "owner@example.net", name: "Ola" }),
-    ).toBe("ad-approved-ad_1-owner@example.net")
+    ).toBe("ad-approved:ad_1:owner@example.net")
   })
 })

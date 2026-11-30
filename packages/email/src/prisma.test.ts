@@ -59,7 +59,9 @@ function createFakeDelegate() {
 
     async deleteMany({ where }) {
       const matches = rows.filter(
-        row => row.createdAt < where.createdAt.lt && where.status.in.some(s => s === row.status),
+        row =>
+          row.createdAt < where.createdAt.lt &&
+          where.status.in.some(status => status === row.status),
       )
       matches.forEach(row => rows.splice(rows.indexOf(row), 1))
 

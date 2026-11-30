@@ -93,8 +93,8 @@ export interface EmailQueueSender {
   send(name: string, data: object, options: EmailQueueRetryOptions): Promise<string | null>
 }
 
+// A pg-boss job, of which the handler reads only the payload.
 export interface EmailQueueJob {
-  id?: string
   data: unknown
 }
 
@@ -231,11 +231,12 @@ export function getEmailRetryWindow({
 }
 
 // The dedupe key for one email: the template, the occasion and the recipient's address in lower
-// case, so a rerun of the same occasion sends nobody a second copy.
+// case, so a rerun of the same occasion sends nobody a second copy. A type never holds `:` and
+// the occasion is URI-encoded, so two different emails never share a key.
 export function getEmailDedupeKey(type: string, occasion: string, to: Address): string {
   const email = typeof to === "string" ? to : to.email
 
-  return `${type}-${occasion}-${email.toLowerCase()}`
+  return `${type}:${encodeURIComponent(occasion)}:${email.toLowerCase()}`
 }
 
 function getJobDedupeKey(
