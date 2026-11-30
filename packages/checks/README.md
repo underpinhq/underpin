@@ -12,7 +12,7 @@ Repository checks for Bun monorepos, run from one CLI: `underpin-checks`. Each c
 | `names` | A `get*` function that may return `undefined` or `null`, or a `find*` function that always returns a value |
 | `imports` | A runtime import, reachable from the entry modules, that does not resolve |
 
-The pattern checks (`comments`, `intl`, `colors`, `hosts`, `radius` and custom checks) run `git grep`, so they read only tracked files: `git add` a new file before you run them. `names` reads each project's types with the TypeScript 5 compiler API. `imports` resolves every import with Bun's resolver without running any module, so a package a workspace imports but does not declare fails the check instead of crashing the app at boot under an isolated install.
+The pattern checks (`comments`, `intl`, `colors`, `hosts`, `radius` and custom checks) run `git grep`, so they read only tracked files: `git add` a new file before you run them. `names` reads each project's types with the TypeScript 5 compiler API, pinned to one exact version so every install runs the same compiler. `imports` resolves every import with Bun's resolver without running any module, so a package a workspace imports but does not declare fails the check instead of crashing the app at boot under an isolated install.
 
 The CLI runs on Bun 1.2 or later.
 
@@ -22,38 +22,54 @@ The CLI runs on Bun 1.2 or later.
 bun add -d @underpin/checks
 ```
 
-Create `underpin-checks.config.ts` at the repository root. A check runs only when the config names it. Paths are git pathspecs, relative to the config file:
+Create `underpin.config.ts` at the repository root and put the checks under its `checks` key. A check runs only when the config names it. Paths are git pathspecs, relative to the config file:
 
 ```ts
 import { defineConfig } from "@underpin/checks"
 
 export default defineConfig({
-  // Skipped by every pattern check.
-  exclude: ["**/*.gen.ts"],
-  comments: { prefixes: ["HS", "ANA"] },
-  intl: {
-    paths: ["apps/web/src", "apps/api/src"],
-    exclude: ["apps/web/src/lib/format.ts", "**/*.test.ts"],
-  },
-  colors: { paths: ["apps/web/src"], exclude: ["apps/web/src/styles.css"] },
-  hosts: {
-    paths: ["apps/web/src", "apps/web/index.html"],
-    // A line matching one of these passes.
-    allow: ["placeholder=", "href="],
-  },
-  names: {
-    // A name customer code calls keeps its name whatever it returns.
-    allow: ["packages/sdk/src/index.ts:getAttributionId"],
-  },
-  imports: { entries: ["apps/api/src/index.ts", "packages/db/prisma.config.ts"] },
-  custom: {
-    sql: {
-      pattern: "[)'a-z0-9_] AS [a-z_]",
-      paths: ["packages/clickhouse/src"],
-      message: "a ClickHouse alias is a lowercase `as`",
+  checks: {
+    // Skipped by every pattern check.
+    exclude: ["**/*.gen.ts"],
+    comments: { prefixes: ["HS", "ANA"] },
+    intl: {
+      paths: ["apps/web/src", "apps/api/src"],
+      exclude: ["apps/web/src/lib/format.ts", "**/*.test.ts"],
+      // A country or currency name is a label, not a figure.
+      allow: [String.raw`Intl\.DisplayNames\(`],
+    },
+    colors: { paths: ["apps/web/src"], exclude: ["apps/web/src/styles.css"] },
+    hosts: {
+      paths: ["apps/web/src", "apps/web/index.html"],
+      // A URL that one of these overlaps passes.
+      allow: [String.raw`href="https://[^"]*"`, String.raw`https://api\.example\.com`],
+    },
+    names: {
+      // A name customer code calls keeps its name whatever it returns.
+      allow: ["packages/sdk/src/index.ts:getAttributionId"],
+    },
+    imports: { entries: ["apps/api/src/index.ts", "packages/db/prisma.config.ts"] },
+    custom: {
+      sql: {
+        pattern: "[)'a-z0-9_] AS [a-z_]",
+        paths: ["packages/clickhouse/src"],
+        message: "a ClickHouse alias is a lowercase `as`",
+      },
     },
   },
 })
+```
+
+The file can hold settings for other Underpin tools under their own keys. The CLI reads only `checks` and ignores the rest.
+
+A config that must load where `@underpin/checks` is not installed, such as a production image that runs `underpin-checks imports` through `bunx`, imports only the type:
+
+```ts
+import type { UnderpinConfig } from "@underpin/checks"
+
+export default {
+  checks: { imports: { entries: ["apps/api/src/index.ts"] } },
+} satisfies UnderpinConfig
 ```
 
 Then run one check, several, or every configured one:
@@ -66,15 +82,15 @@ bunx underpin-checks all
 
 ```text
 apps/web/src/lib/sites.ts:4  format numbers and dates through the shared formatting module
-    const NAMES = new Intl.DisplayNames("en", { type: "currency" })
+    const price = new Intl.NumberFormat("en", { style: "currency", currency }).format(amount)
 intl: 1 finding
 ```
 
-The CLI exits with 0 when every check passes and 1 on findings. Every other failure exits with 2 and a message: an unknown check name, `all` with no configured checks, a config error (an unknown option or a wrong type, which is usually a typo), an invalid pattern or a missing `git`. `underpin-checks --list` prints the checks the config turns on.
+The CLI exits with 0 when every check passes and 1 on findings. Every other failure exits with 2 and a message: an unknown check name, `all` with no configured checks, a config error (an unknown option or a wrong type, which is usually a typo, or both config files in one directory), an invalid pattern or a missing `git`. `underpin-checks --list` prints the checks the config turns on.
 
 ## Options
 
-Every pattern check takes `paths`, `exclude`, `allow`, `message` and `binary`. `allow` holds extended regular expressions: a line that matches one passes. Binary files are skipped, as with `git grep -I`. Set `binary: true` to search them too: a match in one prints as the file path with no line.
+Every pattern check takes `paths`, `exclude`, `allow`, `message` and `binary`. `allow` holds extended regular expressions, and it applies to each match, not to the whole line: a match passes when a match of an `allow` pattern overlaps it. A line with an allowed match and a forbidden one still fails. The `hosts` match runs from `http` to the end of the URL, and a `comments` match is the issue ID, pull request number or marker itself. Binary files are skipped, as with `git grep -I`. Set `binary: true` to search them too: a match in one prints as the file path with no line.
 
 | Check | Option | Default |
 | --- | --- | --- |
@@ -89,16 +105,26 @@ Every pattern check takes `paths`, `exclude`, `allow`, `message` and `binary`. `
 
 A custom check under `custom` takes a `pattern` (an extended regular expression, as in `git grep -E`), `paths`, a `message` and optionally `ignoreCase`. It runs by its key, and `all` includes it.
 
+## Moving from `underpin-checks.config.ts`
+
+Version 0.1 read `underpin-checks.config.ts`, with the checks at the top level of the export. 0.2 still reads that file and prints a deprecation warning to stderr. A later release stops reading it. To move:
+
+1. Rename the file to `underpin.config.ts`.
+2. Wrap the exported object in `{ checks: … }`. With `defineConfig`, that is `defineConfig({ checks: { … } })`. With a type-only import, change `satisfies ChecksConfig` to `satisfies UnderpinConfig`.
+3. Check each `allow` pattern. One that matched text next to the finding, such as `href=` before a URL, no longer overlaps the match. Widen it to cover the match, such as `href="https?://[^"]*"`.
+
+A directory that holds both files is a config error, so delete the old file in the same change.
+
 ## Migrating from the package.json scripts
 
-Each repository's `git grep` one-liners and check scripts map to one config key. The paths and exclusions move into the config unchanged.
+Each repository's `git grep` one-liners and check scripts map to one key under `checks`. The paths and exclusions move into the config unchanged.
 
 | Script today | Config key | Difference |
 | --- | --- | --- |
 | `lint:comments` (`git grep` for `(HS\|ANA)-[0-9]+`, `(#N)`, `ponytail:`) | `comments` with `prefixes` | The default paths and comment starts are the broader set: `#` and `--` comments in SQL, shell, YAML and Dockerfiles too |
-| `lint:intl` | `intl` | Every `Intl.*` constructor fails, `Intl.DisplayNames` and `Intl.PluralRules` included. Allow one with `allow: ["Intl\\.DisplayNames"]` |
+| `lint:intl` | `intl` | Every `Intl.*` constructor fails, `Intl.DisplayNames` and `Intl.PluralRules` included. Allow one with `allow: ["Intl\\.DisplayNames\\("]` |
 | `lint:colors` | `colors` | `rgb()`, `rgba()`, `hsl()` and `hsla()` fail as well as hex and `oklch()` |
-| `lint:hosts` (with `--and --not -e …`) | `hosts` with `allow` | None |
+| `lint:hosts` (with `--and --not -e …`) | `hosts` with `allow` | `--and --not` passed the whole line. `allow` passes only the URLs it overlaps, so a pattern for the text before a URL, such as `href=`, has to cover the URL too |
 | A script without `-I` (all of Slype's) | `binary: true` on that check | None. Without it, binary files are skipped |
 | `lint:radius` | `radius` | None |
 | `lint:sql` and other one-off patterns | `custom` | None |
