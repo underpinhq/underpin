@@ -45,4 +45,33 @@ describe("renderUnsubscribePage", () => {
     expect(html).toContain("You won&#39;t receive reports emails anymore.")
     expect(html).not.toContain("<a ")
   })
+
+  it("throws for an accent color that would break out of the style sheet", () => {
+    const accentColor = "red}</style><script>alert(1)</script><style>"
+
+    expect(() => renderUnsubscribePage({ kind: "invalid" }, { accentColor })).toThrow(
+      "is not a CSS color",
+    )
+  })
+
+  it("throws for a javascript: logo URL", () => {
+    expect(() =>
+      renderUnsubscribePage({ kind: "invalid" }, { logoUrl: "javascript:alert(1)" }),
+    ).toThrow("The unsubscribe page logo URL must be an absolute HTTP or HTTPS URL.")
+  })
+
+  it("throws a clear error for a relative logo URL", () => {
+    expect(() => renderUnsubscribePage({ kind: "invalid" }, { logoUrl: "/logo.svg" })).toThrow(
+      "The unsubscribe page logo URL must be an absolute HTTP or HTTPS URL.",
+    )
+  })
+
+  it("validates the options before a custom render function runs", () => {
+    expect(() =>
+      renderUnsubscribePage(
+        { kind: "invalid" },
+        { accentColor: "red;", render: page => page.kind },
+      ),
+    ).toThrow("is not a CSS color")
+  })
 })

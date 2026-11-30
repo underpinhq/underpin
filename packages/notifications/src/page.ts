@@ -23,9 +23,9 @@ export interface UnsubscribePageText {
 export interface UnsubscribePageOptions {
   // Shown above the message, and in the page title.
   productName?: string
-  // An image URL shown above the message in place of the product name.
+  // An absolute HTTP or HTTPS image URL, shown above the message in place of the product name.
   logoUrl?: string
-  // The button and link color, as a hex, `rgb()`, `hsl()` or `oklch()` color. The button text is
+  // The button color, as a hex, `rgb()`, `hsl()` or `oklch()` color. The button text is
   // white, so pick a color dark enough for it.
   accentColor?: string
   text?: Partial<UnsubscribePageText>
@@ -62,13 +62,22 @@ export function toSentenceLabel(label: string): string {
     .join(" ")
 }
 
+function isHttpUrl(url: string): boolean {
+  try {
+    return ["https:", "http:"].includes(new URL(url).protocol)
+  } catch {
+    return false
+  }
+}
+
+// Throws for an accent color or a logo URL that could break out of the page's HTML or CSS.
 export function assertPageOptions({ logoUrl, accentColor }: UnsubscribePageOptions): void {
   if (accentColor !== undefined && !COLOR_PATTERN.test(accentColor)) {
     throw new Error(`The unsubscribe page accent color "${accentColor}" is not a CSS color.`)
   }
 
-  if (logoUrl !== undefined && !["https:", "http:"].includes(new URL(logoUrl).protocol)) {
-    throw new Error("The unsubscribe page logo URL must use HTTP or HTTPS.")
+  if (logoUrl !== undefined && !isHttpUrl(logoUrl)) {
+    throw new Error("The unsubscribe page logo URL must be an absolute HTTP or HTTPS URL.")
   }
 }
 
@@ -124,11 +133,14 @@ function getContent(page: UnsubscribePage, text: UnsubscribePageText): [string, 
   return [text.unsubscribedTitle, `<p>${escapeHtml(text.unsubscribedBody(label))}</p>${link}`]
 }
 
-// The default page: one centered card that follows the reader's light or dark mode.
+// The default page: one centered card that follows the reader's light or dark mode. Throws for
+// an accent color or a logo URL that `assertPageOptions` refuses.
 export function renderUnsubscribePage(
   page: UnsubscribePage,
   options: UnsubscribePageOptions = {},
 ): string {
+  assertPageOptions(options)
+
   if (options.render) {
     return options.render(page)
   }

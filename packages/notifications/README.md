@@ -146,9 +146,9 @@ unsubscribe: {
 },
 ```
 
-`accentColor` colors the button and takes a hex, `rgb()`, `hsl()` or `oklch()` color. The button text is white, so pick a color dark enough for it. `logoUrl` shows in place of the product name. `text` overrides any of `confirmTitle`, `confirmBody`, `confirmButton`, `unsubscribedTitle`, `unsubscribedBody`, `preferencesLink`, `invalidTitle` and `invalidBody`. The functions among them receive the category label in lower case, so "Site reports" reads "site reports" inside a sentence. A word with more than its first letter capitalized, such as "SEO", keeps its case.
+`accentColor` colors the button and takes a hex, `rgb()`, `hsl()` or `oklch()` color. The button text is white, so pick a color dark enough for it. `logoUrl` is an absolute HTTP or HTTPS image URL, shown in place of the product name. Links use the text color. `text` overrides any of `confirmTitle`, `confirmBody`, `confirmButton`, `unsubscribedTitle`, `unsubscribedBody`, `preferencesLink`, `invalidTitle` and `invalidBody`. The functions among them receive the category label in lower case, so "Site reports" reads "site reports" inside a sentence. A word with more than its first letter capitalized, such as "SEO", keeps its case.
 
-`page.render(page)` replaces the whole page. It receives `{ kind: "confirm", label, actionUrl }`, `{ kind: "unsubscribed", label, preferencesUrl? }` or `{ kind: "invalid" }` and returns the HTML, which it must escape itself. `renderUnsubscribePage(page, options)` renders the default page on its own, for previews.
+`page.render(page)` replaces the whole page. It receives `{ kind: "confirm", label, actionUrl }`, `{ kind: "unsubscribed", label, preferencesUrl? }` or `{ kind: "invalid" }` and returns the HTML, which it must escape itself. `renderUnsubscribePage(page, options)` renders the default page on its own, for previews. It throws for an accent color or a logo URL that could break out of the page, as `createNotifications` does at startup.
 
 On the preferences page, `notifications.verifyToken(token)` returns `{ userId, category, channel, scope }` for a valid token, so the page can show that category to a reader who is not signed in. `notifications.unsubscribe(token)` does what the POST does, for a page button.
 

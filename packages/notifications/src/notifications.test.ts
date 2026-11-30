@@ -678,7 +678,7 @@ describe("createNotifications", () => {
             page: { logoUrl: "javascript:alert(1)" },
           },
         }),
-      ).toThrow("The unsubscribe page logo URL must use HTTP or HTTPS.")
+      ).toThrow("The unsubscribe page logo URL must be an absolute HTTP or HTTPS URL.")
     })
 
     it("allows plain HTTP on localhost", () => {
