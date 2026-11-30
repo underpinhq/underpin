@@ -31,6 +31,13 @@ const CUSTOM_SCHEMA: Schema = { ...GREP_SCHEMA, pattern: "string", ignoreCase: "
 
 const TOP_LEVEL_KEYS = new Set<string>(["exclude", "custom", ...BUILT_IN_CHECKS])
 
+/**
+ * Returns whether an object has a top-level key of a checks config, such as `hosts`.
+ */
+export function hasCheckKeys(value: Record<string, unknown>): boolean {
+  return Object.keys(value).some(key => TOP_LEVEL_KEYS.has(key))
+}
+
 const TYPE_NAMES: Record<OptionType, string> = {
   string: "a non-empty string",
   "string[]": "an array of non-empty strings",

@@ -12,8 +12,9 @@ const CONFIG = `export default {
 }
 `
 
-const LEGACY_WARNING =
-  "underpin-checks.config.ts is deprecated: move its config into the `checks` key of underpin.config.ts. A later release stops reading it."
+function getLegacyWarning(file: string) {
+  return `${file} holds the checks at its top level, which is deprecated: move them into the \`checks\` key of underpin.config.ts. A later release stops reading this shape.`
+}
 
 let fixture: Fixture | undefined
 let output: string[]
@@ -129,16 +130,18 @@ describe("main", () => {
       spyOn(process, "cwd").mockReturnValue(fixture.root)
 
       expect(await main(["all"])).toBe(0)
-      expect(errors).toEqual([LEGACY_WARNING])
+      expect(errors).toEqual([getLegacyWarning("underpin-checks.config.ts")])
       expect(output).toEqual(["colors: ok"])
     })
 
-    it("should warn when --config names the legacy file", async () => {
-      fixture = createFixture({ "underpin-checks.config.ts": "export default { colors: {} }\n" })
+    it("should warn when --config names a 0.1 config under another name", async () => {
+      fixture = createFixture({ "tools/checks.config.ts": "export default { colors: {} }\n" })
 
-      await main(["--list", "--config", join(fixture.root, "underpin-checks.config.ts")])
-
-      expect(errors).toEqual([LEGACY_WARNING])
+      expect(await main(["--list", "--config", join(fixture.root, "tools/checks.config.ts")])).toBe(
+        0,
+      )
+      expect(errors).toEqual([getLegacyWarning("checks.config.ts")])
+      expect(output).toEqual(["colors"])
     })
 
     it("should not warn for underpin.config.ts", async () => {
@@ -151,6 +154,25 @@ describe("main", () => {
   })
 
   describe("edge cases", () => {
+    it("should use the root config from a package with its own underpin.config.ts", async () => {
+      fixture = createFixture({
+        "underpin.config.ts": CONFIG,
+        "packages/web/underpin.config.ts": "export default { lint: {} }\n",
+        "packages/web/src/a.ts": "// HS-12\n",
+      })
+      spyOn(process, "cwd").mockReturnValue(join(fixture.root, "packages/web"))
+
+      expect(await main(["comments"])).toBe(1)
+    })
+
+    it("should exit with 2 when no config has a checks key", async () => {
+      fixture = createFixture({ "underpin.config.ts": "export default { lint: {} }\n" })
+      spyOn(process, "cwd").mockReturnValue(fixture.root)
+
+      expect(await main(["all"])).toBe(2)
+      expect(errors[0]).toStartWith("No underpin.config.ts with a `checks` key found")
+    })
+
     it("should run a check once when all and its name both list it", async () => {
       const config = setup({ "src/a.ts": "// Plain comment.\n" })
 

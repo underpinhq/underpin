@@ -1,14 +1,8 @@
-import { dirname } from "node:path"
+import { basename, dirname } from "node:path"
 import { parseArgs } from "node:util"
 import type { Check, CheckContext } from "./checks.js"
 import { findCheck, getConfiguredChecks } from "./checks.js"
-import {
-  CONFIG_FILE,
-  findConfigFile,
-  getConfigFile,
-  LEGACY_CONFIG_FILE,
-  loadConfig,
-} from "./config.js"
+import { CONFIG_FILE, findConfig, loadConfig } from "./config.js"
 import { ChecksError } from "./errors.js"
 import { formatFinding, pluralize } from "./finding.js"
 
@@ -72,20 +66,22 @@ export async function main(args: string[]): Promise<number> {
     return values.help ? 0 : 2
   }
 
-  const configFile = values.config ? getConfigFile(values.config) : findConfigFile(process.cwd())
+  const loaded = values.config ? await loadConfig(values.config) : await findConfig(process.cwd())
 
-  if (!configFile) {
-    console.error(`No ${CONFIG_FILE} found in ${process.cwd()} or its parents.`)
+  if (!loaded) {
+    console.error(
+      `No ${CONFIG_FILE} with a \`checks\` key found in ${process.cwd()} or its parents.`,
+    )
     return 2
   }
 
-  if (configFile.legacy) {
+  if (loaded.legacy) {
     console.error(
-      `${LEGACY_CONFIG_FILE} is deprecated: move its config into the \`checks\` key of ${CONFIG_FILE}. A later release stops reading it.`,
+      `${basename(loaded.path)} holds the checks at its top level, which is deprecated: move them into the \`checks\` key of ${CONFIG_FILE}. A later release stops reading this shape.`,
     )
   }
 
-  const config = await loadConfig(configFile)
+  const { config } = loaded
   const configured = getConfiguredChecks(config)
 
   if (values.list) {
@@ -94,7 +90,7 @@ export async function main(args: string[]): Promise<number> {
   }
 
   if (positionals.includes("all") && configured.length === 0) {
-    console.error(`${configFile.path} turns on no checks, so "all" has nothing to run.`)
+    console.error(`${loaded.path} turns on no checks, so "all" has nothing to run.`)
     return 2
   }
 
@@ -112,7 +108,7 @@ export async function main(args: string[]): Promise<number> {
     return 2
   }
 
-  const context = { root: dirname(configFile.path), config }
+  const context = { root: dirname(loaded.path), config }
   let failed = false
 
   for (const { name, check } of selected) {

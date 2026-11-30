@@ -60,7 +60,7 @@ export default defineConfig({
 })
 ```
 
-The file can hold settings for other Underpin tools under their own keys. The CLI reads only `checks` and ignores the rest.
+The file can hold settings for other Underpin tools under their own keys. The CLI reads only `checks` and ignores the rest. It looks in the current directory and then each parent, and skips an `underpin.config.ts` without a `checks` key, so a package can keep its own file for other tools. `checks: null`, or a file given with `--config` that has no checks config, is a config error.
 
 A config that must load where `@underpin/checks` is not installed, such as a production image that runs `underpin-checks imports` through `bunx`, imports only the type:
 
@@ -90,7 +90,7 @@ The CLI exits with 0 when every check passes and 1 on findings. Every other fail
 
 ## Options
 
-Every pattern check takes `paths`, `exclude`, `allow`, `message` and `binary`. `allow` holds extended regular expressions, and it applies to each match, not to the whole line: a match passes when a match of an `allow` pattern overlaps it. A line with an allowed match and a forbidden one still fails. The `hosts` match runs from `http` to the end of the URL, and a `comments` match is the issue ID, pull request number or marker itself. Binary files are skipped, as with `git grep -I`. Set `binary: true` to search them too: a match in one prints as the file path with no line.
+Every pattern check takes `paths`, `exclude`, `allow`, `message` and `binary`. `allow` holds extended regular expressions, and it applies to each match, not to the whole line: a match passes when a match of an `allow` pattern overlaps it. A line with an allowed match and a forbidden one still fails. The `hosts` match runs from `http` to the end of the URL, and a `comments` match is the issue ID, pull request number or marker itself. JavaScript matches `allow` patterns, so a line longer than 4096 characters, such as minified code, keeps its finding without them. Binary files are skipped, as with `git grep -I`. Set `binary: true` to search them too: a match in one prints as the file path with no line.
 
 | Check | Option | Default |
 | --- | --- | --- |
@@ -107,7 +107,7 @@ A custom check under `custom` takes a `pattern` (an extended regular expression,
 
 ## Moving from `underpin-checks.config.ts`
 
-Version 0.1 read `underpin-checks.config.ts`, with the checks at the top level of the export. 0.2 still reads that file and prints a deprecation warning to stderr. A later release stops reading it. To move:
+Version 0.1 read `underpin-checks.config.ts`, with the checks at the top level of the export. 0.2 still reads that shape, from that file or from any file given with `--config`, and prints a deprecation warning to stderr. `defineConfig` still accepts it too, marked deprecated. A later release stops reading it. To move:
 
 1. Rename the file to `underpin.config.ts`.
 2. Wrap the exported object in `{ checks: … }`. With `defineConfig`, that is `defineConfig({ checks: { … } })`. With a type-only import, change `satisfies ChecksConfig` to `satisfies UnderpinConfig`.
