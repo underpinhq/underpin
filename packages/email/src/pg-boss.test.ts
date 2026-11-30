@@ -283,6 +283,21 @@ describe("createEmailQueue", () => {
       expect(effects).toEqual([])
     })
 
+    it("carries a thrown cause on the EmailRetryError", async () => {
+      const cause = new Error("SES timed out")
+      const queue = createTestQueue({
+        send: () => Promise.resolve({ status: "retry", error: { code: "channel-error" }, cause }),
+      })
+
+      const error = await queue.handle(createReminderJob()).catch((error: unknown) => error)
+
+      expect(error).toBeInstanceOf(EmailRetryError)
+      expect((error as EmailRetryError).cause).toBe(cause)
+      expect((error as EmailRetryError).message).toBe(
+        "The ad-reminder email will be retried: channel-error (SES timed out).",
+      )
+    })
+
     it("completes a final refusal, runs onFailed and never onSent", async () => {
       results = [refused]
       const failures: EmailSendOutcome[] = []
