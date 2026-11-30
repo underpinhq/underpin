@@ -59,12 +59,7 @@ const navAffixClasses = "[&>*:first-child]:ml-0 [&>*:last-child]:mr-0"
  * padding is 1px wider on each side.
  */
 export const navItem = variants({
-  // A row runs the rail's full width, so the Button's press would read as the layout moving;
-  // the fill is the press feedback here.
-  base: [
-    "w-full justify-start active:not-disabled:not-aria-disabled:translate-y-0 active:not-disabled:not-aria-disabled:bg-fill",
-    navAffixClasses,
-  ],
+  base: ["w-full justify-start", navAffixClasses],
 
   variants: {
     variant: {

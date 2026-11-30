@@ -9,6 +9,18 @@ import { cn, variants, type VariantProps } from "../lib/variants"
 // The shared chrome without its edge or cursor, which the button gates on its own variants.
 const buttonInteractiveClasses = interactiveVariants({ interactive: false })
 
+/**
+ * A press nudges a raised button (primary, or bordered) down 1px, keeping its fill and shadow. A
+ * flat button has no shadow to sit on, so it stays put. A fixed 1px rather than a scale, which
+ * would re-rasterise the label on every frame. It goes down at twice the speed it comes back. The
+ * `::after` strip stays over the row the button left, or a press on its top pixel would release
+ * outside it and lose the click. A member of a `ButtonGroup` stays in line with the group.
+ */
+const buttonPressClasses = [
+  "ui-pressed:ui-standalone:duration-75 ui-pressed:ui-standalone:translate-y-px",
+  "ui-pressed:ui-standalone:after:absolute ui-pressed:ui-standalone:after:inset-x-0 ui-pressed:ui-standalone:after:-top-0.5 ui-pressed:ui-standalone:after:h-0.5",
+].join(" ")
+
 const buttonVariants = variants({
   base: [
     buttonInteractiveClasses,
@@ -50,18 +62,7 @@ const buttonVariants = variants({
       lg: "h-9 px-3.5 gap-2 text-sm rounded-lg",
     },
     interactive: {
-      // A press sets the button down: it loses its shadow and drops 1px, as a card does. A fixed
-      // 1px, so a wide button moves as far as a small one, and a move rather than a scale, which
-      // would re-rasterise the label on every frame. It goes down at twice the speed it comes
-      // back. The `::after` strip stays over the row the button left, or a press on its top pixel
-      // would release outside it and lose the click. A member of a `ButtonGroup` stays in line with
-      // its shadow, since either would step it out of the group's outline. Rides `interactive`: a
-      // disabled control does not answer.
-      true: [
-        "not-disabled:not-aria-disabled:cursor-pointer aria-disabled:cursor-not-allowed",
-        "ui-pressed:duration-75 ui-pressed:ui-standalone:shadow-none ui-pressed:ui-standalone:translate-y-px",
-        "ui-pressed:ui-standalone:after:absolute ui-pressed:ui-standalone:after:inset-x-0 ui-pressed:ui-standalone:after:-top-0.5 ui-pressed:ui-standalone:after:h-0.5",
-      ],
+      true: "not-disabled:not-aria-disabled:cursor-pointer aria-disabled:cursor-not-allowed",
     },
   },
 
@@ -86,18 +87,18 @@ const buttonVariants = variants({
       ],
     },
     // Only a button that does something answers the pointer. A reading drawn as a button, with
-    // `interactive` off, keeps its resting look under the cursor. Each variant darkens one step
-    // past its hover when pressed, which is the whole press of a `ButtonGroup` member.
+    // `interactive` off, keeps its resting look under the cursor. A press keeps the hover look and
+    // adds no colour of its own.
     {
       variant: "primary",
       interactive: true,
-      class: "hover:not-disabled:not-aria-disabled:bg-ink/90 ui-pressed:bg-ink/80",
+      class: ["hover:not-disabled:not-aria-disabled:bg-ink/90", buttonPressClasses],
     },
     {
       variant: ["secondary", "ghost"],
       interactive: true,
       class:
-        "hover:not-disabled:not-aria-disabled:bg-fill-subtle hover:not-disabled:not-aria-disabled:text-ink ui-pressed:bg-fill",
+        "hover:not-disabled:not-aria-disabled:bg-fill-subtle hover:not-disabled:not-aria-disabled:text-ink",
     },
     // A bordered button's edge darkens under the pointer, as a field's and a checkbox's do. Not in
     // a `ButtonGroup`, where a member shares its left edge with the one before it, so a darker
@@ -105,26 +106,22 @@ const buttonVariants = variants({
     {
       bordered: true,
       interactive: true,
-      class: "hover:ui-standalone:not-disabled:not-aria-disabled:border-edge-solid",
+      class: [
+        "hover:ui-standalone:not-disabled:not-aria-disabled:border-edge-solid",
+        buttonPressClasses,
+      ],
     },
     {
       variant: "soft",
       interactive: true,
-      // The fill has no step past `fill-strong`, so a pressed soft button keeps its hover fill.
       class:
-        "hover:not-disabled:not-aria-disabled:bg-fill-strong hover:not-disabled:not-aria-disabled:text-ink ui-pressed:bg-fill-strong",
+        "hover:not-disabled:not-aria-disabled:bg-fill-strong hover:not-disabled:not-aria-disabled:text-ink",
     },
     {
       variant: "primary",
       tone: "danger",
       class:
         "bg-danger text-danger-on hover:not-disabled:not-aria-disabled:bg-danger/90 aria-expanded:bg-danger/90",
-    },
-    {
-      variant: "primary",
-      tone: "danger",
-      interactive: true,
-      class: "ui-pressed:bg-danger/80",
     },
     {
       variant: ["secondary", "soft", "ghost"],
@@ -241,7 +238,6 @@ function Button({
     render,
     props: {
       "data-pending": isPending ? true : undefined,
-      "data-pressable": interactive ? "" : undefined,
       ...(isButton && { type: "button" }),
       ...props,
     },

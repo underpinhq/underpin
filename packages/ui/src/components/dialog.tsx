@@ -294,7 +294,7 @@ function DialogSurface({
               tabIndex={-1}
               className="group/grabber relative mx-auto flex h-6 w-11 shrink-0 cursor-pointer items-center justify-center outline-none before:absolute before:inset-x-0 before:-inset-y-2.5"
             >
-              <span className="h-1.25 w-9 rounded-full border bg-surface shadow-control transition-[scale,box-shadow] duration-150 ease-out-expo group-active/grabber:scale-x-94 group-active/grabber:shadow-none" />
+              <span className="h-1.25 w-9 rounded-full border bg-surface shadow-control transition-[scale] duration-150 ease-out-expo group-active/grabber:scale-x-94" />
             </Drawer.Close>
 
             <Drawer.Content className={cn(sheetContent, className)}>{body}</Drawer.Content>

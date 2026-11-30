@@ -122,11 +122,13 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
   gets a "Create …" row led by a plus, at the end of the list. A suggested group sits above the
   matches under its own label, a count ends its row in muted tabular figures, and a footer under
   the list names the keys.
-- A control answers a press. A raised surface loses its drop and sits on the page: a button
-  or a card with one link drops 1px, a menu row sinks into a well. A button group's member stays
-  in line and darkens instead. Shadows under anything resting on the page stay crisp, a 1px drop
-  and one short layer, never a long soft blur; only what floats over it (a popup, a dialog, a
-  drawer) adds one faint long layer, so it separates from a busy chart or table beneath.
+- A press is quiet. It keeps the hover look and adds no colour of its own. A raised surface (a
+  primary or bordered button, a card with one link) also drops 1px and keeps its shadow. A flat
+  control, a row, a menu row and a button group's member do not move. On a touch screen the
+  hover look shows while the element is held, through the package's `hover` variant.
+- Shadows under anything resting on the page stay crisp, a 1px drop and one short layer, never a
+  long soft blur; only what floats over it (a popup, a dialog, a drawer) adds one faint long
+  layer, so it separates from a busy chart or table beneath.
 - A disabled button fades its label and icons to half strength and keeps its fill and edge, so a
   disabled member of a button group still draws its seams; on its own it also goes flat. A
   disabled primary turns grey instead: a grey fill and a muted label.
@@ -243,8 +245,8 @@ a table where the frame has prose), and only as part of design work on that scre
   and the sidebar switchers (site, account), which change the whole context. Nothing else.
 - **Breakdown rows** are 30px (`h-7.5`) everywhere, the bar behind the label spans the full row,
   numeric columns are tabular-nums at fixed widths. The bar rests on `fill-subtle`. On a row that
-  filters on click, hover deepens it to `fill` and a press to `fill-strong`. No taller rows in Details dialogs, reports or
-  lists.
+  filters on click, hover deepens it to `fill`, and a press keeps it there. No taller rows in
+  Details dialogs, reports or lists.
 - **Favicons** come from `Favicon` (`@underpin/ui/favicon`): bare at 16px in a row or menu
   item, bare at 20px beside a heading, and on a 28px `fill` tile in a table's identity cell or
   a settings row, on a light plate in dark mode. The product passes the image's URL. The first

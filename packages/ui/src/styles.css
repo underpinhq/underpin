@@ -25,11 +25,28 @@
  * not a member of a `ButtonGroup`, whose members share their edges and stay in line, so a darker
  * edge or a 1px drop would break the group's outline. Both reach every consumer's Tailwind build
  * through this stylesheet, so they carry the `ui-` prefix to stay clear of a product's own names.
- * `ui-pressed` takes two `:not()`s, not one with a list, to match the specificity of a hover
- * written `hover:not-disabled:not-aria-disabled:`; it comes later in the output, so it wins.
  */
 @custom-variant ui-pressed (&:active:not(:disabled):not([aria-disabled="true"]));
 @custom-variant ui-standalone (&:not([data-slot="button-group"] > *));
+
+/*
+ * `hover:` is the hover look under a mouse and the same look held under a finger. A press adds no
+ * look of its own: on a screen without hover, the hover styles show while the element is held, so
+ * a tap answers with exactly what a mouse shows. The two queries are each other's complement, so
+ * a screen never takes both.
+ */
+@custom-variant hover {
+  @media (hover: hover) {
+    &:hover {
+      @slot;
+    }
+  }
+  @media (hover: none) {
+    &:active {
+      @slot;
+    }
+  }
+}
 
 /*
  * Every colour is a `light-dark()` pair, resolved by the element's `color-scheme`: unset follows
@@ -501,7 +518,7 @@
     border-color: var(--color-edge);
   }
 
-  /* No grey flash from the OS on tap; the `:active` rule below is the feedback instead. */
+  /* No grey flash from the OS on tap; the `hover` variant above is the feedback instead. */
   * {
     -webkit-tap-highlight-color: transparent;
   }
@@ -543,25 +560,6 @@
   [role="menuitem"],
   [role="option"] {
     touch-action: manipulation;
-  }
-
-  /*
-   * Tap feedback. `hover:` is gated behind `@media (hover: hover)`, so on a touch screen a
-   * press would look inert; one rule dims every control the same amount, whatever its size.
-   * A control that moves under a press (`data-pressable`) already answers, so it stays solid.
-   */
-  @media (pointer: coarse) {
-    :is(
-        button,
-        [role="button"],
-        [role="tab"],
-        [role="menuitem"],
-        [role="option"],
-        a[href],
-        label[for]
-      ):active:not(:disabled, [aria-disabled="true"], [data-disabled], [data-pressable]) {
-      opacity: 0.6;
-    }
   }
 
   a,
