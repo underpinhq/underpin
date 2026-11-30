@@ -1,0 +1,107 @@
+# Reusable workflow that builds a Dockerfile without pushing the image, so a pull request that
+# breaks the image fails before the deploy builds it. A check that must run against the image's
+# own install, such as `underpin-checks imports` from `@underpin/checks`, belongs in the
+# Dockerfile as a `RUN` step: it then fails this build.
+#
+# Nothing runs the image, so the build writes none: only its layers go to the GitHub Actions
+# cache. A pull request reads the layers of the default branch (`cache-scope`), then its own
+# (`<cache-scope>-pr`), and writes only `<cache-scope>-pr`. So it never writes a layer the deploy
+# reads, even on a runner whose cache does not separate branches. A push to the default branch
+# reads and writes only `cache-scope`, so no pull request layer reaches it. Give the deploy's own
+# build the same `cache-scope`, so a pull request starts from the layers of the last deploy.
+#
+# The calling job needs `contents: read`. The cache uses the runner's own token, so it needs no
+# other permission.
+name: Docker image
+
+on:
+  workflow_call:
+    inputs:
+      cache-scope:
+        description: Cache scope of the image on the default branch, such as `api`. Give each image its own.
+        type: string
+        required: true
+      file:
+        description: Path to the Dockerfile.
+        type: string
+        default: Dockerfile
+      context:
+        description: Build context.
+        type: string
+        default: .
+      target:
+        description: Stage to build. Empty builds the last stage.
+        type: string
+        default: ""
+      platforms:
+        description: Platforms to build for, such as `linux/amd64`. Empty builds for the runner's own.
+        type: string
+        default: ""
+      build-args:
+        description: Build arguments, one `NAME=value` per line. Never put a secret here.
+        type: string
+        default: ""
+      cache-mode:
+        description: "`max` also caches the build stages, `min` only the final image's layers."
+        type: string
+        default: max
+      runs-on:
+        description: Runner label, such as `ubicloud-standard-2`.
+        type: string
+        default: ubuntu-latest
+      timeout-minutes:
+        description: Minutes before the job is cancelled.
+        type: number
+        default: 15
+
+jobs:
+  build:
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cleanup: false # the runner is thrown away, so removing the builder only costs time
+
+      - name: Pick cache scope
+        id: scope
+        env:
+          SCOPE: ${{ inputs.cache-scope }}
+          DEFAULT_REF: refs/heads/${{ github.event.repository.default_branch }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = "$DEFAULT_REF" ]; then
+            {
+              echo "write=$SCOPE"
+              echo "read<<EOF"
+              echo "type=gha,scope=$SCOPE"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          else
+            {
+              echo "write=$SCOPE-pr"
+              echo "read<<EOF"
+              echo "type=gha,scope=$SCOPE"
+              echo "type=gha,scope=$SCOPE-pr"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ inputs.context }}
+          file: ${{ inputs.file }}
+          target: ${{ inputs.target }}
+          platforms: ${{ inputs.platforms }}
+          build-args: ${{ inputs.build-args }}
+          outputs: type=cacheonly
+          cache-from: ${{ steps.scope.outputs.read }}
+          cache-to: type=gha,mode=${{ inputs.cache-mode }},scope=${{ steps.scope.outputs.write }}

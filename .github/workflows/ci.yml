@@ -16,38 +16,54 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Runs this repository's checks through the reusable quality.yml, so every pull request also
+  # tests that workflow.
   check:
+    uses: ./.github/workflows/quality.yml
+    with:
+      # `packages/ui` builds and checks its exports with Node.
+      node-version: "24"
+      commands: |
+        bun run lint:check
+        bun run format:check
+        bun run check-types
+        bun run test
+        bun run build
+
+  # Tests the inputs of quality.yml that the `check` job leaves at their defaults.
+  quality-fixture:
+    uses: ./.github/workflows/quality.yml
+    with:
+      postgres-image: postgres:17-alpine
+      cache-path: .fixture-cache
+      env: |
+        # A comment line is skipped.
+        GREETING=hello
+      commands: |
+        test "$GREETING" = hello
+        mkdir -p .fixture-cache && date > .fixture-cache/stamp
+        bun -e 'const [row] = await Bun.sql`select 1 as ok`; if (row.ok !== 1) process.exit(1)'
+
+  # Builds the fixture's `check` stage. The fixture fails unless `file`, `context`, `target` and
+  # `build-args` all reach the build.
+  docker-image:
+    uses: ./.github/workflows/docker-image.yml
+    with:
+      context: .github/fixtures/docker-image
+      file: .github/fixtures/docker-image/fixture.Dockerfile
+      target: check
+      cache-scope: fixture
+      build-args: GREETING=hello
+
+  actionlint:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-
-      # `packages/ui` builds and checks its exports with Node.
-      - name: Setup Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
-        with:
-          node-version: 24
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Lint
-        run: bun run lint:check
-
-      - name: Check formatting
-        run: bun run format:check
-
-      - name: Type check
-        run: bun run check-types
-
-      - name: Test
-        run: bun run test
-
-      - name: Build
-        run: bun run build
+      - name: Lint workflows
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
 
   test-node:
     # `@underpin/utils` supports Node.js 22.12 and later, so its suite also runs on Node.js.
