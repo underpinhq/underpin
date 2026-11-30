@@ -33,3 +33,6 @@ export {
   verifyUnsubscribeToken,
 } from "./unsubscribe.js"
 export type { UnsubscribeTarget } from "./unsubscribe.js"
+
+export { renderUnsubscribePage } from "./page.js"
+export type { UnsubscribePage, UnsubscribePageOptions, UnsubscribePageText } from "./page.js"

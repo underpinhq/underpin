@@ -1,4 +1,10 @@
 import {
+  assertPageOptions,
+  renderUnsubscribePage,
+  type UnsubscribePage,
+  type UnsubscribePageOptions,
+} from "./page.js"
+import {
   assertSecret,
   assertUnsubscribeUrl,
   createUnsubscribeToken,
@@ -94,7 +100,8 @@ export interface NotificationPreference {
   enabled: boolean
 }
 
-// The app implements this over its own table. The README has a Prisma version.
+// The app implements this over its own table, or uses the Prisma one from
+// `@underpin/notifications/prisma`.
 export interface NotificationPreferenceStore {
   list(userId: string): Promise<NotificationPreference[]>
   // Inserts or updates the row for the user, category, channel and scope.
@@ -108,6 +115,8 @@ export interface UnsubscribeOptions {
   url: string
   // The app's preferences page. A token in its query string names the category to show.
   preferencesUrl?: string
+  // The branding and wording of the page a reader sees after opening the link in a browser.
+  page?: UnsubscribePageOptions
 }
 
 export interface NotificationsOptions<
@@ -217,31 +226,15 @@ function resolvePreference(
   return { enabled: preference.enabled, isDefault: false }
 }
 
-function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, character => `&#${character.charCodeAt(0)};`)
-}
-
-function getPage(body: string): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Unsubscribe</title></head><body style="font-family: system-ui, sans-serif; max-width: 32rem; margin: 4rem auto; padding: 0 1rem; line-height: 1.5">${body}</body></html>`
-}
-
-function getMessagePage(message: string): string {
-  return getPage(`<p>${escapeHtml(message)}</p>`)
-}
-
-// The form posts back to the same URL, which holds the token, so the POST does the unsubscribe.
-function getConfirmationPage(label: string, action: string): string {
-  return getPage(
-    `<p>Stop receiving ${escapeHtml(label)} emails?</p><form method="post" action="${escapeHtml(action)}"><button type="submit">Unsubscribe</button></form>`,
-  )
-}
-
-function getHtmlResponse(html: string, status: number): Response {
-  return new Response(html, { status, headers: { "Content-Type": "text/html; charset=utf-8" } })
-}
-
-function getInvalidLinkResponse(): Response {
-  return getHtmlResponse(getMessagePage("This unsubscribe link is not valid."), 400)
+function getPageResponse(
+  page: UnsubscribePage,
+  options: UnsubscribePageOptions | undefined,
+  status: number,
+): Response {
+  return new Response(renderUnsubscribePage(page, options), {
+    status,
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  })
 }
 
 export function createNotifications<
@@ -251,12 +244,13 @@ export function createNotifications<
   categories,
   channels,
   preferences,
-  unsubscribe: { secret, url, preferencesUrl },
+  unsubscribe: { secret, url, preferencesUrl, page },
 }: NotificationsOptions<Channels, Categories>): Notifications<Channels, Categories[number]["id"]> {
   type CategoryId = Categories[number]["id"]
 
   assertSecret(secret)
   assertUnsubscribeUrl(url)
+  assertPageOptions(page ?? {})
 
   function findCategory(id: string): NotificationCategory | undefined {
     return categories.find(category => category.id === id)
@@ -415,11 +409,20 @@ export function createNotifications<
       }
 
       const target = verifyToken(token)
-      const category = target && getCategory(target.category)
 
-      return category
-        ? getHtmlResponse(getConfirmationPage(category.label, request.url), 200)
-        : getInvalidLinkResponse()
+      if (!target) {
+        return getPageResponse({ kind: "invalid" }, page, 400)
+      }
+
+      // The form posts to the configured URL, never the request's own: behind a proxy the
+      // request URL can be an internal HTTP address that the public origin redirects.
+      const confirm = {
+        kind: "confirm" as const,
+        label: getCategory(target.category).label,
+        actionUrl: withToken(url, token),
+      }
+
+      return getPageResponse(confirm, page, 200)
     }
 
     if (request.method !== "POST") {
@@ -432,10 +435,16 @@ export function createNotifications<
     const result = await unsubscribe(token)
 
     if (result.status === "invalid") {
-      return getInvalidLinkResponse()
+      return getPageResponse({ kind: "invalid" }, page, 400)
     }
 
-    return getHtmlResponse(getMessagePage("You are unsubscribed."), 200)
+    const unsubscribed = {
+      kind: "unsubscribed" as const,
+      label: getCategory(result.target.category).label,
+      ...(preferencesUrl && { preferencesUrl: withToken(preferencesUrl, token) }),
+    }
+
+    return getPageResponse(unsubscribed, page, 200)
   }
 
   return {
