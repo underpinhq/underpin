@@ -1,5 +1,11 @@
 # @underpin/config
 
+## 1.14.0
+
+### Minor Changes
+
+- Add two reusable GitHub workflows for pull request checks. `quality.yml` installs Bun and the dependencies, then runs your list of check commands and reports each one. `docker-image.yml` builds a Dockerfile without pushing it, with a GitHub Actions cache that pull requests cannot write into for the default branch. See "CI workflows" in the README. ([c790f75](https://github.com/underpinhq/underpin/commit/c790f75e56617ff45c77dd06b72a2d58a13d7b5c))
+
 ## 1.13.0
 
 ### Minor Changes

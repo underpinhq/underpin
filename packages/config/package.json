@@ -1,6 +1,6 @@
 {
   "name": "@underpin/config",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "description": "Shared linter configurations and release tooling for TypeScript projects.",
   "homepage": "https://github.com/underpinhq/underpin/tree/main/packages/config#readme",
   "bugs": {
