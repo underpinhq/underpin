@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
-import { BUILT_IN_CHECKS } from "./checks.js"
+import { ConfigError } from "./errors.js"
+import { validateConfig } from "./validate.js"
 
 /**
  * Options shared by every check that searches the tracked files with `git grep`.
@@ -11,6 +12,7 @@ export interface GrepCheckOptions {
   exclude?: string[] // Pathspecs to skip, added to the top-level `exclude`.
   allow?: string[] // Extended regular expressions: a matching line passes.
   message?: string // Replaces the check's default message in the failure output.
+  binary?: boolean // Also searches binary files, as `git grep` without `-I`. Defaults to false.
 }
 
 export interface CommentsCheckOptions extends GrepCheckOptions {
@@ -49,12 +51,6 @@ export interface ChecksConfig {
 
 export const CONFIG_FILE = "underpin-checks.config.ts"
 
-const CONFIG_KEYS = new Set<string>(["exclude", "custom", ...BUILT_IN_CHECKS])
-
-export class ConfigError extends Error {
-  override name = "ConfigError"
-}
-
 /**
  * Returns the config unchanged. It exists so a config file gets type checking and
  * completion without a type annotation.
@@ -87,44 +83,18 @@ export function findConfigFile(directory: string): string | undefined {
 }
 
 /**
- * Throws a `ConfigError` for a value that is not a config object or that has a key
- * no check reads, which is usually a typo.
- */
-export function validateConfig(value: unknown): ChecksConfig {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new ConfigError("The config file must export a config object as its default export.")
-  }
-
-  const unknownKeys = Object.keys(value).filter(key => !CONFIG_KEYS.has(key))
-
-  if (unknownKeys.length > 0) {
-    throw new ConfigError(`Unknown config keys: ${unknownKeys.join(", ")}.`)
-  }
-
-  const config = value as ChecksConfig
-
-  if (config.imports && !Array.isArray(config.imports.entries)) {
-    throw new ConfigError("`imports.entries` must list the entry modules.")
-  }
-
-  for (const [name, check] of Object.entries(config.custom ?? {})) {
-    if (CONFIG_KEYS.has(name) || name === "all") {
-      throw new ConfigError(`Custom check "${name}" uses a reserved name.`)
-    }
-
-    if (!check.pattern || !check.message || !Array.isArray(check.paths)) {
-      throw new ConfigError(`Custom check "${name}" needs a pattern, paths and a message.`)
-    }
-  }
-
-  return config
-}
-
-/**
  * Loads and validates a config file. Bun imports the TypeScript file directly.
  */
 export async function loadConfig(path: string): Promise<ChecksConfig> {
-  const module = (await import(path)) as { default?: unknown }
+  let module: { default?: unknown }
+
+  try {
+    module = (await import(path)) as { default?: unknown }
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+
+    throw new ConfigError(`Cannot load ${path}: ${reason}`)
+  }
 
   return validateConfig(module.default)
 }

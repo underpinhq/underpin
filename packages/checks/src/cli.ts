@@ -1,7 +1,9 @@
 import { dirname, resolve } from "node:path"
 import { parseArgs } from "node:util"
+import type { Check, CheckContext } from "./checks.js"
 import { findCheck, getConfiguredChecks } from "./checks.js"
-import { CONFIG_FILE, ConfigError, findConfigFile, loadConfig } from "./config.js"
+import { CONFIG_FILE, findConfigFile, loadConfig } from "./config.js"
+import { ChecksError } from "./errors.js"
 import { formatFinding, pluralize } from "./finding.js"
 
 const HELP = `Usage: underpin-checks <check...|all> [--config <file>]
@@ -25,8 +27,24 @@ Options:
   -l, --list           List the checks the config turns on
   -h, --help           Show this help
 
-Exit codes: 0 when every check passes, 1 on findings, 2 on a usage or config error.
+Exit codes: 0 when every check passes, 1 on findings, 2 on any other error, such as
+an unknown check, a config error or a failed git command.
 `
+
+/**
+ * Runs one check, naming it in a failure that is not a finding.
+ */
+async function runCheck(name: string, check: Check, context: CheckContext) {
+  try {
+    return await check.run(context)
+  } catch (error) {
+    if (error instanceof ChecksError) {
+      throw new ChecksError(`${name}: ${error.message}`)
+    }
+
+    throw error
+  }
+}
 
 /**
  * Runs the CLI and returns its exit code.
@@ -62,19 +80,30 @@ export async function main(args: string[]): Promise<number> {
     return 0
   }
 
-  const names = positionals.includes("all") ? configured : positionals
+  if (positionals.includes("all") && configured.length === 0) {
+    console.error(`${configPath} turns on no checks, so "all" has nothing to run.`)
+    return 2
+  }
+
+  // "all" expands in place, and a check named twice runs once.
+  const names = [...new Set(positionals.flatMap(name => (name === "all" ? configured : [name])))]
+  const selected = names.flatMap(name => {
+    const check = findCheck(name, config)
+
+    return check ? [{ name, check }] : []
+  })
+  const unknown = names.filter(name => !selected.some(item => item.name === name))
+
+  if (unknown.length > 0) {
+    console.error(`Unknown check: ${unknown.join(", ")}. Run underpin-checks --help for the list.`)
+    return 2
+  }
+
   const context = { root: dirname(configPath), config }
   let failed = false
 
-  for (const name of names) {
-    const check = findCheck(name, config)
-
-    if (!check) {
-      console.error(`Unknown check "${name}". Run underpin-checks --help for the list.`)
-      return 2
-    }
-
-    const { findings, summary } = await check.run(context)
+  for (const { name, check } of selected) {
+    const { findings, summary } = await runCheck(name, check, context)
     const details = summary ? ` (${summary})` : ""
 
     if (findings.length === 0) {
@@ -95,7 +124,8 @@ export async function main(args: string[]): Promise<number> {
 }
 
 /**
- * The bin entry. A config or usage error exits with 2 and prints only its message.
+ * The bin entry. Every failure that is not a finding exits with 2, so CI tells a broken
+ * setup apart from code that fails a check. A known error prints only its message.
  */
 export async function run(): Promise<void> {
   try {
@@ -104,11 +134,7 @@ export async function run(): Promise<void> {
     // `parseArgs` throws a TypeError with a `code` for an unknown or malformed option.
     const isUsageError = error instanceof TypeError && "code" in error
 
-    if (!(error instanceof ConfigError || isUsageError)) {
-      throw error
-    }
-
-    console.error(error.message)
+    console.error(error instanceof ChecksError || isUsageError ? error.message : error)
     process.exitCode = 2
   }
 }

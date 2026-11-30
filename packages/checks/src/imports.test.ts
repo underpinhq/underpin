@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "bun:test"
-import { ConfigError } from "./config.js"
+import { ConfigError } from "./errors.js"
 import { checkImports } from "./imports.js"
 import type { Fixture } from "./testing.js"
 import { createFixture } from "./testing.js"

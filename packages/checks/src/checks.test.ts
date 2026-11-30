@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "bun:test"
 import { buildCommentsPattern, findCheck, getConfiguredChecks } from "./checks.js"
 import type { ChecksConfig } from "./config.js"
+import { ChecksError, ConfigError } from "./errors.js"
 import type { Fixture } from "./testing.js"
 import { createFixture } from "./testing.js"
 
@@ -133,6 +134,32 @@ describe("hosts", () => {
   })
 })
 
+describe("binary files", () => {
+  it("should skip binary files by default", async () => {
+    const findings = await runCheck(
+      "hosts",
+      { hosts: { paths: ["assets"] } },
+      { "assets/font.bin": "\u0000\u0001 https://example.com/font\n" },
+    )
+
+    expect(findings).toEqual([])
+  })
+
+  it("should report a binary file without a line when binary is on", async () => {
+    fixture = createFixture({ "assets/font.bin": "\u0000\u0001 https://example.com/font\n" })
+    const config: ChecksConfig = { hosts: { paths: ["assets"], binary: true } }
+
+    const result = await findCheck("hosts", config)?.run({ root: fixture.root, config })
+
+    expect(result?.findings).toEqual([
+      {
+        file: "assets/font.bin",
+        message: "absolute URL: load nothing from a third-party host (binary file)",
+      },
+    ])
+  })
+})
+
 describe("radius", () => {
   it("should flag arbitrary radii and border-radius declarations", async () => {
     const findings = await runCheck(
@@ -171,8 +198,29 @@ describe("custom checks", () => {
     ])
   })
 
+  it("should fail with a checks error on an invalid pattern", async () => {
+    fixture = createFixture({ "src/a.ts": "x\n" })
+    const config: ChecksConfig = {
+      custom: { broken: { pattern: "(unclosed", paths: ["src"], message: "x" } },
+    }
+
+    expect(findCheck("broken", config)?.run({ root: fixture.root, config })).rejects.toBeInstanceOf(
+      ChecksError,
+    )
+  })
+
   it("should return undefined for a name no check has", () => {
     expect(findCheck("spelling", {})).toBeUndefined()
+  })
+})
+
+describe("imports", () => {
+  it("should fail with a config error when the config has no entry modules", async () => {
+    fixture = createFixture({ "src/index.ts": "" })
+
+    expect(
+      findCheck("imports", {})?.run({ root: fixture.root, config: {} }),
+    ).rejects.toBeInstanceOf(ConfigError)
   })
 })
 

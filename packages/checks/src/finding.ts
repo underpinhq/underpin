@@ -1,6 +1,6 @@
 export interface Finding {
   file: string // Relative to the config file's directory.
-  line: number
+  line?: number // Missing for a match in a binary file.
   message: string
   text?: string // The offending source line, when the check has it.
 }
@@ -13,7 +13,8 @@ export function pluralize(count: number, word: string): string {
  * Formats a finding as `path:line  message`, followed by the source line when known.
  */
 export function formatFinding(finding: Finding): string {
-  const location = `${finding.file}:${finding.line}  ${finding.message}`
+  const path = finding.line === undefined ? finding.file : `${finding.file}:${finding.line}`
+  const location = `${path}  ${finding.message}`
 
   if (!finding.text) {
     return location

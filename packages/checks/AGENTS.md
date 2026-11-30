@@ -6,3 +6,5 @@ The `underpin-checks` CLI and its config. Repo-wide rules (checks, changesets, r
 - **Pattern checks match the `git grep` one-liners they replace.** A pattern change changes findings in every repository that uses the check, so it is a minor bump at least, and a major one when it fails code that passed.
 - **`names` loads TypeScript 5 under the alias `underpin-checks-typescript`.** TypeScript 7 has no JavaScript API. `checks.ts` imports `names.ts` and `imports.ts` lazily, so the other checks never load the compiler.
 - **Tests build temporary git repositories** with `src/testing.ts`, because `git grep` reads only tracked files.
+- **Exit code 1 means findings, and only findings.** Every other failure (a config error, an unknown check, a failed `git grep`) throws a `ChecksError` or exits with 2, so CI never reads a broken setup as failing code. A check that would check nothing, such as `imports` without entry modules, is a config error.
+- **`src/validate.ts` holds the schema of every option.** A new option goes into its check's schema there, or every config that sets it fails with "Unknown option".

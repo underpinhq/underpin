@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "bun:test"
 import { join } from "node:path"
-import { ConfigError, defineConfig, findConfigFile, validateConfig } from "./config.js"
+import { defineConfig, findConfigFile, loadConfig } from "./config.js"
+import { ConfigError } from "./errors.js"
 import type { Fixture } from "./testing.js"
 import { createFixture } from "./testing.js"
 
@@ -16,51 +17,6 @@ describe("defineConfig", () => {
     const config = { comments: { prefixes: ["HS"] } }
 
     expect(defineConfig(config)).toBe(config)
-  })
-})
-
-describe("validateConfig", () => {
-  it("should accept a config with every check", () => {
-    const config = {
-      exclude: ["**/*.gen.ts"],
-      comments: {},
-      intl: {},
-      colors: {},
-      hosts: {},
-      radius: {},
-      names: {},
-      imports: { entries: ["src/index.ts"] },
-      custom: { sql: { pattern: "x", paths: ["src"], message: "x" } },
-    }
-
-    expect(validateConfig(config)).toBe(config)
-  })
-
-  it("should reject a value that is not an object", () => {
-    expect(() => validateConfig(undefined)).toThrow(ConfigError)
-    expect(() => validateConfig([])).toThrow(ConfigError)
-  })
-
-  it("should name the unknown keys", () => {
-    expect(() => validateConfig({ coments: {}, colours: {} })).toThrow(
-      "Unknown config keys: coments, colours.",
-    )
-  })
-
-  it("should require the entry modules of the imports check", () => {
-    expect(() => validateConfig({ imports: {} })).toThrow(ConfigError)
-  })
-
-  it("should reject a custom check without a pattern", () => {
-    expect(() => validateConfig({ custom: { sql: { paths: ["src"], message: "x" } } })).toThrow(
-      'Custom check "sql" needs a pattern, paths and a message.',
-    )
-  })
-
-  it("should reject a custom check named like a built-in one", () => {
-    expect(() =>
-      validateConfig({ custom: { colors: { pattern: "x", paths: ["src"], message: "x" } } }),
-    ).toThrow(ConfigError)
   })
 })
 
@@ -80,5 +36,23 @@ describe("findConfigFile", () => {
     fixture = createFixture({ "src/index.ts": "" })
 
     expect(findConfigFile(join(fixture.root, "src"))).toBeUndefined()
+  })
+})
+
+describe("loadConfig", () => {
+  it("should load the default export", async () => {
+    fixture = createFixture({ "underpin-checks.config.ts": "export default { colors: {} }\n" })
+
+    expect(await loadConfig(join(fixture.root, "underpin-checks.config.ts"))).toEqual({
+      colors: {},
+    })
+  })
+
+  it("should throw a config error for a file that does not load", async () => {
+    fixture = createFixture({ "underpin-checks.config.ts": "export default {\n" })
+
+    expect(loadConfig(join(fixture.root, "underpin-checks.config.ts"))).rejects.toBeInstanceOf(
+      ConfigError,
+    )
   })
 })

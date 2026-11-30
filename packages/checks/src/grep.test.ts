@@ -5,7 +5,19 @@ describe("buildGrepArgs", () => {
   it("should search tracked text files with an extended pattern", () => {
     const args = buildGrepArgs({ root: ".", pattern: "a|b", paths: ["src"], message: "found" })
 
-    expect(args).toEqual(["grep", "-I", "-n", "-z", "-E", "-e", "a|b", "--", "src"])
+    expect(args).toEqual(["grep", "-n", "-z", "-E", "-I", "-e", "a|b", "--", "src"])
+  })
+
+  it("should search binary files without -I when asked", () => {
+    const args = buildGrepArgs({
+      root: ".",
+      pattern: "https?://",
+      paths: ["src"],
+      binary: true,
+      message: "found",
+    })
+
+    expect(args).not.toContain("-I")
   })
 
   it("should ignore case when asked", () => {
@@ -31,10 +43,10 @@ describe("buildGrepArgs", () => {
 
     expect(args).toEqual([
       "grep",
-      "-I",
       "-n",
       "-z",
       "-E",
+      "-I",
       "-e",
       "https?://",
       "--and",
@@ -70,6 +82,12 @@ describe("parseGrepOutput", () => {
         message: "absolute URL",
         text: 'const url = "https://example.com"',
       },
+    ])
+  })
+
+  it("should read a binary match without a line", () => {
+    expect(parseGrepOutput("Binary file assets/a.woff2 matches\n", "absolute URL")).toEqual([
+      { file: "assets/a.woff2", message: "absolute URL (binary file)" },
     ])
   })
 

@@ -1,4 +1,5 @@
 import type { ChecksConfig, CommentsCheckOptions, GrepCheckOptions } from "./config.js"
+import { ConfigError } from "./errors.js"
 import type { Finding } from "./finding.js"
 import type { GrepSearch } from "./grep.js"
 import { grep } from "./grep.js"
@@ -27,7 +28,7 @@ export const BUILT_IN_CHECKS = [
   "imports",
 ] as const
 
-type BuiltInCheckName = (typeof BUILT_IN_CHECKS)[number]
+export type BuiltInCheckName = (typeof BUILT_IN_CHECKS)[number]
 
 interface GrepPreset {
   pattern: string
@@ -124,6 +125,7 @@ function presetCheck(name: keyof typeof GREP_PRESETS): Check {
         root: context.root,
         pattern: preset.pattern,
         ignoreCase: preset.ignoreCase,
+        binary: options.binary,
         paths: options.paths ?? preset.paths,
         exclude: exclude(context, options),
         allow: options.allow,
@@ -141,6 +143,7 @@ const checks: Record<BuiltInCheckName, Check> = {
       return grepCheck({
         root: context.root,
         pattern: buildCommentsPattern(options),
+        binary: options.binary,
         paths: options.paths ?? COMMENT_FILES,
         exclude: exclude(context, options),
         allow: options.allow,
@@ -162,9 +165,14 @@ const checks: Record<BuiltInCheckName, Check> = {
   },
   imports: {
     async run(context) {
+      // Without entry modules the check would pass while checking nothing.
+      if (!context.config.imports) {
+        throw new ConfigError("The imports check needs `imports.entries` in the config.")
+      }
+
       const { checkImports } = await import("./imports.js")
 
-      return checkImports(context.root, context.config.imports ?? { entries: [] })
+      return checkImports(context.root, context.config.imports)
     },
   },
 }
@@ -189,6 +197,7 @@ export function findCheck(name: string, config: ChecksConfig): Check | undefined
         root: context.root,
         pattern: custom.pattern,
         ignoreCase: custom.ignoreCase,
+        binary: custom.binary,
         paths: custom.paths,
         exclude: exclude(context, custom),
         allow: custom.allow,

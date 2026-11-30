@@ -68,7 +68,35 @@ describe("main", () => {
       const config = setup({})
 
       expect(await main(["spelling", "--config", config])).toBe(2)
-      expect(errors[0]).toContain('Unknown check "spelling"')
+      expect(errors).toEqual(["Unknown check: spelling. Run underpin-checks --help for the list."])
+    })
+
+    it("should exit with 2 for an unknown check next to all, before running anything", async () => {
+      const config = setup({ "src/a.ts": "// HS-12\n" })
+
+      expect(await main(["all", "typo", "--config", config])).toBe(2)
+      expect(errors).toEqual(["Unknown check: typo. Run underpin-checks --help for the list."])
+      expect(output).toEqual([])
+    })
+
+    it("should exit with 2 for all when the config turns on no checks", async () => {
+      fixture = createFixture({ "underpin-checks.config.ts": "export default {}\n" })
+
+      expect(await main(["all", "--config", join(fixture.root, "underpin-checks.config.ts")])).toBe(
+        2,
+      )
+    })
+
+    it("should name the check when it fails without findings", async () => {
+      fixture = createFixture({
+        "underpin-checks.config.ts":
+          'export default { custom: { broken: { pattern: "(unclosed", paths: ["src"], message: "x" } } }\n',
+        "src/a.ts": "x\n",
+      })
+
+      const run = main(["broken", "--config", join(fixture.root, "underpin-checks.config.ts")])
+
+      expect(run).rejects.toThrow("broken: git grep failed")
     })
 
     it("should exit with 2 without a check name", async () => {
@@ -77,6 +105,13 @@ describe("main", () => {
   })
 
   describe("edge cases", () => {
+    it("should run a check once when all and its name both list it", async () => {
+      const config = setup({ "src/a.ts": "// Plain comment.\n" })
+
+      expect(await main(["all", "comments", "--config", config])).toBe(0)
+      expect(output).toEqual(["comments: ok", "colors: ok"])
+    })
+
     it("should run a check the config leaves out when named", async () => {
       const config = setup({ "src/a.ts": "new Intl.NumberFormat()\n" })
 

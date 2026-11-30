@@ -70,11 +70,11 @@ apps/web/src/lib/sites.ts:4  format numbers and dates through the shared formatt
 intl: 1 finding
 ```
 
-The CLI exits with 0 when every check passes, 1 on findings, and 2 on a usage or config error. `underpin-checks --list` prints the checks the config turns on.
+The CLI exits with 0 when every check passes and 1 on findings. Every other failure exits with 2 and a message: an unknown check name, `all` with no configured checks, a config error (an unknown option or a wrong type, which is usually a typo), an invalid pattern or a missing `git`. `underpin-checks --list` prints the checks the config turns on.
 
 ## Options
 
-Every pattern check takes `paths`, `exclude`, `allow` and `message`. `allow` holds extended regular expressions: a line that matches one passes.
+Every pattern check takes `paths`, `exclude`, `allow`, `message` and `binary`. `allow` holds extended regular expressions: a line that matches one passes. Binary files are skipped, as with `git grep -I`. Set `binary: true` to search them too: a match in one prints as the file path with no line.
 
 | Check | Option | Default |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ Every pattern check takes `paths`, `exclude`, `allow` and `message`. `allow` hol
 | `names` | `projects`: globs of `tsconfig.json` files | `apps/*/tsconfig.json`, `packages/*/tsconfig.json`, `scripts/tsconfig.json` |
 | `names` | `exclude`: globs of files to skip | test files (`**/*.test.ts`, `**/*.test.tsx`) are always skipped |
 | `names` | `allow`: `"path:functionName"` entries | none |
-| `imports` | `entries`: entry modules | required |
+| `imports` | `entries`: entry modules | required, at least one. Running `imports` without them is a config error, so the guard cannot turn off silently |
 
 A custom check under `custom` takes a `pattern` (an extended regular expression, as in `git grep -E`), `paths`, a `message` and optionally `ignoreCase`. It runs by its key, and `all` includes it.
 
@@ -99,6 +99,7 @@ Each repository's `git grep` one-liners and check scripts map to one config key.
 | `lint:intl` | `intl` | Every `Intl.*` constructor fails, `Intl.DisplayNames` and `Intl.PluralRules` included. Allow one with `allow: ["Intl\\.DisplayNames"]` |
 | `lint:colors` | `colors` | `rgb()`, `rgba()`, `hsl()` and `hsla()` fail as well as hex and `oklch()` |
 | `lint:hosts` (with `--and --not -e …`) | `hosts` with `allow` | None |
+| A script without `-I` (all of Slype's) | `binary: true` on that check | None. Without it, binary files are skipped |
 | `lint:radius` | `radius` | None |
 | `lint:sql` and other one-off patterns | `custom` | None |
 | `lint:names` (`packages/lint-names`) | `names` | The contract-name list moves to `allow`. `*.e2e.ts` files are checked unless `exclude` skips them |
