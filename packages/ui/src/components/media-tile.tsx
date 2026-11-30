@@ -204,7 +204,7 @@ const mediaAddTile = variants({
   },
 })
 
-export type MediaAddTileProps = useRender.ComponentProps<"button"> & {
+type MediaAddTileProps = useRender.ComponentProps<"button"> & {
   /** What a click does. */
   label?: ReactNode
 

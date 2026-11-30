@@ -2,12 +2,19 @@ import type { ComponentProps, ReactNode } from "react"
 import { variants } from "../lib/variants"
 import { Favicon } from "./favicon"
 
+function decodeSegment(segment: string) {
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    return segment
+  }
+}
+
 /**
  * A page's URL as a search result shows it: the host, then each path segment after a `›`, with
- * the scheme, a leading `www.`, the query and the hash left out.
- * "https://www.dirstarter.com/categories/design-tools?page=2" reads
- * "dirstarter.com › categories › design-tools". Text that is not an absolute URL comes back as
- * it was given.
+ * the scheme, a leading `www.`, the query and the hash left out, so a category page's URL reads
+ * "dirstarter.com › categories › design-tools". Text that is not an absolute URL comes back as it
+ * was given.
  */
 export function formatSearchUrl(url: string) {
   if (!URL.canParse(url)) return url
@@ -16,14 +23,6 @@ export function formatSearchUrl(url: string) {
   const segments = pathname.split("/").filter(Boolean).map(decodeSegment)
 
   return [hostname.replace(/^www\./i, ""), ...segments].join(" › ")
-}
-
-function decodeSegment(segment: string) {
-  try {
-    return decodeURIComponent(segment)
-  } catch {
-    return segment
-  }
 }
 
 const searchPreview = variants({
