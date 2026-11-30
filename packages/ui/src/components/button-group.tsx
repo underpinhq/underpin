@@ -6,9 +6,8 @@ import { cn } from "../lib/variants"
  * shapes its members: every member after the first drops its left border, so the edge of the one
  * before it is the divider, and the inner corners square off. Edges are translucent, so two
  * borders laid over each other would draw a darker seam. Each member paints its fill inside its
- * border, over the group's surface, so every edge lies on the same colour, and a hovered or
- * pressed fill cannot darken three of a member's edges and not the fourth, which its neighbour
- * draws. The group's corners are a medium button's.
+ * border, over the group's surface, so every edge lies on the same colour, and a hovered fill
+ * cannot darken three of a member's edges and not the fourth, which its neighbour draws. The group's corners are a medium button's.
  *
  * Each member's states stay its own, and `Button` keeps them inside its box when it sits in a
  * group (the `ui-standalone` variant in `styles.css`): no darker edge on hover, no drop on press,

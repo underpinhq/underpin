@@ -235,21 +235,16 @@ describe("Table", () => {
     const [linked, plain] = [...document.querySelectorAll("tbody > tr")]
     expect(linked?.className).toContain("h-13")
     expect(linked?.className).toContain("relative")
-    // The hover fill applies only to a row that holds a row link, and never over the press fill.
-    expect(linked?.className).toContain("has-[[data-row-link]:not(:active)]:hover:bg-canvas")
-    expect(linked?.className).toContain(
-      "has-[[data-press-target]:active:not(:focus-visible)]:bg-fill",
-    )
-    // A focused link keeps the hover fill while pressed, under its focus ring.
+    // The hover fill applies only to a row that holds a row link, and a press adds no fill of its own.
+    expect(linked?.className).toContain("has-[[data-row-link]]:hover:bg-canvas")
+    expect(linked?.className).not.toContain(":active")
     expect(linked?.className).toContain("has-[[data-row-link]:focus-visible]:bg-canvas")
-    expect(linked?.className).not.toContain("has-[[data-row-link]]:hover:bg-canvas")
     expect(linked?.querySelector("[data-row-link]")).not.toBeNull()
     expect(plain?.querySelector("[data-row-link]")).toBeNull()
     expect(plain?.hasAttribute("data-inactive")).toBe(true)
 
     const link = document.querySelector("a")
     expect(link?.className).toContain("after:inset-0")
-    expect(link?.hasAttribute("data-press-target")).toBe(true)
 
     const menu = document.querySelector('[data-slot="actions"] > span')
     expect(menu?.className).toContain("z-10")

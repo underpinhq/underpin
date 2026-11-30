@@ -26,9 +26,9 @@ export const segmentedVariants = variants({
     item: cn(
       interactiveVariants({ interactive: false }),
       "relative z-10 inline-flex items-center justify-center whitespace-nowrap font-medium",
-      // Hover and press darken the label only. The pill alone marks the chosen option, so a
-      // fill under the pointer would read as a second pill beside it while the first one slides.
-      "hover:text-ink active:text-ink",
+      // Hover darkens the label only. The pill alone marks the chosen option, so a fill under
+      // the pointer would read as a second pill beside it while the first one slides.
+      "hover:text-ink",
       // A finger's 40px target, centred on the option and spilling into the row above and
       // below rather than growing the option: a `min-height` here would stretch the pill, and
       // with it the card header the row sits in. Check it on a real phone: a desktop

@@ -9,7 +9,6 @@ import {
   type ReactNode,
   use,
 } from "react"
-import { rowPressClasses } from "../lib/classes"
 import { AlertIcon, ArrowDownIcon, ArrowUpIcon, FilterIcon, RefreshIcon } from "../lib/icons"
 import { cn, variants, type VariantProps } from "../lib/variants"
 import { Button } from "./button"
@@ -106,12 +105,8 @@ const tableRowVariants = variants({
   base: [
     ROW_GRID_CLASSES,
     "group/row relative items-center border-t border-edge-subtle",
-    // Only a row that opens something answers the pointer. The hover fill leaves out a pressed
-    // link: it matches with the same weight as the press fill and comes later in the stylesheet,
-    // so it would hide it. A focused link keeps the hover fill even while pressed, since the press
-    // fill skips it.
-    "has-[[data-row-link]:not(:active)]:hover:bg-canvas has-[[data-row-link]:focus-visible]:bg-canvas",
-    rowPressClasses,
+    // Only a row that opens something answers the pointer, and a press keeps the hover fill.
+    "has-[[data-row-link]]:hover:bg-canvas has-[[data-row-link]:focus-visible]:bg-canvas",
     "data-selected:bg-fill-subtle data-selected:hover:bg-fill-subtle",
     // The cell holding the row link sits on a layer above its neighbours. A faded cell is a
     // stacking context of its own, and a later one would otherwise paint over the link's box.
@@ -422,7 +417,6 @@ export function TableRowLink({ render, className, ...props }: useRender.Componen
     defaultTagName: "a",
     props: {
       "data-row-link": "",
-      "data-press-target": "",
       className: cn(
         "truncate outline-none after:absolute after:inset-0",
         "focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus",
