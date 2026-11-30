@@ -46,6 +46,11 @@
       "types": "./dist/configs/oxfmt.d.ts",
       "default": "./dist/configs/oxfmt.js"
     },
+    "./knip": {
+      "types": "./dist/configs/knip.d.ts",
+      "default": "./dist/configs/knip.js"
+    },
+    "./tsconfig/*": "./configs/tsconfig/*",
     "./commitlint": "./configs/commitlint.json",
     "./semantic-release": "./configs/semantic-release.json",
     "./semantic-release-dry-run": "./configs/semantic-release-dry-run.json",
@@ -67,6 +72,7 @@
   "devDependencies": {
     "@types/bun": "^1.4.3",
     "@types/node": "^26.6.6",
+    "knip": "^6.49.0",
     "oxfmt": "^0.58.0",
     "oxlint": "^1.73.0",
     "typescript": "^6.0.3"
@@ -76,6 +82,7 @@
     "@commitlint/config-conventional": ">=21",
     "conventional-changelog-conventionalcommits": ">=10",
     "eslint-plugin-better-tailwindcss": ">=4",
+    "knip": ">=6",
     "lefthook": ">=2",
     "oxfmt": ">=0.58",
     "oxlint": ">=1.73",
@@ -108,6 +115,9 @@
       "optional": true
     },
     "typescript": {
+      "optional": true
+    },
+    "knip": {
       "optional": true
     }
   },
