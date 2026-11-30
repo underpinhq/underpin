@@ -1,5 +1,11 @@
 import { describe, expect, it } from "bun:test"
-import { buildGrepArgs, countMatches, parseGrepOutput, toJavaScriptPattern } from "./grep.js"
+import {
+  buildGrepArgs,
+  countMatches,
+  MAX_ALLOW_LINE_LENGTH,
+  parseGrepOutput,
+  toJavaScriptPattern,
+} from "./grep.js"
 
 describe("buildGrepArgs", () => {
   it("should search tracked text files with an extended pattern", () => {
@@ -95,8 +101,17 @@ describe("toJavaScriptPattern", () => {
     )
   })
 
+  it("should translate the punctuation and blank classes", () => {
+    const punct = new RegExp(toJavaScriptPattern("^[[:punct:]]+$"))
+    const blank = new RegExp(toJavaScriptPattern("^[[:blank:]]+$"))
+
+    expect(punct.test("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~")).toBe(true)
+    expect(punct.test("a")).toBe(false)
+    expect(blank.test(" \t")).toBe(true)
+  })
+
   it("should keep an unknown class as written", () => {
-    expect(toJavaScriptPattern("[[:graph:]]")).toBe("[[:graph:]]")
+    expect(toJavaScriptPattern("[[:word:]]")).toBe("[[:word:]]")
   })
 
   it("should keep a pattern without classes unchanged", () => {
@@ -119,6 +134,15 @@ describe("countMatches", () => {
     const counts = countMatches('href="https://a.com"', /https:\/\/[a-z.]+/g, [/href="/g])
 
     expect(counts).toEqual({ total: 1, forbidden: 1 })
+  })
+
+  it("should count a line over the length limit as one forbidden match", () => {
+    const line = `${"a".repeat(MAX_ALLOW_LINE_LENGTH)} https://a.com`
+
+    expect(countMatches(line, /https:\/\/[a-z.]+/g, [/a\.com/g])).toEqual({
+      total: 1,
+      forbidden: 1,
+    })
   })
 
   it("should count nothing in a line without a match", () => {

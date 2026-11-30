@@ -22,12 +22,21 @@ const BINARY_MATCH = /^Binary file (.+) matches$/
 const POSIX_CLASSES: Record<string, string> = {
   alnum: "A-Za-z0-9",
   alpha: "A-Za-z",
+  blank: String.raw` \t`,
+  cntrl: String.raw`\x00-\x1f\x7f`,
   digit: "0-9",
+  graph: "!-~",
   lower: "a-z",
+  print: " -~",
+  punct: "!-\\/:-@\\[-`{-~",
   space: String.raw`\s`,
   upper: "A-Z",
   xdigit: "0-9A-Fa-f",
 }
+
+// JavaScript regular expressions backtrack, so an `allow` pattern can take seconds on a very
+// long line, such as minified code. A longer line keeps its finding without `allow`.
+export const MAX_ALLOW_LINE_LENGTH = 4096
 
 /**
  * Translates an extended regular expression, as `git grep -E` reads it, into JavaScript
@@ -67,9 +76,14 @@ export interface MatchCounts {
 }
 
 /**
- * Counts the matches in a line and how many of them no allowed span overlaps.
+ * Counts the matches in a line and how many of them no allowed span overlaps. A line
+ * longer than `MAX_ALLOW_LINE_LENGTH` counts as one forbidden match without being searched.
  */
 export function countMatches(text: string, matches: RegExp, allow: RegExp[]): MatchCounts {
+  if (text.length > MAX_ALLOW_LINE_LENGTH) {
+    return { total: 1, forbidden: 1 }
+  }
+
   const spans = findSpans(text, matches)
   const allowed = allow.flatMap(pattern => findSpans(text, pattern))
   const forbidden = spans.filter(
