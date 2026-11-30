@@ -60,7 +60,7 @@ export interface UnderpinConfig {
 export const CONFIG_FILE = "underpin.config.ts"
 
 // The 0.1 config file, which holds the checks config at its top level.
-export const LEGACY_CONFIG_FILE = "underpin-checks.config.ts"
+const LEGACY_CONFIG_FILE = "underpin-checks.config.ts"
 
 export interface LoadedConfig {
   path: string
