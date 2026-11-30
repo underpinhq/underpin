@@ -306,8 +306,8 @@ export function createNotifications<
     }
   }
 
-  // A call's own preferences page never carries the token: the token names the reader and never
-  // expires, so it stays on the unsubscribe link, where nothing else could take its place.
+  // A call's own preferences page never carries the token, which names the reader and never
+  // expires. Only the unsubscribe link and the shared page carry it.
   function getCallPageUrl(
     callPreferencesUrl: PreferencesUrl,
     target: UnsubscribeTarget,
@@ -318,26 +318,26 @@ export function createNotifications<
     return pageUrl ? resolvePageUrl(pageUrl) : undefined
   }
 
+  function getSharedPageUrl(token: string | undefined): string | undefined {
+    if (!preferencesUrl || !token) {
+      return preferencesUrl
+    }
+
+    return withToken(preferencesUrl, token)
+  }
+
   function getLinks(
     category: NotificationCategory,
     target: UnsubscribeTarget,
     callPreferencesUrl: PreferencesUrl | undefined,
   ): NotificationLinks {
-    const callPageUrl = callPreferencesUrl && getCallPageUrl(callPreferencesUrl, target)
-
-    if (!category.unsubscribable) {
-      const pageUrl = callPreferencesUrl ? callPageUrl : preferencesUrl
-
-      return pageUrl ? { preferencesUrl: pageUrl } : {}
-    }
-
-    const token = createUnsubscribeToken(secret, target)
+    const token = category.unsubscribable ? createUnsubscribeToken(secret, target) : undefined
     const pageUrl = callPreferencesUrl
-      ? callPageUrl
-      : preferencesUrl && withToken(preferencesUrl, token)
+      ? getCallPageUrl(callPreferencesUrl, target)
+      : getSharedPageUrl(token)
 
     return {
-      unsubscribeUrl: withToken(url, token),
+      ...(token && { unsubscribeUrl: withToken(url, token) }),
       ...(pageUrl && { preferencesUrl: pageUrl }),
     }
   }
