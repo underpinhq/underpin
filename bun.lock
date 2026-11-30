@@ -69,7 +69,7 @@
         "underpin-checks": "./bin/underpin-checks.js",
       },
       "dependencies": {
-        "underpin-checks-typescript": "npm:typescript@^5.9.3",
+        "underpin-checks-typescript": "npm:typescript@5.9.3",
       },
       "devDependencies": {
         "@arethetypeswrong/core": "^0.18.5",

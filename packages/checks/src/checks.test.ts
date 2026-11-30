@@ -119,10 +119,15 @@ describe("colors", () => {
 })
 
 describe("hosts", () => {
-  it("should flag absolute URLs except allowed lines", async () => {
+  it("should flag absolute URLs except allowed ones", async () => {
     const findings = await runCheck(
       "hosts",
-      { hosts: { paths: ["src", "index.html"], allow: ["href=", String.raw`\.invalid"`] } },
+      {
+        hosts: {
+          paths: ["src", "index.html"],
+          allow: [String.raw`href="https://[^"]*"`, String.raw`\.invalid"`],
+        },
+      },
       {
         "src/a.tsx":
           'fetch("https://cdn.example.com/a.js")\n<a href="https://example.com">Docs</a>\nconst email = "https://site.invalid"\n',
@@ -131,6 +136,132 @@ describe("hosts", () => {
     )
 
     expect(findings).toEqual(["index.html:1", "src/a.tsx:1"])
+  })
+})
+
+describe("allow", () => {
+  describe("happy paths", () => {
+    it("should pass a line whose every match is allowed", async () => {
+      const findings = await runCheck(
+        "intl",
+        { intl: { allow: [String.raw`Intl\.DisplayNames\(`] } },
+        { "src/a.ts": 'const names = new Intl.DisplayNames("en", { type: "region" })\n' },
+      )
+
+      expect(findings).toEqual([])
+    })
+
+    it("should pass a URL that an allowed host overlaps", async () => {
+      const findings = await runCheck(
+        "hosts",
+        { hosts: { allow: [String.raw`https://api\.revinel\.com`] } },
+        { "src/a.ts": 'const API = "https://api.revinel.com/v1"\n' },
+      )
+
+      expect(findings).toEqual([])
+    })
+
+    it("should pass an allowed match in a case-insensitive check", async () => {
+      const findings = await runCheck(
+        "colors",
+        { colors: { allow: [String.raw`rgb\(0_0_0/0\.05\)`] } },
+        { "src/a.tsx": 'const shadow = "shadow-[0_1px_2px_RGB(0_0_0/0.05)]"\n' },
+      )
+
+      expect(findings).toEqual([])
+    })
+  })
+
+  describe("sad paths", () => {
+    it("should flag a forbidden Intl constructor next to an allowed one", async () => {
+      const findings = await runCheck(
+        "intl",
+        { intl: { allow: [String.raw`Intl\.DisplayNames\(`] } },
+        {
+          "src/a.ts":
+            'const label = new Intl.DisplayNames("en", { type: "currency" }).of(code) + new Intl.NumberFormat("en").format(1)\n',
+        },
+      )
+
+      expect(findings).toEqual(["src/a.ts:1"])
+    })
+
+    it("should flag a third-party URL next to an allowed one", async () => {
+      const findings = await runCheck(
+        "hosts",
+        { hosts: { allow: [String.raw`https://api\.revinel\.com`] } },
+        {
+          "src/a.ts":
+            'const urls = ["https://api.revinel.com/v1", "https://cdn.example.com/a.js"]\n',
+        },
+      )
+
+      expect(findings).toEqual(["src/a.ts:1"])
+    })
+
+    it("should flag a URL when the allowed text only sits next to it", async () => {
+      const findings = await runCheck(
+        "hosts",
+        { hosts: { allow: ["href="] } },
+        { "src/a.tsx": '<a href="https://example.com">Docs</a>\n' },
+      )
+
+      expect(findings).toEqual(["src/a.tsx:1"])
+    })
+
+    it("should flag an issue ID next to an allowed one in the same comment", async () => {
+      const findings = await runCheck(
+        "comments",
+        { comments: { prefixes: ["HS"], allow: ["HS-1([^0-9]|$)"] } },
+        { "src/a.ts": "// HS-1 is the fixture ID.\n// HS-1 replaced HS-340.\n" },
+      )
+
+      expect(findings).toEqual(["src/a.ts:2"])
+    })
+
+    it("should flag a forbidden match of a custom check next to an allowed one", async () => {
+      const findings = await runCheck(
+        "custom",
+        {
+          custom: {
+            custom: {
+              pattern: "console\\.(log|debug)",
+              paths: ["src"],
+              allow: [String.raw`console\.debug`],
+              message: "use the logger",
+            },
+          },
+        },
+        { "src/a.ts": "console.debug(1)\nconsole.debug(1); console.log(2)\n" },
+      )
+
+      expect(findings).toEqual(["src/a.ts:2"])
+    })
+  })
+
+  describe("edge cases", () => {
+    it("should pass a binary file whose every match is allowed", async () => {
+      const findings = await runCheck(
+        "hosts",
+        { hosts: { paths: ["assets"], binary: true, allow: [String.raw`https://fonts\.local`] } },
+        { "assets/font.bin": "\u0000\u0001 https://fonts.local/a\n" },
+      )
+
+      expect(findings).toEqual([])
+    })
+
+    it("should flag a binary file with a forbidden match", async () => {
+      fixture = createFixture({
+        "assets/font.bin": "\u0000\u0001 https://fonts.local/a\nhttps://example.com/b\n",
+      })
+      const config: ChecksConfig = {
+        hosts: { paths: ["assets"], binary: true, allow: [String.raw`https://fonts\.local`] },
+      }
+
+      const result = await findCheck("hosts", config)?.run({ root: fixture.root, config })
+
+      expect(result?.findings.map(finding => finding.file)).toEqual(["assets/font.bin"])
+    })
   })
 })
 
