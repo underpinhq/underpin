@@ -1,15 +1,22 @@
-import { dirname, resolve } from "node:path"
+import { dirname } from "node:path"
 import { parseArgs } from "node:util"
 import type { Check, CheckContext } from "./checks.js"
 import { findCheck, getConfiguredChecks } from "./checks.js"
-import { CONFIG_FILE, findConfigFile, loadConfig } from "./config.js"
+import {
+  CONFIG_FILE,
+  findConfigFile,
+  getConfigFile,
+  LEGACY_CONFIG_FILE,
+  loadConfig,
+} from "./config.js"
 import { ChecksError } from "./errors.js"
 import { formatFinding, pluralize } from "./finding.js"
 
 const HELP = `Usage: underpin-checks <check...|all> [--config <file>]
 
-Runs repository checks configured in ${CONFIG_FILE}, found in the current directory
-or the closest parent. "all" runs every check the config turns on.
+Runs the repository checks configured in the "checks" key of ${CONFIG_FILE}, found
+in the current directory or the closest parent. "all" runs every check the config
+turns on.
 
 Built-in checks:
   comments   Issue IDs, pull request numbers and agent markers in comments
@@ -65,14 +72,21 @@ export async function main(args: string[]): Promise<number> {
     return values.help ? 0 : 2
   }
 
-  const configPath = values.config ? resolve(values.config) : findConfigFile(process.cwd())
+  const configFile = values.config ? getConfigFile(values.config) : findConfigFile(process.cwd())
 
-  if (!configPath) {
+  if (!configFile) {
     console.error(`No ${CONFIG_FILE} found in ${process.cwd()} or its parents.`)
     return 2
   }
 
-  const config = await loadConfig(configPath)
+  if (configFile.legacy) {
+    console.error(
+      `${LEGACY_CONFIG_FILE} is deprecated: move its config into the \`checks\` key of ${CONFIG_FILE}. A later release stops reading it.`,
+    )
+  }
+
+  const config = await loadConfig(configFile)
+  const configPath = configFile.path
   const configured = getConfiguredChecks(config)
 
   if (values.list) {

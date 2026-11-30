@@ -6,4 +6,5 @@ export type {
   GrepCheckOptions,
   ImportsCheckOptions,
   NamesCheckOptions,
+  UnderpinConfig,
 } from "./config.js"

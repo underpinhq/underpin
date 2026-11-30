@@ -1,14 +1,19 @@
-import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test"
+import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:test"
 import { join } from "node:path"
 import { main } from "./cli.js"
 import type { Fixture } from "./testing.js"
 import { createFixture } from "./testing.js"
 
 const CONFIG = `export default {
-  comments: { prefixes: ["HS"] },
-  colors: {},
+  checks: {
+    comments: { prefixes: ["HS"] },
+    colors: {},
+  },
 }
 `
+
+const LEGACY_WARNING =
+  "underpin-checks.config.ts is deprecated: move its config into the `checks` key of underpin.config.ts. A later release stops reading it."
 
 let fixture: Fixture | undefined
 let output: string[]
@@ -26,14 +31,15 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  mock.restore()
   fixture?.cleanup()
   fixture = undefined
 })
 
 function setup(files: Record<string, string>) {
-  fixture = createFixture({ "underpin-checks.config.ts": CONFIG, ...files })
+  fixture = createFixture({ "underpin.config.ts": CONFIG, ...files })
 
-  return join(fixture.root, "underpin-checks.config.ts")
+  return join(fixture.root, "underpin.config.ts")
 }
 
 describe("main", () => {
@@ -80,27 +86,67 @@ describe("main", () => {
     })
 
     it("should exit with 2 for all when the config turns on no checks", async () => {
-      fixture = createFixture({ "underpin-checks.config.ts": "export default {}\n" })
+      fixture = createFixture({ "underpin.config.ts": "export default { checks: {} }\n" })
 
-      expect(await main(["all", "--config", join(fixture.root, "underpin-checks.config.ts")])).toBe(
-        2,
-      )
+      expect(await main(["all", "--config", join(fixture.root, "underpin.config.ts")])).toBe(2)
     })
 
     it("should name the check when it fails without findings", async () => {
       fixture = createFixture({
-        "underpin-checks.config.ts":
-          'export default { custom: { broken: { pattern: "(unclosed", paths: ["src"], message: "x" } } }\n',
+        "underpin.config.ts":
+          'export default { checks: { custom: { broken: { pattern: "(unclosed", paths: ["src"], message: "x" } } } }\n',
         "src/a.ts": "x\n",
       })
 
-      const run = main(["broken", "--config", join(fixture.root, "underpin-checks.config.ts")])
+      const run = main(["broken", "--config", join(fixture.root, "underpin.config.ts")])
 
       expect(run).rejects.toThrow("broken: git grep failed")
     })
 
     it("should exit with 2 without a check name", async () => {
       expect(await main([])).toBe(2)
+    })
+
+    it("should throw a config error when both config files exist", async () => {
+      fixture = createFixture({
+        "underpin.config.ts": CONFIG,
+        "underpin-checks.config.ts": "export default {}\n",
+      })
+      spyOn(process, "cwd").mockReturnValue(fixture.root)
+
+      expect(main(["all"])).rejects.toThrow(
+        "Both underpin.config.ts and underpin-checks.config.ts exist",
+      )
+    })
+  })
+
+  describe("legacy config file", () => {
+    it("should run the legacy file with a deprecation warning", async () => {
+      fixture = createFixture({
+        "underpin-checks.config.ts": "export default { colors: {} }\n",
+        "src/a.ts": "const color = 1\n",
+      })
+      spyOn(process, "cwd").mockReturnValue(fixture.root)
+
+      expect(await main(["all"])).toBe(0)
+      expect(errors).toEqual([LEGACY_WARNING])
+      expect(output).toEqual(["colors: ok"])
+    })
+
+    it("should warn when --config names the legacy file", async () => {
+      fixture = createFixture({ "underpin-checks.config.ts": "export default { colors: {} }\n" })
+
+      await main(["--list", "--config", join(fixture.root, "underpin-checks.config.ts")])
+
+      expect(errors).toEqual([LEGACY_WARNING])
+    })
+
+    it("should not warn for underpin.config.ts", async () => {
+      const config = setup({})
+
+      await main(["--list", "--config", config])
+
+      expect(errors).toEqual([])
     })
   })
 
