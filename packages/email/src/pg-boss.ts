@@ -180,12 +180,12 @@ export interface EmailQueueOptions<Context> extends EmailQueueClientOptions {
   // Runs once the email went out, in this run or an earlier one with the same key, and never for
   // a failed or skipped email. A throw retries the job, so keep it idempotent.
   onSent?: EmailQueueHook<Context>
-  // Runs when the email failed for good, such as to log it: on a `failed` outcome, which
-  // completes the job, and on a `retry` outcome in the last attempt, after which pg-boss marks
-  // the job failed. A throw is logged and never retries the job, so a refusal is never sent again.
+  // Runs when the email failed for good: on a `failed` outcome, which completes the job, and on a
+  // `retry` outcome in the last attempt, after which pg-boss marks the job failed. A throw is
+  // logged and never retries the job, so a refusal is never sent again.
   onFailed?: EmailQueueHook<Context>
-  // Runs before the job throws for a retry, such as to log a channel that threw. The last
-  // attempt runs `onFailed` instead.
+  // Runs before the job throws for a retry. The last attempt runs `onFailed` instead. The queue
+  // logs a failure itself, so neither hook needs to.
   onRetry?: EmailQueueHook<Context>
   // Logs a refusal, exhausted retries, a retry with a cause (such as a channel that threw), a
   // job that holds no queued email and a throw from `onFailed`. Defaults to `console`.

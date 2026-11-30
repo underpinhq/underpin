@@ -18,7 +18,7 @@ export interface QueuedNotificationProps<Context> {
 
 // Channels with an `email` channel that takes the queue's rendered message, such as
 // `createEmailChannel(emailDelivery)`.
-export type EmailQueueChannels = NotificationChannels & {
+export interface EmailQueueChannels extends NotificationChannels {
   email: NotificationChannel<QueuedEmailContent>
 }
 
