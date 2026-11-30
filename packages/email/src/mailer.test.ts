@@ -241,6 +241,27 @@ describe("createMailer", () => {
     )
   })
 
+  describe("loggers", () => {
+    it("takes a logger whose details are a record, such as one that serializes err", () => {
+      type LogContext = Record<string, unknown> & { err?: unknown }
+      const recordLogger = {
+        info: (_message: string, _context?: LogContext) => {},
+        warn: (_message: string, _context?: LogContext) => {},
+      }
+
+      expect(createTestMailer({ logger: recordLogger }).trySend).toBeFunction()
+    })
+
+    it("still takes a logger whose details are any object", () => {
+      const objectLogger = {
+        info: (_message: string, _details: object) => {},
+        warn: (_message: string, _details: object) => {},
+      }
+
+      expect(createTestMailer({ logger: objectLogger }).trySend).toBeFunction()
+    })
+  })
+
   describe("dry runs", () => {
     it("resolves from trySend without calling the transport", async () => {
       expect(await createTestMailer({ dryRun: true }).trySend(message)).toEqual({

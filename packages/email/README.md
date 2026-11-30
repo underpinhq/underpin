@@ -291,7 +291,7 @@ export const emailQueue = createEmailQueue({
       await markReminderSent(email.context.reminderId)
     }
   },
-  onFailed: (email, outcome) => logger.error("Email refused", { type: email.type, code: outcome.error?.code }),
+  logger,
 })
 
 // At boot, after `boss.start()`: creates or updates the queue, then starts a worker.
@@ -314,17 +314,76 @@ Each job resolves one of these, through the delivery table's statuses:
 | No queued email in the payload | Logs an error and completes. A retry would read the same payload. |
 | `skipped`, or `duplicate` of a skipped row | Completes. Nothing was sent. |
 
-`onSent` never runs for a failed or skipped email. When it throws, the job retries, and the next run resolves `duplicate` and calls `onSent` again, so keep it idempotent. A throw from `onFailed` is logged through `logger` (`console` by default) and never retries the job, so a refused email is never sent again. After the last attempt of a retryable failure, the delivery row stays `pending`. Query those rows for stuck emails.
+`onSent` never runs for a failed or skipped email. When it throws, the job retries, and the next run resolves `duplicate` and calls `onSent` again, so keep it idempotent. A throw from `onFailed` is logged and never retries the job, so a refused email is never sent again. After the last attempt of a retryable failure, the delivery row stays `pending`. Query those rows for stuck emails.
+
+**Logging.** The queue logs through `logger` (`console` by default) with `logger.error(message, details)`. Any logger that takes the message first and a record of details fits, and a cause sits under `err`, the key pino serializes:
+
+| Message | When |
+| --- | --- |
+| `Email refused, not retrying` | The outcome is `failed`. |
+| `Email retries exhausted` | The last attempt resolves `retry`. |
+| `Email send threw, retrying` | An earlier attempt resolves `retry` with a `cause`, such as a notification channel that threw. A plain retry, such as a throttled send, logs nothing until its last attempt. |
+| `Email job holds no queued email` | The payload is not a queued email. |
+| `Email onFailed hook failed` | `onFailed` threw. |
+
+The details hold `queue`, `type`, the error `code` and `err` when the outcome has them, never the recipient. So `onFailed` and `onRetry` are for side effects, not for logging.
 
 **One job per batch.** `work(boss)` fetches one job at a time with its metadata (`batchSize: 1`, `includeMetadata: true`), whatever options you pass. In pg-boss 12, a throw fails every job in a batch, so a retry for one email would send the others again and spend their retries. An app that calls `emailQueue.handler` from its own worker must keep the batch size at 1, and should pass jobs with `retryCount` and `retryLimit`, or call `emailQueue.handle(data, { isFinalAttempt })`, so `onFailed` runs on the last attempt.
 
-**Dedupe keys.** `occasion` names what the email is about and which round of it, such as `${ad.id}-round-2`. The key is the template, the URI-encoded occasion and the address in lower case (`ad-approved:ad_1-round-2:owner@example.net`), so a rerun of the same round sends nobody a second copy, and a new round sends again. A key without a round blocks every later email of that kind for good. Pass `dedupeKey` in place of `occasion` to keep keys an app already stores.
+**Dedupe keys.** `occasion` names what the email is about and which round of it, such as `${ad.id}-round-2`. The key is the template, the URI-encoded occasion and the address in lower case (`ad-approved:ad_1-round-2:owner@example.net`), so a rerun of the same round sends nobody a second copy, and a new round sends again. A key without a round blocks every later email of that kind for good. Pass `dedupeKey` in place of `occasion` to keep keys an app already stores. An app whose stored keys follow another format passes `formatDedupeKey`, which builds the key from `{ type, occasion, to, email }`:
+
+```ts
+createEmailQueue({
+  templates,
+  delivery: emailDelivery,
+  formatDedupeKey: ({ type, occasion, email }) => `${type}-${occasion}-${email.toLowerCase()}`,
+})
+```
+
+Changing the format for a live queue changes every key, so an email already sent under the old key sends again.
 
 **Retries.** The queue's retry options (`emailQueue.retryOptions`) default to six retries a minute apart and doubling, with each run expiring after 15 minutes. pg-boss jitters each wait between half and all of its nominal length, so the retries span 63 to 126 minutes. The shortest span must exceed the delivery helper's `staleAfterMs`, or a row a crashed worker left `sending` uses up every retry. `createEmailQueue` raises the delay to fit a longer `retry.staleAfterMs`, and throws a `RangeError` for a `retry.retryDelay` that is too short. `emailQueue.retryWindow.maxLifetimeMs` is the longest a job can live (231 minutes with the defaults). A claim that waits for an email's outcome, such as a "notified" flag, must outlast it.
 
-**Payload changes.** Jobs an older release queued may still run after a deploy. Give a new payload format a new queue `name`, such as `email.send.v2`, and keep the old worker until its queue drains. A job whose template the running release does not know throws, so it retries until a release that knows it picks it up.
+**Payload changes.** Jobs an older release queued may still run after a deploy. Give a new payload format a new queue `name`, such as `email.send.v2`, and keep the old worker until its queue drains. A job whose template the running release does not know throws, so it retries until a release that knows it picks it up. For a small change, `readPayload` upgrades each job's data before the queue checks it, and `getTemplate` fills a field the old payload lacks:
 
-**Other sends.** `send(email, content)` sends a job another way, such as through `@underpin/notifications`, and returns `undefined` to use `delivery`. `content` is the rendered message without `to`. An app that wraps pg-boss in its own job registry calls `emailQueue.createJob(template, props, options)` for the payload, `emailQueue.handle(job.data)` in its handler, and passes `emailQueue.retryOptions` to its queue.
+```ts
+createEmailQueue({
+  templates,
+  delivery: emailDelivery,
+  readPayload: (data, { getTemplate }) => {
+    if (!isOldPayload(data)) return data
+
+    return { ...data, subject: getTemplate(data.type)?.subject?.(data.props as never) }
+  },
+})
+```
+
+`emailQueue.getTemplate(type)` returns the template for an `emailType` outside a job too, or `undefined` for one the queue does not send.
+
+**Queue settings and tracing.** `queue` passes pg-boss queue settings, such as `heartbeatSeconds`, to `createQueue` and `updateQueue` next to the retry options. It leaves out the retry options, which `retry` sets, and `retryDelayMax`, which would cut the retry window short. `wrapRun` wraps each run `work` starts, so an app can open a span and report a throw. Call `run` once and rethrow what it throws, since a throw retries the job:
+
+```ts
+createEmailQueue({
+  templates,
+  delivery: emailDelivery,
+  queue: { heartbeatSeconds: 30 },
+  wrapRun: (run, { queue, jobId, type, attempt, isFinalAttempt }) =>
+    tracer.startActiveSpan(`job ${queue}`, async span => {
+      try {
+        await run()
+      } catch (error) {
+        reportError(error, { jobId, type, attempt })
+        throw error
+      } finally {
+        span.end()
+      }
+    }),
+})
+```
+
+**Enqueue-only processes.** `createEmailQueueClient({ templates, name, retry, formatDedupeKey })` takes the same options without `delivery` and returns `name`, `retryOptions`, `retryWindow`, `getTemplate`, `createJob` and `enqueue`. Use it in a process that queues email but runs no worker, such as an API package that must not import the mailer. Give it the same options as the worker's queue, so both build the same keys.
+
+**Other sends.** `send(email, content)` sends a job another way and returns `undefined` to use `delivery`. `content` is the rendered message without `to`. `@underpin/notifications/pg-boss` builds this hook for emails a reader can turn off (see [With the email queue](../notifications#with-the-email-queue)). An app that wraps pg-boss in its own job registry calls `emailQueue.createJob(template, props, options)` for the payload, `emailQueue.handle(job.data)` in its handler, and passes `emailQueue.retryOptions` to its queue.
 
 ## Errors
 
@@ -341,7 +400,7 @@ try {
 }
 ```
 
-Both `send` and `trySend` log a failed send with `logger.warn`, using the same safe fields. With `dryRun` set, they log the full message with `logger.info` instead of calling the transport. The logger defaults to `console`, and any object with `info` and `warn` methods works.
+Both `send` and `trySend` log a failed send with `logger.warn`, using the same safe fields. With `dryRun` set, they log the full message with `logger.info` instead of calling the transport. The logger defaults to `console`. Any object whose `info` and `warn` take the message first and a record of details works.
 
 ## Mailpit
 

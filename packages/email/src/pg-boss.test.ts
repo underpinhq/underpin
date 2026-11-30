@@ -10,6 +10,7 @@ import {
 } from "~/index"
 import {
   createEmailQueue,
+  createEmailQueueClient,
   type EmailQueueSender,
   EmailRetryError,
   type EmailQueueOptions,
@@ -105,6 +106,7 @@ describe("createEmailQueue", () => {
     return createEmailQueue<ReminderContext>({
       templates: [Reminder, Receipt],
       delivery,
+      logger: { error: () => {} },
       onSent: email => {
         effects.push(`sent:${email.context?.subscriptionId}`)
       },
@@ -336,7 +338,7 @@ describe("createEmailQueue", () => {
       const outcome = await queue.handle(createReminderJob())
 
       expect(outcome?.status).toBe("failed")
-      expect(errors).toEqual(["Email onFailed hook failed"])
+      expect(errors).toEqual(["Email refused, not retrying", "Email onFailed hook failed"])
     })
 
     it("never runs onSent for a skipped email", async () => {
@@ -483,6 +485,320 @@ describe("createEmailQueue", () => {
         'update:{"retryLimit":6,"retryDelay":60,"retryBackoff":true,"expireInSeconds":900}',
       ])
     })
+  })
+
+  describe("logging", () => {
+    function createLoggedQueue(options: Partial<EmailQueueOptions<ReminderContext>> = {}) {
+      const logs: [string, Record<string, unknown>][] = []
+      const queue = createTestQueue({
+        logger: { error: (message, details) => void logs.push([message, details]) },
+        ...options,
+      })
+
+      return { queue, logs }
+    }
+
+    it("logs a refusal with its code, apart from exhausted retries", async () => {
+      results = [refused]
+      const { queue, logs } = createLoggedQueue()
+
+      await queue.handle(createReminderJob())
+
+      expect(logs).toEqual([
+        [
+          "Email refused, not retrying",
+          { queue: "email.send", type: "ad-reminder", code: "ses-rejected" },
+        ],
+      ])
+    })
+
+    it("logs exhausted retries on the last attempt only", async () => {
+      results = [throttled, throttled]
+      const { queue, logs } = createLoggedQueue()
+      const job = createReminderJob()
+
+      await queue.handle(job).catch(() => {})
+      await queue.handle(job, { isFinalAttempt: true }).catch(() => {})
+
+      expect(logs).toEqual([
+        [
+          "Email retries exhausted",
+          { queue: "email.send", type: "ad-reminder", code: "throttled" },
+        ],
+      ])
+    })
+
+    it("logs a retry with a cause, such as a channel that threw, under err", async () => {
+      const cause = new Error("Connection lost")
+      const { queue, logs } = createLoggedQueue({
+        send: () => Promise.resolve({ status: "retry", error: { code: "channel-error" }, cause }),
+      })
+
+      await queue.handle(createReminderJob()).catch(() => {})
+
+      expect(logs).toEqual([
+        [
+          "Email send threw, retrying",
+          { queue: "email.send", type: "ad-reminder", code: "channel-error", err: cause },
+        ],
+      ])
+    })
+
+    it("logs a throw from onFailed under err", async () => {
+      results = [refused]
+      const error = new Error("Hook failed")
+      const { queue, logs } = createLoggedQueue({
+        onFailed: () => {
+          throw error
+        },
+      })
+
+      await queue.handle(createReminderJob())
+
+      expect(logs[1]).toEqual([
+        "Email onFailed hook failed",
+        { queue: "email.send", type: "ad-reminder", err: error },
+      ])
+    })
+
+    it("logs nothing for a sent email", async () => {
+      const { queue, logs } = createLoggedQueue()
+
+      await queue.handle(createReminderJob())
+
+      expect(logs).toEqual([])
+    })
+  })
+
+  describe("payloads and templates", () => {
+    it("returns the template for an email type, and undefined for an unknown one", () => {
+      const queue = createTestQueue()
+
+      expect(queue.getTemplate("ad-reminder")).toBe(Reminder as EmailTemplate<never>)
+      expect(queue.getTemplate("renamed")).toBeUndefined()
+    })
+
+    it("reads each payload through readPayload before checking it", async () => {
+      const queue = createTestQueue({
+        readPayload: (data, { getTemplate }) => {
+          const { type, props } = data as { type: string; props: ReminderProps }
+          const subject = getTemplate(type)?.subject?.(props as never)
+
+          return { ...(data as object), subject }
+        },
+      })
+      const { subject: _subject, ...legacy } = createReminderJob()
+
+      const outcome = await queue.handle(legacy)
+
+      expect(outcome?.status).toBe("sent")
+      expect(sent[0]?.subject).toBe("Your ad on example.net")
+    })
+  })
+
+  describe("work", () => {
+    function createBoss(queue: object | null = null) {
+      const calls: [string, object?][] = []
+      let handler: ((jobs: object[]) => Promise<void>) | undefined
+      const boss = {
+        async getQueue() {
+          return queue
+        },
+        async createQueue(_name: string, options: object) {
+          calls.push(["create", options])
+        },
+        async updateQueue(_name: string, options: object) {
+          calls.push(["update", options])
+        },
+        async work(_name: string, options: object, work: typeof handler) {
+          calls.push(["work", options])
+          handler = work
+          return "worker_1"
+        },
+      }
+
+      return { boss: boss as never, calls, run: (jobs: object[]) => handler?.(jobs) }
+    }
+
+    it("passes queue settings such as heartbeatSeconds to createQueue and updateQueue", async () => {
+      const created = createBoss()
+      const updated = createBoss({ name: "email.send" })
+      const queue = createTestQueue({ queue: { heartbeatSeconds: 30 } })
+
+      await queue.work(created.boss)
+      await queue.work(updated.boss)
+
+      expect(created.calls[0]).toEqual(["create", { heartbeatSeconds: 30, ...queue.retryOptions }])
+      expect(updated.calls[0]).toEqual(["update", { heartbeatSeconds: 30, ...queue.retryOptions }])
+    })
+
+    it("keeps the retry options over a queue setting that names one", async () => {
+      const { boss, calls } = createBoss()
+      const settings = { heartbeatSeconds: 30, retryLimit: 1 } as never
+      const queue = createTestQueue({ queue: settings })
+
+      await queue.work(boss)
+
+      expect(calls[0]?.[1]).toMatchObject({ retryLimit: 6 })
+    })
+
+    it("keeps one job per batch whatever the worker options say", async () => {
+      const { boss, calls } = createBoss()
+
+      await createTestQueue().work(boss, { batchSize: 5 } as never)
+
+      expect(calls[1]?.[1]).toMatchObject({ batchSize: 1, includeMetadata: true })
+    })
+
+    it("wraps each run in wrapRun with the job's metadata", async () => {
+      const runs: object[] = []
+      const { boss, run } = createBoss()
+      const queue = createTestQueue({
+        wrapRun: async (send, info) => {
+          runs.push(info)
+          await send()
+        },
+      })
+
+      await queue.work(boss)
+      await run([{ id: "job_1", data: createReminderJob(), retryCount: 2, retryLimit: 6 }])
+
+      expect(runs).toEqual([
+        {
+          queue: "email.send",
+          jobId: "job_1",
+          type: "ad-reminder",
+          attempt: 3,
+          isFinalAttempt: false,
+        },
+      ])
+      expect(sent).toHaveLength(1)
+    })
+
+    it("lets wrapRun see a retry's throw and rethrow it", async () => {
+      results = [throttled]
+      const errors: unknown[] = []
+      const { boss, run } = createBoss()
+      const queue = createTestQueue({
+        wrapRun: async send => {
+          try {
+            await send()
+          } catch (error) {
+            errors.push(error)
+            throw error
+          }
+        },
+      })
+
+      await queue.work(boss)
+      const result = run([{ data: createReminderJob(), retryCount: 0, retryLimit: 6 }])
+
+      expect(result).rejects.toBeInstanceOf(EmailRetryError)
+      await result?.catch(() => {})
+      expect(errors).toHaveLength(1)
+    })
+
+    it("marks the last attempt in wrapRun's info", async () => {
+      const runs: object[] = []
+      const { boss, run } = createBoss()
+      const queue = createTestQueue({
+        wrapRun: async (send, info) => {
+          runs.push(info)
+          await send()
+        },
+      })
+
+      await queue.work(boss)
+      await run([{ data: { invalid: true }, retryCount: 6, retryLimit: 6 }])
+
+      expect(runs).toEqual([{ queue: "email.send", attempt: 7, isFinalAttempt: true }])
+    })
+  })
+})
+
+describe("createEmailQueueClient", () => {
+  it("builds the same job as the queue, without a delivery", () => {
+    const client = createEmailQueueClient<ReminderContext>({ templates: [Reminder] })
+    const options = { to: "Owner@Example.net", occasion: "sub_1-2026-11-30" }
+
+    expect(client.createJob(Reminder, { domain: "example.net" }, options)).toEqual({
+      type: "ad-reminder",
+      props: { domain: "example.net" },
+      to: "Owner@Example.net",
+      subject: "Your ad on example.net",
+      dedupeKey: "ad-reminder:sub_1-2026-11-30:owner@example.net",
+    })
+  })
+
+  it("enqueues on the named queue with the retry options", async () => {
+    const calls: [string, object][] = []
+    const client = createEmailQueueClient({ name: "email.send.v2", templates: [Reminder] })
+    const boss = {
+      async send(name: string, _data: object, options: object) {
+        calls.push([name, options])
+        return "job_1"
+      },
+    }
+
+    await client.enqueue(
+      boss,
+      Reminder,
+      { domain: "example.net" },
+      {
+        to: "a@example.net",
+        occasion: "sub_1",
+      },
+    )
+
+    expect(calls).toEqual([["email.send.v2", client.retryOptions]])
+  })
+
+  it("formats the dedupe key with formatDedupeKey", () => {
+    const client = createEmailQueueClient({
+      templates: [Reminder],
+      formatDedupeKey: ({ type, occasion, email }) => `${type}-${occasion}-${email.toLowerCase()}`,
+    })
+
+    const job = client.createJob(
+      Reminder,
+      { domain: "example.net" },
+      {
+        to: { email: "Owner@Example.net", name: "Owner" },
+        occasion: "ad_1-1700000000000",
+      },
+    )
+
+    expect(job.dedupeKey).toBe("ad-reminder-ad_1-1700000000000-owner@example.net")
+  })
+
+  it("keeps a dedupeKey as given, without formatDedupeKey", () => {
+    const client = createEmailQueueClient({
+      templates: [Reminder],
+      formatDedupeKey: () => "formatted",
+    })
+
+    const job = client.createJob(
+      Reminder,
+      { domain: "example.net" },
+      {
+        to: "a@example.net",
+        dedupeKey: "kept",
+      },
+    )
+
+    expect(job.dedupeKey).toBe("kept")
+  })
+
+  it("returns the template for an email type", () => {
+    const client = createEmailQueueClient({ templates: [Reminder] })
+
+    expect(client.getTemplate("ad-reminder")).toBe(Reminder as EmailTemplate<never>)
+  })
+
+  it("throws for two templates with the same type", () => {
+    expect(() => createEmailQueueClient({ templates: [Reminder, Reminder] })).toThrow(
+      'Two email templates have the type "ad-reminder".',
+    )
   })
 })
 

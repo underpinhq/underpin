@@ -236,6 +236,68 @@ describe("createNotifications", () => {
         )
       })
 
+      it("links this call's preferencesUrl in place of the shared one, with the token", async () => {
+        const notifications = createTestNotifications("https://app.example.com/settings/emails")
+
+        await notifications.notify(defineNoTraffic(notifications), {
+          ...input,
+          preferencesUrl: "https://app.example.com/ws_1/settings/notifications",
+        })
+
+        expect(sent[0]?.text).toContain(
+          "Manage emails: https://app.example.com/ws_1/settings/notifications?token=",
+        )
+      })
+
+      it("builds this call's preferencesUrl from the target", async () => {
+        const notifications = createTestNotifications()
+
+        await notifications.notify(defineNoTraffic(notifications), {
+          ...input,
+          preferencesUrl: ({ scope, channel }) => `https://app.example.com/${scope}/${channel}`,
+        })
+
+        expect(sent[0]?.text).toContain(
+          "Manage emails: https://app.example.com/site_1/email?token=",
+        )
+      })
+
+      it("links no preferences page when this call's function returns undefined", async () => {
+        const notifications = createTestNotifications("https://app.example.com/settings/emails")
+
+        await notifications.notify(defineNoTraffic(notifications), {
+          ...input,
+          preferencesUrl: () => undefined,
+        })
+
+        expect(sent[0]?.text).toEndWith("Manage emails: undefined")
+        expect(sent[0]?.headers?.["List-Unsubscribe"]).toStartWith("<https://app.example.com/")
+      })
+
+      it("links this call's preferencesUrl without a token where the category cannot be turned off", async () => {
+        const notifications = createTestNotifications()
+        const links: unknown[] = []
+        const receipt = notifications.define({
+          id: "receipt",
+          category: "billing",
+          channels: {
+            email: (_props: object, typeLinks) => {
+              links.push(typeLinks)
+              return { subject: "Your receipt", text: "Paid." }
+            },
+          },
+        })
+
+        await notifications.notify(receipt, {
+          recipient,
+          props: {},
+          dedupeKey: "receipt-in_1",
+          preferencesUrl: "https://app.example.com/settings/billing",
+        })
+
+        expect(links).toEqual([{ preferencesUrl: "https://app.example.com/settings/billing" }])
+      })
+
       it("sends a category that cannot be turned off without unsubscribe headers", async () => {
         const notifications = createTestNotifications()
         await notifications.setPreference("user_1", {

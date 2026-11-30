@@ -18,9 +18,10 @@ export type MailerSentResult = Extract<MailerSendResult, { status: "accepted" | 
 
 export type MailerFailedResult = Exclude<EmailSendResult, { status: "accepted" }>
 
+// `console` fits, and so does any logger that takes the message first and a record of details.
 export interface MailerLogger {
-  info(message: string, details: object): void
-  warn(message: string, details: object): void
+  info(message: string, details: Record<string, unknown>): void
+  warn(message: string, details: Record<string, unknown>): void
 }
 
 export interface MailerOptions {
@@ -81,7 +82,7 @@ export function createMailer({
     }
 
     if (dryRun) {
-      logger.info("Email not sent (dry run)", email)
+      logger.info("Email not sent (dry run)", { ...email })
       return { status: "skipped" }
     }
 
