@@ -64,7 +64,7 @@
     },
     "packages/checks": {
       "name": "@underpin/checks",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "bin": {
         "underpin-checks": "./bin/underpin-checks.js",
       },
@@ -81,7 +81,7 @@
     },
     "packages/config": {
       "name": "@underpin/config",
-      "version": "1.12.4",
+      "version": "1.13.0",
       "bin": {
         "kodeks": "./bin/underpin.js",
         "underpin": "./bin/underpin.js",
@@ -121,7 +121,7 @@
     },
     "packages/email": {
       "name": "@underpin/email",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "dependencies": {
         "@aws-sdk/client-sesv2": "^3.1177.0",
       },
@@ -183,7 +183,7 @@
     },
     "packages/notifications": {
       "name": "@underpin/notifications",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "devDependencies": {
         "@arethetypeswrong/core": "^0.18.5",
         "@types/bun": "^1.2.21",
