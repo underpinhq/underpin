@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "bun:test"
+import { beforeEach, describe, expect, it, spyOn } from "bun:test"
 import {
   createEmailDelivery,
   type EmailDeliveryRecord,
@@ -234,6 +234,99 @@ describe("createNotifications", () => {
         expect(sent[0]?.text).toEndWith(
           `Manage emails: https://app.example.com/settings/emails?token=${token}`,
         )
+      })
+
+      it("links this call's preferencesUrl in place of the shared one, without the token", async () => {
+        const notifications = createTestNotifications("https://app.example.com/settings/emails")
+
+        await notifications.notify(defineNoTraffic(notifications), {
+          ...input,
+          preferencesUrl: "https://app.example.com/ws_1/settings/notifications",
+        })
+
+        expect(sent[0]?.text).toEndWith(
+          "Manage emails: https://app.example.com/ws_1/settings/notifications",
+        )
+        expect(sent[0]?.headers?.["List-Unsubscribe"]).toContain("?token=")
+      })
+
+      it("builds this call's preferencesUrl from the target", async () => {
+        const notifications = createTestNotifications()
+
+        await notifications.notify(defineNoTraffic(notifications), {
+          ...input,
+          preferencesUrl: ({ scope, channel }) => `https://app.example.com/${scope}/${channel}`,
+        })
+
+        expect(sent[0]?.text).toEndWith("Manage emails: https://app.example.com/site_1/email")
+      })
+
+      it("resolves a path in this call's preferencesUrl against the unsubscribe URL", async () => {
+        const notifications = createTestNotifications()
+
+        await notifications.notify(defineNoTraffic(notifications), {
+          ...input,
+          preferencesUrl: "/ws_1/settings/notifications",
+        })
+
+        expect(sent[0]?.text).toEndWith(
+          "Manage emails: https://app.example.com/ws_1/settings/notifications",
+        )
+      })
+
+      it("leaves out a preferencesUrl that does not parse, warns once and still sends", async () => {
+        const warn = spyOn(console, "warn").mockImplementation(() => {})
+        const notifications = createTestNotifications()
+        const type = defineNoTraffic(notifications)
+
+        const first = await notifications.notify(type, { ...input, preferencesUrl: "https://" })
+        await notifications.notify(type, {
+          ...input,
+          dedupeKey: "no-traffic-site_2",
+          preferencesUrl: "https://",
+        })
+        const warnings = warn.mock.calls.length
+        warn.mockRestore()
+
+        expect(first.email?.status).toBe("sent")
+        expect(sent[0]?.text).toEndWith("Manage emails: undefined")
+        expect(warnings).toBe(1)
+      })
+
+      it("links no preferences page when this call's function returns undefined", async () => {
+        const notifications = createTestNotifications("https://app.example.com/settings/emails")
+
+        await notifications.notify(defineNoTraffic(notifications), {
+          ...input,
+          preferencesUrl: () => undefined,
+        })
+
+        expect(sent[0]?.text).toEndWith("Manage emails: undefined")
+        expect(sent[0]?.headers?.["List-Unsubscribe"]).toStartWith("<https://app.example.com/")
+      })
+
+      it("links this call's preferencesUrl without a token where the category cannot be turned off", async () => {
+        const notifications = createTestNotifications()
+        const links: unknown[] = []
+        const receipt = notifications.define({
+          id: "receipt",
+          category: "billing",
+          channels: {
+            email: (_props: object, typeLinks) => {
+              links.push(typeLinks)
+              return { subject: "Your receipt", text: "Paid." }
+            },
+          },
+        })
+
+        await notifications.notify(receipt, {
+          recipient,
+          props: {},
+          dedupeKey: "receipt-in_1",
+          preferencesUrl: "https://app.example.com/settings/billing",
+        })
+
+        expect(links).toEqual([{ preferencesUrl: "https://app.example.com/settings/billing" }])
       })
 
       it("sends a category that cannot be turned off without unsubscribe headers", async () => {

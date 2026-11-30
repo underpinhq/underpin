@@ -38,12 +38,22 @@ export interface NotificationLinks {
 
 export type NotificationStatus = "sent" | "skipped" | "duplicate" | "failed" | "retry"
 
+// The status of a channel's own record, such as an email delivery row.
+export type NotificationDeliveryStatus = "pending" | "sending" | "sent" | "failed" | "skipped"
+
 export interface NotificationOutcome {
   status: NotificationStatus
   error?: { code: string }
+  // The channel's record when it has one. The email channel passes the delivery row through, so
+  // the outcome fits `EmailSendOutcome` from `@underpin/email` as is.
+  delivery?: { status: NotificationDeliveryStatus }
   // What a channel threw, when it threw instead of resolving. The outcome is then `retry`.
   cause?: unknown
 }
+
+// A preferences page URL, or a function that builds one for the target and returns `undefined`
+// for no link.
+export type PreferencesUrl = string | ((target: UnsubscribeTarget) => string | undefined)
 
 export interface NotificationMessage<Content> {
   type: string
@@ -136,6 +146,10 @@ export interface NotifyInput<Props> {
   dedupeKey: string
   // Narrows the preference to one scope, such as a site ID.
   scope?: string
+  // The preferences page for this notification's links, in place of `unsubscribe.preferencesUrl`,
+  // such as a page per workspace. Unlike the shared one, it never gets the unsubscribe token. A
+  // path resolves against `unsubscribe.url`. `handleUnsubscribe` still redirects to the shared one.
+  preferencesUrl?: PreferencesUrl
 }
 
 export type NotifyResult<Channels extends NotificationChannels> = {
@@ -277,16 +291,54 @@ export function createNotifications<
     return channel as NotificationChannel<unknown>
   }
 
-  function getLinks(category: NotificationCategory, target: UnsubscribeTarget): NotificationLinks {
-    if (!category.unsubscribable) {
-      return preferencesUrl ? { preferencesUrl } : {}
+  let hasWarnedOfPageUrl = false
+
+  // Resolves a path against the unsubscribe URL. A URL that does not parse drops the link, since
+  // throwing would retry the notification until its retries run out.
+  function resolvePageUrl(pageUrl: string): string | undefined {
+    try {
+      return new URL(pageUrl, url).toString()
+    } catch {
+      if (!hasWarnedOfPageUrl) {
+        hasWarnedOfPageUrl = true
+        console.warn("A notification preferencesUrl is not a valid URL, so its link is left out.")
+      }
+    }
+  }
+
+  // A call's own preferences page never carries the token, which names the reader and never
+  // expires. Only the unsubscribe link and the shared page carry it.
+  function getCallPageUrl(
+    callPreferencesUrl: PreferencesUrl,
+    target: UnsubscribeTarget,
+  ): string | undefined {
+    const pageUrl =
+      typeof callPreferencesUrl === "function" ? callPreferencesUrl(target) : callPreferencesUrl
+
+    return pageUrl ? resolvePageUrl(pageUrl) : undefined
+  }
+
+  function getSharedPageUrl(token: string | undefined): string | undefined {
+    if (!preferencesUrl || !token) {
+      return preferencesUrl
     }
 
-    const token = createUnsubscribeToken(secret, target)
+    return withToken(preferencesUrl, token)
+  }
+
+  function getLinks(
+    category: NotificationCategory,
+    target: UnsubscribeTarget,
+    callPreferencesUrl: PreferencesUrl | undefined,
+  ): NotificationLinks {
+    const token = category.unsubscribable ? createUnsubscribeToken(secret, target) : undefined
+    const pageUrl = callPreferencesUrl
+      ? getCallPageUrl(callPreferencesUrl, target)
+      : getSharedPageUrl(token)
 
     return {
-      unsubscribeUrl: withToken(url, token),
-      ...(preferencesUrl && { preferencesUrl: withToken(preferencesUrl, token) }),
+      ...(token && { unsubscribeUrl: withToken(url, token) }),
+      ...(pageUrl && { preferencesUrl: pageUrl }),
     }
   }
 
@@ -301,7 +353,13 @@ export function createNotifications<
 
   async function notify<Props>(
     type: NotificationType<Props, Channels, CategoryId>,
-    { recipient, props, dedupeKey, scope = "" }: NotifyInput<Props>,
+    {
+      recipient,
+      props,
+      dedupeKey,
+      scope = "",
+      preferencesUrl: callPreferencesUrl,
+    }: NotifyInput<Props>,
   ): Promise<NotifyResult<Channels>> {
     const category = getCategory(type.category)
     const rows = category.unsubscribable ? await preferences.list(recipient.userId) : []
@@ -323,12 +381,13 @@ export function createNotifications<
           return await channel.skip({ ...base, reason: DISABLED_REASON })
         }
 
-        const links = getLinks(category, {
+        const target = {
           userId: recipient.userId,
           category: category.id,
           channel: channelId,
           scope,
-        })
+        }
+        const links = getLinks(category, target, callPreferencesUrl)
         const content = (build as (props: Props, links: NotificationLinks) => unknown)(props, links)
 
         return await channel.deliver({ ...base, content, links })

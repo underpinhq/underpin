@@ -55,7 +55,7 @@ export interface SesTransportOptions {
   credentials?: SESv2ClientConfig["credentials"]
 }
 
-interface EmailEnvelope<Recipient> {
+export interface EmailEnvelope<Recipient> {
   from: Recipient
   to: Recipient | readonly Recipient[]
   subject: string
@@ -66,12 +66,12 @@ interface EmailEnvelope<Recipient> {
   headers?: Readonly<Record<string, string>>
 }
 
-interface HtmlEmail<Recipient> extends EmailEnvelope<Recipient> {
+export interface HtmlEmail<Recipient> extends EmailEnvelope<Recipient> {
   html: string
   text?: string
 }
 
-interface TextEmail<Recipient> extends EmailEnvelope<Recipient> {
+export interface TextEmail<Recipient> extends EmailEnvelope<Recipient> {
   html?: string
   text: string
 }

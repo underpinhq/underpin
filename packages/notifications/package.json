@@ -39,6 +39,10 @@
       "types": "./dist/prisma.d.ts",
       "default": "./dist/prisma.js"
     },
+    "./pg-boss": {
+      "types": "./dist/pg-boss.d.ts",
+      "default": "./dist/pg-boss.js"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -52,8 +56,11 @@
   "devDependencies": {
     "@arethetypeswrong/core": "^0.18.5",
     "@types/bun": "^1.2.21",
+    "@types/react": "^19.3.0",
     "@underpin/email": "workspace:^",
+    "pg-boss": "^12.33.3",
     "publint": "^0.3.25",
+    "react": "^19.3.1",
     "tsdown": "^0.23.0",
     "typescript": "^5.9.3"
   },

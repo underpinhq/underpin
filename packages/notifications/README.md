@@ -89,9 +89,20 @@ if (result.email?.status === "retry") {
 
 `notify` checks the user's preference on each channel the type supports. When the preference is on, it builds the content and delivers it. When it is off, the channel records a skip with the reason `preference-disabled`: the email delivery table gets a `skipped` row, and a later `notify` with the same key resolves as `duplicate`. The result holds one outcome per channel, with the statuses of `createEmailDelivery` (`sent`, `skipped`, `duplicate`, `failed` or `retry`).
 
+`preferencesUrl` on a `notify` call replaces `unsubscribe.preferencesUrl` in that call's links, such as for a page per workspace. It takes a URL or a function that receives the target (`userId`, `category`, `channel`, `scope`) and returns a URL, or `undefined` for no link. A path, such as `/settings/notifications`, resolves against `unsubscribe.url`. A URL that does not parse leaves the link out and logs one warning, and the notification still sends.
+
+Unlike the shared page, a call's page never gets the unsubscribe token. The token names the reader and never expires, so it stays on the unsubscribe link and the `List-Unsubscribe` header, out of the browser history, logs and `Referer` headers a settings page would put it in. `handleUnsubscribe` still redirects a browser to `unsubscribe.preferencesUrl`, so an app can link a signed-in settings page in emails and keep the signed-out confirmation page for the unsubscribe link:
+
+```ts
+await notifications.notify(noTraffic, {
+  ...input,
+  preferencesUrl: ({ scope }) => `${env.APP_URL}/sites/${scope}/settings/notifications`,
+})
+```
+
 Each channel receives the key with its own ID in front, so the email delivery table stores `email:no-traffic-site_1-user_1` for the call above. Look rows up by that key.
 
-The channels settle on their own. A channel that throws, such as on a lost database connection, resolves `{ status: "retry", error: { code: "channel-error" }, cause }`, and the other channels keep their outcomes. Throw from the job on any `retry`. The channels that already sent resolve `duplicate` on the next run.
+The channels settle on their own. A channel that throws, such as on a lost database connection, resolves `{ status: "retry", error: { code: "channel-error" }, cause }`, and the other channels keep their outcomes. An outcome also carries `delivery`, the channel's record, when the channel has one. The email channel passes the delivery row through, so `result.email` fits `EmailSendOutcome` from `@underpin/email` without a cast. Throw from the job on any `retry`. The channels that already sent resolve `duplicate` on the next run.
 
 ## Preferences
 
@@ -206,45 +217,39 @@ The email channel also needs the delivery table from [`@underpin/email`](../emai
 2. Set `UNSUBSCRIBE_SECRET` to a random string of at least 32 characters, and keep it: changing it breaks every link already sent.
 3. Declare the categories and create one `createNotifications` instance with `createEmailChannel(emailDelivery)`, `createPrismaNotificationPreferenceStore(db.notificationPreference)` and `unsubscribe: { secret, url, page }`.
 4. Serve `url` with `handleUnsubscribe` for both GET and POST, with no auth and no CSRF check: the signed token is the proof.
-5. Define a notification type for each email a reader can turn off, and send it with `notify`, or through the email queue as below.
+5. Define a notification type for each email a reader can turn off, and send it with `notify`, or list its template in `createEmailQueueNotifications` as below.
 6. Link `links.preferencesUrl` or `links.unsubscribeUrl` in the email footer.
 
 ### With the email queue
 
-The `@underpin/email/pg-boss` queue (`@underpin/email` 0.6.0 or later) renders each job and sends it through the delivery table. Its `send` hook routes the jobs of an unsubscribable template through `notify` instead, so the reader's preference applies and the one-click headers are added:
+`@underpin/notifications/pg-boss` routes the `@underpin/email/pg-boss` queue's jobs (`@underpin/email` 0.6.0 or later) through `notify`. List each template a reader can turn off with its category, and pass the result's `send` to the queue:
 
 ```ts
-import { createEmailQueue, type QueuedEmailContent } from "@underpin/email/pg-boss"
+import { createEmailQueue, type QueuedEmail } from "@underpin/email/pg-boss"
+import { createEmailQueueNotifications } from "@underpin/notifications/pg-boss"
 
-const adReminder = notifications.define({
-  id: "ad-reminder",
-  category: "reminders",
-  channels: { email: ({ content }: { content: QueuedEmailContent }) => content },
+const queueNotifications = createEmailQueueNotifications(notifications, {
+  templates: { "ad-reminder": "reminders", "no-traffic": "site-reports" },
+  // Adds the footer to the rendered message.
+  content: (content, links) =>
+    links.unsubscribeUrl
+      ? { ...content, react: <EmailFooter links={links}>{content.react}</EmailFooter> }
+      : content,
+  // Annotate `email` to type its context.
+  preferencesUrl: (email: QueuedEmail<JobContext>) =>
+    email.context?.workspaceId && `${env.APP_URL}/${email.context.workspaceId}/settings`,
 })
 
-const NOTIFICATION_TYPES = new Map([["ad-reminder", adReminder]])
-
-export const emailQueue = createEmailQueue({
-  templates: [AdReminder, Receipt],
+export const emailQueue = createEmailQueue<JobContext>({
+  templates: [AdReminder, NoTraffic, Receipt],
   delivery: emailDelivery,
-  send: (email, content) => {
-    const type = NOTIFICATION_TYPES.get(email.type)
-
-    if (!type || !email.userId) {
-      return
-    }
-
-    const to = typeof email.to === "string" ? { email: email.to } : email.to
-    const recipient = { userId: email.userId, ...to }
-
-    return notifications
-      .notify(type, { recipient, props: { content }, dedupeKey: email.dedupeKey })
-      .then(result => result.email ?? { status: "failed" })
-  },
+  send: queueNotifications.send,
 })
 ```
 
-Enqueue those emails with `userId` set. The queue's `onSent` still runs only for a delivered email, never for one the preference skipped.
+A job of a listed template sends through `notify` with the job's dedupe key, so the reader's preference applies and the one-click headers are added. The recipient is the job's `userId` and `to`. A listed job without `userId` resolves `failed` with the code `missing-user-id`, which the queue logs and completes, since no retry adds a reader. Every other template sends through the queue's `delivery`. The queue's `onSent` still runs only for a delivered email, never for one the preference skipped.
+
+`content` receives the rendered message, the links and the job, and returns the message to send. `preferencesUrl` gives one job's preferences page, without the token, or `undefined` for none. `queueNotifications.types` maps each listed `emailType` to its notification type, such as to list the categories a settings page shows.
 
 ## Other channels
 
