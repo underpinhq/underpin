@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import {
+  formatAge,
   formatAgo,
   formatDayAgo,
   formatDaysAway,
@@ -19,6 +20,18 @@ const NOW = new Date("2026-09-20T16:58:20.000Z")
 function at(offset: number) {
   return new Date(NOW.getTime() + offset)
 }
+
+describe("formatAge", () => {
+  test("reads as now within ten seconds, then as a bare age in the largest unit", () => {
+    const options = { locale: "en-US", now: NOW }
+
+    expect(formatAge(at(-4 * SECOND), options)).toBe("now")
+    expect(formatAge(at(4 * SECOND), options)).toBe("now")
+    expect(formatAge(at(-14 * SECOND), options)).toBe("14s")
+    expect(formatAge(at(-3 * MINUTE), options)).toBe("3m")
+    expect(formatAge(at(-2 * HOUR), options)).toBe("2h")
+  })
+})
 
 describe("formatAgo", () => {
   test("reads as now within ten seconds, then counts in the largest unit", () => {
