@@ -497,7 +497,7 @@ describe("ConfirmItemDialog", () => {
 })
 
 describe("ConfirmDialog as a decision", () => {
-  test("is an alertdialog described by its consequence", async () => {
+  test("is an alertdialog", async () => {
     const { ConfirmDialog } = await import("./confirm-dialog")
 
     const view = await render(
@@ -517,7 +517,7 @@ describe("ConfirmDialog as a decision", () => {
     await view.unmount()
   })
 
-  test("never closes on a press outside, but closes on Escape and Cancel", async () => {
+  test("ignores a press outside", async () => {
     const { ConfirmDialog } = await import("./confirm-dialog")
     const onOpenChange = mock((_open: boolean) => {})
 
@@ -545,7 +545,7 @@ describe("ConfirmDialog as a decision", () => {
     await view.unmount()
   })
 
-  test("confirms on the platform's command key and Enter, and shows the keys", async () => {
+  test("confirms on mod+Enter", async () => {
     const { ConfirmDialog } = await import("./confirm-dialog")
     const onConfirm = mock(() => {})
 
@@ -580,7 +580,7 @@ describe("ConfirmDialog as a decision", () => {
     await view.unmount()
   })
 
-  test("ignores the confirm keys while the action is locked", async () => {
+  test("ignores mod+Enter while locked", async () => {
     const { ConfirmDialog } = await import("./confirm-dialog")
     const onConfirm = mock(() => {})
 
@@ -606,7 +606,7 @@ describe("ConfirmDialog as a decision", () => {
     await view.unmount()
   })
 
-  test("confirms only on the command key alone, pressed once, from a textarea too", async () => {
+  test("ignores repeats and extra modifiers", async () => {
     const { ConfirmDialog } = await import("./confirm-dialog")
     const onConfirm = mock(() => {})
 
@@ -646,7 +646,7 @@ describe("ConfirmDialog as a decision", () => {
     await view.unmount()
   })
 
-  test("opens on Cancel when it asks for no typed text", async () => {
+  test("focuses Cancel first", async () => {
     const { ConfirmDialog } = await import("./confirm-dialog")
 
     const view = await render(
@@ -665,7 +665,7 @@ describe("ConfirmDialog as a decision", () => {
     await view.unmount()
   })
 
-  test("draws no grabber on the phone sheet", async () => {
+  test("has no grabber on a phone", async () => {
     const { ConfirmDialog } = await import("./confirm-dialog")
     await resize(PHONE_WIDTH)
 

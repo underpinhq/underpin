@@ -141,10 +141,9 @@ function formatDefaultConfirmTextReason(confirmText: string) {
   return `Type ${confirmText} to confirm.`
 }
 
-/** The key hints on the two buttons: a pointer with no keyboard has no use for them. */
+/** Touch screens have no keyboard to hint at. */
 const KEY_HINT_CLASSES = "pointer-coarse:hidden"
 
-/** The keys that confirm and cancel, each drawn on its button and named in its `aria-keyshortcuts`. */
 const CONFIRM_KEYS = "mod+enter"
 const CANCEL_KEYS = "esc"
 
@@ -153,10 +152,7 @@ const CANCEL_KEYS = "esc"
  * repeating the question. With `confirm.text` it asks for that text to be typed first, behind a
  * warning that the action cannot be undone.
  *
- * It is an `alertdialog`, described by its consequence, and opens on Cancel unless it asks for
- * typed text. A press outside never dismisses it, and the phone's sheet has no grabber and no
- * swipe: it closes through Cancel, Escape while nothing runs, or the action. ⌘Enter (Ctrl+Enter
- * off a Mac) confirms from anywhere in it, a textarea included, and both buttons show their key.
+ * An `alertdialog` that closes only through Cancel, Escape or the action. ⌘Enter confirms.
  */
 export function ConfirmDialog({
   open,
@@ -233,9 +229,7 @@ export function ConfirmDialog({
     }
   }
 
-  // The platform's command key alone with Enter, pressed once: a held key that repeats, or a
-  // chord with Shift or Option, is something else. It reaches here from any field in the dialog,
-  // a textarea in `children` included, where a plain Enter only adds a line.
+  // The command key alone, not held: a chord with Shift or Option means something else.
   function confirmOnModEnter(event: KeyboardEvent) {
     const modOnly = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
     if (event.key !== "Enter" || event.repeat || !modOnly || event.shiftKey || event.altKey) return
@@ -247,10 +241,9 @@ export function ConfirmDialog({
   return (
     <Dialog
       open={isOpen}
-      // A decision closes through one of its buttons or Escape, never a press beside it.
       disablePointerDismissal
       onOpenChange={(next, details) => {
-        // Escape and Cancel wait for the running action, and a swipe never dismisses.
+        // Escape and Cancel wait for the running action.
         if (!next && (pending || details.reason === "swipe")) return
         setOpen(next)
       }}
@@ -259,8 +252,7 @@ export function ConfirmDialog({
 
       <DialogContent
         role="alertdialog"
-        // A typed confirmation starts in its field; any other starts on Cancel, the choice that
-        // loses nothing, as an alert dialog should.
+        // Cancel loses nothing, so an alert dialog starts there.
         initialFocus={confirmText ? inputRef : cancelRef}
         dismissible={false}
         onKeyDown={confirmOnModEnter}
@@ -313,8 +305,6 @@ export function ConfirmDialog({
           </DialogBody>
 
           <DialogFooter>
-            {/* The caps are hidden from a screen reader, which hears each key through
-                `aria-keyshortcuts` instead, so neither joins the button's name. */}
             <DialogClose
               ref={cancelRef}
               aria-keyshortcuts={formatAriaKeys(CANCEL_KEYS, mac)}

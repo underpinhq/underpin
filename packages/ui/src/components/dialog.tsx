@@ -244,10 +244,7 @@ interface DialogContentProps
   /** Open and close at once, for a dialog a shortcut summons. A sheet still slides. */
   instant?: boolean
 
-  /**
-   * False for a decision that closes only through its own buttons or Escape: on a phone the sheet
-   * draws no grabber and does not follow a swipe. Pair it with the root's `disablePointerDismissal`.
-   */
+  /** False drops the phone sheet's grabber and swipe, for a dialog only its buttons close. */
   dismissible?: boolean
 }
 
@@ -313,8 +310,7 @@ function DialogSurface({
 
         <Drawer.Viewport className="fixed inset-0 z-50 flex items-end">
           <Drawer.Popup
-            // A sheet that cannot be swiped away holds still under the finger: the offset Base UI
-            // sets inline is pinned at zero, which only an important rule outranks.
+            // Base UI sets the swipe offset inline, so only an important rule pins it.
             className={cn(sheetPopup, !dismissible && "[--drawer-swipe-movement-y:0px]! pt-3")}
             style={style}
             {...props}
