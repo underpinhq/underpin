@@ -70,4 +70,31 @@ describe("Input", () => {
 
     await view.unmount()
   })
+
+  test("places an icon prefix at each size's own inset", async () => {
+    const { Input } = await import("./input")
+
+    const view = await render(<Input aria-label="Website" size="sm" prefix={<svg />} />)
+    expect(getInput().className).toContain("ps-7")
+    expect(getInput().nextElementSibling?.className).toContain("start-2")
+
+    await view.rerender(<Input aria-label="Website" size="lg" prefix={<svg />} />)
+    expect(getInput().className).toContain("ps-9")
+    expect(getInput().nextElementSibling?.className).toContain("start-3.5")
+
+    await view.unmount()
+  })
+
+  test("draws a number prefix as text", async () => {
+    const { Input } = await import("./input")
+
+    const view = await render(<Input aria-label="Phone" prefix={48} />)
+
+    const prefix = getInput().nextElementSibling
+    expect(prefix?.textContent).toBe("48")
+    expect(prefix?.getAttribute("aria-hidden")).toBeNull()
+    expect(getInput().className).toContain("ps-[calc(var(--input-prefix)+2px)]")
+
+    await view.unmount()
+  })
 })

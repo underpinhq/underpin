@@ -95,7 +95,8 @@ function Input({
   prefix,
   ...props
 }: InputProps) {
-  const text = typeof prefix === "string" ? prefix : undefined
+  // A number is text too ("+48" written as 48), never an icon.
+  const text = typeof prefix === "string" || typeof prefix === "number" ? String(prefix) : undefined
   const icon = prefix && !text ? prefix : undefined
   const iconLayout = ICON_LAYOUT[size ?? "md"]
 
