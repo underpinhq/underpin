@@ -21,11 +21,12 @@ interface BulkActionBarProps extends Omit<ComponentProps<"section">, "children">
 
 /**
  * Floats at the bottom centre of the page while rows are selected: "N selected" with a cross
- * that clears the selection, then the actions for it. Inside a `Shell` it centres on the content
- * column, past the rail, through the `--shell-inset-start` the shell sets; without one it centres
- * on the viewport. The inset is logical: in a right-to-left page the rail sits on the right, so
- * the bar moves left instead. It owns the selection count, so the
- * footer band never shows one. A selection covers the current page only.
+ * that clears the selection, then the actions for it. It owns the selection count, so the footer
+ * band never shows one. A selection covers the current page only.
+ *
+ * Inside a `Shell` it centres on the content column, past the rail, through the
+ * `--shell-inset-start` the shell sets, and on the viewport without one. The inset is logical: in
+ * a right-to-left page the rail sits on the right, so the bar moves left instead.
  */
 export function BulkActionBar({
   count,
