@@ -1,5 +1,16 @@
 # @underpin/notifications
 
+## 0.4.0
+
+### Minor Changes
+
+- Skip undeliverable recipients and unsubscribe from everything after a complaint. `isUndeliverable(recipient, channel)` on `createNotifications` makes `notify` skip a recipient in every category, with the reason `undeliverable`, such as an address that bounced. `notifications.unsubscribeAll(userId, { channels })` turns off every unsubscribable category in every scope the user has a row for, for the `onUndeliverable` hook of `createSesFeedbackConsumer` in `@underpin/email` 0.8. ([0def545](https://github.com/underpinhq/underpin/commit/0def5454eaab73ea77548376df1ee7a72e7f96ae))
+
+### Patch Changes
+
+- Updated dependencies
+  - @underpin/email@0.8.0
+
 ## 0.3.0
 
 ### Minor Changes
