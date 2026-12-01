@@ -1,6 +1,6 @@
 "use client"
 
-import type { ComponentProps, ReactNode } from "react"
+import { Children, type ComponentProps, type ReactNode } from "react"
 import { CancelIcon, FilterIcon, PlusCircleIcon } from "../lib/icons"
 import { interactiveVariants } from "../lib/interactive"
 import { useBelowSm } from "../lib/media"
@@ -84,23 +84,38 @@ interface TableToolbarProps extends Omit<ComponentProps<"div">, "children"> {
   end?: ReactNode
   /** How many filters are on, shown on the phone's Filters button. */
   activeFilters?: number
-  /** Clears every filter, from the phone's sheet. Left out, the sheet has no Clear button. */
+  /**
+   * Clears every filter, from the phone's sheet, and closes it. Left out, the sheet has no Clear
+   * button; with `activeFilters` at 0, the button hides.
+   */
   onClearFilters?: () => void
+  /** The phone's Filters button and its sheet's title. */
   filtersLabel?: string
+  /** How a screen reader hears the count on the Filters button, given the count. */
+  formatActiveFilters?: (count: number) => string
+  /** The sheet's button that clears every filter. */
   clearLabel?: string
+  /** The sheet's button that closes it. */
   doneLabel?: string
 }
 
 type FoldedFiltersProps = Pick<
   TableToolbarProps,
-  "activeFilters" | "onClearFilters" | "filtersLabel" | "clearLabel" | "doneLabel" | "children"
+  | "activeFilters"
+  | "onClearFilters"
+  | "filtersLabel"
+  | "formatActiveFilters"
+  | "clearLabel"
+  | "doneLabel"
+  | "children"
 >
 
 /** The phone's one button for the filters: it opens them in a sheet, its count on the button. */
 function FoldedFilters({
-  activeFilters = 0,
+  activeFilters,
   onClearFilters,
   filtersLabel = "Filters",
+  formatActiveFilters = count => `${count} active`,
   clearLabel = "Clear filters",
   doneLabel = "Done",
   children,
@@ -111,8 +126,13 @@ function FoldedFilters({
         render={
           <Button variant="secondary" prefix={<FilterIcon />}>
             {filtersLabel}
-            {activeFilters > 0 && (
-              <span className={cn(PILL_CLASSES, "ml-1.5 tabular-nums")}>{activeFilters}</span>
+            {!!activeFilters && (
+              <>
+                <span className="sr-only">, {formatActiveFilters(activeFilters)}</span>
+                <span aria-hidden className={cn(PILL_CLASSES, "ml-1.5 tabular-nums")}>
+                  {activeFilters}
+                </span>
+              </>
             )}
           </Button>
         }
@@ -123,10 +143,10 @@ function FoldedFilters({
           <div className="flex flex-wrap items-center gap-2">{children}</div>
         </DialogBody>
         <DialogFooter>
-          {onClearFilters && activeFilters > 0 && (
-            <Button variant="secondary" onClick={onClearFilters}>
-              {clearLabel}
-            </Button>
+          {/* Clear closes the sheet, so focus returns to the Filters button rather than falling
+              to the page as the button hides. With no count given, it always shows. */}
+          {onClearFilters && activeFilters !== 0 && (
+            <DialogClose onClick={onClearFilters}>{clearLabel}</DialogClose>
           )}
           <DialogClose variant="primary">{doneLabel}</DialogClose>
         </DialogFooter>
@@ -148,21 +168,25 @@ export function TableToolbar({
   activeFilters,
   onClearFilters,
   filtersLabel,
+  formatActiveFilters,
   clearLabel,
   doneLabel,
   className,
   ...props
 }: TableToolbarProps) {
   const phone = useBelowSm()
+  // `{show && <Facet />}` leaves `false` behind, so count what renders, not what was passed.
+  const hasFilters = Children.toArray(children).length > 0
 
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)} {...props}>
       {search && <div className="w-50 max-sm:w-full *:w-full">{search}</div>}
-      {children && phone ? (
+      {hasFilters && phone ? (
         <FoldedFilters
           activeFilters={activeFilters}
           onClearFilters={onClearFilters}
           filtersLabel={filtersLabel}
+          formatActiveFilters={formatActiveFilters}
           clearLabel={clearLabel}
           doneLabel={doneLabel}
         >

@@ -185,6 +185,28 @@ describe("TableFilterChip", () => {
   })
 })
 
+/** The Filters button on a phone: the first button the toolbar draws. */
+function getFiltersButton() {
+  const button = document.querySelector<HTMLButtonElement>("button")
+  if (!button) throw new Error("No Filters button")
+  return button
+}
+
+/** An element's text as a screen reader reads it, without the parts hidden from it. */
+function readSpokenText(element: Element) {
+  const copy = element.cloneNode(true) as Element
+  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove()
+  return copy.textContent
+}
+
+/** Lets a closing sheet finish and hand focus back. */
+async function settle() {
+  const { act } = await import("react")
+  await act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 50))
+  })
+}
+
 describe("TableToolbar on a phone", () => {
   test("folds the filters into one button with their count, opening them in a sheet", async () => {
     const { TableToolbar } = await import("./table-toolbar")
@@ -199,13 +221,9 @@ describe("TableToolbar on a phone", () => {
         </TableToolbar>,
       )
 
-      function readButtons() {
-        return [...document.querySelectorAll("button")].map(button => button.textContent)
-      }
-      expect(readButtons()).toEqual(["Filters2"])
-
-      const trigger = document.querySelector("button")
-      if (!trigger) throw new Error("No Filters button")
+      const trigger = getFiltersButton()
+      expect(readSpokenText(trigger)).toBe("Filters, 2 active")
+      expect(document.querySelectorAll("button")).toHaveLength(1)
       await click(trigger)
 
       const sheet = document.querySelector('[role="dialog"]')
@@ -217,6 +235,10 @@ describe("TableToolbar on a phone", () => {
       if (!clear) throw new Error("No Clear button")
       await click(clear)
       expect(onClearFilters).toHaveBeenCalledTimes(1)
+      // Clear closes the sheet, and focus goes back to the button that opened it.
+      await settle()
+      expect(document.querySelector('[role="dialog"]')).toBeNull()
+      expect(document.activeElement).toBe(getFiltersButton())
 
       await view.unmount()
     } finally {
@@ -239,5 +261,49 @@ describe("TableToolbar on a phone", () => {
     ])
 
     await view.unmount()
+  })
+
+  test("offers Clear when no count is given", async () => {
+    const { TableToolbar } = await import("./table-toolbar")
+    await resize(PHONE_WIDTH)
+
+    try {
+      const view = await render(
+        <TableToolbar onClearFilters={() => {}}>
+          <button type="button">Status</button>
+        </TableToolbar>,
+      )
+
+      expect(readSpokenText(getFiltersButton())).toBe("Filters")
+      await click(getFiltersButton())
+      const labels = [...document.querySelectorAll('[role="dialog"] button')].map(
+        button => button.textContent,
+      )
+      expect(labels).toContain("Clear filters")
+
+      await view.unmount()
+    } finally {
+      await resize(DESKTOP_WIDTH)
+    }
+  })
+
+  test("draws no Filters button when every filter is left out", async () => {
+    const { TableToolbar } = await import("./table-toolbar")
+    await resize(PHONE_WIDTH)
+
+    try {
+      const view = await render(
+        <TableToolbar>
+          {false}
+          {false}
+        </TableToolbar>,
+      )
+
+      expect(document.querySelector("button")).toBeNull()
+
+      await view.unmount()
+    } finally {
+      await resize(DESKTOP_WIDTH)
+    }
   })
 })
