@@ -21,8 +21,12 @@ interface BulkActionBarProps extends Omit<ComponentProps<"section">, "children">
 
 /**
  * Floats at the bottom centre of the page while rows are selected: "N selected" with a cross
- * that clears the selection, then the actions for it. It owns the selection count, so the
- * footer band never shows one. A selection covers the current page only.
+ * that clears the selection, then the actions for it. It owns the selection count, so the footer
+ * band never shows one. A selection covers the current page only.
+ *
+ * Inside a `Shell` it centres on the content column, past the rail, through the
+ * `--shell-inset-start` the shell sets, and on the viewport without one. The inset is logical: in
+ * a right-to-left page the rail sits on the right, so the bar moves left instead.
  */
 export function BulkActionBar({
   count,
@@ -45,7 +49,7 @@ export function BulkActionBar({
         <section
           aria-label={ariaLabel}
           className={cn(
-            "fixed bottom-6 left-1/2 z-40 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-xl border border-edge-float bg-overlay p-1.5 shadow-popup",
+            "fixed bottom-6 left-[calc(50%+var(--shell-inset-start,0px)/2)] rtl:left-[calc(50%-var(--shell-inset-start,0px)/2)] z-40 flex max-w-[calc(100vw-var(--shell-inset-start,0px)-2rem)] -translate-x-1/2 items-center gap-2 rounded-xl border border-edge-float bg-overlay p-1.5 shadow-popup",
             "fade-in-0 slide-in-from-bottom-2 animate-in duration-150 ease-out-expo",
             className,
           )}

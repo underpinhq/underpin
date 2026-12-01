@@ -3,6 +3,7 @@ import { useRender } from "@base-ui/react/use-render"
 import type { ReactNode } from "react"
 import { slot } from "../lib/slot"
 import { variants, type VariantProps } from "../lib/variants"
+import { Ping } from "./ping"
 
 /**
  * Three independent axes, as most design systems split a badge: `tone` is what it means (the
@@ -125,14 +126,33 @@ const badgeVariants = variants({
 
 const badgeAffixClasses = "shrink-0 size-[1.1em]"
 
-interface BadgeProps
-  extends Omit<useRender.ComponentProps<"span">, "prefix">, VariantProps<typeof badgeVariants> {
-  /** The slot to be rendered before the label. */
-  prefix?: ReactNode
+type BadgeLead =
+  | {
+      /** The slot to be rendered before the label. */
+      prefix?: ReactNode
+      dot?: false
+      pulse?: never
+    }
+  | {
+      prefix?: never
 
-  /** The slot to be rendered after the label. */
-  suffix?: ReactNode
-}
+      /**
+       * Leads with a 6px status dot in the badge's tone, at every size: an outline badge with a
+       * dot reads as a record's status (Published, Scheduled, Draft). On a solid badge the dot
+       * takes the label's colour. The dot takes the place of `prefix`, so the two never mix.
+       */
+      dot: true
+
+      /** Adds `Ping`'s glow to the dot, for a status that is live right now. */
+      pulse?: boolean
+    }
+
+type BadgeProps = Omit<useRender.ComponentProps<"span">, "prefix"> &
+  VariantProps<typeof badgeVariants> &
+  BadgeLead & {
+    /** The slot to be rendered after the label. */
+    suffix?: ReactNode
+  }
 
 function Badge({
   children,
@@ -143,14 +163,27 @@ function Badge({
   size,
   prefix,
   suffix,
+  dot,
+  pulse,
   ...rest
 }: BadgeProps) {
+  const lead = dot ? (
+    <Ping
+      tone={tone ?? "neutral"}
+      size="sm"
+      animate={pulse}
+      className={variant === "solid" ? "text-current" : undefined}
+    />
+  ) : (
+    slot(prefix, { className: badgeAffixClasses })
+  )
+
   const props = mergeProps<"span">(
     {
       className: badgeVariants({ tone, variant, size, className }),
       children: (
         <>
-          {slot(prefix, { className: badgeAffixClasses })}
+          {lead}
           {children}
           {slot(suffix, { className: badgeAffixClasses })}
         </>

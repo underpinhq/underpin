@@ -301,6 +301,12 @@ a table where the frame has prose), and only as part of design work on that scre
   naming the zone, the date, the time). It formats both readings itself through
   `@underpin/ui/day` unless the caller passes its own. `ZonedTime` is the version with every
   clock: how long ago to the second, then UTC, the page's own zone and the reader's.
+- **A record's status** (Published, Scheduled, Draft, Failed) is an outline `Badge` with `dot`:
+  a 6px dot in the badge's tone before the label, at every badge size. A status that is live
+  right now adds `pulse`. `Badge`'s `dot` is a boolean because the badge already carries a tone,
+  while `NavItem`'s `dot` names a `Tone`, since a nav row has none of its own; both pulse
+  through a separate `pulse`. The brand tone is for a state the product owns (Featured, the
+  current plan), never for success. A dot alone, with no label, is a `Ping`.
 - **A change against a compared period** is a `Trend`: an arrow and the unsigned figure,
   green when the move is good and red when it is bad, an "about equal" glyph in the full ink
   for none. It sits at the end of a stat's label row, in a table cell, or beside any figure.
@@ -358,7 +364,9 @@ description naming its code part.
   API drops.
 - **Views and selection.** Fixed views sit above the toolbar as `Tabs` with
   `variant="underline"`, each with a `TabsCount`. While rows are selected, `BulkActionBar`
-  floats at the bottom centre and owns the selection count. A selection covers the current page.
+  floats at the bottom centre and owns the selection count. Inside a `Shell` it centres on the
+  content column, past the rail, through the `--shell-inset-start` the shell sets. A selection
+  covers the current page.
 - **`DataTable`.** `@underpin/ui/data-table` draws these parts from react-table v9 column
   definitions (an optional peer), so an app writes columns, not markup. Build them with
   `createDataTableColumnHelper` from `@underpin/ui/data-table-state`: each column's `meta` holds

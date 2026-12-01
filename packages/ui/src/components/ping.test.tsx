@@ -28,4 +28,14 @@ describe("Ping", () => {
 
     await view.unmount()
   })
+
+  test("takes the brand's colour in the brand tone", async () => {
+    const { Ping } = await import("./ping")
+
+    const view = await render(<Ping tone="brand" />)
+
+    expect(document.querySelector("span")?.className).toContain("text-brand")
+
+    await view.unmount()
+  })
 })
