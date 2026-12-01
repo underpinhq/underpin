@@ -115,6 +115,7 @@ export default function Home() {
 
       <FormSection title="Form section marker">
         <Input aria-label="Input" />
+        <Input aria-label="Slug" prefix="Input prefix marker/" />
         <Textarea aria-label="Textarea" />
         <Switch aria-label="Switch" />
       </FormSection>

@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react"
+import { InputPrefixFrame } from "../lib/input-prefix"
 import { interactiveVariants } from "../lib/interactive"
-import { variants, type VariantProps } from "../lib/variants"
+import { cn, variants, type VariantProps } from "../lib/variants"
 
 const inputVariants = variants({
   extend: interactiveVariants,
@@ -57,9 +58,20 @@ export function passwordManagerAttributes(allowPasswordManager = false) {
   return allowPasswordManager ? undefined : NO_PASSWORD_MANAGER
 }
 
-type InputProps = Omit<ComponentProps<"input">, "size"> &
+// The prefix starts where the value would: past the 1px border, at the field's own start padding
+// for each size, in spacing steps.
+const PREFIX_INSET = { sm: 2, md: 3, lg: 3.5 } as const
+
+type InputProps = Omit<ComponentProps<"input">, "size" | "prefix"> &
   VariantProps<typeof inputVariants> &
-  PasswordManagerProps
+  PasswordManagerProps & {
+    /**
+     * Fixed text before the value, inside the field's box and in the muted ink: the part of a URL
+     * a slug field does not edit ("dirstarter.com/blog/"). A click on it reaches the input, which
+     * runs under it, so the field focuses and draws its own ring.
+     */
+    prefix?: string
+  }
 
 function Input({
   className,
@@ -67,14 +79,35 @@ function Input({
   bordered,
   size,
   allowPasswordManager,
+  prefix,
   ...props
 }: InputProps) {
-  return (
+  const input = (
     <input
-      className={inputVariants({ interactive, bordered, size, className })}
+      className={inputVariants({
+        interactive,
+        bordered,
+        size,
+        // 2px between the prefix and the value, so the two never touch.
+        className: cn(prefix && "ps-[calc(var(--input-prefix)+2px)]", className),
+      })}
       {...passwordManagerAttributes(allowPasswordManager)}
       {...props}
     />
+  )
+
+  if (!prefix) return input
+
+  // The prefix is measured in the browser, so its frame is a client part; the input itself stays
+  // server-rendered markup.
+  return (
+    <InputPrefixFrame
+      prefix={prefix}
+      inset={PREFIX_INSET[size ?? "md"]}
+      className={size === "lg" ? "text-sm" : "text-control"}
+    >
+      {input}
+    </InputPrefixFrame>
   )
 }
 
