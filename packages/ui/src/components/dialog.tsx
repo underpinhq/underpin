@@ -243,6 +243,9 @@ interface DialogContentProps
 
   /** Open and close at once, for a dialog a shortcut summons. A sheet still slides. */
   instant?: boolean
+
+  /** False drops the phone sheet's grabber and swipe, for a dialog only its buttons close. */
+  dismissible?: boolean
 }
 
 /**
@@ -275,6 +278,7 @@ function DialogSurface({
   fixed,
   hideClose,
   instant,
+  dismissible = true,
   shape = "dialog",
   width,
   style,
@@ -305,18 +309,25 @@ function DialogSurface({
         <DialogOverlay />
 
         <Drawer.Viewport className="fixed inset-0 z-50 flex items-end">
-          <Drawer.Popup className={cn(sheetPopup)} style={style} {...props}>
+          <Drawer.Popup
+            // Base UI sets the swipe offset inline, so only an important rule pins it.
+            className={cn(sheetPopup, !dismissible && "[--drawer-swipe-movement-y:0px]! pt-3")}
+            style={style}
+            {...props}
+          >
             {/* The grabber: says the sheet pulls down, and is the one part always in reach. A
                 raised key rather than a line, and a tap on it closes the sheet. Its `::before`
                 spills past the 24px band to a 44px target. Out of the tab order, since the
                 header's X is the keyboard's way out. */}
-            <Drawer.Close
-              aria-label="Close"
-              tabIndex={-1}
-              className="group/grabber relative mx-auto flex h-6 w-11 shrink-0 cursor-pointer items-center justify-center outline-none before:absolute before:inset-x-0 before:-inset-y-2.5"
-            >
-              <span className="h-1.25 w-9 rounded-full border bg-surface shadow-control transition-[scale] duration-150 ease-out-expo group-active/grabber:scale-x-94" />
-            </Drawer.Close>
+            {dismissible && (
+              <Drawer.Close
+                aria-label="Close"
+                tabIndex={-1}
+                className="group/grabber relative mx-auto flex h-6 w-11 shrink-0 cursor-pointer items-center justify-center outline-none before:absolute before:inset-x-0 before:-inset-y-2.5"
+              >
+                <span className="h-1.25 w-9 rounded-full border bg-surface shadow-control transition-[scale] duration-150 ease-out-expo group-active/grabber:scale-x-94" />
+              </Drawer.Close>
+            )}
 
             <Drawer.Content className={cn(sheetContent, className)}>{body}</Drawer.Content>
           </Drawer.Popup>

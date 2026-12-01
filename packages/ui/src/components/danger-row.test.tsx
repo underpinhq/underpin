@@ -4,7 +4,12 @@ import { click, readDescription, registerDom, render } from "../test-dom"
 registerDom()
 
 function findButton(name: string) {
-  return [...document.querySelectorAll("button")].find(button => button.textContent === name)
+  // A confirmation's buttons carry a key cap a screen reader skips, so it is left out here too.
+  return [...document.querySelectorAll("button")].find(button => {
+    const copy = button.cloneNode(true) as HTMLElement
+    for (const cap of copy.querySelectorAll("kbd")) cap.remove()
+    return copy.textContent === name
+  })
 }
 
 function getButton(name: string) {
@@ -29,10 +34,10 @@ describe("DangerRow", () => {
 
     const view = await render(<DangerRow {...ROW} onConfirm={onConfirm} />)
 
-    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull()
     await click(getButton("Delete site…"))
 
-    const dialog = document.querySelector('[role="dialog"]')
+    const dialog = document.querySelector('[role="alertdialog"]')
     expect(dialog?.textContent).toContain("Delete Acme?")
     expect(dialog?.textContent).toContain("Every visit recorded for Acme is deleted.")
     await click(getButton("Cancel"))
@@ -124,14 +129,14 @@ describe("DangerRow", () => {
 
     await click(getButton("Delete site…"))
     expect(onOpenChange).toHaveBeenLastCalledWith(true)
-    expect(document.querySelector('[role="dialog"]')).not.toBeNull()
+    expect(document.querySelector('[role="alertdialog"]')).not.toBeNull()
 
     await click(getButton("Delete site"))
     const { act } = await import("react")
     await act(async () => {
       await new Promise(resolve => setTimeout(resolve, 600))
     })
-    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull()
 
     await view.unmount()
   })
