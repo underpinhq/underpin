@@ -246,12 +246,8 @@ a table where the frame has prose), and only as part of design work on that scre
   with the compare icon, the name of the comparison it is on ("vs. previous period", off
   included) and a chevron. On a phone it is a group at the end of the range menu. The funnel
   detail pages have none, because nothing on them shows a delta.
-- **Key caps**: a shortcut beside a label (a save hint, a confirm dialog, an editor toolbar) is a
-  `Kbd` with `keys`, the key names as an array (`["mod", "s"]`) or one string (`"mod+s"`). `mod`
-  draws ⌘ on a Mac and Ctrl elsewhere, as the hotkey matches it, and `meta` draws ⌘ or Win. A
-  screen reader hears the keys spelled out ("Command S", "Control S"). The server draws the keys
-  as off a Mac, and the browser corrects them as it hydrates. `ShortcutKeys` is the same cap for
-  a registered shortcut's key string, marked for the menu row it sits in.
+- **Key caps**: a shortcut beside a label is a `Kbd` with `keys` (`["mod", "s"]`), drawn per
+  platform and spoken in full. `ShortcutKeys` is the same cap for a registered shortcut.
 - **Chevrons**: a trigger that opens a menu or a popover ends in the down chevron
   (`ChevronDownIcon`): the range, compare and Sort pickers and card menus. The up-down
   chevron (`ChevronsUpDownIcon`) is for the form `Select`, which picks one value from a list,
@@ -405,9 +401,8 @@ description naming its code part.
   through `DataTableRowLink` in the name cell, `enableRowSelection` adds the checkbox column
   (Shift selects a range, a function disables rows), `bulkActions` fills the bar and
   `isRowInactive` fades archived records. With a `storageKey`, the column picker the toolbar
-  receives remembers its choice in `localStorage`. The picker lists a column by its `meta.label`
-  or its text header; a column with neither (a row's actions, a select box) stays out unless it
-  sets `enableHiding: true`. One hidden already stays listed until it is shown again. Every label is a prop with an English default.
+  receives remembers its choice in `localStorage`, and lists only columns with a `meta.label` or
+  a text header. Every label is a prop with an English default.
 - **Rows in the reader's order.** `SortableDataTable` from `@underpin/ui/sortable-data-table` is a
   `DataTable` whose rows drag into a new order, with the same head, columns and row links. The
   name cell places the grip with `DataTableDragHandle`: in the cell's left gutter for a `box`

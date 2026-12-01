@@ -26,7 +26,7 @@ function readCap() {
 }
 
 describe("Kbd keys", () => {
-  test("draws mod as ⌘ on a Mac and says Command", async () => {
+  test("draws mod as ⌘ on a Mac", async () => {
     useAgent(MAC_AGENT)
     const { Kbd } = await import("./kbd")
 
@@ -37,7 +37,7 @@ describe("Kbd keys", () => {
     await view.unmount()
   })
 
-  test("draws mod as Ctrl elsewhere, says Control, and spaces the word from its key", async () => {
+  test("draws mod as Ctrl elsewhere", async () => {
     useAgent(WINDOWS_AGENT)
     const { Kbd } = await import("./kbd")
 
@@ -49,7 +49,7 @@ describe("Kbd keys", () => {
     await view.unmount()
   })
 
-  test("names meta, the arrows and enter per platform", async () => {
+  test("draws meta, enter and the arrows", async () => {
     useAgent(WINDOWS_AGENT)
     const { Kbd } = await import("./kbd")
 
@@ -63,7 +63,7 @@ describe("Kbd keys", () => {
     await view.unmount()
   })
 
-  test("still takes its keys as children", async () => {
+  test("takes keys as children", async () => {
     const { Kbd } = await import("./kbd")
 
     const view = await render(<Kbd shift>K</Kbd>)

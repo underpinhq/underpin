@@ -269,9 +269,8 @@ export function useShortcut(shortcut: Shortcut) {
 // Spelling a key string out as badge parts.
 
 /**
- * In Apple order (control, option, shift, command): [mac glyph, label elsewhere]. `mod` is the
- * platform's command key, ⌘ on a Mac and Ctrl elsewhere, as the hotkey matches it; `meta` is the
- * key itself, ⌘ on a Mac and the Windows key elsewhere.
+ * In Apple order: [mac glyph, label elsewhere]. `mod` is the platform's command key, `meta` the
+ * ⌘ or Windows key itself.
  */
 const MODIFIERS: Record<string, [string, string]> = {
   ctrl: ["⌃", "Ctrl"],

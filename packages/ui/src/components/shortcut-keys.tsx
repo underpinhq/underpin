@@ -11,10 +11,8 @@ interface ShortcutKeysProps extends Pick<ComponentProps<typeof Kbd>, "variant"> 
 }
 
 /**
- * The badge for one key string: a `Kbd` with `keys`, a box per part, spoken out for a screen
- * reader. At the end of a menu row it takes `variant="plain"`, the letters alone, as
- * `MenuShortcut` draws. The badge names its key in `data-shortcut`, so an open menu picks the row
- * it sits in when it is pressed.
+ * A `Kbd` for a registered shortcut. Its `data-shortcut` lets an open menu pick the row it sits in
+ * when the key is pressed. Use `variant="plain"` at the end of a menu row.
  */
 export function ShortcutKeys({ keys, variant, className }: ShortcutKeysProps) {
   return (

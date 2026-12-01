@@ -453,7 +453,7 @@ describe("DataTable", () => {
     }
   })
 
-  test("leaves columns with no name out of the column picker", async () => {
+  test("leaves nameless columns out of the picker", async () => {
     const { createDataTableColumnHelper } = await import("../lib/data-table-state")
     const { DataTable } = await import("./data-table")
     const { TableCell, TableHead } = await import("./table")
@@ -499,7 +499,7 @@ describe("DataTable", () => {
     expect(items.map(item => item.textContent)).toEqual(["Site", "Plan", "owner"])
   })
 
-  test("keeps a nameless column it hid before in the picker until it is shown again", async () => {
+  test("keeps a hidden nameless column in the picker", async () => {
     const store = new Map([["underpin:data-table:sites:columns", '{"actions":false}']])
     const original = globalThis.localStorage
     Object.defineProperty(globalThis, "localStorage", {
