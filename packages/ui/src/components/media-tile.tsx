@@ -17,8 +17,8 @@ const mediaTile = variants({
   slots: {
     root: [
       "group/media relative isolate aspect-video overflow-hidden rounded-lg bg-fill",
-      // The 2px focus ring around the whole tile while its actions, or the tile itself, has
-      // keyboard focus, as on a row.
+      // The 2px focus ring around the whole tile while it or one of its actions has keyboard
+      // focus, as on a row.
       "has-focus-visible:outline-2 has-focus-visible:-outline-offset-1 has-focus-visible:outline-focus",
     ],
     media: "absolute inset-0 size-full object-cover",
@@ -118,9 +118,11 @@ export function MediaTile({
   ...props
 }: MediaTileProps) {
   const styles = mediaTile({ status })
-  const veilMessage =
-    message ??
-    (status === "waiting" ? waitingLabel : status === "uploading" ? uploadingLabel : undefined)
+  const statusLabels: Partial<Record<MediaTileStatus, string>> = {
+    waiting: waitingLabel,
+    uploading: uploadingLabel,
+  }
+  const veilMessage = message ?? statusLabels[status]
   const hasBadges = [cover, capture, provider].some(Boolean)
   const imageAlt = alt ?? (typeof caption === "string" ? caption : "")
 
