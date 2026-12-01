@@ -11,6 +11,8 @@ import {
   createNotifications,
   createUnsubscribeToken,
   type NotificationChannel,
+  type NotificationChannels,
+  type NotificationsOptions,
   type NotificationPreference,
   type NotificationPreferenceStore,
   type UnsubscribePageOptions,
@@ -125,7 +127,14 @@ describe("createNotifications", () => {
     },
   }
 
-  function createTestNotifications(preferencesUrl?: string, page?: UnsubscribePageOptions) {
+  function createTestNotifications(
+    preferencesUrl?: string,
+    page?: UnsubscribePageOptions,
+    isUndeliverable?: NotificationsOptions<
+      NotificationChannels,
+      typeof categories
+    >["isUndeliverable"],
+  ) {
     const delivery = createEmailDelivery({ mailer, store: createMemoryDeliveryStore(deliveries) })
 
     return createNotifications({
@@ -138,6 +147,7 @@ describe("createNotifications", () => {
         preferencesUrl,
         page,
       },
+      isUndeliverable,
     })
   }
 
@@ -482,6 +492,114 @@ describe("createNotifications", () => {
 
         expect(result.email).toMatchObject({ status: "retry", error: { code: "throttled" } })
       })
+    })
+  })
+
+  describe("undeliverable recipients", () => {
+    describe("happy paths", () => {
+      it("skips an undeliverable recipient with the reason undeliverable", async () => {
+        const notifications = createTestNotifications(undefined, undefined, () => true)
+
+        const result = await notifications.notify(defineNoTraffic(notifications), input)
+
+        expect(result.email).toMatchObject({
+          status: "skipped",
+          delivery: { status: "skipped", reason: "undeliverable" },
+        })
+        expect(sent).toEqual([])
+      })
+
+      it("skips a category that cannot be turned off", async () => {
+        const notifications = createTestNotifications(undefined, undefined, () => true)
+
+        const result = await notifications.notify(defineReceipt(notifications), {
+          recipient,
+          props: { amount: "$9" },
+          dedupeKey: "receipt-invoice_1",
+        })
+
+        expect(result.email?.status).toBe("skipped")
+        expect(sent).toEqual([])
+      })
+
+      it("passes the recipient and the channel to the check", async () => {
+        const checks: unknown[] = []
+        const notifications = createTestNotifications(undefined, undefined, (who, channel) => {
+          checks.push([who.userId, channel])
+          return false
+        })
+
+        const result = await notifications.notify(defineNoTraffic(notifications), input)
+
+        expect(checks).toEqual([["user_1", "email"]])
+        expect(result.email?.status).toBe("sent")
+      })
+    })
+
+    describe("sad paths", () => {
+      it("resolves retry when the check throws", async () => {
+        const failure = new Error("Database connection lost")
+        const notifications = createTestNotifications(undefined, undefined, async () => {
+          throw failure
+        })
+
+        const result = await notifications.notify(defineNoTraffic(notifications), input)
+
+        expect(result.email).toEqual({
+          status: "retry",
+          error: { code: "channel-error" },
+          cause: failure,
+        })
+        expect(sent).toEqual([])
+      })
+    })
+  })
+
+  describe("unsubscribeAll", () => {
+    it("turns off every unsubscribable category for every scope the user set", async () => {
+      const notifications = createTestNotifications()
+      await notifications.setPreference("user_1", {
+        category: "site-reports",
+        channel: "email",
+        enabled: true,
+        scope: "site_1",
+      })
+
+      await notifications.unsubscribeAll("user_1")
+
+      const rows = (preferenceRows.get("user_1") ?? []).map(
+        ({ category, scope, enabled }) => `${category}:${scope}:${enabled}`,
+      )
+      expect(rows.toSorted()).toEqual([
+        "product-updates::false",
+        "product-updates:site_1:false",
+        "site-reports::false",
+        "site-reports:site_1:false",
+      ])
+    })
+
+    it("stops a scoped notification the user had turned on", async () => {
+      const notifications = createTestNotifications()
+      await notifications.setPreference("user_1", {
+        category: "site-reports",
+        channel: "email",
+        enabled: true,
+        scope: "site_1",
+      })
+
+      await notifications.unsubscribeAll("user_1")
+      const result = await notifications.notify(defineNoTraffic(notifications), input)
+
+      expect(result.email?.status).toBe("skipped")
+    })
+
+    it("throws for an unknown channel", async () => {
+      const notifications = createTestNotifications()
+
+      // @ts-expect-error The channels list has no "sms".
+      const unsubscribe = notifications.unsubscribeAll("user_1", { channels: ["sms"] })
+
+      await expect(unsubscribe).rejects.toThrow('Unknown notification channel "sms".')
     })
   })
 

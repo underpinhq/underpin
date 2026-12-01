@@ -47,6 +47,23 @@ function createFakeDelegate() {
       return row ? { ...row } : null
     },
 
+    async findFirst({ where }) {
+      const row = rows.find(row => row.providerMessageId === where.providerMessageId)
+
+      return row ? { ...row } : null
+    },
+
+    async count({ where }) {
+      return rows.filter(
+        row =>
+          row.recipient === where.recipient &&
+          row.bounceType === where.bounceType &&
+          row.bouncedAt !== undefined &&
+          row.bouncedAt !== null &&
+          row.bouncedAt >= where.bouncedAt.gte,
+      ).length
+    },
+
     async updateMany({ where, data }) {
       const matches = rows.filter(
         row =>
@@ -127,6 +144,52 @@ describe("createPrismaEmailDeliveryStore", () => {
 
       expect(count).toBe(1)
       expect(fake.rows.map(row => row.dedupeKey)).toEqual(["b"])
+    })
+
+    it("finds a row by its SES message ID", async () => {
+      const store = createPrismaEmailDeliveryStore(fake.delegate)
+      const row = await store.create(pending)
+      await store.update(
+        row?.id ?? "",
+        { status: "pending", attempts: 0 },
+        {
+          providerMessageId: "ses-message-id",
+        },
+      )
+
+      const found = await store.findByProviderMessageId("ses-message-id")
+
+      expect(found?.id).toBe(row?.id ?? "")
+      expect(await store.findByProviderMessageId("other-id")).toBeUndefined()
+    })
+
+    it("counts the recipient's bounces of one type since a date", async () => {
+      const store = createPrismaEmailDeliveryStore(fake.delegate)
+      const bounces = [
+        { dedupeKey: "a", bounceType: "Transient", bouncedAt: "2026-11-20T00:00:00Z" },
+        { dedupeKey: "b", bounceType: "Transient", bouncedAt: "2026-11-01T00:00:00Z" },
+        { dedupeKey: "c", bounceType: "Permanent", bouncedAt: "2026-11-20T00:00:00Z" },
+      ]
+
+      for (const { dedupeKey, bounceType, bouncedAt } of bounces) {
+        const row = await store.create({ ...pending, dedupeKey })
+        await store.update(
+          row?.id ?? "",
+          { status: "pending", attempts: 0 },
+          {
+            bounceType,
+            bouncedAt: new Date(bouncedAt),
+          },
+        )
+      }
+
+      const count = await store.countBounces({
+        recipient: "lukasz@example.net",
+        bounceType: "Transient",
+        since: new Date("2026-11-15T00:00:00Z"),
+      })
+
+      expect(count).toBe(1)
     })
 
     it("sends once per key through createEmailDelivery", async () => {

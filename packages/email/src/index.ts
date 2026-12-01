@@ -14,7 +14,9 @@ export type { Address, Addresses, NamedAddress } from "./address.js"
 export { createEmailDelivery, isDelivered } from "./delivery.js"
 export type {
   EmailDelivery,
+  EmailDeliveryBounceFilter,
   EmailDeliveryCreate,
+  EmailDeliveryFeedbackStore,
   EmailDeliveryKey,
   EmailDeliveryMailer,
   EmailDeliveryOptions,
@@ -29,6 +31,27 @@ export type {
   EmailPruneOptions,
   EmailSendOutcome,
 } from "./delivery.js"
+
+export {
+  createSesFeedbackConsumer,
+  createSesFeedbackHandler,
+  parseSesFeedbackEvent,
+} from "./feedback.js"
+export type {
+  SesBounceEvent,
+  SesBounceType,
+  SesComplaintEvent,
+  SesFeedbackConsumer,
+  SesFeedbackConsumerOptions,
+  SesFeedbackEvent,
+  SesFeedbackHandler,
+  SesFeedbackHandlerOptions,
+  SesFeedbackLogger,
+  SesFeedbackPollResult,
+  SoftBounceOptions,
+  UndeliverableEmail,
+  UndeliverableKind,
+} from "./feedback.js"
 
 export { sendWithRetry } from "./retry.js"
 export type { RetryMailer, SendWithRetryOptions } from "./retry.js"

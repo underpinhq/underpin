@@ -25,6 +25,7 @@ export type {
   PreferencesUrl,
   PreferenceInput,
   ResolvedPreference,
+  UnsubscribeAllOptions,
   UnsubscribeOptions,
   UnsubscribeResult,
 } from "./notifications.js"

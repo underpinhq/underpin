@@ -2,6 +2,7 @@ import type { PgBoss, Queue, WorkOptions } from "pg-boss"
 import type { ReactElement } from "react"
 import type { Address } from "./address.js"
 import { type EmailDeliveryKey, type EmailSendOutcome, isDelivered } from "./delivery.js"
+import { isRecord } from "./internal.js"
 import { assertEmailTemplate, createTemplateElement, type EmailTemplate } from "./template.js"
 
 // One queued email, as the job's JSON payload. The job renders the template from `type` and
@@ -331,10 +332,6 @@ export function getEmailDedupeKey(type: string, occasion: string, to: Address): 
 
 function formatDefaultDedupeKey({ type, occasion, to }: EmailDedupeKeyParts): string {
   return getEmailDedupeKey(type, occasion, to)
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
 function isAddress(value: unknown): value is Address {
