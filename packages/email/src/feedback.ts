@@ -63,7 +63,8 @@ export interface SoftBounceOptions {
 export interface SesFeedbackHandlerOptions {
   // The delivery table. It records each outcome on the email's row, and soft bounces need it.
   store?: EmailDeliveryFeedbackStore
-  // Called once per address SES reports as undeliverable. A throw leaves the event unhandled.
+  // Called for each address SES reports as undeliverable, at least once per event, so keep it
+  // idempotent. A throw leaves the event unhandled.
   onUndeliverable(email: UndeliverableEmail): Promise<void> | void
   softBounce?: SoftBounceOptions
   now?: () => Date
@@ -128,9 +129,14 @@ const BATCH_SIZE = 10
 
 const BOUNCE_TYPES = new Set<string>(["Permanent", "Transient", "Undetermined"])
 
+interface ErrorSummary {
+  name: string
+  code?: string
+}
+
 // The hook's error is the app's own, and its message can quote an address, such as a Prisma
 // validation error that prints its arguments. Only the name and the code are logged.
-function getErrorSummary(error: unknown): { name: string; code?: string } {
+function getErrorSummary(error: unknown): ErrorSummary {
   if (!(error instanceof Error)) {
     return { name: typeof error }
   }
