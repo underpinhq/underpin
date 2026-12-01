@@ -55,4 +55,19 @@ describe("Input", () => {
 
     await view.unmount()
   })
+
+  test("draws an icon prefix as the search field draws its icon", async () => {
+    const { Input } = await import("./input")
+
+    const view = await render(<Input aria-label="Website" prefix={<svg data-icon />} />)
+
+    const icon = getInput().nextElementSibling
+    expect(icon?.getAttribute("aria-hidden")).toBe("true")
+    expect(icon?.className).toContain("pointer-events-none")
+    expect(icon?.querySelector("[data-icon]")).not.toBeNull()
+    expect(getInput().className).toContain("ps-8.5")
+    expect(getInput().style.getPropertyValue("--input-prefix")).toBe("")
+
+    await view.unmount()
+  })
 })
