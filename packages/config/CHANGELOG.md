@@ -1,5 +1,11 @@
 # @underpin/config
 
+## 1.16.0
+
+### Minor Changes
+
+- `defineKnipConfig` adds `underpin.config.ts` to the root workspace's entry files when the project root holds it. Knip no longer reports the file, or the packages it imports, as unused, so you can delete the `".": { entry: ["underpin.config.ts"] }` line from your Knip config. A new `cwd` option sets the project root when Knip runs from another directory. ([e086ba0](https://github.com/underpinhq/underpin/commit/e086ba0a3acdac8b620f70231548b1527fd884de))
+
 ## 1.15.0
 
 ### Minor Changes
