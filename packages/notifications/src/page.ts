@@ -55,7 +55,7 @@ function escapeHtml(text: string): string {
 
 // A word with only its first letter capitalized, such as "Reports", reads in lower case inside a
 // sentence. "SEO" and "GitHub" keep their case.
-export function toSentenceLabel(label: string): string {
+function toSentenceLabel(label: string): string {
   return label
     .split(" ")
     .map(word => (word.slice(1) === word.slice(1).toLowerCase() ? word.toLowerCase() : word))

@@ -9,7 +9,6 @@ import {
 import {
   createEmailQueue,
   type QueuedEmail,
-  type QueuedEmailContent,
   type QueuedEmailMessage,
 } from "@underpin/email/pg-boss"
 import type { EmailTemplate } from "@underpin/email/react"
@@ -105,7 +104,7 @@ describe("createEmailQueueNotifications", () => {
   let preferences: NotificationPreference[]
   let effects: string[]
 
-  function createTestQueue() {
+  function createTestQueue({ withContent = true } = {}) {
     const delivery = createEmailDelivery({
       mailer: {
         async trySend(message: QueuedEmailMessage) {
@@ -129,10 +128,12 @@ describe("createEmailQueueNotifications", () => {
     })
     const queueNotifications = createEmailQueueNotifications(notifications, {
       templates: { "ad-reminder": "reminders" },
-      content: (content, links, email) => ({
-        ...content,
-        subject: `${content.subject} [${links.preferencesUrl ?? "no page"}] ${email.userId}`,
-      }),
+      content: withContent
+        ? (content, links, email) => ({
+            ...content,
+            subject: `${content.subject} [${links.preferencesUrl ?? "no page"}] ${email.userId}`,
+          })
+        : undefined,
       preferencesUrl: (email: QueuedEmail<JobContext>) =>
         email.context?.workspaceId && `https://app.example.com/${email.context.workspaceId}`,
     })
@@ -172,31 +173,40 @@ describe("createEmailQueueNotifications", () => {
 
   describe("happy paths", () => {
     it("sends a listed template through notify, with the one-click headers", async () => {
-      const { queue } = createTestQueue()
+      const { queue, queueNotifications } = createTestQueue()
 
       const outcome = await queue.handle(createReminderJob({ userId: "user_1" }))
 
       expect(outcome?.status).toBe("sent")
       expect(sent[0]?.to).toEqual({ email: "owner@example.net", name: "Owner" })
-      expect(Object.keys(sent[0] as object)).toContain("headers")
+      expect(sent[0]).toMatchObject({
+        headers: { "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+      })
       expect(deliveries[0]?.dedupeKey).toBe("email:ad-reminder:sub_1:owner@example.net")
       expect(effects).toEqual(["sent:ad-reminder"])
+      expect(queueNotifications.types.get("ad-reminder")?.category).toBe("reminders")
     })
 
-    it("links the job's preferences page without the token, through content", async () => {
-      const { queue } = createTestQueue()
+    it.each([
+      ["ws_1", "Your ad on example.net [https://app.example.com/ws_1] user_1"],
+      [undefined, "Your ad on example.net [no page] user_1"],
+    ])(
+      "links the job's preferences page %p through content, without the token",
+      async (workspaceId, subject) => {
+        const { queue } = createTestQueue()
 
-      await queue.handle(createReminderJob({ userId: "user_1", workspaceId: "ws_1" }))
+        await queue.handle(createReminderJob({ userId: "user_1", workspaceId }))
 
-      expect(sent[0]?.subject).toBe("Your ad on example.net [https://app.example.com/ws_1] user_1")
-    })
+        expect(sent[0]?.subject).toBe(subject)
+      },
+    )
 
-    it("links no preferences page when preferencesUrl returns undefined", async () => {
-      const { queue } = createTestQueue()
+    it("sends the rendered message as is without a content option", async () => {
+      const { queue } = createTestQueue({ withContent: false })
 
       await queue.handle(createReminderJob({ userId: "user_1" }))
 
-      expect(sent[0]?.subject).toBe("Your ad on example.net [no page] user_1")
+      expect(sent[0]?.subject).toBe("Your ad on example.net")
     })
 
     it("leaves a template it does not list to the queue's delivery", async () => {
@@ -212,13 +222,6 @@ describe("createEmailQueueNotifications", () => {
       expect(outcome?.status).toBe("sent")
       expect(deliveries[0]?.dedupeKey).toBe("receipt-in_1")
       expect(sent[0]?.subject).toBe("Your receipt")
-    })
-
-    it("returns the notification type of each listed template", () => {
-      const { queueNotifications } = createTestQueue()
-
-      expect([...queueNotifications.types.keys()]).toEqual(["ad-reminder"])
-      expect(queueNotifications.types.get("ad-reminder")?.category).toBe("reminders")
     })
   })
 
@@ -253,7 +256,9 @@ describe("createEmailQueueNotifications", () => {
       ]
       const { queue } = createTestQueue()
 
-      expect(queue.handle(createReminderJob({ userId: "user_1" }))).rejects.toThrow("throttled")
+      await expect(queue.handle(createReminderJob({ userId: "user_1" }))).rejects.toThrow(
+        "throttled",
+      )
     })
   })
 
@@ -277,39 +282,6 @@ describe("createEmailQueueNotifications", () => {
       }
 
       expect(toEmailOutcome({ status: "duplicate", delivery: { status: "sent" } })).toBeDefined()
-    })
-
-    it("sends the rendered message as is without a content option", async () => {
-      const delivery = createEmailDelivery({
-        mailer: {
-          async trySend(message: QueuedEmailMessage) {
-            sent.push(message)
-            return { status: "accepted", messageId: "ses-message-id" }
-          },
-        },
-        store: createMemoryDeliveryStore([]),
-      })
-      const notifications = createNotifications({
-        categories,
-        channels: { email: createEmailChannel(delivery) },
-        preferences: { list: async () => [], set: async () => {} },
-        unsubscribe: {
-          secret: "test-secret-with-at-least-32-characters",
-          url: "https://app.example.com/api/unsubscribe",
-        },
-      })
-      const { send } = createEmailQueueNotifications(notifications, {
-        templates: { "ad-reminder": "reminders" },
-      })
-      const content: QueuedEmailContent = {
-        subject: "Plain",
-        react: createElement("p"),
-        tags: { type: "ad-reminder" },
-      }
-
-      await send(createReminderJob({ userId: "user_1" }), content)
-
-      expect(sent[0]?.subject).toBe("Plain")
     })
   })
 })

@@ -114,9 +114,9 @@ export function getChangelogSection(changelog: string, version: string): string 
   return section || undefined
 }
 
-// npm's answer when the version is on the registry already, which `npm view` can miss for a
-// short while after a publish. A run that starts right after another run's publish then plans
-// the same version: `409` for a staged version, `403` for a published one.
+// Returns whether `npm publish` failed because the version is on the registry already: `409`
+// for a staged version, `403` for a published one. `npm view` can miss a version for a short
+// while after a publish, so a run that starts right after another run's publish plans it again.
 export function isPublishConflict(output: string): boolean {
   return /\bE409\b|\bEPUBLISHCONFLICT\b|cannot publish over (?:the )?previously (?:published|staged)/i.test(
     output,

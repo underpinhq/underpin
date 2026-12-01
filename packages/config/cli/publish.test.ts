@@ -10,10 +10,10 @@ import {
   getDistTag,
   getReleaseNotes,
   getReleases,
+  isPublishConflict,
   isVersionAtLeast,
   planPublish,
   readPublishTargets,
-  isPublishConflict,
   withPublishableManifest,
 } from "./publish.ts"
 

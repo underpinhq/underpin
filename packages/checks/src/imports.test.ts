@@ -56,7 +56,7 @@ describe("checkImports", () => {
     it("should throw a config error for a missing entry module", async () => {
       fixture = createFixture({ "src/index.ts": "" })
 
-      expect(checkImports(fixture.root, { entries: ["src/main.ts"] })).rejects.toBeInstanceOf(
+      await expect(checkImports(fixture.root, { entries: ["src/main.ts"] })).rejects.toBeInstanceOf(
         ConfigError,
       )
     })

@@ -19,9 +19,6 @@ export interface PrismaEmailDeliveryDelegate {
   findFirst(args: {
     where: { providerMessageId: string }
   }): PromiseLike<PrismaEmailDeliveryRow | null>
-  count(args: {
-    where: { recipient: string; bounceType: string; bouncedAt: { gte: Date } }
-  }): PromiseLike<number>
   updateMany(args: {
     where: { id: string; status: EmailDeliveryStatus; attempts: number }
     data: EmailDeliveryUpdate
@@ -85,10 +82,6 @@ export function createPrismaEmailDeliveryStore(
       const row = await delegate.findFirst({ where: { providerMessageId } })
 
       return row ? toRecord(row) : undefined
-    },
-
-    async countBounces({ recipient, bounceType, since }) {
-      return await delegate.count({ where: { recipient, bounceType, bouncedAt: { gte: since } } })
     },
 
     async prune({ createdBefore, statuses }) {

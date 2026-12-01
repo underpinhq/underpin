@@ -32,7 +32,7 @@ export interface MailerOptions {
   logger?: MailerLogger
 }
 
-export interface Mailer {
+interface Mailer {
   send(message: MailerMessage): Promise<MailerSentResult>
   trySend(message: MailerMessage): Promise<MailerSendResult>
 }

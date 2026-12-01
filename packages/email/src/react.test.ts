@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it } from "bun:test"
 import { createElement } from "react"
-import type { EmailMessage, EmailSendResult, EmailTransport, MailerLogger } from "~/index"
-import { EmailSendError } from "~/index"
-import { createReactMailer, type RenderOptions, renderEmail } from "~/react"
+import {
+  type EmailMessage,
+  EmailSendError,
+  type EmailSendResult,
+  type EmailTransport,
+  type MailerLogger,
+} from "~/index"
+import { createReactMailer, type ReactMailerOptions, renderEmail } from "~/react"
 
 interface LogEntry {
   level: "info" | "warn"
@@ -12,6 +17,28 @@ interface LogEntry {
 
 interface GreetingProps {
   name: string
+}
+
+const rejected: EmailSendResult = {
+  status: "rejected",
+  error: {
+    code: "ses-rejected",
+    message: "Amazon SES refused the email.",
+    httpStatusCode: 400,
+    providerCode: "MessageRejected",
+  },
+}
+
+const ambiguous: EmailSendResult = {
+  status: "ambiguous",
+  error: { code: "send-unconfirmed", message: "Amazon SES acceptance could not be confirmed." },
+}
+
+const message = {
+  to: "reader@example.net",
+  subject: "Your sign-in link",
+  html: "<p>Sign in to Reports.</p>",
+  text: "Sign in to Reports.",
 }
 
 function Greeting({ name }: GreetingProps) {
@@ -27,15 +54,6 @@ describe("renderEmail", () => {
     const { html, text } = await renderEmail(createElement(Greeting, { name: "Łukasz" }))
 
     expect(html).toContain("<p>Hello, Łukasz.</p>")
-    expect(text).toBe("Hello, Łukasz.")
-  })
-
-  it("wraps the element before rendering both parts", async () => {
-    const { html, text } = await renderEmail(createElement(Greeting, { name: "Łukasz" }), {
-      wrap: element => createElement("main", { className: "origin" }, element),
-    })
-
-    expect(html).toContain('<main class="origin"><p>Hello, Łukasz.</p></main>')
     expect(text).toBe("Hello, Łukasz.")
   })
 
@@ -74,13 +92,13 @@ describe("createReactMailer", () => {
     warn: (message, details) => logs.push({ level: "warn", message, details }),
   }
 
-  function createTestMailer(dryRun = false, render?: RenderOptions) {
+  function createTestMailer(options: Partial<ReactMailerOptions> = {}) {
     return createReactMailer({
       transport,
-      from: { email: "reports@example.com", name: "Reports" },
+      from: "Reports <reports@example.com>",
+      replyTo: "support@example.com",
       logger,
-      dryRun,
-      render,
+      ...options,
     })
   }
 
@@ -90,97 +108,178 @@ describe("createReactMailer", () => {
     result = { status: "accepted", messageId: "ses-message-id" }
   })
 
-  it("renders the element into both body parts", async () => {
-    expect(
-      await createTestMailer().send({
+  describe("happy paths", () => {
+    it("passes an html and text message through with the default sender and reply-to", async () => {
+      expect(await createTestMailer().send(message)).toEqual({
+        status: "accepted",
+        messageId: "ses-message-id",
+      })
+      expect(sent).toEqual([
+        { ...message, from: "Reports <reports@example.com>", replyTo: "support@example.com" },
+      ])
+      expect(logs).toEqual([])
+    })
+
+    it("renders the element into both body parts and formats named addresses", async () => {
+      await createTestMailer({
+        from: { email: "reports@example.com", name: "Reports" },
+        replyTo: undefined,
+      }).send({
         to: { email: "lukasz@example.net", name: "Łukasz" },
+        cc: ["owner@example.net", { email: "team@example.net", name: "Team, Reports" }],
         subject: "Welcome",
         react: createElement(Greeting, { name: "Łukasz" }),
-      }),
-    ).toEqual({ status: "accepted", messageId: "ses-message-id" })
+      })
 
-    expect(sent).toHaveLength(1)
-    expect(sent[0]).toMatchObject({
-      from: "Reports <reports@example.com>",
-      to: "=?UTF-8?B?xYF1a2Fzeg==?= <lukasz@example.net>",
-      subject: "Welcome",
-      text: "Hello, Łukasz.",
-      html: expect.stringContaining("<p>Hello, Łukasz.</p>"),
-    })
-    expect(sent[0]).not.toHaveProperty("react")
-  })
-
-  it("applies the mailer's render options to every template", async () => {
-    await createTestMailer(false, {
-      wrap: element => createElement("main", null, createElement("h1", null, "Reports"), element),
-    }).send({
-      to: "reader@example.net",
-      subject: "Welcome",
-      react: createElement(Greeting, { name: "Reader" }),
+      expect(sent).toEqual([
+        {
+          from: "Reports <reports@example.com>",
+          to: "=?UTF-8?B?xYF1a2Fzeg==?= <lukasz@example.net>",
+          cc: ["owner@example.net", '"Team, Reports" <team@example.net>'],
+          subject: "Welcome",
+          html: expect.stringContaining("<p>Hello, Łukasz.</p>"),
+          text: "Hello, Łukasz.",
+        },
+      ])
     })
 
-    expect(sent[0]?.html).toContain("<main><h1>Reports</h1><p>Hello, Reader.</p></main>")
-    expect(sent[0]?.text).toBe("REPORTS\n\nHello, Reader.")
-  })
-
-  it("passes html and text messages through unchanged", async () => {
-    await createTestMailer().send({ to: "reader@example.net", subject: "Hi", text: "Hi." })
-
-    expect(sent[0]).toMatchObject({ subject: "Hi", text: "Hi." })
-    expect(sent[0]).not.toHaveProperty("html")
-  })
-
-  it("renders before logging a dry run", async () => {
-    expect(
-      await createTestMailer(true).trySend({
+    it("wraps every template with the mailer's render options", async () => {
+      await createTestMailer({
+        render: {
+          wrap: element =>
+            createElement("main", null, createElement("h1", null, "Reports"), element),
+        },
+      }).send({
         to: "reader@example.net",
         subject: "Welcome",
         react: createElement(Greeting, { name: "Reader" }),
-      }),
-    ).toEqual({ status: "skipped" })
+      })
 
-    expect(sent).toHaveLength(0)
-    expect(logs[0]?.details).toMatchObject({ text: "Hello, Reader." })
-  })
-
-  it("resolves an invalid-message result when an address has no email", async () => {
-    const result = await createTestMailer().trySend({
-      to: { email: undefined as unknown as string, name: "Reader" },
-      subject: "Welcome",
-      react: createElement(Greeting, { name: "Reader" }),
+      expect(sent[0]?.html).toContain("<main><h1>Reports</h1><p>Hello, Reader.</p></main>")
+      expect(sent[0]?.text).toBe("REPORTS\n\nHello, Reader.")
     })
 
-    expect(result).toMatchObject({ status: "rejected", error: { code: "invalid-message" } })
-    expect(sent).toHaveLength(0)
+    it("lets a message override the reply-to address", async () => {
+      await createTestMailer().send({ ...message, replyTo: ["owner@example.net"] })
+
+      expect(sent[0]?.replyTo).toEqual(["owner@example.net"])
+    })
+
+    it("renders and logs a dry run without calling the transport", async () => {
+      expect(
+        await createTestMailer({ dryRun: true }).send({
+          to: "reader@example.net",
+          subject: "Welcome",
+          react: createElement(Greeting, { name: "Reader" }),
+        }),
+      ).toEqual({ status: "skipped" })
+
+      expect(sent).toEqual([])
+      expect(logs).toEqual([
+        {
+          level: "info",
+          message: "Email not sent (dry run)",
+          details: {
+            from: "Reports <reports@example.com>",
+            to: "reader@example.net",
+            replyTo: "support@example.com",
+            subject: "Welcome",
+            html: expect.stringContaining("<p>Hello, Reader.</p>"),
+            text: "Hello, Reader.",
+          },
+        },
+      ])
+    })
   })
 
-  describe("render failures", () => {
-    const message = { to: "reader@example.net", subject: "Broken", react: createElement(Broken) }
+  describe("sad paths", () => {
+    it.each([rejected, ambiguous])(
+      "resolves a $status result from trySend and throws it from send",
+      async failure => {
+        result = failure
+        const mailer = createTestMailer()
 
-    it("throws an invalid-message EmailSendError from send", async () => {
+        expect(await mailer.trySend(message)).toBe(failure)
+        await expect(mailer.send(message)).rejects.toMatchObject({
+          name: "EmailSendError",
+          status: failure.status,
+          result: failure,
+        })
+      },
+    )
+
+    it("puts only the safe error fields on the thrown error and the log", async () => {
+      result = rejected
+
       const error = await createTestMailer()
         .send(message)
         .catch((caught: unknown) => caught)
 
       expect(error).toBeInstanceOf(EmailSendError)
-      expect(error).toMatchObject({ status: "rejected", code: "invalid-message" })
-      expect(sent).toHaveLength(0)
+      expect(error).toMatchObject({
+        message: "Amazon SES refused the email.",
+        code: "ses-rejected",
+        httpStatusCode: 400,
+        providerCode: "MessageRejected",
+      })
+      expect(JSON.stringify(error)).not.toContain("reader@example.net")
+      expect(JSON.stringify(error)).not.toContain("Sign in to Reports.")
+      expect(logs).toEqual([
+        {
+          level: "warn",
+          message: "Email send failed",
+          details: {
+            status: "rejected",
+            code: "ses-rejected",
+            httpStatusCode: 400,
+            providerCode: "MessageRejected",
+          },
+        },
+      ])
     })
 
-    it("resolves a rejected result from trySend", async () => {
-      expect(await createTestMailer().trySend(message)).toEqual({
+    it("rejects an address without an email before calling the transport", async () => {
+      // A sender built from a missing environment variable, which the types cannot catch.
+      const mailer = createTestMailer({
+        from: { email: undefined as unknown as string, name: "Reports" },
+      })
+
+      expect(await mailer.trySend(message)).toEqual({
+        status: "rejected",
+        error: { code: "invalid-message", message: "An address in the email has no valid email." },
+      })
+      await expect(mailer.send(message)).rejects.toMatchObject({ code: "invalid-message" })
+      expect(sent).toEqual([])
+      expect(logs[0]).toEqual({
+        level: "warn",
+        message: "Email send failed",
+        details: { status: "rejected", code: "invalid-message" },
+      })
+    })
+  })
+
+  describe("render failures", () => {
+    const broken = { to: "reader@example.net", subject: "Broken", react: createElement(Broken) }
+
+    it("resolves a rejected result from trySend and throws from send", async () => {
+      const mailer = createTestMailer()
+
+      expect(await mailer.trySend(broken)).toEqual({
         status: "rejected",
         error: { code: "invalid-message", message: "The email could not be rendered." },
       })
-      expect(sent).toHaveLength(0)
+      await expect(mailer.send(broken)).rejects.toMatchObject({ code: "invalid-message" })
+      expect(sent).toEqual([])
     })
 
     it("rejects in a dry run too, so template bugs surface locally", async () => {
-      expect(await createTestMailer(true).trySend(message)).toMatchObject({ status: "rejected" })
+      expect(await createTestMailer({ dryRun: true }).trySend(broken)).toMatchObject({
+        status: "rejected",
+      })
     })
 
     it("logs only the error name, never its message", async () => {
-      await createTestMailer().trySend(message)
+      await createTestMailer().trySend(broken)
 
       expect(logs).toEqual([
         {
@@ -189,7 +288,6 @@ describe("createReactMailer", () => {
           details: { status: "rejected", code: "invalid-message", renderError: "TypeError" },
         },
       ])
-      expect(JSON.stringify(logs)).not.toContain("secret@example.net")
     })
   })
 })

@@ -15,7 +15,9 @@ import {
   type NotificationsOptions,
   type NotificationPreference,
   type NotificationPreferenceStore,
+  type UnsubscribeOptions,
   type UnsubscribePageOptions,
+  type UnsubscribeTarget,
 } from "~/index"
 
 interface NoTrafficProps {
@@ -211,26 +213,7 @@ describe("createNotifications", () => {
         })
       })
 
-      it("adds the RFC 8058 headers with a token for the category, channel and scope", async () => {
-        const notifications = createTestNotifications()
-
-        await notifications.notify(defineNoTraffic(notifications), input)
-
-        const headers = sent[0]?.headers ?? {}
-        const unsubscribeUrl = /^<(.+)>$/.exec(headers["List-Unsubscribe"] ?? "")?.[1] ?? ""
-        const token = new URL(unsubscribeUrl).searchParams.get("token") ?? ""
-
-        expect(headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click")
-        expect(unsubscribeUrl).toStartWith("https://app.example.com/api/unsubscribe?token=")
-        expect(notifications.verifyToken(token)).toEqual({
-          userId: "user_1",
-          category: "site-reports",
-          channel: "email",
-          scope: "site_1",
-        })
-      })
-
-      it("passes the preferences link with the same token to the builder", async () => {
+      it("adds the RFC 8058 headers and the preferences link with one token", async () => {
         const notifications = createTestNotifications("https://app.example.com/settings/emails")
 
         await notifications.notify(defineNoTraffic(notifications), input)
@@ -241,48 +224,37 @@ describe("createNotifications", () => {
           channel: "email",
           scope: "site_1",
         })
+        expect(sent[0]?.headers).toEqual({
+          "List-Unsubscribe": `<https://app.example.com/api/unsubscribe?token=${token}>`,
+          "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        })
         expect(sent[0]?.text).toEndWith(
           `Manage emails: https://app.example.com/settings/emails?token=${token}`,
         )
       })
 
-      it("links this call's preferencesUrl in place of the shared one, without the token", async () => {
-        const notifications = createTestNotifications("https://app.example.com/settings/emails")
+      it.each([
+        [
+          "https://app.example.com/ws_1/settings/notifications",
+          "https://app.example.com/ws_1/settings/notifications",
+        ],
+        ["/ws_1/settings/notifications", "https://app.example.com/ws_1/settings/notifications"],
+        [
+          ({ scope, channel }: UnsubscribeTarget) => `https://app.example.com/${scope}/${channel}`,
+          "https://app.example.com/site_1/email",
+        ],
+        [() => undefined, "undefined"],
+      ] as const)(
+        "links this call's preferencesUrl in place of the shared one, without the token: %#",
+        async (preferencesUrl, expected) => {
+          const notifications = createTestNotifications("https://app.example.com/settings/emails")
 
-        await notifications.notify(defineNoTraffic(notifications), {
-          ...input,
-          preferencesUrl: "https://app.example.com/ws_1/settings/notifications",
-        })
+          await notifications.notify(defineNoTraffic(notifications), { ...input, preferencesUrl })
 
-        expect(sent[0]?.text).toEndWith(
-          "Manage emails: https://app.example.com/ws_1/settings/notifications",
-        )
-        expect(sent[0]?.headers?.["List-Unsubscribe"]).toContain("?token=")
-      })
-
-      it("builds this call's preferencesUrl from the target", async () => {
-        const notifications = createTestNotifications()
-
-        await notifications.notify(defineNoTraffic(notifications), {
-          ...input,
-          preferencesUrl: ({ scope, channel }) => `https://app.example.com/${scope}/${channel}`,
-        })
-
-        expect(sent[0]?.text).toEndWith("Manage emails: https://app.example.com/site_1/email")
-      })
-
-      it("resolves a path in this call's preferencesUrl against the unsubscribe URL", async () => {
-        const notifications = createTestNotifications()
-
-        await notifications.notify(defineNoTraffic(notifications), {
-          ...input,
-          preferencesUrl: "/ws_1/settings/notifications",
-        })
-
-        expect(sent[0]?.text).toEndWith(
-          "Manage emails: https://app.example.com/ws_1/settings/notifications",
-        )
-      })
+          expect(sent[0]?.text).toEndWith(`Manage emails: ${expected}`)
+          expect(sent[0]?.headers?.["List-Unsubscribe"]).toContain("?token=")
+        },
+      )
 
       it("leaves out a preferencesUrl that does not parse, warns once and still sends", async () => {
         const warn = spyOn(console, "warn").mockImplementation(() => {})
@@ -303,19 +275,7 @@ describe("createNotifications", () => {
         expect(warnings).toBe(1)
       })
 
-      it("links no preferences page when this call's function returns undefined", async () => {
-        const notifications = createTestNotifications("https://app.example.com/settings/emails")
-
-        await notifications.notify(defineNoTraffic(notifications), {
-          ...input,
-          preferencesUrl: () => undefined,
-        })
-
-        expect(sent[0]?.text).toEndWith("Manage emails: undefined")
-        expect(sent[0]?.headers?.["List-Unsubscribe"]).toStartWith("<https://app.example.com/")
-      })
-
-      it("links this call's preferencesUrl without a token where the category cannot be turned off", async () => {
+      it("sends a category that cannot be turned off without unsubscribe headers or a token", async () => {
         const notifications = createTestNotifications()
         const links: unknown[] = []
         const receipt = notifications.define({
@@ -328,6 +288,7 @@ describe("createNotifications", () => {
             },
           },
         })
+        await notifications.unsubscribeAll("user_1")
 
         await notifications.notify(receipt, {
           recipient,
@@ -336,25 +297,9 @@ describe("createNotifications", () => {
           preferencesUrl: "https://app.example.com/settings/billing",
         })
 
-        expect(links).toEqual([{ preferencesUrl: "https://app.example.com/settings/billing" }])
-      })
-
-      it("sends a category that cannot be turned off without unsubscribe headers", async () => {
-        const notifications = createTestNotifications()
-        await notifications.setPreference("user_1", {
-          category: "site-reports",
-          channel: "email",
-          enabled: false,
-        })
-
-        await notifications.notify(defineReceipt(notifications), {
-          recipient,
-          props: { amount: "$25.13" },
-          dedupeKey: "receipt-in_1",
-        })
-
         expect(sent).toHaveLength(1)
         expect(sent[0]?.headers).toEqual({})
+        expect(links).toEqual([{ preferencesUrl: "https://app.example.com/settings/billing" }])
       })
     })
 
@@ -392,8 +337,9 @@ describe("createNotifications", () => {
         expect(result.email?.status).toBe("skipped")
       })
 
-      it("lets a scoped row override the row for every scope", async () => {
+      it("lets a scoped row override the row for every scope, which covers the others", async () => {
         const notifications = createTestNotifications()
+        const noTraffic = defineNoTraffic(notifications)
         await notifications.setPreference("user_1", {
           category: "site-reports",
           channel: "email",
@@ -406,25 +352,14 @@ describe("createNotifications", () => {
           scope: "site_1",
         })
 
-        const result = await notifications.notify(defineNoTraffic(notifications), input)
-
-        expect(result.email?.status).toBe("sent")
-      })
-
-      it("falls back to the row for every scope when no scoped row exists", async () => {
-        const notifications = createTestNotifications()
-        await notifications.setPreference("user_1", {
-          category: "site-reports",
-          channel: "email",
-          enabled: false,
-        })
-
-        const result = await notifications.notify(defineNoTraffic(notifications), {
+        const scoped = await notifications.notify(noTraffic, input)
+        const other = await notifications.notify(noTraffic, {
           ...input,
+          dedupeKey: "no-traffic-site_2-lukasz@example.net",
           scope: "site_2",
         })
 
-        expect(result.email?.status).toBe("skipped")
+        expect([scoped.email?.status, other.email?.status]).toEqual(["sent", "skipped"])
       })
     })
 
@@ -496,62 +431,46 @@ describe("createNotifications", () => {
   })
 
   describe("undeliverable recipients", () => {
-    describe("happy paths", () => {
-      it("skips an undeliverable recipient with the reason undeliverable", async () => {
-        const notifications = createTestNotifications(undefined, undefined, () => true)
-
-        const result = await notifications.notify(defineNoTraffic(notifications), input)
-
-        expect(result.email).toMatchObject({
-          status: "skipped",
-          delivery: { status: "skipped", reason: "undeliverable" },
-        })
-        expect(sent).toEqual([])
+    it("skips an undeliverable recipient in every category with the reason undeliverable", async () => {
+      const checks: unknown[] = []
+      const notifications = createTestNotifications(undefined, undefined, (who, channel) => {
+        checks.push([who.userId, channel])
+        return true
       })
 
-      it("skips a category that cannot be turned off", async () => {
-        const notifications = createTestNotifications(undefined, undefined, () => true)
-
-        const result = await notifications.notify(defineReceipt(notifications), {
-          recipient,
-          props: { amount: "$9" },
-          dedupeKey: "receipt-invoice_1",
-        })
-
-        expect(result.email?.status).toBe("skipped")
-        expect(sent).toEqual([])
+      const report = await notifications.notify(defineNoTraffic(notifications), input)
+      const receipt = await notifications.notify(defineReceipt(notifications), {
+        recipient,
+        props: { amount: "$9" },
+        dedupeKey: "receipt-invoice_1",
       })
 
-      it("passes the recipient and the channel to the check", async () => {
-        const checks: unknown[] = []
-        const notifications = createTestNotifications(undefined, undefined, (who, channel) => {
-          checks.push([who.userId, channel])
-          return false
-        })
-
-        const result = await notifications.notify(defineNoTraffic(notifications), input)
-
-        expect(checks).toEqual([["user_1", "email"]])
-        expect(result.email?.status).toBe("sent")
+      expect(report.email).toMatchObject({
+        status: "skipped",
+        delivery: { status: "skipped", reason: "undeliverable" },
       })
+      expect(receipt.email?.status).toBe("skipped")
+      expect(checks).toEqual([
+        ["user_1", "email"],
+        ["user_1", "email"],
+      ])
+      expect(sent).toEqual([])
     })
 
-    describe("sad paths", () => {
-      it("resolves retry when the check throws", async () => {
-        const failure = new Error("Database connection lost")
-        const notifications = createTestNotifications(undefined, undefined, async () => {
-          throw failure
-        })
-
-        const result = await notifications.notify(defineNoTraffic(notifications), input)
-
-        expect(result.email).toEqual({
-          status: "retry",
-          error: { code: "channel-error" },
-          cause: failure,
-        })
-        expect(sent).toEqual([])
+    it("resolves retry when the check throws", async () => {
+      const failure = new Error("Database connection lost")
+      const notifications = createTestNotifications(undefined, undefined, async () => {
+        throw failure
       })
+
+      const result = await notifications.notify(defineNoTraffic(notifications), input)
+
+      expect(result.email).toEqual({
+        status: "retry",
+        error: { code: "channel-error" },
+        cause: failure,
+      })
+      expect(sent).toEqual([])
     })
   })
 
@@ -566,6 +485,7 @@ describe("createNotifications", () => {
       })
 
       await notifications.unsubscribeAll("user_1")
+      const result = await notifications.notify(defineNoTraffic(notifications), input)
 
       const rows = (preferenceRows.get("user_1") ?? []).map(
         ({ category, scope, enabled }) => `${category}:${scope}:${enabled}`,
@@ -576,20 +496,6 @@ describe("createNotifications", () => {
         "site-reports::false",
         "site-reports:site_1:false",
       ])
-    })
-
-    it("stops a scoped notification the user had turned on", async () => {
-      const notifications = createTestNotifications()
-      await notifications.setPreference("user_1", {
-        category: "site-reports",
-        channel: "email",
-        enabled: true,
-        scope: "site_1",
-      })
-
-      await notifications.unsubscribeAll("user_1")
-      const result = await notifications.notify(defineNoTraffic(notifications), input)
-
       expect(result.email?.status).toBe("skipped")
     })
 
@@ -692,19 +598,15 @@ describe("createNotifications", () => {
       ])
     })
 
-    it("rejects a token for a category that cannot be turned off", async () => {
+    it.each([
+      ["a category that cannot be turned off", { ...target, category: "billing" }, ""],
+      ["a tampered token", target, "x"],
+    ])("rejects %s", async (_name, tokenTarget, suffix) => {
       const notifications = createTestNotifications()
-      const token = createUnsubscribeToken(secret, { ...target, category: "billing" })
+      const token = `${createUnsubscribeToken(secret, tokenTarget)}${suffix}`
 
       expect(await notifications.unsubscribe(token)).toEqual({ status: "invalid" })
       expect(preferenceRows.size).toBe(0)
-    })
-
-    it("rejects a tampered token", async () => {
-      const notifications = createTestNotifications()
-      const token = createUnsubscribeToken(secret, target)
-
-      expect(await notifications.unsubscribe(`${token}x`)).toEqual({ status: "invalid" })
     })
   })
 
@@ -725,30 +627,26 @@ describe("createNotifications", () => {
       })
     }
 
-    it("unsubscribes on the one-click POST", async () => {
-      const response = await createTestNotifications().handleUnsubscribe(post(url))
-
-      expect(response.status).toBe(200)
-      expect(await response.text()).toContain("You won&#39;t receive site reports emails anymore.")
-      expect(preferenceRows.get("user_1")?.[0]?.enabled).toBe(false)
-    })
-
-    it("links the preferences page with the token after unsubscribing", async () => {
+    it("unsubscribes on the one-click POST and links the preferences page with the token", async () => {
       const response = await createTestNotifications(
         "https://app.example.com/settings/emails",
       ).handleUnsubscribe(post(url))
+      const html = await response.text()
 
-      expect(await response.text()).toContain(
-        `<a href="https://app.example.com/settings/emails?token=${token}">`,
-      )
+      expect(response.status).toBe(200)
+      expect(html).toContain("You won&#39;t receive site reports emails anymore.")
+      expect(html).toContain(`<a href="https://app.example.com/settings/emails?token=${token}">`)
+      expect(preferenceRows.get("user_1")?.[0]?.enabled).toBe(false)
     })
 
-    it("answers 400 for an invalid token", async () => {
-      const response = await createTestNotifications().handleUnsubscribe(
-        post("https://app.example.com/api/unsubscribe?token=forged"),
-      )
+    it.each([
+      ["POST", post("https://app.example.com/api/unsubscribe?token=forged")],
+      ["GET", new Request("https://app.example.com/api/unsubscribe?token=forged")],
+    ])("answers 400 to a %s with an invalid token", async (_method, request) => {
+      const response = await createTestNotifications().handleUnsubscribe(request)
 
       expect(response.status).toBe(400)
+      expect(await response.text()).toContain("This link doesn&#39;t work")
     })
 
     it("redirects a GET to the preferences page without unsubscribing", async () => {
@@ -774,71 +672,46 @@ describe("createNotifications", () => {
       expect(preferenceRows.size).toBe(0)
     })
 
-    it("posts the form to the configured URL when the request arrives on an internal address", async () => {
-      const internal = new Request(`http://api:3000/api/unsubscribe?token=${token}`)
+    it("handles a request that arrives on an internal address with the configured URL", async () => {
+      const notifications = createTestNotifications()
+      const internal = `http://api:3000/api/unsubscribe?token=${token}`
 
-      const html = await (await createTestNotifications().handleUnsubscribe(internal)).text()
+      const form = await (await notifications.handleUnsubscribe(new Request(internal))).text()
+      const response = await notifications.handleUnsubscribe(post(internal))
 
-      expect(html).toContain(`<form method="post" action="${url}">`)
-    })
-
-    it("unsubscribes on a POST that arrives on an internal address", async () => {
-      const internal = post(`http://api:3000/api/unsubscribe?token=${token}`)
-
-      const response = await createTestNotifications().handleUnsubscribe(internal)
-
+      expect(form).toContain(`<form method="post" action="${url}">`)
       expect(response.status).toBe(200)
       expect(preferenceRows.get("user_1")?.[0]?.enabled).toBe(false)
     })
 
-    it("brands the page with the product name, logo and accent color", async () => {
+    it("brands the page with the product name, logo, accent color and wording", async () => {
       const response = await createTestNotifications(undefined, {
         productName: "Highseat",
         logoUrl: "https://cdn.example.com/logo.svg",
         accentColor: "#4f46e5",
-      }).handleUnsubscribe(new Request(url))
-      const html = await response.text()
-
-      expect(html).toContain("<title>Unsubscribe from site reports emails? · Highseat</title>")
-      expect(html).toContain('<img src="https://cdn.example.com/logo.svg" alt="Highseat">')
-      expect(html).toContain("--accent: #4f46e5")
-    })
-
-    it("uses the given wording", async () => {
-      const response = await createTestNotifications(undefined, {
         text: { confirmTitle: label => `Stop ${label}?`, confirmButton: "Stop" },
       }).handleUnsubscribe(new Request(url))
       const html = await response.text()
 
-      expect(html).toContain("<h1>Stop site reports?</h1>")
+      expect(html).toContain("<title>Stop site reports? · Highseat</title>")
+      expect(html).toContain('<img src="https://cdn.example.com/logo.svg" alt="Highseat">')
+      expect(html).toContain("--accent: #4f46e5")
       expect(html).toContain('<button type="submit">Stop</button>')
     })
 
-    it("renders the page with the given function", async () => {
-      const response = await createTestNotifications(undefined, {
+    it("renders each page with the given function, with a 400 for an invalid token", async () => {
+      const notifications = createTestNotifications(undefined, {
         render: page =>
           page.kind === "confirm" ? `confirm:${page.label}:${page.actionUrl}` : page.kind,
-      }).handleUnsubscribe(new Request(url))
+      })
 
-      expect(response.status).toBe(200)
-      expect(await response.text()).toBe(`confirm:Site reports:${url}`)
-    })
-
-    it("renders the invalid page with the given function and a 400", async () => {
-      const response = await createTestNotifications(undefined, {
-        render: page => page.kind,
-      }).handleUnsubscribe(post("https://app.example.com/api/unsubscribe?token=forged"))
-
-      expect(response.status).toBe(400)
-      expect(await response.text()).toBe("invalid")
-    })
-
-    it("answers 400 to a GET with an invalid token", async () => {
-      const response = await createTestNotifications().handleUnsubscribe(
-        new Request("https://app.example.com/api/unsubscribe?token=forged"),
+      const confirm = await notifications.handleUnsubscribe(new Request(url))
+      const invalid = await notifications.handleUnsubscribe(
+        post("https://app.example.com/api/unsubscribe?token=forged"),
       )
 
-      expect(response.status).toBe(400)
+      expect([confirm.status, await confirm.text()]).toEqual([200, `confirm:Site reports:${url}`])
+      expect([invalid.status, await invalid.text()]).toEqual([400, "invalid"])
     })
 
     it("answers 405 to other methods", async () => {
@@ -851,56 +724,41 @@ describe("createNotifications", () => {
   })
 
   describe("options", () => {
-    it("throws for an unsubscribe URL without HTTPS", () => {
-      expect(() =>
-        createNotifications({
-          categories,
-          channels: {},
-          preferences: createMemoryPreferenceStore(new Map()),
-          unsubscribe: { secret, url: "http://app.example.com/api/unsubscribe" },
-        }),
-      ).toThrow("The unsubscribe URL must use HTTPS.")
-    })
+    function create(unsubscribe: Omit<UnsubscribeOptions, "secret">) {
+      return createNotifications({
+        categories,
+        channels: {},
+        preferences: createMemoryPreferenceStore(new Map()),
+        unsubscribe: { secret, ...unsubscribe },
+      })
+    }
 
-    it("throws for an accent color that is not a CSS color", () => {
-      expect(() =>
-        createNotifications({
-          categories,
-          channels: {},
-          preferences: createMemoryPreferenceStore(new Map()),
-          unsubscribe: {
-            secret,
-            url: "https://app.example.com/api/unsubscribe",
-            page: { accentColor: "red; background: url(x)" },
-          },
-        }),
-      ).toThrow("is not a CSS color")
-    })
-
-    it("throws for a logo URL that is not HTTP or HTTPS", () => {
-      expect(() =>
-        createNotifications({
-          categories,
-          channels: {},
-          preferences: createMemoryPreferenceStore(new Map()),
-          unsubscribe: {
-            secret,
-            url: "https://app.example.com/api/unsubscribe",
-            page: { logoUrl: "javascript:alert(1)" },
-          },
-        }),
-      ).toThrow("The unsubscribe page logo URL must be an absolute HTTP or HTTPS URL.")
+    it.each([
+      [{ url: "http://app.example.com/api/unsubscribe" }, "The unsubscribe URL must use HTTPS."],
+      [
+        {
+          url: "https://app.example.com/api/unsubscribe",
+          page: { accentColor: "red; background: url(x)" },
+        },
+        "is not a CSS color",
+      ],
+      [
+        {
+          url: "https://app.example.com/api/unsubscribe",
+          page: { logoUrl: "javascript:alert(1)" },
+        },
+        "The unsubscribe page logo URL must be an absolute HTTP or HTTPS URL.",
+      ],
+      [
+        { url: "https://app.example.com/api/unsubscribe", secret: "short" },
+        "at least 32 characters",
+      ],
+    ])("throws for unsafe options: %#", (unsubscribe, message) => {
+      expect(() => create(unsubscribe)).toThrow(message)
     })
 
     it("allows plain HTTP on localhost", () => {
-      expect(() =>
-        createNotifications({
-          categories,
-          channels: {},
-          preferences: createMemoryPreferenceStore(new Map()),
-          unsubscribe: { secret, url: "http://localhost:3000/api/unsubscribe" },
-        }),
-      ).not.toThrow()
+      expect(() => create({ url: "http://localhost:3000/api/unsubscribe" })).not.toThrow()
     })
   })
 })

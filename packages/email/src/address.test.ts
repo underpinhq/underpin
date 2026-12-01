@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test"
-import { formatAddress, formatDisplayName, toAddressList } from "~/address"
+import { formatDisplayName } from "~/address"
 
 function decodeEncodedWords(value: string): string {
   return value
@@ -15,6 +15,7 @@ describe("formatDisplayName", () => {
   it.each([
     ["Reports", "Reports"],
     ["Jane O'Neil", "Jane O'Neil"],
+    ["Łukasz", "=?UTF-8?B?xYF1a2Fzeg==?="],
     ["Doe, Jane", '"Doe, Jane"'],
     ['Jane "JD" Doe', '"Jane \\"JD\\" Doe"'],
     ["Back\\slash", '"Back\\\\slash"'],
@@ -23,10 +24,6 @@ describe("formatDisplayName", () => {
     ["  Reports  ", "Reports"],
   ])("formats %j as %j", (name, expected) => {
     expect(formatDisplayName(name)).toBe(expected)
-  })
-
-  it("encodes a non-ASCII name as a UTF-8 encoded word", () => {
-    expect(formatDisplayName("Łukasz")).toBe("=?UTF-8?B?xYF1a2Fzeg==?=")
   })
 
   it("replaces line breaks so a name cannot add a header", () => {
@@ -51,35 +48,5 @@ describe("formatDisplayName", () => {
     const name = "😀".repeat(30)
 
     expect(decodeEncodedWords(formatDisplayName(name))).toBe(name)
-  })
-})
-
-describe("formatAddress", () => {
-  it("throws a TypeError for an address object without an email", () => {
-    expect(() => formatAddress({ email: undefined as unknown as string })).toThrow(TypeError)
-  })
-
-  it.each([
-    ["reader@example.net", "reader@example.net"],
-    ["Reader <reader@example.net>", "Reader <reader@example.net>"],
-    [{ email: "reader@example.net" }, "reader@example.net"],
-    [{ email: "reader@example.net", name: "" }, "reader@example.net"],
-    [{ email: "reader@example.net", name: "Reader" }, "Reader <reader@example.net>"],
-  ] as const)("formats %j as %j", (address, expected) => {
-    expect(formatAddress(address)).toBe(expected)
-  })
-})
-
-describe("toAddressList", () => {
-  it("returns undefined for a missing field", () => {
-    expect(toAddressList(undefined)).toBeUndefined()
-  })
-
-  it("wraps a single address and maps an array", () => {
-    expect(toAddressList({ email: "a@example.net", name: "A" })).toEqual(["A <a@example.net>"])
-    expect(toAddressList(["a@example.net", { email: "b@example.net" }])).toEqual([
-      "a@example.net",
-      "b@example.net",
-    ])
   })
 })

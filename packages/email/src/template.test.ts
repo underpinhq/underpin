@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test"
 import { createElement } from "react"
-import { assertEmailTemplate, composeEmail, type EmailTemplate } from "~/react"
+import { composeEmail, type EmailTemplate } from "~/react"
 
 interface WelcomeProps {
   name: string
@@ -26,26 +26,15 @@ describe("composeEmail", () => {
   })
 
   it("leaves the subject out when the template has none", () => {
-    const email = composeEmail(Receipt, { name: "Łukasz" })
-
-    expect("subject" in email).toBe(false)
-  })
-})
-
-describe("assertEmailTemplate", () => {
-  it("accepts letters, digits, underscores and dashes", () => {
-    expect(() => assertEmailTemplate(Object.assign(Welcome, {}))).not.toThrow()
+    expect("subject" in composeEmail(Receipt, { name: "Łukasz" })).toBe(false)
   })
 
-  it("throws for a type SES would refuse as a tag value", () => {
-    const template = Object.assign(() => createElement("p"), { emailType: "first site" })
+  it.each([{ emailType: "first site" }, {}])(
+    "throws a TypeError for a type SES would refuse as a tag value: %j",
+    fields => {
+      const template = Object.assign(() => createElement("p"), fields) as EmailTemplate<object>
 
-    expect(() => assertEmailTemplate(template)).toThrow(TypeError)
-  })
-
-  it("throws for a template without a type", () => {
-    const template = Object.assign(() => createElement("p"), {}) as unknown as EmailTemplate<never>
-
-    expect(() => assertEmailTemplate(template)).toThrow(TypeError)
-  })
+      expect(() => composeEmail(template, {})).toThrow(TypeError)
+    },
+  )
 })

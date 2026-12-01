@@ -53,7 +53,11 @@ describe("defineKnipConfig", () => {
   })
 
   it("should let explicit rules win over the export preset", () => {
-    const config = defineKnipConfig({ exports: false, rules: { types: "warn", files: "error" } })
+    const config = defineKnipConfig({
+      cwd: createRoot(),
+      exports: false,
+      rules: { types: "warn", files: "error" },
+    })
 
     expect(config.rules).toMatchObject({ exports: "off", types: "warn", files: "error" })
   })

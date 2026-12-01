@@ -1,10 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test"
 import {
   createSesFeedbackConsumer,
-  createSesFeedbackHandler,
   type EmailDeliveryFeedbackStore,
   type EmailDeliveryRecord,
-  parseSesFeedbackEvent,
   type SesFeedbackLogger,
   type UndeliverableEmail,
 } from "~/index"
@@ -89,7 +87,7 @@ function createRow(index: number, data: Partial<EmailDeliveryRecord> = {}): Emai
   }
 }
 
-// An in-memory delivery table with the two lookups the consumer needs.
+// An in-memory delivery table with the lookup the consumer needs.
 function createMemoryStore(rows: EmailDeliveryRecord[]): EmailDeliveryFeedbackStore {
   return {
     create: async () => undefined,
@@ -113,294 +111,8 @@ function createMemoryStore(rows: EmailDeliveryRecord[]): EmailDeliveryFeedbackSt
 
       return row && { ...row }
     },
-
-    async countBounces({ recipient, bounceType, since }) {
-      return rows.filter(
-        row =>
-          row.recipient === recipient &&
-          row.bounceType === bounceType &&
-          row.bouncedAt !== undefined &&
-          row.bouncedAt !== null &&
-          row.bouncedAt >= since,
-      ).length
-    },
   }
 }
-
-describe("parseSesFeedbackEvent", () => {
-  it("reads a bounce from an event-publishing record", () => {
-    const event = parseSesFeedbackEvent(JSON.stringify(createBounce("Permanent")))
-
-    expect(event).toEqual({
-      type: "bounce",
-      messageId: "ses-message-1",
-      recipients: ["reader@example.net"],
-      timestamp: new Date("2026-12-01T10:00:00.000Z"),
-      feedbackId: "feedback-1",
-      tags: { "ses:configuration-set": ["example-transactional"], type: ["first-site"] },
-      bounceType: "Permanent",
-      bounceSubType: "General",
-    })
-  })
-
-  it("reads a complaint with its feedback type", () => {
-    const event = parseSesFeedbackEvent(createComplaint())
-
-    expect(event).toEqual({
-      type: "complaint",
-      messageId: "ses-message-1",
-      recipients: ["reader@example.net"],
-      timestamp: new Date("2026-12-01T11:00:00.000Z"),
-      feedbackId: "feedback-2",
-      tags: {},
-      feedbackType: "abuse",
-    })
-  })
-
-  it("reads a complaint without a feedback report", () => {
-    const event = parseSesFeedbackEvent(createComplaint({ hasFeedbackReport: false }))
-
-    expect(event?.type).toBe("complaint")
-    expect(event && "feedbackType" in event).toBe(false)
-  })
-
-  it("reads a notification that names the type notificationType", () => {
-    const { eventType, ...notification } = createComplaint()
-
-    expect(parseSesFeedbackEvent({ ...notification, notificationType: eventType })?.type).toBe(
-      "complaint",
-    )
-  })
-
-  it("unwraps an SNS envelope", () => {
-    const envelope = { Type: "Notification", Message: JSON.stringify(createBounce("Transient")) }
-
-    expect(parseSesFeedbackEvent(envelope)?.type).toBe("bounce")
-  })
-
-  it("keeps only the address of a recipient with a display name", () => {
-    const record = createBounce("Permanent", { recipients: ["Reader <reader@example.net>"] })
-
-    expect(parseSesFeedbackEvent(record)?.recipients).toEqual(["reader@example.net"])
-  })
-
-  it("returns undefined for another event type", () => {
-    const delivery = { eventType: "Delivery", mail: { messageId: "ses-message-1" }, delivery: {} }
-
-    expect(parseSesFeedbackEvent(delivery)).toBeUndefined()
-  })
-
-  it("returns undefined for a body that is not JSON", () => {
-    expect(parseSesFeedbackEvent("not json")).toBeUndefined()
-  })
-
-  it("returns undefined for a bounce without recipients", () => {
-    const record = createBounce("Permanent", { recipients: [] })
-
-    expect(parseSesFeedbackEvent(record)).toBeUndefined()
-  })
-
-  it("returns undefined for an unknown bounce type", () => {
-    expect(parseSesFeedbackEvent(createBounce("Unknown"))).toBeUndefined()
-  })
-})
-
-describe("createSesFeedbackHandler", () => {
-  let rows: EmailDeliveryRecord[]
-  let calls: UndeliverableEmail[]
-
-  function createHandler(options: { withStore?: boolean; fail?: boolean } = {}) {
-    const { withStore = true, fail = false } = options
-
-    return createSesFeedbackHandler({
-      ...(withStore && { store: createMemoryStore(rows) }),
-      onUndeliverable: email => {
-        if (fail) {
-          throw new Error("Database unavailable")
-        }
-
-        calls.push(email)
-      },
-      now: () => now,
-    })
-  }
-
-  function parse(record: unknown) {
-    const event = parseSesFeedbackEvent(record)
-
-    if (!event) {
-      throw new Error("The test record does not parse.")
-    }
-
-    return event
-  }
-
-  beforeEach(() => {
-    rows = [createRow(1)]
-    calls = []
-  })
-
-  describe("happy paths", () => {
-    it("reports a permanent bounce as a hard bounce and records it on the row", async () => {
-      await createHandler().handle(parse(createBounce("Permanent", { bounceSubType: "NoEmail" })))
-
-      expect(
-        calls.map(({ email, kind, reason, messageId }) => ({ email, kind, reason, messageId })),
-      ).toEqual([
-        {
-          email: "reader@example.net",
-          kind: "hard-bounce",
-          reason: "NoEmail",
-          messageId: "ses-message-1",
-        },
-      ])
-      expect(calls[0]?.delivery?.id).toBe("delivery_1")
-      expect(rows[0]?.bounceType).toBe("Permanent")
-      expect(rows[0]?.bouncedAt).toEqual(new Date("2026-12-01T10:00:00.000Z"))
-    })
-
-    it("reports a complaint and records it on the row", async () => {
-      await createHandler().handle(parse(createComplaint()))
-
-      expect(calls.map(({ kind, reason }) => ({ kind, reason }))).toEqual([
-        { kind: "complaint", reason: "abuse" },
-      ])
-      expect(rows[0]?.complainedAt).toEqual(new Date("2026-12-01T11:00:00.000Z"))
-    })
-
-    it("reports a soft bounce once the address reaches 3 transient bounces in 14 days", async () => {
-      rows.push(
-        createRow(2, { bounceType: "Transient", bouncedAt: new Date("2026-11-25T00:00:00Z") }),
-        createRow(3, { bounceType: "Transient", bouncedAt: new Date("2026-11-28T00:00:00Z") }),
-      )
-
-      await createHandler().handle(
-        parse(createBounce("Transient", { bounceSubType: "MailboxFull" })),
-      )
-
-      expect(calls.map(({ kind, reason }) => ({ kind, reason }))).toEqual([
-        { kind: "soft-bounce", reason: "MailboxFull" },
-      ])
-    })
-
-    it("reports a hard bounce without a store", async () => {
-      await createHandler({ withStore: false }).handle(parse(createBounce("Permanent")))
-
-      expect(calls.map(call => call.kind)).toEqual(["hard-bounce"])
-      expect(calls[0]?.delivery).toBeUndefined()
-    })
-  })
-
-  describe("sad paths", () => {
-    it("rethrows a failed hook and leaves the row unrecorded", async () => {
-      const handle = createHandler({ fail: true }).handle(parse(createBounce("Permanent")))
-
-      await expect(handle).rejects.toThrow("Database unavailable")
-      expect(rows[0]?.bouncedAt).toBeNull()
-    })
-  })
-
-  describe("edge cases", () => {
-    it("records a transient bounce below the threshold without a call", async () => {
-      rows.push(
-        createRow(2, { bounceType: "Transient", bouncedAt: new Date("2026-11-28T00:00:00Z") }),
-        // Outside the 14-day window.
-        createRow(3, { bounceType: "Transient", bouncedAt: new Date("2026-11-10T00:00:00Z") }),
-      )
-
-      await createHandler().handle(parse(createBounce("Transient")))
-
-      expect(calls).toEqual([])
-      expect(rows[0]?.bounceType).toBe("Transient")
-    })
-
-    it("reports every transient bounce past the threshold", async () => {
-      rows.push(
-        createRow(2, { bounceType: "Transient", bouncedAt: new Date("2026-11-22T00:00:00Z") }),
-        createRow(3, { bounceType: "Transient", bouncedAt: new Date("2026-11-25T00:00:00Z") }),
-        createRow(4, { bounceType: "Transient", bouncedAt: new Date("2026-11-28T00:00:00Z") }),
-      )
-
-      await createHandler().handle(parse(createBounce("Transient")))
-
-      expect(calls.map(call => call.kind)).toEqual(["soft-bounce"])
-      expect(rows[0]?.bounceType).toBe("Transient")
-    })
-
-    it("calls the soft-bounce hook again after it failed at the threshold", async () => {
-      rows.push(
-        createRow(2, { bounceType: "Transient", bouncedAt: new Date("2026-11-25T00:00:00Z") }),
-        createRow(3, { bounceType: "Transient", bouncedAt: new Date("2026-11-28T00:00:00Z") }),
-      )
-      const event = parse(createBounce("Transient"))
-      await createHandler({ fail: true })
-        .handle(event)
-        .catch(() => {})
-
-      await createHandler().handle(event)
-
-      expect(calls.map(call => call.kind)).toEqual(["soft-bounce"])
-    })
-
-    it("reports a complaint without a feedback type with the reason complaint", async () => {
-      await createHandler().handle(parse(createComplaint({ hasFeedbackReport: false })))
-
-      expect(calls.map(({ kind, reason }) => ({ kind, reason }))).toEqual([
-        { kind: "complaint", reason: "complaint" },
-      ])
-    })
-
-    it("ignores a transient bounce without a store", async () => {
-      await createHandler({ withStore: false }).handle(parse(createBounce("Transient")))
-
-      expect(calls).toEqual([])
-    })
-
-    it("records an undetermined bounce without a call", async () => {
-      await createHandler().handle(parse(createBounce("Undetermined")))
-
-      expect(calls).toEqual([])
-      expect(rows[0]?.bounceType).toBe("Undetermined")
-    })
-
-    it("calls the hook once for an event handled twice", async () => {
-      const handler = createHandler()
-      const event = parse(createBounce("Permanent"))
-
-      await handler.handle(event)
-      await handler.handle(event)
-
-      expect(calls).toHaveLength(1)
-    })
-
-    it("calls the hook again after a failed call", async () => {
-      const event = parse(createBounce("Permanent"))
-      await createHandler({ fail: true })
-        .handle(event)
-        .catch(() => {})
-
-      await createHandler().handle(event)
-
-      expect(calls.map(call => call.kind)).toEqual(["hard-bounce"])
-    })
-
-    it("calls the hook for each bounced recipient", async () => {
-      const record = createBounce("Permanent", {
-        recipients: ["reader@example.net", "team@example.net"],
-      })
-
-      await createHandler().handle(parse(record))
-
-      expect(calls.map(call => call.email)).toEqual(["reader@example.net", "team@example.net"])
-    })
-
-    it("throws a RangeError for a soft-bounce count below 1", () => {
-      expect(() =>
-        createSesFeedbackHandler({ onUndeliverable: () => {}, softBounce: { count: 0 } }),
-      ).toThrow(RangeError)
-    })
-  })
-})
 
 interface SqsRequest {
   action: string
@@ -412,6 +124,7 @@ describe("createSesFeedbackConsumer", () => {
   let requests: SqsRequest[]
   let batches: ReturnType<typeof createMessage>[][]
   let failedDeletes: { Id: string; Code: string; SenderFault: boolean }[]
+  let rows: EmailDeliveryRecord[]
   let calls: UndeliverableEmail[]
   let logs: { level: string; message: string; details: Record<string, unknown> }[]
 
@@ -432,17 +145,28 @@ describe("createSesFeedbackConsumer", () => {
     }
   }
 
-  function createConsumer(onUndeliverable: (email: UndeliverableEmail) => void = () => {}) {
+  function createConsumer({
+    withStore = true,
+    onUndeliverable = () => {},
+  }: { withStore?: boolean; onUndeliverable?: (email: UndeliverableEmail) => void } = {}) {
     return createSesFeedbackConsumer({
       queueUrl: `http://127.0.0.1:${server.port}/123456789012/ses-feedback-example`,
       region: "eu-central-1",
       credentials,
       logger,
+      ...(withStore && { store: createMemoryStore(rows) }),
       onUndeliverable: email => {
         onUndeliverable(email)
         calls.push(email)
       },
     })
+  }
+
+  // Queues the records as one batch, polls once and resolves the result.
+  async function pollRecords(records: unknown[], consumer = createConsumer()) {
+    batches = [records.map((record, index) => createMessage(index + 1, record))]
+
+    return await consumer.poll()
   }
 
   function getDeletedHandles(): unknown[] {
@@ -456,6 +180,7 @@ describe("createSesFeedbackConsumer", () => {
     requests = []
     batches = []
     failedDeletes = []
+    rows = [createRow(1), createRow(2)]
     calls = []
     logs = []
     server = Bun.serve({
@@ -484,14 +209,59 @@ describe("createSesFeedbackConsumer", () => {
   })
 
   describe("happy paths", () => {
-    it("handles a batch and deletes the handled messages", async () => {
-      batches = [[createMessage(1, createBounce("Permanent")), createMessage(2, createComplaint())]]
+    it("reports a permanent bounce, records it on the row and deletes the message", async () => {
+      const result = await pollRecords([createBounce("Permanent", { bounceSubType: "NoEmail" })])
 
-      const result = await createConsumer().poll()
+      expect(result).toEqual({ received: 1, handled: 1, ignored: 0, failed: 0 })
+      expect(calls).toEqual([
+        {
+          email: "reader@example.net",
+          kind: "hard-bounce",
+          reason: "NoEmail",
+          messageId: "ses-message-1",
+          delivery: createRow(1),
+          event: {
+            type: "bounce",
+            messageId: "ses-message-1",
+            recipients: ["reader@example.net"],
+            timestamp: new Date("2026-12-01T10:00:00.000Z"),
+            feedbackId: "feedback-1",
+            tags: { "ses:configuration-set": ["example-transactional"], type: ["first-site"] },
+            bounceType: "Permanent",
+            bounceSubType: "NoEmail",
+          },
+        },
+      ])
+      expect(rows[0]?.bounceType).toBe("Permanent")
+      expect(rows[0]?.bouncedAt).toEqual(new Date("2026-12-01T10:00:00.000Z"))
+      expect(getDeletedHandles()).toEqual(["receipt-1"])
+    })
+
+    it("reports a complaint with its feedback type and records it on the row", async () => {
+      await pollRecords([createComplaint()])
+
+      expect(calls.map(({ kind, reason }) => ({ kind, reason }))).toEqual([
+        { kind: "complaint", reason: "abuse" },
+      ])
+      expect(rows[0]?.complainedAt).toEqual(new Date("2026-12-01T11:00:00.000Z"))
+    })
+
+    it("records a transient or undetermined bounce on the row without a call", async () => {
+      const result = await pollRecords([
+        createBounce("Transient", { bounceSubType: "MailboxFull" }),
+        createBounce("Undetermined", { messageId: "ses-message-2" }),
+      ])
 
       expect(result).toEqual({ received: 2, handled: 2, ignored: 0, failed: 0 })
-      expect(calls.map(call => call.kind)).toEqual(["hard-bounce", "complaint"])
-      expect(getDeletedHandles()).toEqual(["receipt-1", "receipt-2"])
+      expect(calls).toEqual([])
+      expect(rows.map(row => row.bounceType)).toEqual(["Transient", "Undetermined"])
+    })
+
+    it("reports a hard bounce without a store", async () => {
+      await pollRecords([createBounce("Permanent")], createConsumer({ withStore: false }))
+
+      expect(calls.map(call => call.kind)).toEqual(["hard-bounce"])
+      expect(calls[0]?.delivery).toBeUndefined()
     })
 
     it("asks SQS for a full batch with the visibility timeout and wait time", async () => {
@@ -507,37 +277,26 @@ describe("createSesFeedbackConsumer", () => {
   })
 
   describe("sad paths", () => {
-    it("leaves a message whose hook failed on the queue for redelivery", async () => {
-      batches = [
-        [
-          createMessage(1, createBounce("Permanent", { messageId: "ses-message-1" })),
-          createMessage(2, createBounce("Permanent", { messageId: "ses-message-2" })),
-        ],
-      ]
-
-      const result = await createConsumer(email => {
-        if (email.messageId === "ses-message-1") {
-          throw new Error("Database unavailable")
-        }
-      }).poll()
-
-      expect(result).toEqual({ received: 2, handled: 1, ignored: 0, failed: 1 })
-      expect(getDeletedHandles()).toEqual(["receipt-2"])
-      expect(logs.map(({ level, message }) => ({ level, message }))).toEqual([
-        { level: "error", message: "SES feedback handling failed, retrying" },
-      ])
-    })
-
-    it("logs only the name and code of a hook error, never its message", async () => {
-      batches = [[createMessage(1, createBounce("Permanent"))]]
+    it("leaves a message whose hook failed on the queue and logs no address", async () => {
       const failure = Object.assign(new Error("No user with email reader@example.net"), {
         code: "P2025",
       })
+      const consumer = createConsumer({
+        onUndeliverable: email => {
+          if (email.messageId === "ses-message-1") {
+            throw failure
+          }
+        },
+      })
 
-      await createConsumer(() => {
-        throw failure
-      }).poll()
+      const result = await pollRecords(
+        [createBounce("Permanent"), createBounce("Permanent", { messageId: "ses-message-2" })],
+        consumer,
+      )
 
+      expect(result).toEqual({ received: 2, handled: 1, ignored: 0, failed: 1 })
+      expect(getDeletedHandles()).toEqual(["receipt-2"])
+      expect(rows[0]?.bouncedAt).toBeNull()
       expect(logs).toEqual([
         {
           level: "error",
@@ -551,27 +310,27 @@ describe("createSesFeedbackConsumer", () => {
       ])
     })
 
-    it("logs and deletes a poison message", async () => {
-      batches = [[createMessage(1, "{ not json"), createMessage(2, createBounce("Permanent"))]]
-
-      const result = await createConsumer().poll()
-
-      expect(result).toEqual({ received: 2, handled: 1, ignored: 1, failed: 0 })
-      expect(getDeletedHandles()).toEqual(["receipt-1", "receipt-2"])
-      expect(logs).toEqual([
-        {
-          level: "warn",
-          message: "SES feedback message ignored",
-          details: { sqsMessageId: "sqs-1" },
-        },
+    it("logs and deletes every message that is not a bounce or a complaint", async () => {
+      const result = await pollRecords([
+        "{ not json",
+        { eventType: "Delivery", mail: { messageId: "ses-message-1" }, delivery: {} },
+        createBounce("Permanent", { recipients: [] }),
+        createBounce("Unknown"),
       ])
+
+      expect(result).toEqual({ received: 4, handled: 0, ignored: 4, failed: 0 })
+      expect(getDeletedHandles()).toEqual(["receipt-1", "receipt-2", "receipt-3", "receipt-4"])
+      expect(logs[0]).toEqual({
+        level: "warn",
+        message: "SES feedback message ignored",
+        details: { sqsMessageId: "sqs-1" },
+      })
     })
 
     it("logs messages SQS failed to delete without the address", async () => {
-      batches = [[createMessage(1, createBounce("Permanent"))]]
       failedDeletes = [{ Id: "0", Code: "ReceiptHandleIsInvalid", SenderFault: true }]
 
-      await createConsumer().poll()
+      await pollRecords([createBounce("Permanent")])
 
       expect(logs).toEqual([
         {
@@ -584,6 +343,72 @@ describe("createSesFeedbackConsumer", () => {
   })
 
   describe("edge cases", () => {
+    it("calls the hook once for a redelivered event", async () => {
+      const consumer = createConsumer()
+
+      await pollRecords([createBounce("Permanent")], consumer)
+      await pollRecords([createBounce("Permanent")], consumer)
+
+      expect(calls).toHaveLength(1)
+    })
+
+    it("calls the hook again when the event comes back after a failed call", async () => {
+      let attempts = 0
+      const consumer = createConsumer({
+        onUndeliverable: () => {
+          attempts++
+
+          if (attempts === 1) {
+            throw new Error("Database unavailable")
+          }
+        },
+      })
+
+      await pollRecords([createBounce("Permanent")], consumer)
+      await pollRecords([createBounce("Permanent")], consumer)
+
+      expect(attempts).toBe(2)
+      expect(rows[0]?.bounceType).toBe("Permanent")
+    })
+
+    it("reads an SNS envelope, a notification and a recipient with a display name", async () => {
+      const { eventType, ...notification } = createComplaint({ messageId: "ses-message-2" })
+
+      await pollRecords(
+        [
+          { Type: "Notification", Message: JSON.stringify(createBounce("Permanent")) },
+          { ...notification, notificationType: eventType },
+          createBounce("Permanent", {
+            messageId: "ses-message-3",
+            recipients: ["Reader <team@example.net>"],
+          }),
+        ],
+        createConsumer({ withStore: false }),
+      )
+
+      expect(calls.map(({ email, kind }) => ({ email, kind }))).toEqual([
+        { email: "reader@example.net", kind: "hard-bounce" },
+        { email: "reader@example.net", kind: "complaint" },
+        { email: "team@example.net", kind: "hard-bounce" },
+      ])
+    })
+
+    it("gives a complaint without a feedback report the reason complaint", async () => {
+      await pollRecords([createComplaint({ hasFeedbackReport: false })])
+
+      expect(calls.map(({ kind, reason }) => ({ kind, reason }))).toEqual([
+        { kind: "complaint", reason: "complaint" },
+      ])
+    })
+
+    it("calls the hook for each bounced recipient", async () => {
+      await pollRecords([
+        createBounce("Permanent", { recipients: ["reader@example.net", "team@example.net"] }),
+      ])
+
+      expect(calls.map(call => call.email)).toEqual(["reader@example.net", "team@example.net"])
+    })
+
     it("receives again after a full batch, without waiting", async () => {
       const full = Array.from({ length: 10 }, (_, index) =>
         createMessage(index, createBounce("Undetermined", { messageId: `ses-message-${index}` })),

@@ -315,11 +315,9 @@ describe("custom checks", () => {
       },
     }
 
-    const { findings } = (await findCheck("sql", config)?.run({ root: fixture.root, config })) ?? {
-      findings: [],
-    }
+    const result = await findCheck("sql", config)?.run({ root: fixture.root, config })
 
-    expect(findings).toEqual([
+    expect(result?.findings).toEqual([
       {
         file: "src/query.ts",
         line: 1,
@@ -335,9 +333,9 @@ describe("custom checks", () => {
       custom: { broken: { pattern: "(unclosed", paths: ["src"], message: "x" } },
     }
 
-    expect(findCheck("broken", config)?.run({ root: fixture.root, config })).rejects.toBeInstanceOf(
-      ChecksError,
-    )
+    await expect(
+      findCheck("broken", config)?.run({ root: fixture.root, config }),
+    ).rejects.toBeInstanceOf(ChecksError)
   })
 
   it("should return undefined for a name no check has", () => {
@@ -349,7 +347,7 @@ describe("imports", () => {
   it("should fail with a config error when the config has no entry modules", async () => {
     fixture = createFixture({ "src/index.ts": "" })
 
-    expect(
+    await expect(
       findCheck("imports", {})?.run({ root: fixture.root, config: {} }),
     ).rejects.toBeInstanceOf(ConfigError)
   })
