@@ -127,6 +127,8 @@ function isDescending(order: "asc" | "desc" | undefined, sort: DataTableSort | u
  *   end, and a search typed a key at a time, replace the entry instead.
  * - `clearValue` is what a write puts in a param to remove it, for a param of the page's own
  *   (a view) written beside the table's.
+ * - `perPageOptions` are the page sizes the reader picks from, which a `PagedDataTable` shows in
+ *   its footer's per-page select.
  */
 export function createDataTableSearch<const Keys extends DataTableSearchKeys = {}>({
   keys,
@@ -210,7 +212,7 @@ export function createDataTableSearch<const Keys extends DataTableSearchKeys = {
     }
   }
 
-  return { schema, read, write, hasUnreadablePage, getProps, clearValue }
+  return { schema, read, write, hasUnreadablePage, getProps, clearValue, perPageOptions }
 }
 
 /** What `createDataTableSearch` returns for a table whose params go under `Keys`. */
