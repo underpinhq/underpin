@@ -49,6 +49,8 @@ describe("BulkActionBar", () => {
     // The inset falls back to 0, so with no shell around it the bar sits at the viewport's middle.
     const bar = document.querySelector("section")
     expect(bar?.className).toContain("left-[calc(50%+var(--shell-inset-start,0px)/2)]")
+    // In a right-to-left page the rail is on the right, so the centre moves the other way.
+    expect(bar?.className).toContain("rtl:left-[calc(50%-var(--shell-inset-start,0px)/2)]")
     expect(bar?.className).toContain("max-w-[calc(100vw-var(--shell-inset-start,0px)-2rem)]")
 
     await view.unmount()
