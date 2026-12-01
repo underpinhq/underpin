@@ -355,11 +355,13 @@ description naming its code part.
   and dim them. `TableMessage` replaces the rows: `empty` with the create action, `filtered`
   with a way to clear the filters, `error` with a retry. An `error` given `onRetry` draws the
   "Try again" button itself (secondary, small, a refresh icon), its label a prop.
-- **Footer modes.** Paged: the `Pagination` band, "Showing 26–50 of 1,204", an optional
-  per-page select, "Page 2 of 49" and the joined first, previous, next and last buttons. A
-  single page keeps the count and drops the controls. Infinite: `PaginationInfinite`, the count,
-  then "Loading more…" while the next batch loads and "End of list" at the end. A table that
-  shows everything at once (the sites list) has no band.
+- **Footer modes.** Paged: the `Pagination` band, "Showing 26–50 of 1,204", an optional per-page
+  select, "Page 2 of 49" and the joined first, previous, next and last buttons. A single page keeps
+  the count and drops the page and its buttons. It keeps the per-page select while the total is
+  above the smallest size, since a smaller size would split the rows (17 rows at 25 a page still
+  offer 10), and drops it at or below that size. Infinite: `PaginationInfinite`, the count, then
+  "Loading more…" while the next batch loads and "End of list" at the end. A table that shows
+  everything at once (the sites list) has no band.
 - **Which footer.** Page a table a reader works through and returns to a place in (admin
   lists, reports). Load as it scrolls when the newest rows matter most and a reader rarely goes
   far (an event feed).
