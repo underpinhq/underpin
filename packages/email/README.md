@@ -254,7 +254,7 @@ if (env.SES_FEEDBACK_QUEUE_URL) {
 | --- | --- | --- |
 | A `Permanent` bounce | `hard-bounce` | No |
 | A complaint | `complaint` | No |
-| The third `Transient` bounce for one address within 14 days | `soft-bounce`, once per streak | Yes. Without it, soft bounces are ignored. |
+| The third and every later `Transient` bounce for one address within 14 days | `soft-bounce`, on each of them | Yes. Without it, soft bounces are ignored. |
 | An `Undetermined` bounce | No call | No |
 
 `reason` is the bounce subtype, such as `NoEmail`, `MailboxFull` or `OnAccountSuppressionList`, or the complaint's feedback type, such as `abuse`. `softBounce: { count, withinDays }` changes the threshold. The count runs over the delivery rows of the bounced row's `recipient`, so it sees only emails sent through the delivery table, and the prune window must be longer than `withinDays`. Compare `email` with the user's address without regard to case: SES reports it as the receiving server wrote it.
