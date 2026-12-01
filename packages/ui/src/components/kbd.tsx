@@ -1,5 +1,8 @@
+"use client"
+
 import type { ComponentProps } from "react"
-import { variants, type VariantProps } from "../lib/variants"
+import { formatKeys, formatSpokenKeys, useIsMac } from "../lib/shortcuts"
+import { cn, variants, type VariantProps } from "../lib/variants"
 
 const kbdVariants = variants({
   // `font-system`: a key cap is the one place the platform's font beats the brand's, since the
@@ -29,22 +32,64 @@ const kbdVariants = variants({
 
 type KbdProps = ComponentProps<"kbd"> &
   VariantProps<typeof kbdVariants> & {
+    /**
+     * The keys of a shortcut, as names: `["mod", "s"]`, or the same as one string, `"mod+s"`.
+     * `mod` is ⌘ on a Mac and Ctrl elsewhere, as the hotkey matches it, `meta` is ⌘ or the
+     * Windows key, and `ctrl`, `alt` and `shift` draw their own key. `enter`, `esc`, `space` and
+     * the arrows (`up`, `down`, `left`, `right`) draw their glyph or name, and any other key its
+     * letter. A screen reader hears the keys spelled out ("Command S", "Control S") instead of
+     * the glyphs. The platform is read in the browser, so the server draws the keys as off a Mac.
+     */
+    keys?: string | readonly string[]
     meta?: boolean
     shift?: boolean
     alt?: boolean
     ctrl?: boolean
   }
 
-export function Kbd({ children, className, variant, meta, shift, alt, ctrl, ...props }: KbdProps) {
+export function Kbd({
+  children,
+  className,
+  variant,
+  keys,
+  meta,
+  shift,
+  alt,
+  ctrl,
+  ...props
+}: KbdProps) {
+  const mac = useIsMac()
+  const keyString = typeof keys === "string" ? keys : keys?.join("+")
+  // Glyphs read as one cluster on the hairline gap ("⇧X"); a modifier spelled out in words,
+  // which is every modifier off a Mac, runs into its key at that gap and needs air.
+  const parts = keyString === undefined ? undefined : formatKeys(keyString, mac)
+  const spelled = parts?.some(part => part.length > 1)
+
   return (
-    <kbd className={kbdVariants({ variant, className })} {...props}>
-      {shift && <span>⇧</span>}
-      {meta && <span>⌘</span>}
-      {alt && <span>⌥</span>}
-      {ctrl && <span>⌃</span>}
-      {/* `contents`, so a caller passing its own parts (see `ShortcutKeys`) gets them spaced by
-          the gap above rather than run together inside one box */}
-      {children && <span className="contents">{children}</span>}
+    <kbd
+      className={kbdVariants({ variant, className: cn(spelled && "gap-[0.35em]", className) })}
+      {...props}
+    >
+      {parts && keyString !== undefined ? (
+        <>
+          <span className="sr-only">{formatSpokenKeys(keyString, mac)}</span>
+          {parts.map(part => (
+            <span key={part} aria-hidden>
+              {part}
+            </span>
+          ))}
+        </>
+      ) : (
+        <>
+          {shift && <span>⇧</span>}
+          {meta && <span>⌘</span>}
+          {alt && <span>⌥</span>}
+          {ctrl && <span>⌃</span>}
+          {/* `contents`, so parts a caller passes get spaced by the gap above rather than run
+              together inside one box */}
+          {children && <span className="contents">{children}</span>}
+        </>
+      )}
     </kbd>
   )
 }
