@@ -138,11 +138,6 @@ export interface EmailQueueRunInfo {
   isFinalAttempt: boolean
 }
 
-export interface EmailPayloadReader {
-  // The template for an `emailType`, such as to fill a field an older payload lacks.
-  getTemplate(type: string): EmailTemplate<never> | undefined
-}
-
 // The parts of a dedupe key, for `formatDedupeKey`.
 export interface EmailDedupeKeyParts {
   type: string
@@ -165,8 +160,9 @@ export interface EmailQueueClientOptions {
   // Every template the queue sends. Auth emails send inline with `sendWithRetry` instead.
   templates: readonly EmailTemplate<never>[]
   retry?: EmailRetryConfig
-  // Builds the key from an `occasion`. Defaults to `getEmailDedupeKey`. Changing it for a live
-  // queue changes every key, so an email already sent under the old key sends again.
+  // Builds the key from an `occasion`. Defaults to the template, the occasion and the address in
+  // lower case. Changing it for a live queue changes every key, so an email already sent under
+  // the old key sends again.
   formatDedupeKey?: (parts: EmailDedupeKeyParts) => string
 }
 
@@ -194,9 +190,6 @@ export interface EmailQueueOptions<Context> extends EmailQueueClientOptions {
   // Whether to log a refusal, exhausted retries and a retry with a cause. Defaults to `true`. Turn
   // it off while `onFailed` and `onRetry` still log these themselves.
   logOutcomes?: boolean
-  // Reads a job's data before the queue checks it, such as to upgrade a payload an older release
-  // queued. Returns the payload in the current shape.
-  readPayload?: (data: unknown, reader: EmailPayloadReader) => unknown
   // Passed to `createQueue` and `updateQueue` by `work`, next to the retry options.
   queue?: EmailQueueSettings
   // Wraps each run `work` starts, such as in a tracing span. Call `run` once and return or
@@ -208,8 +201,6 @@ export interface EmailQueueClient<Context> {
   name: string
   retryOptions: EmailQueueRetryOptions
   retryWindow: EmailRetryWindow
-  // The template for an `emailType`, or `undefined` for one the queue does not send.
-  getTemplate(type: string): EmailTemplate<never> | undefined
   // The job payload for one email. Throws for a template the queue does not send, or one with
   // no subject.
   createJob<Props>(
@@ -282,7 +273,7 @@ function getMaxWindowFactor(retryLimit: number): number {
 // The pg-boss retry options for an email queue. The shortest retry window must exceed the
 // delivery helper's `staleAfterMs`: a row a crashed worker left `sending` is taken over only
 // after it, so a shorter window spends every retry on that row and never sends.
-export function getEmailRetryOptions({
+function getEmailRetryOptions({
   staleAfterMs = DEFAULT_STALE_AFTER_MS,
   retryLimit = DEFAULT_RETRY_LIMIT,
   retryDelay,
@@ -307,7 +298,7 @@ export function getEmailRetryOptions({
 }
 
 // How long a job with these options keeps retrying, such as to size a claim that waits for it.
-export function getEmailRetryWindow({
+function getEmailRetryWindow({
   retryLimit,
   retryDelay,
   expireInSeconds,
@@ -324,14 +315,8 @@ export function getEmailRetryWindow({
 // The dedupe key for one email: the template, the occasion and the recipient's address in lower
 // case, so a rerun of the same occasion sends nobody a second copy. A type never holds `:` and
 // the occasion is URI-encoded, so two different emails never share a key.
-export function getEmailDedupeKey(type: string, occasion: string, to: Address): string {
-  const email = typeof to === "string" ? to : to.email
-
+function formatDefaultDedupeKey({ type, occasion, email }: EmailDedupeKeyParts): string {
   return `${type}:${encodeURIComponent(occasion)}:${email.toLowerCase()}`
-}
-
-function formatDefaultDedupeKey({ type, occasion, to }: EmailDedupeKeyParts): string {
-  return getEmailDedupeKey(type, occasion, to)
 }
 
 function isAddress(value: unknown): value is Address {
@@ -405,10 +390,6 @@ export function createEmailQueueClient<Context = undefined>({
 
   const retryOptions = getEmailRetryOptions(retry)
 
-  function getTemplate(type: string): EmailTemplate<never> | undefined {
-    return registry.get(type)
-  }
-
   function getDedupeKey(
     type: string,
     to: Address,
@@ -465,7 +446,6 @@ export function createEmailQueueClient<Context = undefined>({
     name,
     retryOptions,
     retryWindow: getEmailRetryWindow(retryOptions),
-    getTemplate,
     createJob,
     enqueue,
   }
@@ -481,13 +461,14 @@ export function createEmailQueue<Context = undefined>({
   onRetry,
   logger = console,
   logOutcomes = true,
-  readPayload,
   queue: settings,
   wrapRun,
   ...clientOptions
 }: EmailQueueOptions<Context>): EmailQueue<Context> {
   const client = createEmailQueueClient<Context>(clientOptions)
-  const { name, retryOptions, retryWindow, getTemplate } = client
+  const { name, retryOptions, retryWindow } = client
+  // The client already checked the templates, so each `emailType` is valid and unique.
+  const templates = new Map(clientOptions.templates.map(template => [template.emailType, template]))
 
   assertRetention(settings, retryWindow)
 
@@ -523,11 +504,7 @@ export function createEmailQueue<Context = undefined>({
     }
   }
 
-  function read(data: unknown): unknown {
-    return readPayload ? readPayload(data, { getTemplate }) : data
-  }
-
-  async function handlePayload(
+  async function handle(
     payload: unknown,
     { isFinalAttempt = false }: EmailQueueRun = {},
   ): Promise<EmailSendOutcome | undefined> {
@@ -538,7 +515,7 @@ export function createEmailQueue<Context = undefined>({
     }
 
     const email = payload as QueuedEmail<Context>
-    const template = getTemplate(email.type)
+    const template = templates.get(email.type)
 
     // Thrown, not completed: a release that knows the template may pick the job up on a retry.
     if (!template) {
@@ -584,30 +561,12 @@ export function createEmailQueue<Context = undefined>({
     return outcome
   }
 
-  async function handle(data: unknown, run?: EmailQueueRun): Promise<EmailSendOutcome | undefined> {
-    return await handlePayload(read(data), run)
-  }
-
   async function handler(jobs: readonly EmailQueueJob[]): Promise<void> {
     for (const job of jobs) {
-      // A throw from `readPayload` surfaces inside the run, so `wrapRun` sees it too.
-      let payload: unknown
-      let readFailure: { error: unknown } | undefined
-
-      try {
-        payload = read(job.data)
-      } catch (error) {
-        readFailure = { error }
-      }
-
-      const info = getRunInfo(name, { ...job, data: payload })
+      const info = getRunInfo(name, job)
 
       async function run() {
-        if (readFailure) {
-          throw readFailure.error
-        }
-
-        await handlePayload(payload, { isFinalAttempt: info.isFinalAttempt })
+        await handle(job.data, { isFinalAttempt: info.isFinalAttempt })
       }
 
       await (wrapRun ? wrapRun(run, info) : run())

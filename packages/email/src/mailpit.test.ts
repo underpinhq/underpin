@@ -1,7 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from "bun:test"
 import { formatMessage } from "~/address"
 import { createMailpitTransport } from "~/index"
-import { toMailpitPayload } from "~/mailpit"
 
 interface MailpitResponse {
   status: number
@@ -14,52 +13,6 @@ const message = {
   subject: "Your report is ready",
   text: "Your report is ready.",
 }
-
-describe("toMailpitPayload", () => {
-  it("splits every address into Mailpit's email and name fields", () => {
-    const email = formatMessage({
-      from: { email: "reports@example.com", name: "Reports" },
-      to: { email: "lukasz@example.net", name: "Łukasz Żółć" },
-      cc: { email: "team@example.net", name: "Team, Reports" },
-      bcc: { email: "archive@example.com", name: "Archive" },
-      replyTo: "support@example.com",
-      subject: "Your report is ready",
-      text: "Your report is ready.",
-    })
-
-    expect(toMailpitPayload(email)).toEqual({
-      From: { Email: "reports@example.com", Name: "Reports" },
-      To: [{ Email: "lukasz@example.net", Name: "Łukasz Żółć" }],
-      Cc: [{ Email: "team@example.net", Name: "Team, Reports" }],
-      Bcc: ["archive@example.com"],
-      ReplyTo: [{ Email: "support@example.com" }],
-      Subject: "Your report is ready",
-      HTML: undefined,
-      Text: "Your report is ready.",
-    })
-  })
-
-  it("decodes a name split into several encoded words", () => {
-    const name = "Zażółć gęślą jaźń, Zażółć gęślą jaźń"
-    const email = formatMessage({ ...message, to: { email: "reader@example.net", name } })
-
-    expect(email.to).toContain("?= =?UTF-8?B?")
-    expect(toMailpitPayload(email).To).toEqual([{ Email: "reader@example.net", Name: name }])
-  })
-
-  it("moves tags into the SES message tags header and keeps custom headers", () => {
-    expect(
-      toMailpitPayload({
-        ...message,
-        tags: { type: "weekly-digest", site: "site_1" },
-        headers: { "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
-      }).Headers,
-    ).toEqual({
-      "X-SES-MESSAGE-TAGS": "type=weekly-digest, site=site_1",
-      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-    })
-  })
-})
 
 describe("createMailpitTransport", () => {
   let requests: { path: string; body: unknown }[]
@@ -97,6 +50,40 @@ describe("createMailpitTransport", () => {
         },
       },
     ])
+  })
+
+  it("splits every address into Mailpit's fields and moves tags into a header", async () => {
+    // Long enough to split into several encoded words, which Mailpit gets decoded.
+    const name = "Zażółć gęślą jaźń, Zażółć gęślą jaźń"
+
+    const email = formatMessage({
+      from: { email: "reports@example.com", name: "Reports" },
+      to: { email: "lukasz@example.net", name },
+      cc: { email: "team@example.net", name: "Team, Reports" },
+      bcc: { email: "archive@example.com", name: "Archive" },
+      replyTo: ["support@example.com"],
+      subject: "Your report is ready",
+      html: "<p>Your report is ready.</p>",
+      tags: { type: "weekly-digest", site: "site_1" },
+      headers: { "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+    })
+
+    await createMailpitTransport({ url }).send(email)
+
+    expect(email.to).toContain("?= =?UTF-8?B?")
+    expect(requests[0]?.body).toEqual({
+      From: { Email: "reports@example.com", Name: "Reports" },
+      To: [{ Email: "lukasz@example.net", Name: name }],
+      Cc: [{ Email: "team@example.net", Name: "Team, Reports" }],
+      Bcc: ["archive@example.com"],
+      ReplyTo: [{ Email: "support@example.com" }],
+      Subject: "Your report is ready",
+      HTML: "<p>Your report is ready.</p>",
+      Headers: {
+        "X-SES-MESSAGE-TAGS": "type=weekly-digest, site=site_1",
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+      },
+    })
   })
 
   it("keeps a path in the base URL", async () => {

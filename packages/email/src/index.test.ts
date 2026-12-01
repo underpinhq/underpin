@@ -174,17 +174,11 @@ describe("createSesTransport", () => {
       })
     })
 
-    it("rejects a named sender without an email before making a request", async () => {
-      const result = await createTransport().send({ ...message, from: { email: " ", name: "X" } })
-
-      expect(result).toMatchObject({ status: "rejected", error: { code: "invalid-message" } })
-      expect(requests).toHaveLength(0)
-    })
-
-    it("rejects a recipient object without an email instead of throwing", async () => {
-      const to = { email: undefined as unknown as string, name: "Reader" }
-
-      expect(await createTransport().send({ ...message, to })).toMatchObject({
+    it.each([
+      { from: { email: " ", name: "Reports" } },
+      { to: { email: undefined as unknown as string, name: "Reader" } },
+    ])("rejects an address without an email before making a request: %#", async fields => {
+      expect(await createTransport().send({ ...message, ...fields })).toMatchObject({
         status: "rejected",
         error: { code: "invalid-message" },
       })

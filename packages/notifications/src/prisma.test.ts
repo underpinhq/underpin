@@ -73,53 +73,37 @@ describe("createPrismaNotificationPreferenceStore", () => {
     fake = createFakeDelegate("userId")
   })
 
-  describe("happy paths", () => {
-    it("inserts a preference and lists it for the user", async () => {
-      const store = createPrismaNotificationPreferenceStore(fake.delegate)
+  it("inserts a preference and lists it for its user only", async () => {
+    const store = createPrismaNotificationPreferenceStore(fake.delegate)
 
-      await store.set("user_1", preference)
+    await store.set("user_1", preference)
 
-      expect(await store.list("user_1")).toEqual([preference])
-    })
-
-    it("updates the existing row for the same category, channel and scope", async () => {
-      const store = createPrismaNotificationPreferenceStore(fake.delegate)
-      await store.set("user_1", preference)
-
-      await store.set("user_1", { ...preference, enabled: true })
-
-      expect(fake.rows).toHaveLength(1)
-      expect(fake.rows[0]?.enabled).toBe(true)
-    })
-
-    it("reads and writes another owner column", async () => {
-      const recipients = createFakeDelegate("recipientId")
-      const store = createPrismaNotificationPreferenceStore(recipients.delegate, {
-        userField: "recipientId",
-      })
-
-      await store.set("advertiser_1", preference)
-
-      expect(await store.list("advertiser_1")).toEqual([preference])
-      expect(recipients.rows[0]?.owner).toBe("advertiser_1")
-    })
+    expect(await store.list("user_1")).toEqual([preference])
+    expect(await store.list("user_2")).toEqual([])
   })
 
-  describe("edge cases", () => {
-    it("keeps a scoped row apart from the row for every scope", async () => {
-      const store = createPrismaNotificationPreferenceStore(fake.delegate)
-      await store.set("user_1", preference)
+  it("updates the row for the same category, channel and scope, and keeps other scopes apart", async () => {
+    const store = createPrismaNotificationPreferenceStore(fake.delegate)
+    await store.set("user_1", preference)
 
-      await store.set("user_1", { ...preference, scope: "site_1", enabled: true })
+    await store.set("user_1", { ...preference, enabled: true })
+    await store.set("user_1", { ...preference, scope: "site_1", enabled: false })
 
-      expect(await store.list("user_1")).toHaveLength(2)
+    expect(fake.rows.map(row => [row.scope, row.enabled])).toEqual([
+      ["", true],
+      ["site_1", false],
+    ])
+  })
+
+  it("reads and writes another owner column", async () => {
+    const recipients = createFakeDelegate("recipientId")
+    const store = createPrismaNotificationPreferenceStore(recipients.delegate, {
+      userField: "recipientId",
     })
 
-    it("lists nothing for another user", async () => {
-      const store = createPrismaNotificationPreferenceStore(fake.delegate)
-      await store.set("user_1", preference)
+    await store.set("advertiser_1", preference)
 
-      expect(await store.list("user_2")).toEqual([])
-    })
+    expect(await store.list("advertiser_1")).toEqual([preference])
+    expect(recipients.rows[0]?.owner).toBe("advertiser_1")
   })
 })

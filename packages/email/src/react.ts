@@ -10,7 +10,7 @@ import {
   type MailerSentResult,
 } from "./mailer.js"
 
-export { assertEmailTemplate, composeEmail } from "./template.js"
+export { composeEmail } from "./template.js"
 export type { ComposedEmail, EmailTemplate } from "./template.js"
 
 // The `react-email` render options that take `htmlToTextOptions`.

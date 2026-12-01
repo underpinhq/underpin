@@ -8,13 +8,11 @@ import {
 import { type Address, formatMessage, toAddressList } from "./address.js"
 import { getInvalidAddressFailure } from "./mailer.js"
 
-export { formatAddress } from "./address.js"
 export type { Address, Addresses, NamedAddress } from "./address.js"
 
 export { createEmailDelivery, isDelivered } from "./delivery.js"
 export type {
   EmailDelivery,
-  EmailDeliveryBounceFilter,
   EmailDeliveryCreate,
   EmailDeliveryFeedbackStore,
   EmailDeliveryKey,
@@ -32,11 +30,7 @@ export type {
   EmailSendOutcome,
 } from "./delivery.js"
 
-export {
-  createSesFeedbackConsumer,
-  createSesFeedbackHandler,
-  parseSesFeedbackEvent,
-} from "./feedback.js"
+export { createSesFeedbackConsumer } from "./feedback.js"
 export type {
   SesBounceEvent,
   SesBounceType,
@@ -44,11 +38,8 @@ export type {
   SesFeedbackConsumer,
   SesFeedbackConsumerOptions,
   SesFeedbackEvent,
-  SesFeedbackHandler,
-  SesFeedbackHandlerOptions,
   SesFeedbackLogger,
   SesFeedbackPollResult,
-  SoftBounceOptions,
   UndeliverableEmail,
   UndeliverableKind,
 } from "./feedback.js"
@@ -59,9 +50,8 @@ export type { RetryMailer, SendWithRetryOptions } from "./retry.js"
 export { createMailpitTransport } from "./mailpit.js"
 export type { MailpitTransportOptions } from "./mailpit.js"
 
-export { createMailer, EmailSendError, isRetryable, isSent } from "./mailer.js"
+export { EmailSendError, isRetryable, isSent } from "./mailer.js"
 export type {
-  Mailer,
   MailerFailedResult,
   MailerLogger,
   MailerMessage,

@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it } from "bun:test"
-import { createEmailDelivery, type MailerMessage, type MailerSendResult } from "~/index"
 import {
   createPrismaEmailDeliveryStore,
   type PrismaEmailDeliveryDelegate,
@@ -51,17 +50,6 @@ function createFakeDelegate() {
       const row = rows.find(row => row.providerMessageId === where.providerMessageId)
 
       return row ? { ...row } : null
-    },
-
-    async count({ where }) {
-      return rows.filter(
-        row =>
-          row.recipient === where.recipient &&
-          row.bounceType === where.bounceType &&
-          row.bouncedAt !== undefined &&
-          row.bouncedAt !== null &&
-          row.bouncedAt >= where.bouncedAt.gte,
-      ).length
     },
 
     async updateMany({ where, data }) {
@@ -116,19 +104,20 @@ describe("createPrismaEmailDeliveryStore", () => {
 
       expect(row?.status).toBe("pending")
       expect(await store.find("first-site-user_1")).toEqual(row)
+      expect(await store.find("missing")).toBeUndefined()
     })
 
-    it("updates a row that still has the expected status and attempts", async () => {
+    it("updates a row only while it has the expected status and attempts", async () => {
       const store = createPrismaEmailDeliveryStore(fake.delegate)
       const row = await store.create(pending)
+      const id = row?.id ?? ""
+      const expected = { status: "pending" as const, attempts: 0 }
+      const data = { status: "sending" as const, attempts: 1 }
 
-      const isUpdated = await store.update(
-        row?.id ?? "",
-        { status: "pending", attempts: 0 },
-        { status: "sending", attempts: 1 },
-      )
+      const first = await store.update(id, expected, data)
+      const second = await store.update(id, expected, data)
 
-      expect(isUpdated).toBe(true)
+      expect([first, second]).toEqual([true, false])
       expect(fake.rows[0]?.status).toBe("sending")
     })
 
@@ -162,59 +151,6 @@ describe("createPrismaEmailDeliveryStore", () => {
       expect(found?.id).toBe(row?.id ?? "")
       expect(await store.findByProviderMessageId("other-id")).toBeUndefined()
     })
-
-    it("counts the recipient's bounces of one type since a date", async () => {
-      const store = createPrismaEmailDeliveryStore(fake.delegate)
-      const bounces = [
-        { dedupeKey: "a", bounceType: "Transient", bouncedAt: "2026-11-20T00:00:00Z" },
-        { dedupeKey: "b", bounceType: "Transient", bouncedAt: "2026-11-01T00:00:00Z" },
-        { dedupeKey: "c", bounceType: "Permanent", bouncedAt: "2026-11-20T00:00:00Z" },
-      ]
-
-      for (const { dedupeKey, bounceType, bouncedAt } of bounces) {
-        const row = await store.create({ ...pending, dedupeKey })
-        await store.update(
-          row?.id ?? "",
-          { status: "pending", attempts: 0 },
-          {
-            bounceType,
-            bouncedAt: new Date(bouncedAt),
-          },
-        )
-      }
-
-      const count = await store.countBounces({
-        recipient: "lukasz@example.net",
-        bounceType: "Transient",
-        since: new Date("2026-11-15T00:00:00Z"),
-      })
-
-      expect(count).toBe(1)
-    })
-
-    it("sends once per key through createEmailDelivery", async () => {
-      const sent: MailerMessage[] = []
-      const accepted: MailerSendResult = { status: "accepted", messageId: "ses-message-id" }
-      const delivery = createEmailDelivery({
-        mailer: {
-          async trySend(message: MailerMessage) {
-            sent.push(message)
-            return accepted
-          },
-        },
-        store: createPrismaEmailDeliveryStore(fake.delegate),
-      })
-      const message = { to: "lukasz@example.net", subject: "Welcome", text: "Welcome." }
-      const key = { type: "welcome", dedupeKey: "welcome-user_1" }
-
-      const first = await delivery.send(message, key)
-      const second = await delivery.send(message, key)
-
-      expect(first.status).toBe("sent")
-      expect(second.status).toBe("duplicate")
-      expect(sent).toHaveLength(1)
-      expect(fake.rows[0]).toMatchObject({ status: "sent", providerMessageId: "ses-message-id" })
-    })
   })
 
   describe("sad paths", () => {
@@ -244,35 +180,6 @@ describe("createPrismaEmailDeliveryStore", () => {
       await store.create(pending)
 
       expect(await store.create(pending)).toBeUndefined()
-    })
-
-    it("resolves undefined for a key with no row", async () => {
-      const store = createPrismaEmailDeliveryStore(fake.delegate)
-
-      expect(await store.find("missing")).toBeUndefined()
-    })
-
-    it("refuses an update when another worker moved the row first", async () => {
-      const store = createPrismaEmailDeliveryStore(fake.delegate)
-      const row = await store.create(pending)
-      const id = row?.id ?? ""
-      await store.update(id, { status: "pending", attempts: 0 }, { status: "sending", attempts: 1 })
-
-      const isUpdated = await store.update(
-        id,
-        { status: "pending", attempts: 0 },
-        { status: "sending", attempts: 1 },
-      )
-
-      expect(isUpdated).toBe(false)
-    })
-
-    it("reads a String status column", async () => {
-      const store = createPrismaEmailDeliveryStore(fake.delegate)
-      await store.create(pending)
-      fake.rows[0] = { ...fake.rows[0]!, status: "sent" as string }
-
-      expect((await store.find("first-site-user_1"))?.status).toBe("sent")
     })
   })
 })

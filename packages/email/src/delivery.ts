@@ -58,13 +58,6 @@ export interface EmailDeliveryVersion {
   attempts: number
 }
 
-export interface EmailDeliveryBounceFilter {
-  recipient: string
-  bounceType: string
-  // Counts only bounces recorded at or after this date.
-  since: Date
-}
-
 export interface EmailDeliveryPruneFilter {
   createdBefore: Date
   statuses: readonly EmailDeliveryStatus[]
@@ -84,20 +77,14 @@ export interface EmailDeliveryStore {
   prune(filter: EmailDeliveryPruneFilter): Promise<number>
   // Finds the row SES accepted with this message ID. The SES feedback consumer needs it.
   findByProviderMessageId?(providerMessageId: string): Promise<EmailDeliveryRecord | undefined>
-  // Counts the rows for `recipient` with this `bounceType` and a `bouncedAt` at or after `since`.
-  // The SES feedback consumer needs it to count soft bounces.
-  countBounces?(filter: EmailDeliveryBounceFilter): Promise<number>
 }
 
-type FeedbackMethods = "findByProviderMessageId" | "countBounces"
+// A delivery store with the method the SES feedback consumer needs, such as the Prisma one.
+export interface EmailDeliveryFeedbackStore extends EmailDeliveryStore {
+  findByProviderMessageId(providerMessageId: string): Promise<EmailDeliveryRecord | undefined>
+}
 
-// A delivery store with the two methods the SES feedback consumer needs, such as the Prisma one.
-export interface EmailDeliveryFeedbackStore
-  extends
-    Omit<EmailDeliveryStore, FeedbackMethods>,
-    Required<Pick<EmailDeliveryStore, FeedbackMethods>> {}
-
-// Any mailer works: `createMailer`, `createReactMailer` or a wrapper around either.
+// Any mailer works: `createReactMailer` or a wrapper around it.
 export interface EmailDeliveryMailer<Message> {
   trySend(message: Message): Promise<MailerSendResult>
 }

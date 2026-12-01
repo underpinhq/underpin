@@ -4,12 +4,13 @@ Send rendered email through Amazon Simple Email Service (SES) v2 from a server.
 
 ## Setup
 
-An app needs one mailer, created once and reused across sends:
+An app needs one mailer, created once and reused across sends. The mailer comes from `@underpin/email/react`, so install `react`, `react-dom` and `react-email` (6.0 or later) next to the package:
 
 ```ts
-import { createMailer, createSesTransport } from "@underpin/email"
+import { createSesTransport } from "@underpin/email"
+import { createReactMailer } from "@underpin/email/react"
 
-export const mailer = createMailer({
+export const mailer = createReactMailer({
   transport: createSesTransport(),
   from: "Example <mail@example.com>",
   replyTo: "support@example.com",
@@ -122,7 +123,7 @@ It never throws for a failed send. Pass `{ delaysMs }` for other waits. A retry 
 
 ## Delivery table
 
-`createEmailDelivery` sends each email at most once per `dedupeKey` and records the outcome in a table the app owns. Use it for emails a job queue sends, such as pg-boss jobs, where a job can run twice. It works with `createMailer` and `createReactMailer`:
+`createEmailDelivery` sends each email at most once per `dedupeKey` and records the outcome in a table the app owns. Use it for emails a job queue sends, such as pg-boss jobs, where a job can run twice. It works with `createReactMailer`, or any object with the same `trySend`:
 
 ```ts
 import { createEmailDelivery } from "@underpin/email"
@@ -202,7 +203,6 @@ model EmailDelivery {
 
   @@index([status, createdAt])
   @@index([providerMessageId])
-  @@index([recipient, bounceType, bouncedAt])
 }
 ```
 
@@ -219,7 +219,7 @@ export const emailDelivery = createEmailDelivery({
 })
 ```
 
-The last three columns and indexes hold [bounces and complaints](#bounces-and-complaints). The store never imports `@prisma/client`: it takes any object with the model's `create`, `findUnique`, `findFirst`, `count`, `updateMany` and `deleteMany`, so each app's generated client fits. `create` resolves `undefined` on Prisma's unique violation (`P2002`), and `update` matches the expected `status` and `attempts` in its `where`, so of two racing workers only one wins. The `status` column may also be a `String`. Any other database works through your own `EmailDeliveryStore`: `create` must fail on a duplicate `dedupeKey`, `update` must apply only while the row still has the expected `status` and `attempts`, and `prune` must delete only the given statuses. The SES feedback consumer also needs `findByProviderMessageId` and `countBounces`, which are optional for every other use.
+The last three columns and indexes hold [bounces and complaints](#bounces-and-complaints). The store never imports `@prisma/client`: it takes any object with the model's `create`, `findUnique`, `findFirst`, `updateMany` and `deleteMany`, so each app's generated client fits. `create` resolves `undefined` on Prisma's unique violation (`P2002`), and `update` matches the expected `status` and `attempts` in its `where`, so of two racing workers only one wins. The `status` column may also be a `String`. Any other database works through your own `EmailDeliveryStore`: `create` must fail on a duplicate `dedupeKey`, `update` must apply only while the row still has the expected `status` and `attempts`, and `prune` must delete only the given statuses. The SES feedback consumer also needs `findByProviderMessageId`, which is optional for every other use.
 
 ## Bounces and complaints
 
@@ -250,14 +250,13 @@ if (env.SES_FEEDBACK_QUEUE_URL) {
 }
 ```
 
-| Event | `kind` | Needs `store` |
-| --- | --- | --- |
-| A `Permanent` bounce | `hard-bounce` | No |
-| A complaint | `complaint` | No |
-| The third and every later `Transient` bounce for one address within 14 days | `soft-bounce`, on each of them | Yes. Without it, soft bounces are ignored. |
-| An `Undetermined` bounce | No call | No |
+| Event | `kind` |
+| --- | --- |
+| A `Permanent` bounce | `hard-bounce` |
+| A complaint | `complaint` |
+| A `Transient` or `Undetermined` bounce | No call. The row still records it. |
 
-`reason` is the bounce subtype, such as `NoEmail`, `MailboxFull` or `OnAccountSuppressionList`, or the complaint's feedback type, such as `abuse`. `softBounce: { count, withinDays }` changes the threshold. The count runs over the delivery rows of the bounced row's `recipient`, so it sees only emails sent through the delivery table, and the prune window must be longer than `withinDays`. Compare `email` with the user's address without regard to case: SES reports it as the receiving server wrote it.
+`reason` is the bounce subtype, such as `NoEmail` or `OnAccountSuppressionList`, or the complaint's feedback type, such as `abuse`. Compare `email` with the user's address without regard to case: SES reports it as the receiving server wrote it.
 
 With a store, the consumer finds the row by `providerMessageId` and sets `bounceType` and `bouncedAt`, or `complainedAt`. The row keeps its `sent` status, so `isDelivered` and dedupe keys behave as before. An email sent outside the delivery table, such as a sign-in link, still reaches the hook, without `delivery`.
 
@@ -267,7 +266,7 @@ With a store, the consumer finds the row by `providerMessageId` and sets `bounce
 - **A redelivered message** whose row already holds the event calls no hook. The hook still runs twice when the event has no row, when the process stops between the hook and the row update, or when the hook outlasts the visibility timeout.
 - **A message that is not a bounce or a complaint**, or not valid JSON, is logged with its SQS message ID and deleted, so it never blocks the queue.
 
-Logs carry the SQS message ID, the event type, and the name and `code` of a hook's error, never its message, which can quote an address. `parseSesFeedbackEvent(body)` reads one event on its own, as a JSON string or an object, for tests and for apps that receive events another way. It also unwraps an SNS envelope. `createSesFeedbackHandler(options).handle(event)` does what `poll` does for one parsed event.
+Logs carry the SQS message ID, the event type, and the name and `code` of a hook's error, never its message, which can quote an address. Each message body is an SES event, as raw message delivery sends it, or the same event inside an SNS envelope.
 
 ### Queue setup
 
@@ -289,18 +288,9 @@ Add `emailUndeliverableAt DateTime?` and `emailUndeliverableReason String?` to t
 
 ## React Email
 
-`@underpin/email/react` renders [React Email](https://react.email) templates. Install `react` and `react-email` (6.0 or later) next to the package, then create the mailer from this entry:
+The mailer renders [React Email](https://react.email) templates:
 
 ```tsx
-import { createSesTransport } from "@underpin/email"
-import { createReactMailer } from "@underpin/email/react"
-
-export const mailer = createReactMailer({
-  transport: createSesTransport(),
-  from: { email: "mail@example.com", name: "Example" },
-  dryRun: process.env.NODE_ENV !== "production",
-})
-
 await mailer.send({
   to: { email: user.email, name: user.name },
   subject: "Welcome",
@@ -415,21 +405,7 @@ Changing the format for a live queue changes every key, so an email already sent
 
 **Retries.** The queue's retry options (`emailQueue.retryOptions`) default to six retries a minute apart and doubling, with each run expiring after 15 minutes. pg-boss jitters each wait between half and all of its nominal length, so the retries span 63 to 126 minutes. The shortest span must exceed the delivery helper's `staleAfterMs`, or a row a crashed worker left `sending` uses up every retry. `createEmailQueue` raises the delay to fit a longer `retry.staleAfterMs`, and throws a `RangeError` for a `retry.retryDelay` that is too short. `emailQueue.retryWindow.maxLifetimeMs` is the longest a job can live (231 minutes with the defaults). A claim that waits for an email's outcome, such as a "notified" flag, must outlast it.
 
-**Payload changes.** Jobs an older release queued may still run after a deploy. Give a new payload format a new queue `name`, such as `email.send.v2`, and keep the old worker until its queue drains. A job whose template the running release does not know throws, so it retries until a release that knows it picks it up. For a small change, `readPayload` upgrades each job's data before the queue checks it, and `getTemplate` fills a field the old payload lacks:
-
-```ts
-createEmailQueue({
-  templates,
-  delivery: emailDelivery,
-  readPayload: (data, { getTemplate }) => {
-    if (!isOldPayload(data)) return data
-
-    return { ...data, subject: getTemplate(data.type)?.subject?.(data.props as never) }
-  },
-})
-```
-
-`emailQueue.getTemplate(type)` returns the template for an `emailType` outside a job too, or `undefined` for one the queue does not send.
+**Payload changes.** Jobs an older release queued may still run after a deploy. Give a new payload format a new queue `name`, such as `email.send.v2`, and keep the old worker until its queue drains. A job whose template the running release does not know throws, so it retries until a release that knows it picks it up.
 
 **Queue settings and tracing.** `queue` passes pg-boss queue settings, such as `heartbeatSeconds`, to `createQueue` and `updateQueue` next to the retry options. It leaves out the retry options, which `retry` sets, and `retryDelayMax`, which would cut the retry window short. `createEmailQueue` throws a `RangeError` for a `retentionSeconds` no longer than the longest retry window, because pg-boss would delete a job waiting for its next retry before `onFailed` ran. `updateQueue` only changes the settings it receives, so a setting removed from `queue` later keeps its old value on the queue. Clear it with a direct `boss.updateQueue` call, such as `{ heartbeatSeconds: null }`. `wrapRun` wraps each run `work` starts, so an app can open a span and report a throw. Call `run` once and rethrow what it throws, since a throw retries the job:
 
@@ -452,7 +428,7 @@ createEmailQueue({
 })
 ```
 
-**Enqueue-only processes.** `createEmailQueueClient({ templates, name, retry, formatDedupeKey })` takes the same options without `delivery` and returns `name`, `retryOptions`, `retryWindow`, `getTemplate`, `createJob` and `enqueue`. Use it in a process that queues email but runs no worker, such as an API package that must not import the mailer. The client and the worker must share these options: `enqueue` sends each job with the client's retry options, and a different `formatDedupeKey` builds different keys. Keep them in one object both import:
+**Enqueue-only processes.** `createEmailQueueClient({ templates, name, retry, formatDedupeKey })` takes the same options without `delivery` and returns `name`, `retryOptions`, `retryWindow`, `createJob` and `enqueue`. Use it in a process that queues email but runs no worker, such as an API package that must not import the mailer. The client and the worker must share these options: `enqueue` sends each job with the client's retry options, and a different `formatDedupeKey` builds different keys. Keep them in one object both import:
 
 ```ts
 // In a package both the API and the worker import.
@@ -504,7 +480,7 @@ Headers pass through. Tags go into the `X-SES-MESSAGE-TAGS` header, which SES re
 
 ## Transport
 
-`createSesTransport().send` is the low-level primitive the mailer builds on. It takes a full message, including `from`, and resolves an `accepted`, `rejected` or `ambiguous` result without throwing. Use it directly only when an app needs no sender defaults or dry runs.
+`createSesTransport().send` is the low-level primitive the mailer builds on. It takes a full message, including `from`, and resolves an `accepted`, `rejected` or `ambiguous` result without throwing. Use it directly only when an app needs no React, sender defaults or dry runs.
 
 [SES SendEmail API](https://docs.aws.amazon.com/ses/latest/APIReference-V2/API_SendEmail.html)
 

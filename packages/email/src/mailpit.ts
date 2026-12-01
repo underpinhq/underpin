@@ -65,7 +65,7 @@ function toTagsHeader(tags: EmailMessage["tags"]): Record<string, string> | unde
 }
 
 // The body Mailpit's send API (`POST /api/v1/send`) takes.
-export function toMailpitPayload(message: EmailMessage): Record<string, unknown> {
+function toMailpitPayload(message: EmailMessage): Record<string, unknown> {
   const headers = { ...toTagsHeader(message.tags), ...message.headers }
 
   return {

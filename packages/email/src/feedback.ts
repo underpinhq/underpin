@@ -6,7 +6,7 @@ import {
   type SQSClientConfig,
 } from "@aws-sdk/client-sqs"
 import type { EmailDeliveryFeedbackStore, EmailDeliveryRecord } from "./delivery.js"
-import { DAY_MS, isRecord } from "./internal.js"
+import { isRecord } from "./internal.js"
 
 export type SesBounceType = "Permanent" | "Transient" | "Undetermined"
 
@@ -39,7 +39,7 @@ export interface SesComplaintEvent extends SesFeedbackEventBase {
 
 export type SesFeedbackEvent = SesBounceEvent | SesComplaintEvent
 
-export type UndeliverableKind = "hard-bounce" | "soft-bounce" | "complaint"
+export type UndeliverableKind = "hard-bounce" | "complaint"
 
 export interface UndeliverableEmail {
   email: string
@@ -53,36 +53,18 @@ export interface UndeliverableEmail {
   event: SesFeedbackEvent
 }
 
-export interface SoftBounceOptions {
-  // Transient bounces for one address that make it undeliverable. Defaults to 3.
-  count?: number
-  // The window the bounces must fall in. Defaults to 14 days.
-  withinDays?: number
-}
-
-export interface SesFeedbackHandlerOptions {
-  // The delivery table. It records each outcome on the email's row, and soft bounces need it.
-  store?: EmailDeliveryFeedbackStore
-  // Called for each address SES reports as undeliverable, at least once per event, so keep it
-  // idempotent. A throw leaves the event unhandled.
-  onUndeliverable(email: UndeliverableEmail): Promise<void> | void
-  softBounce?: SoftBounceOptions
-  now?: () => Date
-}
-
-export interface SesFeedbackHandler {
-  // Records the event and calls `onUndeliverable` when the address is undeliverable. Throws what
-  // the hook or the store throws, so the caller keeps the event for a retry.
-  handle(event: SesFeedbackEvent): Promise<void>
-}
-
 // `console` fits, and so does any logger that takes the message first and a record of details.
 export interface SesFeedbackLogger {
   warn(message: string, details: Record<string, unknown>): void
   error(message: string, details: Record<string, unknown>): void
 }
 
-export interface SesFeedbackConsumerOptions extends SesFeedbackHandlerOptions {
+export interface SesFeedbackConsumerOptions {
+  // The delivery table. It records each bounce and complaint on the email's row.
+  store?: EmailDeliveryFeedbackStore
+  // Called for each address a hard bounce or a complaint names, at least once per event, so keep
+  // it idempotent. A throw leaves the event unhandled. A transient bounce is only recorded.
+  onUndeliverable(email: UndeliverableEmail): Promise<void> | void
   // The SQS queue that receives the app's bounce and complaint events.
   queueUrl: string
   // When omitted, the AWS SDK resolves the region from `AWS_REGION` or the shared AWS config.
@@ -109,14 +91,13 @@ export interface SesFeedbackPollResult {
   failed: number
 }
 
-export interface SesFeedbackConsumer extends SesFeedbackHandler {
+export interface SesFeedbackConsumer {
+  // Records the event and calls `onUndeliverable` when the address is undeliverable. Throws what
+  // the hook or the store throws, so the caller keeps the event for a retry.
+  handle(event: SesFeedbackEvent): Promise<void>
   // Receives the queued events, handles them and deletes the handled ones.
   poll(): Promise<SesFeedbackPollResult>
 }
-
-const DEFAULT_SOFT_BOUNCE_COUNT = 3
-
-const DEFAULT_SOFT_BOUNCE_DAYS = 14
 
 const DEFAULT_VISIBILITY_TIMEOUT_SECONDS = 300
 
@@ -211,7 +192,7 @@ function unwrapSnsEnvelope(value: unknown): unknown {
 // bounce or complaint it holds. Returns `undefined` for any other event type and for a record
 // that is not a well-formed bounce or complaint. Also reads SES notifications, which name the
 // type `notificationType`, and SNS envelopes.
-export function parseSesFeedbackEvent(input: unknown): SesFeedbackEvent | undefined {
+function parseSesFeedbackEvent(input: unknown): SesFeedbackEvent | undefined {
   const record = unwrapSnsEnvelope(typeof input === "string" ? parseJson(input) : input)
 
   if (!isRecord(record) || !isRecord(record.mail)) {
@@ -289,60 +270,29 @@ function isRecorded(delivery: EmailDeliveryRecord, event: SesFeedbackEvent): boo
   return recordedAt?.getTime() === event.timestamp.getTime()
 }
 
-// Handles SES bounce and complaint events, however they arrive.
-export function createSesFeedbackHandler({
+function getKind(event: SesFeedbackEvent): UndeliverableKind | undefined {
+  if (event.type === "complaint") {
+    return "complaint"
+  }
+
+  if (event.bounceType === "Permanent") {
+    return "hard-bounce"
+  }
+}
+
+// Polls the app's SQS queue of SES bounce and complaint events. Run `poll` from a schedule.
+export function createSesFeedbackConsumer({
+  queueUrl,
+  region,
+  credentials,
+  visibilityTimeoutSeconds = DEFAULT_VISIBILITY_TIMEOUT_SECONDS,
+  waitTimeSeconds = DEFAULT_WAIT_TIME_SECONDS,
+  maxBatches = DEFAULT_MAX_BATCHES,
+  logger = console,
   store,
   onUndeliverable,
-  softBounce: {
-    count: softBounceCount = DEFAULT_SOFT_BOUNCE_COUNT,
-    withinDays = DEFAULT_SOFT_BOUNCE_DAYS,
-  } = {},
-  now = () => new Date(),
-}: SesFeedbackHandlerOptions): SesFeedbackHandler {
-  if (!Number.isInteger(softBounceCount) || softBounceCount < 1) {
-    throw new RangeError("Set softBounce.count to a whole number of at least 1.")
-  }
-
-  if (Number.isNaN(withinDays) || withinDays <= 0) {
-    throw new RangeError("Set softBounce.withinDays to more than 0.")
-  }
-
-  // The row's earlier transient bounces in the window, plus this one, reach the threshold. Every
-  // later bounce in the streak calls the hook again, so an app that cleared the flag while the
-  // inbox still bounces flags it again on the next one. The count needs the row: without it,
-  // soft bounces are ignored.
-  async function isSoftBounceLimitReached(
-    delivery: EmailDeliveryRecord | undefined,
-  ): Promise<boolean> {
-    if (!store || !delivery) {
-      return false
-    }
-
-    const earlier = await store.countBounces({
-      recipient: delivery.recipient,
-      bounceType: "Transient",
-      since: new Date(now().getTime() - withinDays * DAY_MS),
-    })
-
-    return earlier + 1 >= softBounceCount
-  }
-
-  async function getKind(
-    event: SesFeedbackEvent,
-    delivery: EmailDeliveryRecord | undefined,
-  ): Promise<UndeliverableKind | undefined> {
-    if (event.type === "complaint") {
-      return "complaint"
-    }
-
-    if (event.bounceType === "Permanent") {
-      return "hard-bounce"
-    }
-
-    if (event.bounceType === "Transient" && (await isSoftBounceLimitReached(delivery))) {
-      return "soft-bounce"
-    }
-  }
+}: SesFeedbackConsumerOptions): SesFeedbackConsumer {
+  const client = new SQSClient({ region, credentials })
 
   async function record(delivery: EmailDeliveryRecord, event: SesFeedbackEvent): Promise<void> {
     const data =
@@ -360,7 +310,7 @@ export function createSesFeedbackHandler({
       return
     }
 
-    const kind = await getKind(event, delivery)
+    const kind = getKind(event)
 
     if (kind) {
       const reason = getReason(event)
@@ -382,23 +332,6 @@ export function createSesFeedbackHandler({
       await record(delivery, event)
     }
   }
-
-  return { handle }
-}
-
-// Polls the app's SQS queue of SES bounce and complaint events. Run `poll` from a schedule.
-export function createSesFeedbackConsumer({
-  queueUrl,
-  region,
-  credentials,
-  visibilityTimeoutSeconds = DEFAULT_VISIBILITY_TIMEOUT_SECONDS,
-  waitTimeSeconds = DEFAULT_WAIT_TIME_SECONDS,
-  maxBatches = DEFAULT_MAX_BATCHES,
-  logger = console,
-  ...handlerOptions
-}: SesFeedbackConsumerOptions): SesFeedbackConsumer {
-  const { handle } = createSesFeedbackHandler(handlerOptions)
-  const client = new SQSClient({ region, credentials })
 
   // Resolves whether the message can be deleted: handled, or never readable.
   async function handleMessage(message: Message, result: SesFeedbackPollResult): Promise<boolean> {
@@ -468,7 +401,6 @@ export function createSesFeedbackConsumer({
 
       const handled: Message[] = []
 
-      // One at a time, so a soft-bounce count sees the bounces handled before it.
       for (const message of messages) {
         if (await handleMessage(message, result)) {
           handled.push(message)

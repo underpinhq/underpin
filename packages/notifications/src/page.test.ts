@@ -1,19 +1,18 @@
 import { describe, expect, it } from "bun:test"
-import { renderUnsubscribePage, toSentenceLabel } from "~/page"
+import { renderUnsubscribePage } from "~/index"
 
-describe("toSentenceLabel", () => {
+describe("renderUnsubscribePage", () => {
   it.each([
     ["Site reports", "site reports"],
-    ["Getting started", "getting started"],
     ["Product Updates", "product updates"],
     ["SEO reports", "SEO reports"],
     ["GitHub alerts", "GitHub alerts"],
-  ])("reads %j as %j", (label, expected) => {
-    expect(toSentenceLabel(label)).toBe(expected)
-  })
-})
+  ])("reads the label %j as %j inside a sentence", (label, expected) => {
+    const html = renderUnsubscribePage({ kind: "unsubscribed", label })
 
-describe("renderUnsubscribePage", () => {
+    expect(html).toContain(`You won&#39;t receive ${expected} emails anymore.`)
+  })
+
   it("escapes the label, the URL and the wording", () => {
     const html = renderUnsubscribePage(
       { kind: "confirm", label: "<b>Alerts</b>", actionUrl: 'https://app.example.com/u?token=a"b' },
@@ -40,38 +39,15 @@ describe("renderUnsubscribePage", () => {
   })
 
   it("leaves the preferences link out when there is no preferences page", () => {
-    const html = renderUnsubscribePage({ kind: "unsubscribed", label: "Reports" })
-
-    expect(html).toContain("You won&#39;t receive reports emails anymore.")
-    expect(html).not.toContain("<a ")
+    expect(renderUnsubscribePage({ kind: "unsubscribed", label: "Reports" })).not.toContain("<a ")
   })
 
-  it("throws for an accent color that would break out of the style sheet", () => {
-    const accentColor = "red}</style><script>alert(1)</script><style>"
-
-    expect(() => renderUnsubscribePage({ kind: "invalid" }, { accentColor })).toThrow(
-      "is not a CSS color",
-    )
-  })
-
-  it("throws for a javascript: logo URL", () => {
-    expect(() =>
-      renderUnsubscribePage({ kind: "invalid" }, { logoUrl: "javascript:alert(1)" }),
-    ).toThrow("The unsubscribe page logo URL must be an absolute HTTP or HTTPS URL.")
-  })
-
-  it("throws a clear error for a relative logo URL", () => {
-    expect(() => renderUnsubscribePage({ kind: "invalid" }, { logoUrl: "/logo.svg" })).toThrow(
-      "The unsubscribe page logo URL must be an absolute HTTP or HTTPS URL.",
-    )
-  })
-
-  it("validates the options before a custom render function runs", () => {
-    expect(() =>
-      renderUnsubscribePage(
-        { kind: "invalid" },
-        { accentColor: "red;", render: page => page.kind },
-      ),
-    ).toThrow("is not a CSS color")
+  it.each([
+    [{ accentColor: "red}</style><script>alert(1)</script><style>" }, "is not a CSS color"],
+    [{ accentColor: "red;", render: () => "" }, "is not a CSS color"],
+    [{ logoUrl: "javascript:alert(1)" }, "must be an absolute HTTP or HTTPS URL"],
+    [{ logoUrl: "/logo.svg" }, "must be an absolute HTTP or HTTPS URL"],
+  ])("throws for options that could break out of the page: %j", (options, message) => {
+    expect(() => renderUnsubscribePage({ kind: "invalid" }, options)).toThrow(message)
   })
 })

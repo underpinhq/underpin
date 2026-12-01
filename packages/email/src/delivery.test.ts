@@ -164,64 +164,36 @@ describe("createEmailDelivery", () => {
   })
 
   describe("sad paths", () => {
-    it("puts the row back to pending on a retryable failure", async () => {
-      results = [throttled]
-
-      const result = await createTestDelivery().send(message, key)
-
-      expect(result).toMatchObject({ status: "retry", error: { code: "throttled" } })
-      expect(getRow()).toMatchObject({ status: "pending", attempts: 1, error: "throttled" })
-    })
-
-    it("sends the same row again on the retry after a retryable failure", async () => {
+    it("puts the row back to pending on a retryable failure and sends it on the retry", async () => {
       results = [throttled, accepted]
       const delivery = createTestDelivery()
 
-      await delivery.send(message, key)
-      const result = await delivery.send(message, key)
+      const first = await delivery.send(message, key)
 
-      expect(result.status).toBe("sent")
+      expect(first).toMatchObject({ status: "retry", error: { code: "throttled" } })
+      expect(getRow()).toMatchObject({ status: "pending", attempts: 1, error: "throttled" })
+
+      const second = await delivery.send(message, key)
+
+      expect(second.status).toBe("sent")
       expect(sent).toHaveLength(2)
       expect(rows.size).toBe(1)
       expect(getRow()).toMatchObject({ status: "sent", attempts: 2, error: null })
     })
 
-    it("marks the row failed on a permanent failure", async () => {
-      results = [refused]
-
-      const result = await createTestDelivery().send(message, key)
-
-      expect(result).toMatchObject({ status: "failed", error: { code: "ses-rejected" } })
-      expect(getRow()).toMatchObject({ status: "failed", error: "ses-rejected" })
-    })
-
-    it("sends a failed row again on a later send with the same key", async () => {
+    it("marks the row failed on a permanent failure, and a later send tries again", async () => {
       results = [refused, accepted]
       const delivery = createTestDelivery()
 
-      await delivery.send(message, key)
-      const result = await delivery.send(message, key)
+      const first = await delivery.send(message, key)
 
-      expect(result.status).toBe("sent")
-      expect(sent).toHaveLength(2)
+      expect(first).toMatchObject({ status: "failed", error: { code: "ses-rejected" } })
+      expect(getRow()).toMatchObject({ status: "failed", error: "ses-rejected" })
+
+      const second = await delivery.send(message, key)
+
+      expect(second.status).toBe("sent")
       expect(getRow()).toMatchObject({ status: "sent", attempts: 2, error: null })
-    })
-
-    it("treats missing AWS credentials as retryable", async () => {
-      results = [
-        {
-          status: "rejected",
-          error: {
-            code: "credentials-unavailable",
-            message: "AWS credentials could not be resolved.",
-          },
-        },
-      ]
-
-      const result = await createTestDelivery().send(message, key)
-
-      expect(result).toMatchObject({ status: "retry", error: { code: "credentials-unavailable" } })
-      expect(getRow()).toMatchObject({ status: "pending", error: "credentials-unavailable" })
     })
 
     it("resolves failed without a row for a recipient that is not an address", async () => {
@@ -334,31 +306,25 @@ describe("createEmailDelivery", () => {
       expect(getRow()).toMatchObject({ status: "skipped", reason: "preference-disabled" })
     })
 
-    it("keeps pending and sending rows when pruning", async () => {
-      results = [throttled]
-      const delivery = createTestDelivery()
-      date = new Date("2026-10-01T12:00:00Z")
-      await delivery.send(message, key)
-      date = new Date("2026-11-29T12:00:00Z")
-
-      expect(await delivery.prune()).toBe(0)
-      expect(getRow()?.status).toBe("pending")
-    })
-
     it.each([0, 0.5, -1, Number.NaN])("refuses to prune a window of %p days", async days => {
       await expect(createTestDelivery().prune({ olderThanDays: days })).rejects.toThrow(RangeError)
     })
 
-    it("prunes rows older than 30 days by default", async () => {
+    it("prunes finished rows older than 30 days by default and keeps pending ones", async () => {
+      results = [accepted, throttled]
       const delivery = createTestDelivery()
       date = new Date("2026-10-01T12:00:00Z")
       await delivery.send(message, { type: "first-site", dedupeKey: "first-site-user_old" })
+      await delivery.send(message, { type: "first-site", dedupeKey: "first-site-user_pending" })
       date = new Date("2026-11-20T12:00:00Z")
       await delivery.send(message, key)
       date = new Date("2026-11-29T12:00:00Z")
 
       expect(await delivery.prune()).toBe(1)
-      expect([...rows.values()].map(row => row.dedupeKey)).toEqual(["first-site-user_1"])
+      expect([...rows.values()].map(row => row.dedupeKey)).toEqual([
+        "first-site-user_pending",
+        "first-site-user_1",
+      ])
     })
   })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test"
-import { createUnsubscribeToken, getUnsubscribeHeaders, verifyUnsubscribeToken } from "~/index"
+import { createUnsubscribeToken, verifyUnsubscribeToken } from "~/index"
 
 const secret = "test-secret-with-at-least-32-characters"
 
@@ -11,16 +11,12 @@ const target = {
 }
 
 describe("unsubscribe tokens", () => {
-  it("verifies a token it signed back to the same target", () => {
+  it("verifies a token it signed back to the same target, with an empty scope too", () => {
     const token = createUnsubscribeToken(secret, target)
+    const unscoped = createUnsubscribeToken(secret, { ...target, scope: "" })
 
     expect(verifyUnsubscribeToken(secret, token)).toEqual(target)
-  })
-
-  it("keeps an empty scope", () => {
-    const token = createUnsubscribeToken(secret, { ...target, scope: "" })
-
-    expect(verifyUnsubscribeToken(secret, token)?.scope).toBe("")
+    expect(verifyUnsubscribeToken(secret, unscoped)?.scope).toBe("")
   })
 
   it("produces a URL-safe token", () => {
@@ -29,26 +25,20 @@ describe("unsubscribe tokens", () => {
     )
   })
 
-  it("rejects a token signed with another secret", () => {
-    const token = createUnsubscribeToken("another-secret-with-at-least-32-chars", target)
-
-    expect(verifyUnsubscribeToken(secret, token)).toBeUndefined()
-  })
-
-  it("rejects a token whose payload was changed", () => {
-    const [, signature] = createUnsubscribeToken(secret, target).split(".")
-    const forged = Buffer.from(
+  it("rejects a token signed with another secret, or with a changed payload or signature", () => {
+    const token = createUnsubscribeToken(secret, target)
+    const [, signature] = token.split(".")
+    const payload = Buffer.from(
       JSON.stringify([1, "user_2", "site-reports", "email", "site_1"]),
     ).toString("base64url")
 
-    expect(verifyUnsubscribeToken(secret, `${forged}.${signature}`)).toBeUndefined()
-  })
-
-  it("rejects a token whose signature was changed", () => {
-    const token = createUnsubscribeToken(secret, target)
-    const tampered = `${token.slice(0, -1)}${token.endsWith("A") ? "B" : "A"}`
-
-    expect(verifyUnsubscribeToken(secret, tampered)).toBeUndefined()
+    expect(
+      verifyUnsubscribeToken(secret, createUnsubscribeToken(`${secret}-rotated`, target)),
+    ).toBeUndefined()
+    expect(verifyUnsubscribeToken(secret, `${payload}.${signature}`)).toBeUndefined()
+    expect(
+      verifyUnsubscribeToken(secret, `${token.slice(0, -1)}${token.endsWith("A") ? "B" : "A"}`),
+    ).toBeUndefined()
   })
 
   it.each(["", "abc", "a.b.c", ".", "not-base64.signature"])("rejects %j", token => {
@@ -59,14 +49,5 @@ describe("unsubscribe tokens", () => {
     expect(() => createUnsubscribeToken("short", target)).toThrow(
       "The unsubscribe secret must be at least 32 characters long.",
     )
-  })
-})
-
-describe("getUnsubscribeHeaders", () => {
-  it("returns the RFC 8058 one-click headers", () => {
-    expect(getUnsubscribeHeaders("https://app.example.com/unsubscribe?token=abc")).toEqual({
-      "List-Unsubscribe": "<https://app.example.com/unsubscribe?token=abc>",
-      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-    })
   })
 })

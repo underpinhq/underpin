@@ -9,7 +9,7 @@ export interface SendWithRetryOptions {
   sleep?: (ms: number) => Promise<unknown>
 }
 
-// Any mailer works: `createMailer`, `createReactMailer` or a wrapper around either.
+// Any mailer works: `createReactMailer` or a wrapper around it.
 export interface RetryMailer<Message> {
   trySend(message: Message): Promise<MailerSendResult>
 }
