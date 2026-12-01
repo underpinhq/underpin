@@ -302,7 +302,7 @@ a table where the frame has prose), and only as part of design work on that scre
   `@underpin/ui/day` unless the caller passes its own. `ZonedTime` is the version with every
   clock: how long ago to the second, then UTC, the page's own zone and the reader's.
 - **A record's status** (Published, Scheduled, Draft, Failed) is an outline `Badge` with `dot`:
-  a 6px dot in the badge's tone before the label, 8px on an `lg` badge. A status that is live
+  a 6px dot in the badge's tone before the label, at every badge size. A status that is live
   right now takes `dot="pulse"`. The brand tone is for a state the product owns (Featured, the
   current plan), never for success. A dot alone, with no label, is a `Ping`.
 - **A change against a compared period** is a `Trend`: an arrow and the unsigned figure,

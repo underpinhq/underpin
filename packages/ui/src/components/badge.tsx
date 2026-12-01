@@ -126,9 +126,6 @@ const badgeVariants = variants({
 
 const badgeAffixClasses = "shrink-0 size-[1.1em]"
 
-/** The dot's size per badge size: 6px on the two smaller badges, 8px on `lg`. */
-const BADGE_DOT_SIZES = { sm: "sm", md: "sm", lg: "md" } as const
-
 interface BadgeProps
   extends Omit<useRender.ComponentProps<"span">, "prefix">, VariantProps<typeof badgeVariants> {
   /** The slot to be rendered before the label. */
@@ -138,7 +135,7 @@ interface BadgeProps
   suffix?: ReactNode
 
   /**
-   * Leads with a status dot in the badge's tone, sized to the badge: an outline badge with a
+   * Leads with a 6px status dot in the badge's tone, at every size: an outline badge with a
    * dot reads as a record's status (Published, Scheduled, Draft). On a solid badge the dot takes
    * the label's colour. `"pulse"` adds `Ping`'s glow, for a status that is live right now. It
    * replaces `prefix`.
@@ -161,7 +158,7 @@ function Badge({
   const lead = dot ? (
     <Ping
       tone={tone ?? "neutral"}
-      size={BADGE_DOT_SIZES[size ?? "md"]}
+      size="sm"
       animate={dot === "pulse"}
       className={variant === "solid" ? "text-current" : undefined}
     />

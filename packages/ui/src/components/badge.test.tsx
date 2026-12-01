@@ -29,7 +29,7 @@ describe("Badge", () => {
     await view.unmount()
   })
 
-  test("draws the brand tone and grows the dot with the badge", async () => {
+  test("draws the brand tone, with the same 6px dot on a large badge", async () => {
     const { Badge } = await import("./badge")
 
     const view = await render(
@@ -39,7 +39,7 @@ describe("Badge", () => {
     )
 
     expect(getDot().className).toContain("text-brand")
-    expect(getDot().className).toContain("size-2")
+    expect(getDot().className).toContain("size-1.5")
 
     await view.unmount()
   })
