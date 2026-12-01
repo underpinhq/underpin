@@ -405,40 +405,40 @@ description naming its code part.
   or before the leading mark for a `handle` table, where only the grip picks a row up. The
   lifted copy is a one-row table of the same columns. It lives apart from `DataTable` so a table
   that never sorts never loads the drag library.
-- **State in the URL.** `@underpin/ui/data-table-search` keeps a table's state in search params
-  with no router. One `createDataTableSearch` call per table takes the param names (`keys`, which
-  may not repeat), the page sizes (`perPageOptions`), the default `perPage` and `sort`,
-  `clearValue`, and `readFilters` and `writeFilters`, which map the filters onto the table's own
-  params. It returns `schema` (zod, an optional peer; `.extend()` it with a view or a facet),
-  `read` and `write`, which leave the defaults and any page size not offered out of the URL,
-  `hasUnreadablePage` for the route's redirect, and `getProps`, the table's `state` and
-  `onStateChange`, which replaces the history entry while the reader types a search. It sorts by
-  one column, a `sort` param and an `order` beside it, so a table that sorts by several columns
-  keeps its own params. `read` takes raw text and reads `null` as an absent param. `write` clears
-  a param with `undefined`, which TanStack Router drops. nuqs skips `undefined` and clears only on
-  `null`, so a Next.js app on nuqs passes `clearValue: null`, hands `useQueryStates`'s values to
-  `read`, and `write`'s result to its setter. On TanStack Router, `@underpin/ui/router` (which
-  needs `@tanstack/react-router`, `@tanstack/react-table` and zod) adds
-  `useDataTableRoute(table, search)` and `RouterRowLink` for `renderRowLink`, which opens a row in
-  place and preloads it. The router parses search params as JSON, so hand-typed text such as
-  `1e3` can come back changed; the links the table writes come back exact.
+- **State in the URL.** `@underpin/ui/data-table-search` keeps a table's state in search params with
+  no router. One `createDataTableSearch` call per table takes the param names (`keys`, which may not
+  repeat), the page sizes (`perPageOptions`), the default `perPage` and `sort`, `clearValue`, and
+  `readFilters` and `writeFilters`, which map the filters onto the table's own params. It returns
+  `schema` (zod, an optional peer; `.extend()` it with a view or a facet), `read` and `write`, which
+  leave the defaults and any page size not offered out of the URL, `hasUnreadablePage` for the
+  route's redirect, `perPageOptions` as given, and `getProps`, the table's `state` and
+  `onStateChange`, which replaces the history entry while the reader types a search. It sorts by one
+  column, a `sort` param and an `order` beside it, so a table that sorts by several columns keeps
+  its own params. `read` takes raw text and reads `null` as an absent param. `write` clears a param
+  with `undefined`, which TanStack Router drops. nuqs skips `undefined` and clears only on `null`,
+  so a Next.js app on nuqs passes `clearValue: null`, hands `useQueryStates`'s values to `read`, and
+  `write`'s result to its setter. On TanStack Router, `@underpin/ui/router` (which needs
+  `@tanstack/react-router`, `@tanstack/react-table` and zod) adds `useDataTableRoute(table, search)`
+  and `RouterRowLink` for `renderRowLink`, which opens a row in place and preloads it. The router
+  parses search params as JSON, so hand-typed text such as `1e3` can come back changed; the links
+  the table writes come back exact.
 - **A paged list.** `PagedDataTable` (`@underpin/ui/paged-data-table`) is the recipe above in one
   part, for a list the API pages. It takes the `createDataTableSearch` result as `table`, the
-  route's `search` and `onSearchChange`, and the page's `query` (a TanStack Query result whose
-  data is `{ items, total }`; another shape maps onto it with the query's `select`). It shows
-  skeleton rows on the first load, dims the old rows on placeholder data, and builds the paged
-  footer from `total`. With no rows it says why: the page failed (`error`, with "Try again" that
-  refetches), a search, filter or view matches nothing (`filtered`, with "Clear filters"), or the
-  list is `empty`. `views` adds the view tabs above the `toolbar`, each with its count, their
-  value in the search param `param`. The first view is the default and stays out of the URL, and a
-  new view goes back to page 1. A view's `narrows` says what it is. A view that narrows is a
-  filter over the first ("Staff" within "All"): its empty list reads as filtered, and "Clear
-  filters" returns to the first view. A view that does not narrow is a list of its own ("Churned"
-  beside "Active"): its empty list shows the `empty` message, with the view's own `empty` parts
-  over the table's, and "Clear filters" clears the search and filters but keeps the view. Left
-  out, `narrows` is true for a view with no `empty` of its own. `DataTableViews` is the tabs
-  alone. On TanStack Router, `RouterPagedDataTable` from `@underpin/ui/router` fills in
-  `onSearchChange` and opens rows through `RouterRowLink`:
+  route's `search` and `onSearchChange`, and the page's `query` (a TanStack Query result whose data
+  is `{ items, total }`; another shape maps onto it with the query's `select`). It shows skeleton
+  rows on the first load, dims the old rows on placeholder data, and builds the paged footer from
+  `total`, with a per-page select when the search has `perPageOptions`. A new page size goes back to
+  page 1. With no rows it says why: the page failed (`error`, with "Try again" that refetches), a
+  search, filter or view matches nothing (`filtered`, with "Clear filters"), or the list is `empty`.
+  `views` adds the view tabs above the `toolbar`, each with its count, their value in the search
+  param `param`. The first view is the default and stays out of the URL, and a new view goes back to
+  page 1. A view's `narrows` says what it is. A view that narrows is a filter over the first
+  ("Staff" within "All"): its empty list reads as filtered, and "Clear filters" returns to the first
+  view. A view that does not narrow is a list of its own ("Churned" beside "Active"): its empty list
+  shows the `empty` message, with the view's own `empty` parts over the table's, and "Clear filters"
+  clears the search and filters but keeps the view. Left out, `narrows` is true for a view with no
+  `empty` of its own. `DataTableViews` is the tabs alone. On TanStack Router, `RouterPagedDataTable`
+  from `@underpin/ui/router` fills in `onSearchChange` and opens rows through `RouterRowLink`:
 
   ```tsx
   <RouterPagedDataTable
