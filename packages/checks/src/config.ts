@@ -10,7 +10,7 @@ import { hasCheckKeys, isRecord, validateConfig } from "./validate.js"
 export interface GrepCheckOptions {
   paths?: string[] // Pathspecs to search. Each check has its own default.
   exclude?: string[] // Pathspecs to skip, added to the top-level `exclude`.
-  allow?: string[] // Extended regular expressions: a matching line passes.
+  allow?: string[] // Extended regular expressions: a match one of them overlaps passes.
   message?: string // Replaces the check's default message in the failure output.
   binary?: boolean // Also searches binary files, as `git grep` without `-I`. Defaults to false.
 }

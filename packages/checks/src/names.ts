@@ -52,7 +52,10 @@ function findLookup(node: ts.Node): Lookup | undefined {
   return { name: node.name.text, declaration: initializer }
 }
 
-// The resolved value of a promise, Prisma's own promise and query builders included.
+/**
+ * Returns whether the function may return `undefined`, `null` or nothing, or undefined when
+ * its return type is `any` or `unknown` and cannot tell.
+ */
 function mayReturnNothing(checker: ts.TypeChecker, declaration: ts.SignatureDeclaration) {
   const signature = checker.getSignatureFromDeclaration(declaration)
 
@@ -61,6 +64,7 @@ function mayReturnNothing(checker: ts.TypeChecker, declaration: ts.SignatureDecl
   }
 
   const returned = checker.getReturnTypeOfSignature(signature)
+  // The resolved value of a promise, Prisma's own promise and query builders included.
   const type = checker.getAwaitedType(returned) ?? returned
 
   if (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)) {

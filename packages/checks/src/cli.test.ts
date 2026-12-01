@@ -101,7 +101,7 @@ describe("main", () => {
 
       const run = main(["broken", "--config", join(fixture.root, "underpin.config.ts")])
 
-      expect(run).rejects.toThrow("broken: git grep failed")
+      await expect(run).rejects.toThrow("broken: git grep failed")
     })
 
     it("should exit with 2 without a check name", async () => {
@@ -115,7 +115,7 @@ describe("main", () => {
       })
       spyOn(process, "cwd").mockReturnValue(fixture.root)
 
-      expect(main(["all"])).rejects.toThrow(
+      await expect(main(["all"])).rejects.toThrow(
         "Both underpin.config.ts and underpin-checks.config.ts exist",
       )
     })

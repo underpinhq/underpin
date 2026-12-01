@@ -129,7 +129,7 @@ function grepCheck(search: GrepSearch): CheckResult {
   return { findings: grep(search) }
 }
 
-function exclude(context: CheckContext, options: GrepCheckOptions) {
+function mergeExclude(context: CheckContext, options: GrepCheckOptions) {
   return [...(context.config.exclude ?? []), ...(options.exclude ?? [])]
 }
 
@@ -146,7 +146,7 @@ function presetCheck(name: keyof typeof GREP_PRESETS): Check {
         ignoreCase: preset.ignoreCase,
         binary: options.binary,
         paths: options.paths ?? preset.paths,
-        exclude: exclude(context, options),
+        exclude: mergeExclude(context, options),
         allow: options.allow,
         message: options.message ?? preset.message,
       })
@@ -165,7 +165,7 @@ const checks: Record<BuiltInCheckName, Check> = {
         matches: buildCommentsMatches(options),
         binary: options.binary,
         paths: options.paths ?? COMMENT_FILES,
-        exclude: exclude(context, options),
+        exclude: mergeExclude(context, options),
         allow: options.allow,
         message: options.message ?? "issue ID, pull request number or agent marker in a comment",
       })
@@ -219,7 +219,7 @@ export function findCheck(name: string, config: ChecksConfig): Check | undefined
         ignoreCase: custom.ignoreCase,
         binary: custom.binary,
         paths: custom.paths,
-        exclude: exclude(context, custom),
+        exclude: mergeExclude(context, custom),
         allow: custom.allow,
         message: custom.message,
       })

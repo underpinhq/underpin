@@ -62,7 +62,7 @@ export function formatDisplayName(name: string): string {
   return `"${normalized.replace(/["\\]/g, "\\$&")}"`
 }
 
-export function formatAddress(address: Address): string {
+function formatAddress(address: Address): string {
   if (typeof address === "string") {
     return address
   }

@@ -73,25 +73,25 @@ describe("findConfig", () => {
         "underpin-checks.config.ts": "export default {}\n",
       })
 
-      expect(findConfig(root)).rejects.toThrow(ConfigError)
+      await expect(findConfig(root)).rejects.toThrow(ConfigError)
     })
 
     it("should throw a config error when checks is null", async () => {
       const root = setup({ "underpin.config.ts": "export default { checks: null }\n" })
 
-      expect(findConfig(root)).rejects.toThrow("`checks` must be an object.")
+      await expect(findConfig(root)).rejects.toThrow("`checks` must be an object.")
     })
 
     it("should name the checks key in a validation error", async () => {
       const root = setup({ "underpin.config.ts": "export default { checks: { colours: {} } }\n" })
 
-      expect(findConfig(root)).rejects.toThrow("Unknown config key `checks.colours`.")
+      await expect(findConfig(root)).rejects.toThrow("Unknown config key `checks.colours`.")
     })
 
     it("should throw a config error for a file that does not load", async () => {
       const root = setup({ "underpin.config.ts": "export default {\n" })
 
-      expect(findConfig(root)).rejects.toBeInstanceOf(ConfigError)
+      await expect(findConfig(root)).rejects.toBeInstanceOf(ConfigError)
     })
   })
 
@@ -167,13 +167,15 @@ describe("loadConfig", () => {
     it("should throw a config error for a file without a checks key", async () => {
       const root = setup({ "underpin.config.ts": "export default { other: 1 }\n" })
 
-      expect(loadConfig(join(root, "underpin.config.ts"))).rejects.toThrow("has no `checks` key")
+      await expect(loadConfig(join(root, "underpin.config.ts"))).rejects.toThrow(
+        "has no `checks` key",
+      )
     })
 
     it("should throw a config error for a default export that is not an object", async () => {
       const root = setup({ "underpin.config.ts": "export default 1\n" })
 
-      expect(loadConfig(join(root, "underpin.config.ts"))).rejects.toThrow(
+      await expect(loadConfig(join(root, "underpin.config.ts"))).rejects.toThrow(
         "must export a config object",
       )
     })
