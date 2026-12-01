@@ -56,7 +56,7 @@ describe("Input", () => {
     await view.unmount()
   })
 
-  test("draws an icon prefix as the search field draws its icon", async () => {
+  test("draws an icon prefix", async () => {
     const { Input } = await import("./input")
 
     const view = await render(<Input aria-label="Website" prefix={<svg data-icon />} />)
@@ -71,7 +71,7 @@ describe("Input", () => {
     await view.unmount()
   })
 
-  test("places an icon prefix at each size's own inset", async () => {
+  test("insets an icon prefix per size", async () => {
     const { Input } = await import("./input")
 
     const view = await render(<Input aria-label="Website" size="sm" prefix={<svg />} />)

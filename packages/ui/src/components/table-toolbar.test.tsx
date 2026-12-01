@@ -208,7 +208,7 @@ async function settle() {
 }
 
 describe("TableToolbar on a phone", () => {
-  test("folds the filters into one button with their count, opening them in a sheet", async () => {
+  test("folds the filters into a sheet", async () => {
     const { TableToolbar } = await import("./table-toolbar")
     const onClearFilters = mock(() => {})
     await resize(PHONE_WIDTH)
@@ -246,7 +246,7 @@ describe("TableToolbar on a phone", () => {
     }
   })
 
-  test("keeps the filters in the row from `sm` up", async () => {
+  test("keeps the filters inline from `sm` up", async () => {
     const { TableToolbar } = await import("./table-toolbar")
     await resize(DESKTOP_WIDTH)
 
@@ -263,7 +263,7 @@ describe("TableToolbar on a phone", () => {
     await view.unmount()
   })
 
-  test("offers Clear when no count is given", async () => {
+  test("offers Clear without a count", async () => {
     const { TableToolbar } = await import("./table-toolbar")
     await resize(PHONE_WIDTH)
 
@@ -287,7 +287,7 @@ describe("TableToolbar on a phone", () => {
     }
   })
 
-  test("draws no Filters button when every filter is left out", async () => {
+  test("skips the fold with no filters", async () => {
     const { TableToolbar } = await import("./table-toolbar")
     await resize(PHONE_WIDTH)
 

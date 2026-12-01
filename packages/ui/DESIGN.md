@@ -117,9 +117,8 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
   toolbar's period picker is one, since it sits among commands.
 - A field whose value sits inside a fixed start, such as a slug after its site and path, shows
   that start as `Input`'s `prefix`: muted text inside the field's box, 2px before the value. A
-  click on it focuses the field, and the field draws the ring around both. A field that names
-  its kind with a glyph (a link or a globe before a URL) takes the icon as `prefix`, drawn as the
-  search field draws its own.
+  click on it focuses the field, and the field draws the ring around both. `prefix` also takes an
+  icon, such as a link glyph before a URL.
 - A button's label sits with its icon in the middle, also when the button is stretched (a full
   width "Schedule…" in a card). Only a button with a `suffix` lets its label fill the row, so a
   trigger's chevron or a date picker's icon sits at the far edge. A row that reads from the
@@ -355,10 +354,7 @@ description naming its code part.
   with `"low"` below 896px and one with `"lowest"` below 1152px. Pass the same priority to the
   column's head and cells; a `DataTable` column takes it as `meta.priority`. The name column
   never drops: pick the priorities so the fixed columns still shown at each width leave it room.
-  This is how a phone sheds a secondary column or a row's actions menu: `priority: "medium"`
-  hides it on every phone, and on a narrow table anywhere else. The table's own width decides,
-  not the viewport's, so a table beside a sidebar gives way too. A column hidden this way is
-  still the reader's choice in the column picker, and shows again once the table is wide enough.
+  To drop a secondary column or a row's actions on a phone, give it `priority: "medium"`.
 - **States.** Five skeleton rows on a first load. While a later page loads, keep the old rows
   and dim them. `TableMessage` replaces the rows: `empty` with the create action, `filtered`
   with a way to clear the filters, `error` with a retry. An `error` given `onRetry` draws the
@@ -378,9 +374,7 @@ description naming its code part.
   pickers sit at the end. Page actions stay in the page header. A search that loads the list
   from a server takes `SearchInput`'s `debounce`. A field the API filters by one value takes
   `multiple={false}` on its facet, so a pick replaces the value rather than adding one the
-  API drops. On a phone the filters fold into one Filters button with the count of those on
-  (`activeFilters`), which opens them in a sheet with Clear filters (`onClearFilters`) and Done,
-  so the row never grows past the search and the button.
+  API drops. On a phone the filters fold into one Filters button that opens a sheet.
 - **Views and selection.** Fixed views sit above the toolbar as `Tabs` with
   `variant="underline"`, each with a `TabsCount`. While rows are selected, `BulkActionBar`
   floats at the bottom centre and owns the selection count. Inside a `Shell` it centres on the

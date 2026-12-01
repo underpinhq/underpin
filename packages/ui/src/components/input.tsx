@@ -66,8 +66,7 @@ const PREFIX_LAYOUT = {
   lg: { inset: 3.5, className: "ps-3.5 text-sm" },
 } as const
 
-// An icon prefix sits where the text would start, in the search field's muted 14px, and the
-// value starts past it by the same gap the search field keeps.
+// Matches `SearchInput`'s icon inset.
 const ICON_LAYOUT = {
   sm: { icon: "start-2", input: "ps-7" },
   md: { icon: "start-3", input: "ps-8.5" },
@@ -79,8 +78,8 @@ type InputProps = Omit<ComponentProps<"input">, "size" | "prefix"> &
   PasswordManagerProps & {
     /**
      * Fixed text before the value, inside the field's box and in the muted ink: the part of a URL
-     * a slug field does not edit ("dirstarter.com/blog/"). Or an icon, drawn as the search
-     * field's: a link or globe glyph before a URL. A click on either reaches the input, which
+     * a slug field does not edit ("dirstarter.com/blog/"), or an icon such as a link glyph. A
+     * click on either reaches the input, which
      * runs under it, so the field focuses and draws its own ring.
      */
     prefix?: ReactNode
@@ -95,7 +94,6 @@ function Input({
   prefix,
   ...props
 }: InputProps) {
-  // A number is text too ("+48" written as 48), never an icon.
   const text = typeof prefix === "string" || typeof prefix === "number" ? String(prefix) : undefined
   const icon = prefix && !text ? prefix : undefined
   const iconLayout = ICON_LAYOUT[size ?? "md"]
@@ -106,7 +104,7 @@ function Input({
         interactive,
         bordered,
         size,
-        // 2px between a text prefix and the value, so the two never touch.
+        // 2px between a text prefix and the value.
         className: cn(
           text && "ps-[calc(var(--input-prefix)+2px)]",
           icon && iconLayout.input,
@@ -137,8 +135,7 @@ function Input({
 
   if (!text) return input
 
-  // A text prefix is measured in the browser, so its frame is a client part; the input itself
-  // stays server-rendered markup.
+  // Only a text prefix needs measuring, in a client frame.
   return (
     <InputPrefixFrame prefix={text} {...PREFIX_LAYOUT[size ?? "md"]}>
       {input}

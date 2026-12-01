@@ -40,7 +40,7 @@ const FACET_TRIGGER_CLASSES = cn(
   "data-active:border-solid data-active:bg-surface data-active:pr-1.5 data-active:shadow-control",
 )
 
-/** A count or a value in a small fill: a facet's chosen value, the folded Filters button's count. */
+/** A facet's chosen value, and the folded Filters button's count. */
 const PILL_CLASSES = "inline-flex h-5 items-center rounded-sm bg-fill px-1.5 text-xs"
 
 const CHIP_PART_CLASSES = cn(
@@ -75,27 +75,21 @@ function ChipPart({ menu, label, className, children }: ChipPartProps) {
 interface TableToolbarProps extends Omit<ComponentProps<"div">, "children"> {
   /** A `SearchInput`, 200px wide; on a phone it fills its own row. */
   search?: ReactNode
-  /**
-   * The filters: a `TableFacetFilter` per common field, the Filter button, its chips. On a phone
-   * they fold into one Filters button that opens them in a sheet.
-   */
+  /** The filters. On a phone they fold into one Filters button that opens a sheet. */
   children?: ReactNode
   /** The sort picker (only for an order no column shows) and the column picker. */
   end?: ReactNode
-  /** How many filters are on, shown on the phone's Filters button. */
+  /** The count on the phone's Filters button. */
   activeFilters?: number
-  /**
-   * Clears every filter, from the phone's sheet, and closes it. Left out, the sheet has no Clear
-   * button; with `activeFilters` at 0, the button hides.
-   */
+  /** Adds a Clear button to the phone's sheet, hidden while `activeFilters` is 0. */
   onClearFilters?: () => void
-  /** The phone's Filters button and its sheet's title. */
+  /** The Filters button and sheet title. */
   filtersLabel?: string
-  /** How a screen reader hears the count on the Filters button, given the count. */
+  /** The count as a screen reader hears it. */
   formatActiveFilters?: (count: number) => string
-  /** The sheet's button that clears every filter. */
+  /** The sheet's Clear button. */
   clearLabel?: string
-  /** The sheet's button that closes it. */
+  /** The sheet's Done button. */
   doneLabel?: string
 }
 
@@ -110,7 +104,7 @@ type FoldedFiltersProps = Pick<
   | "children"
 >
 
-/** The phone's one button for the filters: it opens them in a sheet, its count on the button. */
+/** The phone's Filters button and the sheet it opens. */
 function FoldedFilters({
   activeFilters,
   onClearFilters,
@@ -143,8 +137,7 @@ function FoldedFilters({
           <div className="flex flex-wrap items-center gap-2">{children}</div>
         </DialogBody>
         <DialogFooter>
-          {/* Clear closes the sheet, so focus returns to the Filters button rather than falling
-              to the page as the button hides. With no count given, it always shows. */}
+          {/* Closing returns focus to the Filters button, which Clear would otherwise unmount. */}
           {onClearFilters && activeFilters !== 0 && (
             <DialogClose onClick={onClearFilters}>{clearLabel}</DialogClose>
           )}
@@ -157,9 +150,8 @@ function FoldedFilters({
 
 /**
  * The row above a table: the search, then the filters, which wrap onto a second row, then the
- * pickers at the end. On a phone the filters fold into one Filters button with the count of
- * those on, which opens them in a sheet, so the row never grows. Page actions ("New site")
- * belong in the page header, never here.
+ * pickers at the end. On a phone the filters fold into one Filters button. Page actions ("New
+ * site") belong in the page header, never here.
  */
 export function TableToolbar({
   search,
@@ -175,7 +167,7 @@ export function TableToolbar({
   ...props
 }: TableToolbarProps) {
   const phone = useBelowSm()
-  // `{show && <Facet />}` leaves `false` behind, so count what renders, not what was passed.
+  // `{show && <Facet />}` leaves `false` behind.
   const hasFilters = Children.toArray(children).length > 0
 
   return (
