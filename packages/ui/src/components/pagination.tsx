@@ -108,9 +108,9 @@ interface PaginationProps extends Omit<ComponentProps<"div">, "children"> {
  * The footer band of a paged table: "Showing 26–50 of 1,204", an optional per-page select,
  * "Page 2 of 49" and the joined first, previous, next and last buttons. A single page keeps the
  * count and drops the page controls, and keeps the per-page select while a smaller size would
- * split the rows; an empty table has no band. On a phone the count drops
- * "Showing", and the per-page select and the first and last buttons go. Presentational and
- * router-agnostic: the caller wires `onPageChange` to its search params.
+ * split the rows; an empty table has no band. On a phone the count drops "Showing", and the
+ * per-page select and the first and last buttons go. Presentational and router-agnostic: the
+ * caller wires `onPageChange` to its search params.
  */
 export function Pagination({
   page,
@@ -141,8 +141,10 @@ export function Pagination({
   const hasPages = pageCount > 1
   // The select shows while another size would page the rows differently: a table of 17 rows at
   // 25 a page still offers 10. At or under the smallest size, every choice draws one page.
-  const offersPerPage =
-    !!perPageOptions?.length && !!onPerPageChange && total > Math.min(...perPageOptions)
+  const perPageSelect =
+    perPageOptions?.length && onPerPageChange && total > Math.min(...perPageOptions)
+      ? { options: perPageOptions, onChange: onPerPageChange }
+      : undefined
 
   return (
     <div aria-busy={loading || undefined} className={cn(BAND_CLASSES, className)} {...props}>
@@ -151,23 +153,23 @@ export function Pagination({
         <span className="sm:hidden">{labels.rangeShort(range)}</span>
       </p>
 
-      {(hasPages || offersPerPage) && (
+      {(hasPages || perPageSelect) && (
         <div className="flex items-center gap-4">
-          {offersPerPage && (
+          {perPageSelect && (
             <div className="flex items-center gap-2 max-sm:hidden">
               <span id={perPageLabelId}>{labels.perPage}</span>
               <Select
                 value={perPage}
                 disabled={loading}
                 onValueChange={value => {
-                  if (value !== null) onPerPageChange?.(value)
+                  if (value !== null) perPageSelect.onChange(value)
                 }}
               >
                 <SelectTrigger size="sm" aria-labelledby={perPageLabelId} className="w-18">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {perPageOptions?.map(option => (
+                  {perPageSelect.options.map(option => (
                     <SelectItem key={option} value={option}>
                       {format(option)}
                     </SelectItem>
@@ -197,8 +199,8 @@ export function Pagination({
                   onClick={() => onPageChange(1)}
                 />
                 {/* On a phone the first and last buttons are gone, so the inner two take the
-                group's ends: their outer corners and the left edge the group drops. Marked
-                important, since the group's rules for its members outrank a member's own. */}
+                    group's ends: their outer corners and the left edge the group drops. Marked
+                    important, since the group's rules for its members outrank a member's own. */}
                 <Button
                   variant="secondary"
                   size="sm"
