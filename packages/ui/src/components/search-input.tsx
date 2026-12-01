@@ -34,12 +34,12 @@ function SearchField({ ref, value, onValueChange, className, ...props }: SearchF
 
   return (
     <div className={cn("relative", className)}>
-      <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-ink-muted" />
+      <SearchIcon className="pointer-events-none absolute top-1/2 start-3 size-3.5 -translate-y-1/2 text-ink-muted" />
 
       <Input
         ref={inputRef}
         value={value}
-        className="pr-9 pl-8.5"
+        className="ps-8.5 pe-9"
         onChange={event => onValueChange(event.target.value)}
         {...props}
       />
@@ -50,7 +50,7 @@ function SearchField({ ref, value, onValueChange, className, ...props }: SearchF
           size="sm"
           aria-label="Clear search"
           prefix={<CancelIcon />}
-          className="absolute top-1/2 right-0.5 -translate-y-1/2 rounded"
+          className="absolute top-1/2 end-0.5 -translate-y-1/2 rounded"
           onClick={() => {
             onValueChange("")
             inputRef.current?.focus()
