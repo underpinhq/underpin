@@ -202,13 +202,15 @@ function Button({
             className: affixClasses,
           })}
 
-          {/* Beside an affix the label fills the row and pushes the suffix to the end. Alone it
-              keeps its own width, so the button's `justify-*` places it: centred by default,
-              at the start for a `justify-start` row. */}
+          {/* The label keeps its own width, so the button's `justify-*` places it with its
+              icon: centred by default, also in a stretched button, and at the start for a
+              `justify-start` row. Beside a suffix it fills the row instead and pushes the suffix
+              to the far edge, where a trigger's chevron or a date picker's icon belongs. */}
           {!square &&
             slot(isValidElement(children) ? children : <span>{children}</span>, {
               className: cn(
-                "flex-1 truncate only:flex-initial has-[div]:contents",
+                "truncate has-[div]:contents",
+                suffix && "flex-1",
                 !prefix && buttonPendingClasses,
               ),
             })}
