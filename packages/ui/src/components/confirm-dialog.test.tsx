@@ -1,5 +1,5 @@
 import { describe, expect, mock, test } from "bun:test"
-import { click, press, registerDom, render } from "../test-dom"
+import { click, DESKTOP_WIDTH, PHONE_WIDTH, press, registerDom, render, resize } from "../test-dom"
 
 registerDom()
 
@@ -604,5 +604,89 @@ describe("ConfirmDialog as a decision", () => {
     expect(onConfirm).not.toHaveBeenCalled()
 
     await view.unmount()
+  })
+
+  test("confirms only on the command key alone, pressed once, from a textarea too", async () => {
+    const { ConfirmDialog } = await import("./confirm-dialog")
+    const onConfirm = mock(() => {})
+
+    const view = await render(
+      <ConfirmDialog
+        open
+        title="Reject this tool?"
+        description="The owner hears why."
+        action="Reject tool"
+        onConfirm={onConfirm}
+      >
+        <textarea aria-label="Reason" />
+      </ConfirmDialog>,
+    )
+
+    const { act } = await import("react")
+    const textarea = getDialog().querySelector("textarea")
+    if (!textarea) throw new Error("No textarea")
+
+    async function keyDown(init: KeyboardEventInit) {
+      await act(async () => {
+        textarea?.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Enter", bubbles: true, ...init }),
+        )
+      })
+    }
+
+    await keyDown({ ctrlKey: true, repeat: true })
+    await keyDown({ ctrlKey: true, shiftKey: true })
+    await keyDown({ ctrlKey: true, altKey: true })
+    await keyDown({ ctrlKey: true, metaKey: true })
+    expect(onConfirm).not.toHaveBeenCalled()
+
+    await keyDown({ ctrlKey: true })
+    expect(onConfirm).toHaveBeenCalledTimes(1)
+
+    await view.unmount()
+  })
+
+  test("opens on Cancel when it asks for no typed text", async () => {
+    const { ConfirmDialog } = await import("./confirm-dialog")
+
+    const view = await render(
+      <ConfirmDialog
+        open
+        title="Delete this tool?"
+        description="Its page and stats go with it."
+        action="Delete tool"
+        onConfirm={() => {}}
+      />,
+    )
+    await waitForFocus()
+
+    expect(document.activeElement).toBe(getButton("Cancel"))
+
+    await view.unmount()
+  })
+
+  test("draws no grabber on the phone sheet", async () => {
+    const { ConfirmDialog } = await import("./confirm-dialog")
+    await resize(PHONE_WIDTH)
+
+    try {
+      const view = await render(
+        <ConfirmDialog
+          open
+          title="Delete this tool?"
+          description="Its page and stats go with it."
+          action="Delete tool"
+          onConfirm={() => {}}
+        />,
+      )
+
+      const popup = getDialog()
+      expect(popup.hasAttribute("data-swipe-direction")).toBe(true)
+      expect(popup.querySelector('button[tabindex="-1"][aria-label="Close"]')).toBeNull()
+
+      await view.unmount()
+    } finally {
+      await resize(DESKTOP_WIDTH)
+    }
   })
 })

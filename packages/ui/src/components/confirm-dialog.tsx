@@ -153,10 +153,10 @@ const CANCEL_KEYS = "esc"
  * repeating the question. With `confirm.text` it asks for that text to be typed first, behind a
  * warning that the action cannot be undone.
  *
- * It is an `alertdialog`, described by its consequence. A press outside never dismisses it, and
- * neither does a swipe on the phone's sheet: it closes through Cancel, Escape while nothing runs,
- * or the action. ⌘Enter (Ctrl+Enter off a Mac) confirms from anywhere in it, and both buttons
- * show their key.
+ * It is an `alertdialog`, described by its consequence, and opens on Cancel unless it asks for
+ * typed text. A press outside never dismisses it, and the phone's sheet has no grabber and no
+ * swipe: it closes through Cancel, Escape while nothing runs, or the action. ⌘Enter (Ctrl+Enter
+ * off a Mac) confirms from anywhere in it, a textarea included, and both buttons show their key.
  */
 export function ConfirmDialog({
   open,
@@ -179,6 +179,7 @@ export function ConfirmDialog({
   const fieldId = useId()
   const mac = useIsMac()
   const inputRef = useRef<HTMLInputElement>(null)
+  const cancelRef = useRef<HTMLButtonElement>(null)
   const [ownOpen, setOwnOpen] = useState(false)
   const [isRunning, setIsRunning] = useState(false)
   const [typed, setTyped] = useState("")
@@ -232,8 +233,12 @@ export function ConfirmDialog({
     }
   }
 
+  // The platform's command key alone with Enter, pressed once: a held key that repeats, or a
+  // chord with Shift or Option, is something else. It reaches here from any field in the dialog,
+  // a textarea in `children` included, where a plain Enter only adds a line.
   function confirmOnModEnter(event: KeyboardEvent) {
-    if (event.key !== "Enter" || !(mac ? event.metaKey : event.ctrlKey)) return
+    const modOnly = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
+    if (event.key !== "Enter" || event.repeat || !modOnly || event.shiftKey || event.altKey) return
     event.preventDefault()
     event.stopPropagation()
     if (!lockedReason && !pending) void run()
@@ -254,7 +259,10 @@ export function ConfirmDialog({
 
       <DialogContent
         role="alertdialog"
-        initialFocus={confirmText ? inputRef : undefined}
+        // A typed confirmation starts in its field; any other starts on Cancel, the choice that
+        // loses nothing, as an alert dialog should.
+        initialFocus={confirmText ? inputRef : cancelRef}
+        dismissible={false}
         onKeyDown={confirmOnModEnter}
       >
         {/* A form, so Enter in the typed field confirms. A locked button drops its own click, and
@@ -308,6 +316,7 @@ export function ConfirmDialog({
             {/* The caps are hidden from a screen reader, which hears each key through
                 `aria-keyshortcuts` instead, so neither joins the button's name. */}
             <DialogClose
+              ref={cancelRef}
               aria-keyshortcuts={formatAriaKeys(CANCEL_KEYS, mac)}
               suffix={
                 <Kbd aria-hidden keys={CANCEL_KEYS} variant="plain" className={KEY_HINT_CLASSES} />
