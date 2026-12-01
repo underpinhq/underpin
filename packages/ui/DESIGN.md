@@ -353,8 +353,12 @@ description naming its code part.
   link keeps its background, and only its menu answers. A selected row keeps the subtle fill.
 - **Columns that give way.** A column with `priority: "medium"` drops below a 672px table, one
   with `"low"` below 896px and one with `"lowest"` below 1152px. Pass the same priority to the
-  column's head and cells. The name column never drops: pick the priorities so the fixed columns
-  still shown at each width leave it room.
+  column's head and cells; a `DataTable` column takes it as `meta.priority`. The name column
+  never drops: pick the priorities so the fixed columns still shown at each width leave it room.
+  This is how a phone sheds a secondary column or a row's actions menu: `priority: "medium"`
+  hides it on every phone, and on a narrow table anywhere else. The table's own width decides,
+  not the viewport's, so a table beside a sidebar gives way too. A column hidden this way is
+  still the reader's choice in the column picker, and shows again once the table is wide enough.
 - **States.** Five skeleton rows on a first load. While a later page loads, keep the old rows
   and dim them. `TableMessage` replaces the rows: `empty` with the create action, `filtered`
   with a way to clear the filters, `error` with a retry. An `error` given `onRetry` draws the
