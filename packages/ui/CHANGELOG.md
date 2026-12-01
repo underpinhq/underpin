@@ -1,5 +1,11 @@
 # @underpin/ui
 
+## 2.16.2
+
+### Patch Changes
+
+- `Pagination` keeps its per-page select on a single page while the total is above the smallest size, since a smaller size would split the rows. A table of 17 rows at 25 a page now offers 10. The page number and its buttons still show only across several pages, and a total at or below the smallest size shows no select.
+
 ## 2.16.1
 
 ### Patch Changes
