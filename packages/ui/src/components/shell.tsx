@@ -371,7 +371,9 @@ export function Shell({
   }
 
   return (
-    <div className="flex min-h-dvh max-lg:flex-col">
+    // `--shell-inset-start` is the rail's width wherever the rail shows, for parts fixed to the
+    // viewport that centre on the content column instead (`BulkActionBar`).
+    <div className="flex min-h-dvh max-lg:flex-col lg:[--shell-inset-start:calc(var(--spacing)*56)]">
       {/* The rail comes before the content in the source, so the first Tab of a fresh page
           offers the way past it. `absolute` restates what `sr-only` sets, since the button's
           own `relative` would otherwise win and leave a 1px flex item in the row. */}
@@ -416,7 +418,7 @@ export function Shell({
         {headerEnd}
       </header>
 
-      <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r bg-canvas lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-(--shell-inset-start) shrink-0 flex-col border-r bg-canvas lg:flex">
         {/* The part that steps when the reader enters or leaves an area (`getAreaRailTypes`):
             the switcher and the rows together, so it fills the rail down to the footer in both
             states and the two snapshots match in size. Left out, the switcher would vanish

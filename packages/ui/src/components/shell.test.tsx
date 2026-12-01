@@ -111,6 +111,16 @@ describe("Shell", () => {
     await view.unmount()
   })
 
+  test("sets the rail's width as the inset fixed parts centre past", async () => {
+    const view = await render(await renderShellElement())
+
+    const root = document.querySelector("aside")?.parentElement
+    expect(root?.className).toContain("lg:[--shell-inset-start:calc(var(--spacing)*56)]")
+    expect(document.querySelector("aside")?.className).toContain("w-(--shell-inset-start)")
+
+    await view.unmount()
+  })
+
   test("opens the drawer without the rail's top, and closes it on a row", async () => {
     const view = await render(await renderShellElement())
 
