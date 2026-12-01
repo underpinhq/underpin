@@ -299,7 +299,10 @@ a table where the frame has prose), and only as part of design work on that scre
   The page's last card is the `DangerZoneCard` (`@underpin/ui/danger-zone-card`), one
   `DangerRow` (`@underpin/ui/danger-row`) per action nothing brings back. A row's secondary
   danger button opens a `ConfirmDialog`, which asks for the object's name when `confirm.text`
-  is set. The card itself stays neutral: only the buttons are red.
+  is set. A confirmation is an `alertdialog`, described by its consequence: a press outside or a
+  swipe never dismisses it, so it closes through Cancel, Escape while nothing runs, or the
+  action. ⌘Enter (Ctrl+Enter off a Mac) confirms, and both buttons show their key as a cap a
+  screen reader skips for `aria-keyshortcuts`. The card itself stays neutral: only the buttons are red.
 - **Detail pages** put the record's main lists on the left and a 360px side column on the
   right, from `lg` up. The side column is a stack of `FactsCard`s (`@underpin/ui/facts-card`):
   compact label and value rows, a missing value as a dash, and a machine value in `CopyFact`
