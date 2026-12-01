@@ -119,7 +119,7 @@ interface DataTablePages {
    */
   total: number | undefined
   /** The page sizes the reader picks from. Left out, the band has no per-page select. */
-  perPageOptions?: number[]
+  perPageOptions?: readonly number[]
 }
 
 /** The footer of a table that loads the next batch as its end scrolls into view. */

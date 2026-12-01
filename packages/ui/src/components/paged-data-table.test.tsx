@@ -103,6 +103,36 @@ const VIEWS = {
 } as const
 
 describe("PagedDataTable", () => {
+  test("offers the search's page sizes in its footer, and a new size goes back to page 1", async () => {
+    const { createDataTableSearch } = await import("../lib/data-table-search")
+    const { onSearchChange } = await renderExample({
+      table: createDataTableSearch({ perPageOptions: [10, 25, 50, 100], perPage: 25 }),
+      search: { page: 2 },
+    })
+
+    expect(document.body.textContent).toContain("Per page")
+    const trigger = document.querySelector<HTMLElement>('[aria-labelledby][role="combobox"]')
+    if (!trigger) throw new Error("No per-page select")
+    await click(trigger)
+
+    const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+      element => element.textContent?.trim() === "50",
+    )
+    if (!option) throw new Error("No option for 50")
+    await click(option)
+
+    expect(onSearchChange.mock.lastCall).toEqual([
+      { page: undefined, perPage: 50, sort: undefined, order: undefined, query: undefined },
+      { replace: false },
+    ])
+  })
+
+  test("leaves the per-page select out when the search offers no page sizes", async () => {
+    await renderExample()
+
+    expect(document.body.textContent).not.toContain("Per page")
+  })
+
   test("draws the query's rows and the paged footer from its total", async () => {
     await renderExample({ format: value => `#${value}` })
 

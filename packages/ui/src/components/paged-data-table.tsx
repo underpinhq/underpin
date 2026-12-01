@@ -136,8 +136,12 @@ export interface PagedDataTableProps<
   DataTableProps<TData>,
   "data" | "pagination" | "loading" | "message" | "state" | "onStateChange"
 > {
-  /** The table's search params, from `createDataTableSearch`. */
-  table: Pick<DataTableSearch, "getProps" | "write" | "clearValue">
+  /**
+   * The table's search params, from `createDataTableSearch`. Its `perPageOptions`, when it has
+   * any, put the per-page select in the footer.
+   */
+  table: Pick<DataTableSearch, "getProps" | "write" | "clearValue"> &
+    Partial<Pick<DataTableSearch, "perPageOptions">>
   /** The route's search params: the table's, a view's and any of the page's own. */
   search: Record<string, unknown>
   /** Merges the changed params into the URL, adding a history entry unless `replace` is set. */
@@ -175,8 +179,8 @@ function findView<Value extends string>(
  * first load, the old rows dimmed while the next page loads, and the paged footer from the
  * query's total. In place of rows it says why there are none: the page failed (with a retry),
  * a search, a filter or a view matches nothing (with a button that clears them), or the table
- * is empty. View tabs, when given, sit above the toolbar with a count each; a new view goes
- * back to page 1.
+ * is empty. The footer offers the page sizes the search was made with. View tabs, when given,
+ * sit above the toolbar with a count each; a new view goes back to page 1.
  */
 export function PagedDataTable<TData extends RowData, Value extends string = string>({
   table,
@@ -269,7 +273,11 @@ export function PagedDataTable<TData extends RowData, Value extends string = str
   return (
     <DataTable
       data={query.data?.items ?? NO_ROWS}
-      pagination={{ type: "pages", total: query.data?.total }}
+      pagination={{
+        type: "pages",
+        total: query.data?.total,
+        perPageOptions: table.perPageOptions?.length ? table.perPageOptions : undefined,
+      }}
       loading={query.isPending || query.isPlaceholderData}
       message={renderMessage()}
       format={format}

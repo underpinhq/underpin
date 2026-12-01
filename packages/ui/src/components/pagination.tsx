@@ -94,7 +94,7 @@ interface PaginationProps extends Omit<ComponentProps<"div">, "children"> {
   perPage: number
   onPageChange: (page: number) => void
   /** The page sizes the reader picks from. Left out, the band has no per-page select. */
-  perPageOptions?: number[]
+  perPageOptions?: readonly number[]
   onPerPageChange?: (perPage: number) => void
   /** While a page loads: every control is disabled, and the caller dims the old rows. */
   loading?: boolean
