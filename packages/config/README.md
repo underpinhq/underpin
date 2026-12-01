@@ -116,6 +116,8 @@ export default defineKnipConfig({
 })
 ```
 
+When the project root holds `underpin.config.ts`, the preset adds it to the root workspace's `entry`. The Underpin tools load that file by name, so without the entry Knip reports it, and the packages it imports, as unused. That entry replaces Knip's default `index` and `src/index` entries at the root, so list any other root entry file in `workspaces["."].entry`. Pass `cwd` when Knip runs from another directory than the project root.
+
 Set `exports: false` to check only dependencies and files. It turns off the `exports`, `types`, `nsExports`, `nsTypes`, `enumMembers` and `duplicates` rules, and a rule you set in `rules` still wins.
 
 ### Commitlint

@@ -11,12 +11,15 @@ const ENDPOINT_ENV = "AWS_ENDPOINT_URL_SESV2"
 const credentials = { accessKeyId: "test-access-key", secretAccessKey: "test-secret-key" }
 
 // Each test controls where the SDK can find a region, so the machine's AWS setup never leaks in.
+// Without a region in the environment or the config files, the SDK asks the EC2 instance
+// metadata service, which answers on some CI runners.
 const REGION_ENV: Record<string, string | undefined> = {
   AWS_REGION: undefined,
   AWS_DEFAULT_REGION: undefined,
   AWS_PROFILE: undefined,
   AWS_CONFIG_FILE: "/nonexistent/aws-config",
   AWS_SHARED_CREDENTIALS_FILE: "/nonexistent/aws-credentials",
+  AWS_EC2_METADATA_DISABLED: "true",
 }
 
 const message: EmailMessage = {
