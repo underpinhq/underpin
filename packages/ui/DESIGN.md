@@ -115,6 +115,13 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
   the strong edge and no shadow, with its value in ink at 400 and its placeholder muted, so a
   form reads as one column of openings. A control that runs a command is a button, raised; a
   toolbar's period picker is one, since it sits among commands.
+- A field whose value sits inside a fixed start, such as a slug after its site and path, shows
+  that start as `Input`'s `prefix`: muted text inside the field's box, 2px before the value. A
+  click on it focuses the field, and the field draws the ring around both.
+- A button's label sits with its icon in the middle, also when the button is stretched (a full
+  width "Schedule…" in a card). Only a button with a `suffix` lets its label fill the row, so a
+  trigger's chevron or a date picker's icon sits at the far edge. A row that reads from the
+  start, like a nav row, sets `justify-start`.
 - A field that holds several picked values is a combobox in `multiple` mode: each value is an
   outline chip inside the field with its own remove, ahead of the text. Enter toggles the
   highlighted option, a comma only adds it, and a pasted list splits into chips. Backspace in the
