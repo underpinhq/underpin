@@ -34,16 +34,25 @@ type KbdProps = ComponentProps<"kbd"> &
   VariantProps<typeof kbdVariants> & {
     /**
      * The keys of a shortcut, as names: `["mod", "s"]`, or the same as one string, `"mod+s"`.
-     * `mod` is ⌘ on a Mac and Ctrl elsewhere, as the hotkey matches it, `meta` is ⌘ or the
-     * Windows key, and `ctrl`, `alt` and `shift` draw their own key. `enter`, `esc`, `space` and
-     * the arrows (`up`, `down`, `left`, `right`) draw their glyph or name, and any other key its
-     * letter. A screen reader hears the keys spelled out ("Command S", "Control S") instead of
-     * the glyphs. The platform is read in the browser, so the server draws the keys as off a Mac.
+     * `mod` is ⌘ on a Mac and Ctrl elsewhere, as the hotkey matches it, the `meta` key is ⌘ or
+     * the Windows key, and `ctrl`, `alt` and `shift` draw their own key. `enter`, `esc`, `space`
+     * and the arrows (`up`, `down`, `left`, `right`) draw their glyph or name, and any other key
+     * its letter. A screen reader hears the keys spelled out ("Command S", "Control S") instead
+     * of the glyphs. The platform is read in the browser, so the server draws the keys as off a
+     * Mac. With `keys` set, the cap draws them alone: the modifier props and `children` are
+     * ignored.
      */
     keys?: string | readonly string[]
+    /**
+     * Draws ⌘ before `children`, on every platform. For a shortcut that follows the platform,
+     * name the keys in `keys` instead, where `mod` and the `meta` key are spelled per platform.
+     */
     meta?: boolean
+    /** Draws ⇧ before `children`. */
     shift?: boolean
+    /** Draws ⌥ before `children`. */
     alt?: boolean
+    /** Draws ⌃ before `children`. */
     ctrl?: boolean
   }
 
@@ -76,8 +85,10 @@ export function Kbd({
       {caps ? (
         <>
           <span className="sr-only">{caps.spoken}</span>
-          {caps.parts.map(part => (
-            <span key={part} aria-hidden>
+          {caps.parts.map((part, index) => (
+            // By position: `mod+meta` draws ⌘ twice on a Mac.
+            // oxlint-disable-next-line react/no-array-index-key
+            <span key={index} aria-hidden>
               {part}
             </span>
           ))}

@@ -407,7 +407,7 @@ description naming its code part.
   `isRowInactive` fades archived records. With a `storageKey`, the column picker the toolbar
   receives remembers its choice in `localStorage`. The picker lists a column by its `meta.label`
   or its text header; a column with neither (a row's actions, a select box) stays out unless it
-  sets `enableHiding: true`. Every label is a prop with an English default.
+  sets `enableHiding: true`. One hidden already stays listed until it is shown again. Every label is a prop with an English default.
 - **Rows in the reader's order.** `SortableDataTable` from `@underpin/ui/sortable-data-table` is a
   `DataTable` whose rows drag into a new order, with the same head, columns and row links. The
   name cell places the grip with `DataTableDragHandle`: in the cell's left gutter for a `box`

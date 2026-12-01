@@ -265,13 +265,17 @@ function formatColumnLabel<TData extends RowData>(
  * Whether the column picker offers the column. The picker lists a column by its `meta.label` or
  * its text header; one with neither (a row's actions, a select box, a header drawn as a node)
  * has no name to list, and hiding it would only break the row, so it stays out unless its
- * definition sets `enableHiding: true`.
+ * definition sets `enableHiding: true`. One already hidden (a choice stored under `storageKey`
+ * before) stays listed, by its id, until it is shown again.
  */
 function isPickable<TData extends RowData>(column: Column<DataTableFeatures, TData, unknown>) {
   if (!column.getCanHide()) return false
   const { header, enableHiding } = column.columnDef
   return (
-    enableHiding === true || !!getMeta(column).label || (typeof header === "string" && !!header)
+    enableHiding === true ||
+    !column.getIsVisible() ||
+    !!getMeta(column).label ||
+    (typeof header === "string" && !!header)
   )
 }
 
