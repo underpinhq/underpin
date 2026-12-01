@@ -144,6 +144,10 @@ function formatDefaultConfirmTextReason(confirmText: string) {
 /** The key hints on the two buttons: a pointer with no keyboard has no use for them. */
 const KEY_HINT_CLASSES = "pointer-coarse:hidden"
 
+/** The keys that confirm and cancel, each drawn on its button and named in its `aria-keyshortcuts`. */
+const CONFIRM_KEYS = "mod+enter"
+const CANCEL_KEYS = "esc"
+
 /**
  * The one confirmation: a question naming the object, the consequence under it, and a button
  * repeating the question. With `confirm.text` it asks for that text to be typed first, behind a
@@ -304,8 +308,10 @@ export function ConfirmDialog({
             {/* The caps are hidden from a screen reader, which hears each key through
                 `aria-keyshortcuts` instead, so neither joins the button's name. */}
             <DialogClose
-              aria-keyshortcuts="Escape"
-              suffix={<Kbd aria-hidden keys="esc" variant="plain" className={KEY_HINT_CLASSES} />}
+              aria-keyshortcuts={formatAriaKeys(CANCEL_KEYS, mac)}
+              suffix={
+                <Kbd aria-hidden keys={CANCEL_KEYS} variant="plain" className={KEY_HINT_CLASSES} />
+              }
             >
               {cancelLabel}
             </DialogClose>
@@ -315,11 +321,11 @@ export function ConfirmDialog({
                 type="submit"
                 tone={tone ?? "danger"}
                 isPending={pending}
-                aria-keyshortcuts={formatAriaKeys("mod+enter", mac)}
+                aria-keyshortcuts={formatAriaKeys(CONFIRM_KEYS, mac)}
                 suffix={
                   <Kbd
                     aria-hidden
-                    keys={["mod", "enter"]}
+                    keys={CONFIRM_KEYS}
                     variant="plain"
                     className={cn(KEY_HINT_CLASSES, "text-current opacity-75")}
                   />
