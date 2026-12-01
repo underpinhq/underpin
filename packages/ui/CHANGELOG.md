@@ -1,5 +1,11 @@
 # @underpin/ui
 
+## 2.16.1
+
+### Patch Changes
+
+- `PagedDataTable` now shows the per-page select in its footer when its `table` was made with `createDataTableSearch({ perPageOptions })`. Picking a size writes `perPage` and goes back to page 1. `createDataTableSearch` returns its `perPageOptions`, and `DataTable` and `Pagination` accept them as a readonly array.
+
 ## 2.16.0
 
 ### Minor Changes
