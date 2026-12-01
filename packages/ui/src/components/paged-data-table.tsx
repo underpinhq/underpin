@@ -179,8 +179,8 @@ function findView<Value extends string>(
  * first load, the old rows dimmed while the next page loads, and the paged footer from the
  * query's total. In place of rows it says why there are none: the page failed (with a retry),
  * a search, a filter or a view matches nothing (with a button that clears them), or the table
- * is empty. The footer offers the page sizes the search was made with. View tabs, when given, sit above the toolbar with a count each; a new view goes
- * back to page 1.
+ * is empty. The footer offers the page sizes the search was made with. View tabs, when given,
+ * sit above the toolbar with a count each; a new view goes back to page 1.
  */
 export function PagedDataTable<TData extends RowData, Value extends string = string>({
   table,
