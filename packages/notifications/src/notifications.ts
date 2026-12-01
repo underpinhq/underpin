@@ -137,6 +137,12 @@ export interface NotificationsOptions<
   channels: Channels
   preferences: NotificationPreferenceStore
   unsubscribe: UnsubscribeOptions
+  // Whether the channel cannot reach the recipient, such as an email address that bounced. Such a
+  // recipient is skipped in every category, with the reason `undeliverable`.
+  isUndeliverable?: (
+    recipient: NotificationRecipient,
+    channel: string,
+  ) => boolean | Promise<boolean>
 }
 
 export interface NotifyInput<Props> {
@@ -192,6 +198,9 @@ export interface Notifications<Channels extends NotificationChannels, CategoryId
   ): Promise<ResolvedPreference<CategoryId>[]>
   // Throws when the category is unknown, or when it cannot be turned off.
   setPreference(userId: string, preference: PreferenceInput<CategoryId>): Promise<void>
+  // Turns off every unsubscribable category on the channels, in every scope the user has a row
+  // for, such as after a spam complaint. Defaults to every channel.
+  unsubscribeAll(userId: string, options?: { channels?: readonly string[] }): Promise<void>
   // Disables the one category, channel and scope the token names.
   unsubscribe(token: string): Promise<UnsubscribeResult>
   // Answers the one-click POST. A GET redirects to the preferences page when one is set, and
@@ -202,6 +211,8 @@ export interface Notifications<Channels extends NotificationChannels, CategoryId
 }
 
 const DISABLED_REASON = "preference-disabled"
+
+const UNDELIVERABLE_REASON = "undeliverable"
 
 function findPreference(
   preferences: NotificationPreference[],
@@ -259,6 +270,7 @@ export function createNotifications<
   channels,
   preferences,
   unsubscribe: { secret, url, preferencesUrl, page },
+  isUndeliverable,
 }: NotificationsOptions<Channels, Categories>): Notifications<Channels, Categories[number]["id"]> {
   type CategoryId = Categories[number]["id"]
 
@@ -377,6 +389,10 @@ export function createNotifications<
           recipient,
         }
 
+        if (await isUndeliverable?.(recipient, channelId)) {
+          return await channel.skip({ ...base, reason: UNDELIVERABLE_REASON })
+        }
+
         if (!enabled) {
           return await channel.skip({ ...base, reason: DISABLED_REASON })
         }
@@ -431,6 +447,26 @@ export function createNotifications<
     }
 
     await preferences.set(userId, { category: categoryId, channel, scope, enabled })
+  }
+
+  async function unsubscribeAll(
+    userId: string,
+    { channels: channelIds = Object.keys(channels) }: { channels?: readonly string[] } = {},
+  ): Promise<void> {
+    channelIds.forEach(getChannel)
+
+    const rows = await preferences.list(userId)
+    const scopes = new Set(["", ...rows.map(row => row.scope)])
+    const optional = categories.filter(category => category.unsubscribable)
+
+    // A scoped row wins over the row for every scope, so each scope the user set gets its own.
+    for (const category of optional) {
+      for (const channel of channelIds) {
+        for (const scope of scopes) {
+          await preferences.set(userId, { category: category.id, channel, scope, enabled: false })
+        }
+      }
+    }
   }
 
   function verifyToken(token: string): UnsubscribeTarget | undefined {
@@ -511,6 +547,7 @@ export function createNotifications<
     notify,
     getPreferences,
     setPreference,
+    unsubscribeAll,
     unsubscribe,
     handleUnsubscribe,
     verifyToken,

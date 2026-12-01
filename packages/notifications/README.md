@@ -104,6 +104,38 @@ Each channel receives the key with its own ID in front, so the email delivery ta
 
 The channels settle on their own. A channel that throws, such as on a lost database connection, resolves `{ status: "retry", error: { code: "channel-error" }, cause }`, and the other channels keep their outcomes. An outcome also carries `delivery`, the channel's record, when the channel has one. The email channel passes the delivery row through, so `result.email` fits `EmailSendOutcome` from `@underpin/email` without a cast. Throw from the job on any `retry`. The channels that already sent resolve `duplicate` on the next run.
 
+## Undeliverable recipients
+
+An address that bounced for good, or a reader who marked an email as spam, should get no more notifications. `isUndeliverable` on `createNotifications` names those recipients:
+
+```ts
+export const notifications = createNotifications({
+  // ...
+  isUndeliverable: async ({ userId }, channel) => {
+    if (channel !== "email") return false
+
+    const user = await db.user.findUnique({ where: { id: userId }, select: { emailUndeliverableAt: true } })
+    return Boolean(user?.emailUndeliverableAt)
+  },
+})
+```
+
+`notify` calls it for each channel, before the preference check. When it returns `true`, the channel records a skip with the reason `undeliverable`, in every category, including the ones a user cannot turn off. The outcome is `skipped`, so a queued notification completes and its `onSent` never runs. A later `notify` with the same key resolves as `duplicate`, as after any skip. When it throws, the channel resolves `retry`. Emails sent outside `notify`, such as sign-in links, are not affected.
+
+After a spam complaint, `unsubscribeAll(userId, { channels })` turns off every category with `unsubscribable: true` on the given channels, or on every channel by default. It writes a disabled row for the scope that covers everything and for each scope the user already has a row for, so a scoped row the user turned on cannot outrank it. Call it from the `onUndeliverable` hook of `createSesFeedbackConsumer` in [`@underpin/email`](../email#bounces-and-complaints):
+
+```ts
+onUndeliverable: async ({ email, kind }) => {
+  const user = await db.user.findFirst({ where: { email: { equals: email, mode: "insensitive" } } })
+  if (!user) return
+
+  if (kind === "complaint") {
+    await notifications.unsubscribeAll(user.id, { channels: ["email"] })
+  }
+  // ...flag the user as undeliverable.
+}
+```
+
 ## Preferences
 
 A preference row is one user, category, channel and scope, with `enabled`. The scope narrows a row to one part of the account, such as a site. A missing row means the category default:
