@@ -1,6 +1,15 @@
 import { describe, expect, mock, test } from "bun:test"
 import { useState } from "react"
-import { click, listAxeViolations, press, registerDom, render } from "../test-dom"
+import {
+  click,
+  DESKTOP_WIDTH,
+  listAxeViolations,
+  PHONE_WIDTH,
+  press,
+  registerDom,
+  render,
+  resize,
+} from "../test-dom"
 
 registerDom()
 
@@ -171,6 +180,63 @@ describe("TableFilterChip", () => {
     await click(remove)
     expect(onRemove).toHaveBeenCalledTimes(1)
     expect(await listAxeViolations()).toEqual([])
+
+    await view.unmount()
+  })
+})
+
+describe("TableToolbar on a phone", () => {
+  test("folds the filters into one button with their count, opening them in a sheet", async () => {
+    const { TableToolbar } = await import("./table-toolbar")
+    const onClearFilters = mock(() => {})
+    await resize(PHONE_WIDTH)
+
+    try {
+      const view = await render(
+        <TableToolbar activeFilters={2} onClearFilters={onClearFilters}>
+          <button type="button">Status</button>
+          <button type="button">Category</button>
+        </TableToolbar>,
+      )
+
+      function readButtons() {
+        return [...document.querySelectorAll("button")].map(button => button.textContent)
+      }
+      expect(readButtons()).toEqual(["Filters2"])
+
+      const trigger = document.querySelector("button")
+      if (!trigger) throw new Error("No Filters button")
+      await click(trigger)
+
+      const sheet = document.querySelector('[role="dialog"]')
+      expect(sheet?.textContent).toContain("Status")
+      expect(sheet?.textContent).toContain("Category")
+      const clear = [...(sheet?.querySelectorAll("button") ?? [])].find(
+        button => button.textContent === "Clear filters",
+      )
+      if (!clear) throw new Error("No Clear button")
+      await click(clear)
+      expect(onClearFilters).toHaveBeenCalledTimes(1)
+
+      await view.unmount()
+    } finally {
+      await resize(DESKTOP_WIDTH)
+    }
+  })
+
+  test("keeps the filters in the row from `sm` up", async () => {
+    const { TableToolbar } = await import("./table-toolbar")
+    await resize(DESKTOP_WIDTH)
+
+    const view = await render(
+      <TableToolbar activeFilters={1}>
+        <button type="button">Status</button>
+      </TableToolbar>,
+    )
+
+    expect([...document.querySelectorAll("button")].map(button => button.textContent)).toEqual([
+      "Status",
+    ])
 
     await view.unmount()
   })

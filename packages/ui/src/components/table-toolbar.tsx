@@ -1,9 +1,20 @@
 "use client"
 
 import type { ComponentProps, ReactNode } from "react"
-import { CancelIcon, PlusCircleIcon } from "../lib/icons"
+import { CancelIcon, FilterIcon, PlusCircleIcon } from "../lib/icons"
 import { interactiveVariants } from "../lib/interactive"
+import { useBelowSm } from "../lib/media"
 import { cn } from "../lib/variants"
+import { Button } from "./button"
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTrigger,
+} from "./dialog"
 import {
   Menu,
   MenuCheckboxItem,
@@ -61,21 +72,102 @@ function ChipPart({ menu, label, className, children }: ChipPartProps) {
 interface TableToolbarProps extends Omit<ComponentProps<"div">, "children"> {
   /** A `SearchInput`, 200px wide; on a phone it fills its own row. */
   search?: ReactNode
-  /** The filters: a `TableFacetFilter` per common field, the Filter button, its chips. */
+  /**
+   * The filters: a `TableFacetFilter` per common field, the Filter button, its chips. On a phone
+   * they fold into one Filters button that opens them in a sheet.
+   */
   children?: ReactNode
   /** The sort picker (only for an order no column shows) and the column picker. */
   end?: ReactNode
+  /** How many filters are on, shown on the phone's Filters button. */
+  activeFilters?: number
+  /** Clears every filter, from the phone's sheet. Left out, the sheet has no Clear button. */
+  onClearFilters?: () => void
+  filtersLabel?: string
+  clearLabel?: string
+  doneLabel?: string
+}
+
+/** The phone's one button for the filters: it opens them in a sheet, its count on the button. */
+function FoldedFilters({
+  activeFilters = 0,
+  onClearFilters,
+  filtersLabel = "Filters",
+  clearLabel = "Clear filters",
+  doneLabel = "Done",
+  children,
+}: Pick<
+  TableToolbarProps,
+  "activeFilters" | "onClearFilters" | "filtersLabel" | "clearLabel" | "doneLabel" | "children"
+>) {
+  return (
+    <Dialog>
+      <DialogTrigger
+        render={
+          <Button variant="secondary" prefix={<FilterIcon />}>
+            {filtersLabel}
+            {activeFilters > 0 && (
+              <span className="ml-1.5 inline-flex h-5 items-center rounded-sm bg-fill px-1.5 text-xs tabular-nums">
+                {activeFilters}
+              </span>
+            )}
+          </Button>
+        }
+      />
+      <DialogContent>
+        <DialogBody>
+          <DialogHeader title={filtersLabel} />
+          <div className="flex flex-wrap items-center gap-2">{children}</div>
+        </DialogBody>
+        <DialogFooter>
+          {onClearFilters && activeFilters > 0 && (
+            <Button variant="secondary" onClick={onClearFilters}>
+              {clearLabel}
+            </Button>
+          )}
+          <DialogClose variant="primary">{doneLabel}</DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
 }
 
 /**
  * The row above a table: the search, then the filters, which wrap onto a second row, then the
- * pickers at the end. Page actions ("New site") belong in the page header, never here.
+ * pickers at the end. On a phone the filters fold into one Filters button with the count of
+ * those on, which opens them in a sheet, so the row never grows. Page actions ("New site")
+ * belong in the page header, never here.
  */
-export function TableToolbar({ search, children, end, className, ...props }: TableToolbarProps) {
+export function TableToolbar({
+  search,
+  children,
+  end,
+  activeFilters,
+  onClearFilters,
+  filtersLabel,
+  clearLabel,
+  doneLabel,
+  className,
+  ...props
+}: TableToolbarProps) {
+  const phone = useBelowSm()
+
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)} {...props}>
       {search && <div className="w-50 max-sm:w-full *:w-full">{search}</div>}
-      {children}
+      {children && phone ? (
+        <FoldedFilters
+          activeFilters={activeFilters}
+          onClearFilters={onClearFilters}
+          filtersLabel={filtersLabel}
+          clearLabel={clearLabel}
+          doneLabel={doneLabel}
+        >
+          {children}
+        </FoldedFilters>
+      ) : (
+        children
+      )}
       {end && <div className="ml-auto flex items-center gap-2">{end}</div>}
     </div>
   )
