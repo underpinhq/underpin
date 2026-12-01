@@ -307,9 +307,10 @@ export function createSesFeedbackHandler({
     throw new RangeError("Set softBounce.withinDays to more than 0.")
   }
 
-  // The row's earlier transient bounces in the window, plus this one, reach the threshold
-  // exactly, so one streak calls the hook once. The count needs the row: without it, soft
-  // bounces are ignored.
+  // The row's earlier transient bounces in the window, plus this one, reach the threshold. Every
+  // later bounce in the streak calls the hook again, so an app that cleared the flag while the
+  // inbox still bounces flags it again on the next one. The count needs the row: without it,
+  // soft bounces are ignored.
   async function isSoftBounceLimitReached(
     delivery: EmailDeliveryRecord | undefined,
   ): Promise<boolean> {
@@ -323,7 +324,7 @@ export function createSesFeedbackHandler({
       since: new Date(now().getTime() - withinDays * DAY_MS),
     })
 
-    return earlier + 1 === softBounceCount
+    return earlier + 1 >= softBounceCount
   }
 
   async function getKind(

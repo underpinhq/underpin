@@ -314,7 +314,7 @@ describe("createSesFeedbackHandler", () => {
       expect(rows[0]?.bounceType).toBe("Transient")
     })
 
-    it("calls no hook for a transient bounce past the threshold", async () => {
+    it("reports every transient bounce past the threshold", async () => {
       rows.push(
         createRow(2, { bounceType: "Transient", bouncedAt: new Date("2026-11-22T00:00:00Z") }),
         createRow(3, { bounceType: "Transient", bouncedAt: new Date("2026-11-25T00:00:00Z") }),
@@ -323,7 +323,7 @@ describe("createSesFeedbackHandler", () => {
 
       await createHandler().handle(parse(createBounce("Transient")))
 
-      expect(calls).toEqual([])
+      expect(calls.map(call => call.kind)).toEqual(["soft-bounce"])
       expect(rows[0]?.bounceType).toBe("Transient")
     })
 
