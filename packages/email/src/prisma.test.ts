@@ -162,7 +162,7 @@ describe("createPrismaEmailDeliveryStore", () => {
         },
       })
 
-      expect(store.create(pending)).rejects.toThrow("Prisma error P1001")
+      await expect(store.create(pending)).rejects.toThrow("Prisma error P1001")
     })
 
     it("throws for a row with an unknown status", async () => {
@@ -170,7 +170,7 @@ describe("createPrismaEmailDeliveryStore", () => {
       await store.create(pending)
       fake.rows[0] = { ...fake.rows[0]!, status: "queued" }
 
-      expect(store.find("first-site-user_1")).rejects.toThrow('unknown status "queued"')
+      await expect(store.find("first-site-user_1")).rejects.toThrow('unknown status "queued"')
     })
   })
 

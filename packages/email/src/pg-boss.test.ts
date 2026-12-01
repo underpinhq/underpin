@@ -319,10 +319,10 @@ describe("createEmailQueue", () => {
       expect(sent).toEqual([])
     })
 
-    it("throws for a job whose type no template has, so a newer release can retry it", () => {
+    it("throws for a job whose type no template has, so a newer release can retry it", async () => {
       const job = { ...createReminderJob(), type: "renamed" }
 
-      expect(createTestQueue().handle(job)).rejects.toThrow(
+      await expect(createTestQueue().handle(job)).rejects.toThrow(
         'No email template has the type "renamed".',
       )
     })

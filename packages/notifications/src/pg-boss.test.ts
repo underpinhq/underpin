@@ -256,7 +256,9 @@ describe("createEmailQueueNotifications", () => {
       ]
       const { queue } = createTestQueue()
 
-      expect(queue.handle(createReminderJob({ userId: "user_1" }))).rejects.toThrow("throttled")
+      await expect(queue.handle(createReminderJob({ userId: "user_1" }))).rejects.toThrow(
+        "throttled",
+      )
     })
   })
 
