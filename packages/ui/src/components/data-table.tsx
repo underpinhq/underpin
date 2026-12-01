@@ -573,14 +573,14 @@ export function DataTable<TData extends RowData>({
     }
   }
 
-  const hideable = table.getAllLeafColumns().filter(isPickable)
-  const columnPicker = hideable.length > 0 && (
+  const pickable = table.getAllLeafColumns().filter(isPickable)
+  const columnPicker = pickable.length > 0 && (
     <Menu>
       <MenuTrigger render={<Button variant="secondary" suffix={<ChevronDownIcon />} />}>
         {labels.columns}
       </MenuTrigger>
       <MenuContent label={labels.columns} align="end">
-        {hideable.map(column => (
+        {pickable.map(column => (
           <MenuCheckboxItem
             key={column.id}
             checked={column.getIsVisible()}

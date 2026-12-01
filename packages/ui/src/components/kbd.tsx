@@ -60,20 +60,23 @@ export function Kbd({
 }: KbdProps) {
   const mac = useIsMac()
   const keyString = typeof keys === "string" ? keys : keys?.join("+")
+  const caps =
+    keyString === undefined
+      ? undefined
+      : { parts: formatKeys(keyString, mac), spoken: formatSpokenKeys(keyString, mac) }
   // Glyphs read as one cluster on the hairline gap ("⇧X"); a modifier spelled out in words,
   // which is every modifier off a Mac, runs into its key at that gap and needs air.
-  const parts = keyString === undefined ? undefined : formatKeys(keyString, mac)
-  const spelled = parts?.some(part => part.length > 1)
+  const spelled = caps?.parts.some(part => part.length > 1)
 
   return (
     <kbd
       className={kbdVariants({ variant, className: cn(spelled && "gap-[0.35em]", className) })}
       {...props}
     >
-      {parts && keyString !== undefined ? (
+      {caps ? (
         <>
-          <span className="sr-only">{formatSpokenKeys(keyString, mac)}</span>
-          {parts.map(part => (
+          <span className="sr-only">{caps.spoken}</span>
+          {caps.parts.map(part => (
             <span key={part} aria-hidden>
               {part}
             </span>
@@ -86,7 +89,7 @@ export function Kbd({
           {alt && <span>⌥</span>}
           {ctrl && <span>⌃</span>}
           {/* `contents`, so parts a caller passes get spaced by the gap above rather than run
-              together inside one box */}
+              together inside one box. */}
           {children && <span className="contents">{children}</span>}
         </>
       )}
