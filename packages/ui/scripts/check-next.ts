@@ -36,6 +36,7 @@ const MARKERS = [
   "Danger zone marker",
   "Facts marker",
   "Form section marker",
+  "Input prefix marker/",
   "Nav marker",
   "Review queue",
   "Shell marker",
