@@ -1,6 +1,16 @@
 "use client"
 
-import { type ReactElement, type ReactNode, useEffect, useId, useRef, useState } from "react"
+import {
+  type KeyboardEvent,
+  type ReactElement,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react"
+import { formatAriaKeys, useIsMac } from "../lib/shortcuts"
+import { cn } from "../lib/variants"
 import { Button, type ButtonProps } from "./button"
 import { Callout, CalloutText } from "./callout"
 import {
@@ -15,6 +25,7 @@ import {
 } from "./dialog"
 import { DisabledReason } from "./disabled-reason"
 import { Input } from "./input"
+import { Kbd } from "./kbd"
 import { Label } from "./label"
 
 /** The labels a confirmation shows besides its own question, each with an English default. */
@@ -130,10 +141,18 @@ function formatDefaultConfirmTextReason(confirmText: string) {
   return `Type ${confirmText} to confirm.`
 }
 
+/** The key hints on the two buttons: a pointer with no keyboard has no use for them. */
+const KEY_HINT_CLASSES = "pointer-coarse:hidden"
+
 /**
  * The one confirmation: a question naming the object, the consequence under it, and a button
  * repeating the question. With `confirm.text` it asks for that text to be typed first, behind a
  * warning that the action cannot be undone.
+ *
+ * It is an `alertdialog`, described by its consequence. A press outside never dismisses it, and
+ * neither does a swipe on the phone's sheet: it closes through Cancel, Escape while nothing runs,
+ * or the action. ⌘Enter (Ctrl+Enter off a Mac) confirms from anywhere in it, and both buttons
+ * show their key.
  */
 export function ConfirmDialog({
   open,
@@ -154,6 +173,7 @@ export function ConfirmDialog({
   formatConfirmTextReason = formatDefaultConfirmTextReason,
 }: ConfirmDialogProps) {
   const fieldId = useId()
+  const mac = useIsMac()
   const inputRef = useRef<HTMLInputElement>(null)
   const [ownOpen, setOwnOpen] = useState(false)
   const [isRunning, setIsRunning] = useState(false)
@@ -208,18 +228,31 @@ export function ConfirmDialog({
     }
   }
 
+  function confirmOnModEnter(event: KeyboardEvent) {
+    if (event.key !== "Enter" || !(mac ? event.metaKey : event.ctrlKey)) return
+    event.preventDefault()
+    event.stopPropagation()
+    if (!lockedReason && !pending) void run()
+  }
+
   return (
     <Dialog
       open={isOpen}
-      onOpenChange={next => {
-        // Escape, Cancel and a press outside wait for the running action.
-        if (!next && pending) return
+      // A decision closes through one of its buttons or Escape, never a press beside it.
+      disablePointerDismissal
+      onOpenChange={(next, details) => {
+        // Escape and Cancel wait for the running action, and a swipe never dismisses.
+        if (!next && (pending || details.reason === "swipe")) return
         setOpen(next)
       }}
     >
       {trigger && <DialogTrigger render={trigger} />}
 
-      <DialogContent initialFocus={confirmText ? inputRef : undefined}>
+      <DialogContent
+        role="alertdialog"
+        initialFocus={confirmText ? inputRef : undefined}
+        onKeyDown={confirmOnModEnter}
+      >
         {/* A form, so Enter in the typed field confirms. A locked button drops its own click, and
             the guard here covers a submit from anywhere else. */}
         <form
@@ -268,10 +301,30 @@ export function ConfirmDialog({
           </DialogBody>
 
           <DialogFooter>
-            <DialogClose>{cancelLabel}</DialogClose>
+            {/* The caps are hidden from a screen reader, which hears each key through
+                `aria-keyshortcuts` instead, so neither joins the button's name. */}
+            <DialogClose
+              aria-keyshortcuts="Escape"
+              suffix={<Kbd aria-hidden keys="esc" variant="plain" className={KEY_HINT_CLASSES} />}
+            >
+              {cancelLabel}
+            </DialogClose>
             {/* The matching text unlocks the button; no validation message, refusing is the guard. */}
             <DisabledReason reason={lockedReason}>
-              <Button type="submit" tone={tone ?? "danger"} isPending={pending}>
+              <Button
+                type="submit"
+                tone={tone ?? "danger"}
+                isPending={pending}
+                aria-keyshortcuts={formatAriaKeys("mod+enter", mac)}
+                suffix={
+                  <Kbd
+                    aria-hidden
+                    keys={["mod", "enter"]}
+                    variant="plain"
+                    className={cn(KEY_HINT_CLASSES, "text-current opacity-75")}
+                  />
+                }
+              >
                 {action}
               </Button>
             </DisabledReason>
