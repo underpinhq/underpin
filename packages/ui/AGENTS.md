@@ -33,7 +33,19 @@ What a screen looks like and how design work happens in Figma: [`DESIGN.md`](DES
 - `styles.css`, `fonts.css` and `fonts/` (the Inter files and their OFL licence) are copied to the root of `dist`. The stylesheet's `@source "./"` scans the folder it sits in, so it must stay beside the built `components` and `lib`, or a consumer's Tailwind generates none of their classes. A new file that `styles.css` imports goes into tsdown's `copy` list too
 - `bun run check-exports` (after the build) fails a built module that lost its `"use client"`, an import of a package that is not a dependency or peer (a devDependency a consumer never installs), a stylesheet `url()` or relative `@import` with no file behind it, and an entry that does not load in Node. `bun run check-next` builds the Next.js app in `fixtures/next-app` against the packed tarball, with Turbopack and with webpack: its server page renders every component without `"use client"`, and its CSS must hold classes only the built components use. `package-ui.yml` runs both on every pull request that touches the package
 - A dependency only some components use is an optional peer (`peerDependenciesMeta`), as `@tanstack/react-form` is for `form.tsx`
-- **Releasing**: a change a consumer sees carries a changeset (`bunx changeset`, pick `@underpin/ui`). The "Version Packages" pull request bumps the version, `sync-ui.yml` mirrors this folder into `packages/ui` of `underpinhq/underpin` with the `UI_MIRROR_DEPLOY_KEY` deploy key, and leaves that repository's other packages and root files alone, and that repository's `release.yml` publishes with provenance through npm trusted publishing. Never publish from here. `sync-ui.yml` repeats the steps of kodeks's reusable sync workflow because that one reads the root `kodeks.release.json`, which belongs to the `highseat` mirror
+- **Releasing**: a change a consumer sees carries a changeset (`bunx changeset`, pick `@underpin/ui`), written as "Changeset notes" below says. The "Version Packages" pull request bumps the version, `sync-ui.yml` mirrors this folder into `packages/ui` of `underpinhq/underpin` with the `UI_MIRROR_DEPLOY_KEY` deploy key, and leaves that repository's other packages and root files alone, and that repository's `release.yml` publishes with provenance through npm trusted publishing. Never publish from here. `sync-ui.yml` repeats the steps of kodeks's reusable sync workflow because that one reads the root `kodeks.release.json`, which belongs to the `highseat` mirror
+
+## Changeset notes
+
+A changeset becomes the `CHANGELOG.md` entry that consumers read before they upgrade. Write it for them, in the house style (`writing-style`).
+
+- Open with the export in backticks and what changes for the caller: a new prop, a new entry, a behaviour they will notice. One to three sentences
+- Name new props, their defaults and the import path of a new entry. Leave out internals: pixel offsets, class names, file layout, the tests, the review, and how the bug was found
+- Give the old behaviour only when the caller has to act on it. A breaking change starts with "Breaking:" and says in one sentence what to change in the calling code
+- One changeset per PR, with one sentence or short paragraph per change a consumer notices. A fix to a change that is not released yet edits that change's changeset instead of adding another
+- Patch for a fix that needs no change in the caller, minor for a new prop, entry or noticeable behaviour
+
+Good: "`Kbd` takes `keys` (`["mod", "s"]`) and draws them per platform, with spoken names." Too long: an entry that lists the inset of every size, the radius maths and why the old padding sat on the `<img>`.
 
 ## TanStack Charts
 
