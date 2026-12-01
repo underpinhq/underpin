@@ -128,6 +128,18 @@ const BATCH_SIZE = 10
 
 const BOUNCE_TYPES = new Set<string>(["Permanent", "Transient", "Undetermined"])
 
+// The hook's error is the app's own, and its message can quote an address, such as a Prisma
+// validation error that prints its arguments. Only the name and the code are logged.
+function getErrorSummary(error: unknown): { name: string; code?: string } {
+  if (!(error instanceof Error)) {
+    return { name: typeof error }
+  }
+
+  const code = "code" in error && typeof error.code === "string" ? error.code : undefined
+
+  return { name: error.name, ...(code && { code }) }
+}
+
 function parseJson(value: string): unknown {
   try {
     return JSON.parse(value)
@@ -289,8 +301,9 @@ export function createSesFeedbackHandler({
     throw new RangeError("Set softBounce.withinDays to more than 0.")
   }
 
-  // The row's earlier transient bounces in the window, plus this one, reach the threshold.
-  // The count needs the row: without it, soft bounces are ignored.
+  // The row's earlier transient bounces in the window, plus this one, reach the threshold
+  // exactly, so one streak calls the hook once. The count needs the row: without it, soft
+  // bounces are ignored.
   async function isSoftBounceLimitReached(
     delivery: EmailDeliveryRecord | undefined,
   ): Promise<boolean> {
@@ -304,7 +317,7 @@ export function createSesFeedbackHandler({
       since: new Date(now().getTime() - withinDays * DAY_MS),
     })
 
-    return earlier + 1 >= softBounceCount
+    return earlier + 1 === softBounceCount
   }
 
   async function getKind(
@@ -401,7 +414,7 @@ export function createSesFeedbackConsumer({
       logger.error("SES feedback handling failed, retrying", {
         sqsMessageId: message.MessageId,
         type: event.type,
-        err: error,
+        error: getErrorSummary(error),
       })
 
       return false

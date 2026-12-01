@@ -47,15 +47,17 @@ function createBounce(
   }
 }
 
-function createComplaint({ messageId = "ses-message-1" } = {}) {
+function createComplaint({ messageId = "ses-message-1", hasFeedbackReport = true } = {}) {
   return {
     eventType: "Complaint",
     complaint: {
       complainedRecipients: [{ emailAddress: "reader@example.net" }],
       timestamp: "2026-12-01T11:00:00.000Z",
       feedbackId: "feedback-2",
-      complaintFeedbackType: "abuse",
-      userAgent: "Mail Feedback Loop",
+      ...(hasFeedbackReport && {
+        complaintFeedbackType: "abuse",
+        userAgent: "Mail Feedback Loop",
+      }),
     },
     mail: {
       timestamp: "2026-12-01T09:59:00.000Z",
@@ -153,6 +155,13 @@ describe("parseSesFeedbackEvent", () => {
       tags: {},
       feedbackType: "abuse",
     })
+  })
+
+  it("reads a complaint without a feedback report", () => {
+    const event = parseSesFeedbackEvent(createComplaint({ hasFeedbackReport: false }))
+
+    expect(event?.type).toBe("complaint")
+    expect(event && "feedbackType" in event).toBe(false)
   })
 
   it("reads a notification that names the type notificationType", () => {
@@ -303,6 +312,42 @@ describe("createSesFeedbackHandler", () => {
 
       expect(calls).toEqual([])
       expect(rows[0]?.bounceType).toBe("Transient")
+    })
+
+    it("calls no hook for a transient bounce past the threshold", async () => {
+      rows.push(
+        createRow(2, { bounceType: "Transient", bouncedAt: new Date("2026-11-22T00:00:00Z") }),
+        createRow(3, { bounceType: "Transient", bouncedAt: new Date("2026-11-25T00:00:00Z") }),
+        createRow(4, { bounceType: "Transient", bouncedAt: new Date("2026-11-28T00:00:00Z") }),
+      )
+
+      await createHandler().handle(parse(createBounce("Transient")))
+
+      expect(calls).toEqual([])
+      expect(rows[0]?.bounceType).toBe("Transient")
+    })
+
+    it("calls the soft-bounce hook again after it failed at the threshold", async () => {
+      rows.push(
+        createRow(2, { bounceType: "Transient", bouncedAt: new Date("2026-11-25T00:00:00Z") }),
+        createRow(3, { bounceType: "Transient", bouncedAt: new Date("2026-11-28T00:00:00Z") }),
+      )
+      const event = parse(createBounce("Transient"))
+      await createHandler({ fail: true })
+        .handle(event)
+        .catch(() => {})
+
+      await createHandler().handle(event)
+
+      expect(calls.map(call => call.kind)).toEqual(["soft-bounce"])
+    })
+
+    it("reports a complaint without a feedback type with the reason complaint", async () => {
+      await createHandler().handle(parse(createComplaint({ hasFeedbackReport: false })))
+
+      expect(calls.map(({ kind, reason }) => ({ kind, reason }))).toEqual([
+        { kind: "complaint", reason: "complaint" },
+      ])
     })
 
     it("ignores a transient bounce without a store", async () => {
@@ -480,6 +525,29 @@ describe("createSesFeedbackConsumer", () => {
       expect(getDeletedHandles()).toEqual(["receipt-2"])
       expect(logs.map(({ level, message }) => ({ level, message }))).toEqual([
         { level: "error", message: "SES feedback handling failed, retrying" },
+      ])
+    })
+
+    it("logs only the name and code of a hook error, never its message", async () => {
+      batches = [[createMessage(1, createBounce("Permanent"))]]
+      const failure = Object.assign(new Error("No user with email reader@example.net"), {
+        code: "P2025",
+      })
+
+      await createConsumer(() => {
+        throw failure
+      }).poll()
+
+      expect(logs).toEqual([
+        {
+          level: "error",
+          message: "SES feedback handling failed, retrying",
+          details: {
+            sqsMessageId: "sqs-1",
+            type: "bounce",
+            error: { name: "Error", code: "P2025" },
+          },
+        },
       ])
     })
 

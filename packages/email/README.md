@@ -240,30 +240,32 @@ export const sesFeedback = createSesFeedbackConsumer({
   },
 })
 
-// Every minute, from pg-boss:
-await boss.createQueue("ses-feedback")
-await boss.schedule("ses-feedback", "* * * * *")
-await boss.work("ses-feedback", () => sesFeedback.poll())
+// Every minute, from pg-boss, where the queue is configured:
+if (env.SES_FEEDBACK_QUEUE_URL) {
+  await boss.createQueue("ses-feedback")
+  await boss.schedule("ses-feedback", "* * * * *")
+  await boss.work("ses-feedback", () => sesFeedback.poll())
+}
 ```
 
 | Event | `kind` | Needs `store` |
 | --- | --- | --- |
 | A `Permanent` bounce | `hard-bounce` | No |
 | A complaint | `complaint` | No |
-| The third `Transient` bounce for one address within 14 days | `soft-bounce` | Yes. Without it, soft bounces are ignored. |
+| The third `Transient` bounce for one address within 14 days | `soft-bounce`, once per streak | Yes. Without it, soft bounces are ignored. |
 | An `Undetermined` bounce | No call | No |
 
 `reason` is the bounce subtype, such as `NoEmail`, `MailboxFull` or `OnAccountSuppressionList`, or the complaint's feedback type, such as `abuse`. `softBounce: { count, withinDays }` changes the threshold. The count runs over the delivery rows of the bounced row's `recipient`, so it sees only emails sent through the delivery table, and the prune window must be longer than `withinDays`. Compare `email` with the user's address without regard to case: SES reports it as the receiving server wrote it.
 
 With a store, the consumer finds the row by `providerMessageId` and sets `bounceType` and `bouncedAt`, or `complainedAt`. The row keeps its `sent` status, so `isDelivered` and dedupe keys behave as before. An email sent outside the delivery table, such as a sign-in link, still reaches the hook, without `delivery`.
 
-`poll()` receives up to 10 messages at a time, and receives again while batches come back full, up to `maxBatches` (10). Each message is handled once:
+`poll()` receives up to 10 messages at a time, and receives again while batches come back full, up to `maxBatches` (10). **The hook runs at least once per event, so keep it idempotent**:
 
-- **A failed hook** leaves the message on the queue. It comes back after `visibilityTimeoutSeconds` (300) and runs the hook again, since the row is recorded only after every hook call succeeds.
-- **A redelivered message** whose row already holds the event calls no hook. Without a row, the hook can run twice, so keep it idempotent.
+- **A failed hook** leaves the message on the queue. It comes back after `visibilityTimeoutSeconds` (300) and runs the hook again, since the row is recorded only after every hook call for the event succeeds. In an event with two recipients, a failure for the second runs the first one's hook again.
+- **A redelivered message** whose row already holds the event calls no hook. The hook still runs twice when the event has no row, when the process stops between the hook and the row update, or when the hook outlasts the visibility timeout.
 - **A message that is not a bounce or a complaint**, or not valid JSON, is logged with its SQS message ID and deleted, so it never blocks the queue.
 
-Logs carry the SQS message ID, the event type and error codes, never an address. `parseSesFeedbackEvent(body)` reads one event on its own, as a JSON string or an object, for tests and for apps that receive events another way. It also unwraps an SNS envelope. `createSesFeedbackHandler(options).handle(event)` does what `poll` does for one parsed event.
+Logs carry the SQS message ID, the event type, and the name and `code` of a hook's error, never its message, which can quote an address. `parseSesFeedbackEvent(body)` reads one event on its own, as a JSON string or an object, for tests and for apps that receive events another way. It also unwraps an SNS envelope. `createSesFeedbackHandler(options).handle(event)` does what `poll` does for one parsed event.
 
 ### Queue setup
 
@@ -281,7 +283,7 @@ Keep account-level SES suppression on for bounces and complaints. SES then stops
 
 ### In the app
 
-Add `emailUndeliverableAt DateTime?` and `emailUndeliverableReason String?` to the user, and clear both when the user changes their address. While `emailUndeliverableAt` is set, show a banner that asks for a working address. For a complaint, also turn off every optional notification with `notifications.unsubscribeAll` from [`@underpin/notifications`](../notifications#undeliverable-recipients), and skip the flagged users in `notify` with its `isUndeliverable` option. Account emails, such as sign-in links, still go out: SES drops the ones to suppressed addresses.
+Add `emailUndeliverableAt DateTime?` and `emailUndeliverableReason String?` to the user, and clear both when the user changes their address. While `emailUndeliverableAt` is set, show a banner that asks for a different address. The SES account suppression list keeps an address that bounced, so saving the same address again flags the user again within a minute. For a complaint, also turn off every optional notification with `notifications.unsubscribeAll` from [`@underpin/notifications`](../notifications#undeliverable-recipients), and skip the flagged users in `notify` with its `isUndeliverable` option. Account emails, such as sign-in links, still go out: SES drops the ones to suppressed addresses.
 
 ## React Email
 
