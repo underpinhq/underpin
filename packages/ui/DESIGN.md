@@ -253,12 +253,31 @@ a table where the frame has prose), and only as part of design work on that scre
   letter of the site's name stands in while the icon loads. When it fails, the product's own
   glyph takes its place, or the letter stays.
   A site's own avatar beside its name in a switcher or a card is `EntityAvatar`.
+  A row of sites behind a summary ("used by") is a `FaviconStack`
+  (`@underpin/ui/favicon-stack`): up to four overlapping favicons, each ringed in the surface
+  colour, then "+N" for the rest.
+- **Search previews**: a page with its own meta fields (a category, a tag, a post, a tool) shows
+  them as a search result with `SearchPreview` (`@underpin/ui/search-preview`), the last card of
+  the form: the site, the URL as a breadcrumb, the title cut after one line and the description
+  after two.
+- **Media fields**: a gallery is a grid of `MediaTile`s (16:9, 4 columns with an 8px gap, 2 on a
+  phone) ending in a `MediaAddTile`, which is the whole field while it is empty
+  (`@underpin/ui/media-tile`). A tile that is not ready veils its preview with its status, an
+  error says why and offers Retry, and its actions (one secondary `xs` menu button) show on hover
+  and focus, always on touch. A single cover image is a `CoverImageField`
+  (`@underpin/ui/cover-image-field`) at the 1.91:1 social card ratio, inside a `Field` that draws
+  its label and hint. Uploading stays in the product.
 - **Card footers** are a fixed band: hairline above, one `text-xs/5` line, the Details link at
   the start and any note at the end. In loading, error and empty states the band keeps its
   height (the Details link is laid out but invisible).
 - **Details dialogs** have a search field under the header, then the column names, then rows.
   The footer band holds "Download CSV" at the start and Done at the end; the phone sheet has no
   footer.
+- **Side panels**: a record reviewed or edited without leaving its list (a report, a submission)
+  opens in a `Sheet` from `@underpin/ui/dialog`: a dialog in the shape of a panel on the right
+  edge, 480px wide unless `SheetContent`'s `width` sets another (400 to 640), with `SheetHeader` (title, a one-line description, any `actions` such as previous and
+  next, then close), a scrolling `SheetBody` and a `SheetFooter` of small buttons, primary last.
+  On a phone it is the dialog's bottom sheet.
 - **Dialog footers** are a band on every dialog with actions: hairline above, buttons at the
   end, secondary then primary. A destructive dialog puts the danger button in the primary slot.
   On a phone sheet the buttons go full width and stack in reading order, primary nearest the

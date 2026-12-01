@@ -246,6 +246,24 @@ interface DialogContentProps
 }
 
 /**
+ * The side panel's shape from `sm` up: pinned to the right edge at full height, as wide as
+ * `SheetContent`'s `width`, sliding in from that edge. The left hairline is the
+ * panel's one edge, and the shadow is the drawer's turned to fall on the page to its left.
+ */
+const panelClasses = [
+  "fixed inset-y-0 right-0 z-50 flex max-w-[calc(100vw-2rem)] flex-col overflow-hidden border-l border-edge-subtle bg-surface outline-none",
+  "shadow-[-1px_0_2px_var(--color-drop),-6px_0_8px_-4px_var(--color-drop-strong),-24px_0_48px_-12px_var(--color-drop-ambient)]",
+  "has-[[data-slot=dialog-header]]:[&>[data-slot=dialog-corner-close]]:hidden",
+  ...dialogAnimationClasses,
+  "data-open:slide-in-from-right-full data-closed:slide-out-to-right-full",
+  "motion-reduce:data-open:slide-in-from-right-0 motion-reduce:data-closed:slide-out-to-right-0",
+  "motion-reduce:data-open:fade-in-0 motion-reduce:data-closed:fade-out-0",
+]
+
+/** Which popup `DialogSurface` draws from `sm` up: the centred dialog or the right side panel. */
+type DialogShape = "dialog" | "panel"
+
+/**
  * The popup in the shape the viewport had when the dialog opened. It mounts inside the portal,
  * which mounts as the dialog opens and unmounts once it has closed, so the shape is read then
  * and held: crossing `sm` with the dialog open leaves it, and the form in it, as it is.
@@ -257,8 +275,11 @@ function DialogSurface({
   fixed,
   hideClose,
   instant,
+  shape = "dialog",
+  width,
+  style,
   ...props
-}: DialogContentProps) {
+}: DialogContentProps & { shape?: DialogShape; width?: number }) {
   const sheet = usePopupSheet()
   // Important, because `tailwindcss-animate` emits `animate-in` after `animate-none`.
   const instantClasses = instant ? "data-open:animate-none! data-closed:animate-none!" : undefined
@@ -284,7 +305,7 @@ function DialogSurface({
         <DialogOverlay />
 
         <Drawer.Viewport className="fixed inset-0 z-50 flex items-end">
-          <Drawer.Popup className={cn(sheetPopup)} {...props}>
+          <Drawer.Popup className={cn(sheetPopup)} style={style} {...props}>
             {/* The grabber: says the sheet pulls down, and is the one part always in reach. A
                 raised key rather than a line, and a tap on it closes the sheet. Its `::before`
                 spills past the 24px band to a 44px target. Out of the tab order, since the
@@ -309,7 +330,13 @@ function DialogSurface({
       <DialogOverlay className={instantClasses} />
 
       <DialogPrimitive.Popup
-        className={dialogContentVariants({ size, fixed, className: cn(instantClasses, className) })}
+        className={
+          shape === "panel"
+            ? cn(panelClasses, instantClasses, className)
+            : dialogContentVariants({ size, fixed, className: cn(instantClasses, className) })
+        }
+        // The panel's width applies here alone: the phone's sheet spans the screen.
+        style={shape === "panel" ? { width, ...style } : style}
         {...props}
       >
         {body}
@@ -533,6 +560,109 @@ function SideDrawer({ trigger, offset, className, children, ...props }: SideDraw
   )
 }
 
+type SheetContentProps = Omit<DialogContentProps, "size" | "fixed"> & {
+  /**
+   * The panel's width in pixels from `sm` up, 400 to 640 by use. The phone's bottom sheet always
+   * spans the screen, so a width set here never reaches it.
+   */
+  width?: number
+}
+
+/**
+ * A side panel: a dialog that slides in from the right edge over the page, for reviewing or
+ * editing one record without leaving the list it sits in. It is the dialog's own popup in
+ * another shape, so focus, Escape, the scrim and nesting behave as a dialog's do. 480px wide
+ * unless `width` says otherwise. Under `sm` it opens as the same bottom sheet a dialog does, and
+ * `className` lands on that sheet's content, so keep widths out of it. Hold a `SheetHeader`, a
+ * `SheetBody` and, for actions, a `SheetFooter`.
+ */
+function SheetContent({ width = 480, ...props }: SheetContentProps) {
+  return (
+    <DialogPrimitive.Portal>
+      <DialogSurface shape="panel" width={width} {...props} />
+    </DialogPrimitive.Portal>
+  )
+}
+
+type SheetHeaderProps = Omit<ComponentProps<"div">, "title"> & {
+  title: ReactNode
+
+  /** One line under the title about what the panel shows. */
+  description?: ReactNode
+
+  /**
+   * Controls before the close button, such as the previous and next record buttons of a queue:
+   * ghost `sm` icon buttons, 2px apart.
+   */
+  actions?: ReactNode
+}
+
+/**
+ * The panel's header band: the title and an optional description, wired to the dialog's title and
+ * description for assistive tech, then any `actions` and the close button, over a hairline.
+ */
+function SheetHeader({ title, description, actions, className, ...props }: SheetHeaderProps) {
+  const hideClose = use(DialogCloseContext)
+
+  return (
+    <div
+      data-slot="dialog-header"
+      className={cn(
+        "flex shrink-0 items-start gap-2 border-b border-edge-subtle py-4 pr-4 pl-5",
+        className,
+      )}
+      {...props}
+    >
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 pt-0.5">
+        <DialogTitle className="truncate font-display text-base font-medium tracking-micro text-ink">
+          {title}
+        </DialogTitle>
+
+        {description && (
+          <DialogDescription className="text-xs text-ink-muted">{description}</DialogDescription>
+        )}
+      </div>
+
+      {actions && <div className="flex shrink-0 items-center gap-0.5">{actions}</div>}
+
+      {!hideClose && (
+        <DialogPrimitive.Close
+          render={<Button variant="ghost" size="sm" aria-label="Close" prefix={<CancelIcon />} />}
+        />
+      )}
+    </div>
+  )
+}
+
+/** The panel's content: padded, a 20px gap between blocks, scrolling under the header. */
+function SheetBody({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      className={cn("flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-5", className)}
+      {...props}
+    />
+  )
+}
+
+/**
+ * The panel's actions, at the end of a band under a hairline, primary last. Small buttons, as the
+ * panel's own header holds. On the phone sheet the band clears the home indicator.
+ */
+function SheetFooter({ className, ...props }: ComponentProps<"div">) {
+  const sheet = useDialogSheet()
+
+  return (
+    <div
+      className={cn(
+        "flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-edge-subtle px-5 py-3.5 text-control",
+        sheet && "-mb-[env(safe-area-inset-bottom)] pb-[calc(1.75rem+env(safe-area-inset-bottom))]",
+        className,
+      )}
+      {...props}
+    />
+  )
+}
+
 export {
   Dialog,
   DialogBody,
@@ -543,6 +673,13 @@ export {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  Dialog as Sheet,
+  SheetBody,
+  DialogClose as SheetClose,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+  DialogTrigger as SheetTrigger,
   SideDrawer,
   useDialogSheet,
 }

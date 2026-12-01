@@ -235,6 +235,15 @@
   );
 
   /*
+   * Text and marks drawn over a photo or a video frame: a caption over its gradient, a play button.
+   * The same in both themes, because the picture under them does not change with the theme.
+   * `media-shade` is the dark end of the gradient and the play button's disc, `media-ink` the
+   * white drawn on it.
+   */
+  --color-media-shade: oklch(0 0 0 / 60%);
+  --color-media-ink: oklch(1 0 0);
+
+  /*
    * The shadow under a raised surface and inside a sunken one. Black at both themes, stronger in
    * dark, where a drop must stay darker than the surface it falls on. `drop` is the crisp 1px
    * contact shadow, kept light so it does not read as a second line under the border. `drop-soft`
