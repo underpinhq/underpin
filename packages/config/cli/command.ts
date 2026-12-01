@@ -8,7 +8,6 @@ interface CommandResult {
 
 interface CommandOptions {
   cwd?: string
-  inherit?: boolean // Stream output to the terminal instead of capturing it.
 }
 
 export function runCommand(
@@ -19,7 +18,7 @@ export function runCommand(
   const result = spawnSync(command, args, {
     cwd: options.cwd,
     encoding: "utf8",
-    stdio: options.inherit ? "inherit" : "pipe",
+    stdio: "pipe",
   })
 
   if (result.error) throw result.error

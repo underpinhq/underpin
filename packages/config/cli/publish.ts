@@ -114,6 +114,15 @@ export function getChangelogSection(changelog: string, version: string): string 
   return section || undefined
 }
 
+// npm's answer when the version is on the registry already, which `npm view` can miss for a
+// short while after a publish. A run that starts right after another run's publish then plans
+// the same version: `409` for a staged version, `403` for a published one.
+export function isPublishConflict(output: string): boolean {
+  return /\bE409\b|\bEPUBLISHCONFLICT\b|cannot publish over (?:the )?previously (?:published|staged)/i.test(
+    output,
+  )
+}
+
 async function exists(file: string): Promise<boolean> {
   return access(file).then(
     () => true,
@@ -389,10 +398,21 @@ export async function publish(options: PublishOptions): Promise<void> {
     // that cannot attest provenance fail instead of quietly succeeding without it.
     const args = ["publish", "--access", "public", "--tag", decision.tag, "--provenance"]
     const result = await withPublishableManifest(decision.directory, () =>
-      runCommand("npm", args, { cwd: decision.directory, inherit: true }),
+      runCommand("npm", args, { cwd: decision.directory }),
     )
 
-    if (result.status !== 0) throw new Error(`npm publish failed for ${label}.`)
+    process.stdout.write(result.stdout)
+    process.stderr.write(result.stderr)
+
+    if (result.status !== 0) {
+      if (!isPublishConflict(result.stderr)) throw new Error(`npm publish failed for ${label}.`)
+
+      // An earlier run published it. The release step then treats it like any skipped version.
+      console.log(`skip ${label}: already on npm`)
+      decision.skip = true
+      continue
+    }
+
     published++
   }
 
