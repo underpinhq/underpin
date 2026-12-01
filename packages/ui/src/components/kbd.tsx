@@ -1,5 +1,8 @@
+"use client"
+
 import type { ComponentProps } from "react"
-import { variants, type VariantProps } from "../lib/variants"
+import { formatKeys, formatSpokenKeys, useIsMac } from "../lib/shortcuts"
+import { cn, variants, type VariantProps } from "../lib/variants"
 
 const kbdVariants = variants({
   // `font-system`: a key cap is the one place the platform's font beats the brand's, since the
@@ -29,22 +32,69 @@ const kbdVariants = variants({
 
 type KbdProps = ComponentProps<"kbd"> &
   VariantProps<typeof kbdVariants> & {
+    /**
+     * A shortcut's key names, `["mod", "s"]` or `"mod+s"`, drawn per platform (`mod` is ⌘ or Ctrl)
+     * and spoken in full. Overrides the modifier props and `children`.
+     */
+    keys?: string | readonly string[]
+    /** Draws ⌘ on every platform. Use `keys` for a per-platform key. */
     meta?: boolean
+    /** Draws ⇧ before `children`. */
     shift?: boolean
+    /** Draws ⌥ before `children`. */
     alt?: boolean
+    /** Draws ⌃ before `children`. */
     ctrl?: boolean
   }
 
-export function Kbd({ children, className, variant, meta, shift, alt, ctrl, ...props }: KbdProps) {
+export function Kbd({
+  children,
+  className,
+  variant,
+  keys,
+  meta,
+  shift,
+  alt,
+  ctrl,
+  ...props
+}: KbdProps) {
+  const mac = useIsMac()
+  const keyString = typeof keys === "string" ? keys : keys?.join("+")
+  const caps =
+    keyString === undefined
+      ? undefined
+      : { parts: formatKeys(keyString, mac), spoken: formatSpokenKeys(keyString, mac) }
+  // Glyphs read as one cluster on the hairline gap ("⇧X"); a modifier spelled out in words,
+  // which is every modifier off a Mac, runs into its key at that gap and needs air.
+  const spelled = caps?.parts.some(part => part.length > 1)
+
   return (
-    <kbd className={kbdVariants({ variant, className })} {...props}>
-      {shift && <span>⇧</span>}
-      {meta && <span>⌘</span>}
-      {alt && <span>⌥</span>}
-      {ctrl && <span>⌃</span>}
-      {/* `contents`, so a caller passing its own parts (see `ShortcutKeys`) gets them spaced by
-          the gap above rather than run together inside one box */}
-      {children && <span className="contents">{children}</span>}
+    <kbd
+      className={kbdVariants({ variant, className: cn(spelled && "gap-[0.35em]", className) })}
+      {...props}
+    >
+      {caps ? (
+        <>
+          <span className="sr-only">{caps.spoken}</span>
+          {caps.parts.map((part, index) => (
+            // `mod+meta` draws ⌘ twice on a Mac.
+            // oxlint-disable-next-line react/no-array-index-key
+            <span key={index} aria-hidden>
+              {part}
+            </span>
+          ))}
+        </>
+      ) : (
+        <>
+          {shift && <span>⇧</span>}
+          {meta && <span>⌘</span>}
+          {alt && <span>⌥</span>}
+          {ctrl && <span>⌃</span>}
+          {/* `contents`, so parts a caller passes get spaced by the gap above rather than run
+              together inside one box. */}
+          {children && <span className="contents">{children}</span>}
+        </>
+      )}
     </kbd>
   )
 }

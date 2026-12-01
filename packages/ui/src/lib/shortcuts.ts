@@ -268,12 +268,16 @@ export function useShortcut(shortcut: Shortcut) {
 
 // Spelling a key string out as badge parts.
 
-/** In Apple order (control, option, shift, command): [mac glyph, label elsewhere]. */
+/**
+ * In Apple order: [mac glyph, label elsewhere]. `mod` is the platform's command key, `meta` the
+ * ⌘ or Windows key itself.
+ */
 const MODIFIERS: Record<string, [string, string]> = {
   ctrl: ["⌃", "Ctrl"],
   alt: ["⌥", "Alt"],
   shift: ["⇧", "⇧"],
   mod: ["⌘", "Ctrl"],
+  meta: ["⌘", "Win"],
 }
 
 /** Each modifier as a screen reader should say it: [on a mac, elsewhere]. */
@@ -282,6 +286,7 @@ const SPOKEN_MODIFIERS: Record<string, [string, string]> = {
   alt: ["Option", "Alt"],
   shift: ["Shift", "Shift"],
   mod: ["Command", "Control"],
+  meta: ["Command", "Windows"],
 }
 
 const KEY_LABELS: Record<string, string> = {
@@ -301,6 +306,7 @@ const ARIA_MODIFIERS: Record<string, [string, string]> = {
   alt: ["Alt", "Alt"],
   shift: ["Shift", "Shift"],
   mod: ["Meta", "Control"],
+  meta: ["Meta", "Meta"],
 }
 
 /** The keys whose `aria-keyshortcuts` name is not the key itself, capitalised. */

@@ -261,6 +261,21 @@ function formatColumnLabel<TData extends RowData>(
   return getMeta(column).label ?? (typeof header === "string" ? header : column.id)
 }
 
+/**
+ * A column with no name to list (actions, a select box) stays out of the picker, unless it opts in
+ * with `enableHiding: true` or is hidden already, so it can be shown again.
+ */
+function isPickable<TData extends RowData>(column: Column<DataTableFeatures, TData, unknown>) {
+  if (!column.getCanHide()) return false
+  const { header, enableHiding } = column.columnDef
+  return (
+    enableHiding === true ||
+    !column.getIsVisible() ||
+    !!getMeta(column).label ||
+    (typeof header === "string" && !!header)
+  )
+}
+
 interface HeadProps<TData extends RowData> {
   header: Header<DataTableFeatures, TData, unknown>
   /** False on a table with no `onStateChange`, where a sort would go nowhere. */
@@ -559,14 +574,14 @@ export function DataTable<TData extends RowData>({
     }
   }
 
-  const hideable = table.getAllLeafColumns().filter(column => column.getCanHide())
-  const columnPicker = hideable.length > 0 && (
+  const pickable = table.getAllLeafColumns().filter(isPickable)
+  const columnPicker = pickable.length > 0 && (
     <Menu>
       <MenuTrigger render={<Button variant="secondary" suffix={<ChevronDownIcon />} />}>
         {labels.columns}
       </MenuTrigger>
       <MenuContent label={labels.columns} align="end">
-        {hideable.map(column => (
+        {pickable.map(column => (
           <MenuCheckboxItem
             key={column.id}
             checked={column.getIsVisible()}
