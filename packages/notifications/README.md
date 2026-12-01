@@ -126,7 +126,8 @@ After a spam complaint, `unsubscribeAll(userId, { channels })` turns off every c
 
 ```ts
 onUndeliverable: async ({ email, kind }) => {
-  const user = await db.user.findFirst({ where: { email: { equals: email, mode: "insensitive" } } })
+  // Not `mode: "insensitive"`: it compiles to an unescaped ILIKE, where `_` matches any character.
+  const user = await db.user.findFirst({ where: { email: email.toLowerCase() } })
   if (!user) return
 
   if (kind === "complaint") {
