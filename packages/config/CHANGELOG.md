@@ -1,5 +1,13 @@
 # @underpin/config
 
+## 1.16.1
+
+### Patch Changes
+
+- `underpin publish` skips a version when `npm publish` reports it is on npm already. A run that starts right after another run's publish can still plan that version, because `npm view` lags behind the registry for a short while. That run used to fail with `409 Cannot publish over previously staged version`. ([15e5dc1](https://github.com/underpinhq/underpin/commit/15e5dc1ba44f63d674b499283b063f525803ae0e))
+
+  The `lefthook-oxlint.json` pre-commit command no longer fails when every staged file sits under oxlint's `ignorePatterns`. It passes `--no-error-on-unmatched-pattern`.
+
 ## 1.16.0
 
 ### Minor Changes
