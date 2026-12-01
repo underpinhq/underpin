@@ -233,8 +233,10 @@ export const sesFeedback = createSesFeedbackConsumer({
   queueUrl: env.SES_FEEDBACK_QUEUE_URL,
   store: createPrismaEmailDeliveryStore(db.emailDelivery),
   onUndeliverable: async ({ email, kind, reason }) => {
+    // An exact match on the stored lowercase address. Prisma's `mode: "insensitive"` compiles to
+    // an unescaped ILIKE, where `_` and `%` in an address match other addresses.
     await db.user.updateMany({
-      where: { email: { equals: email, mode: "insensitive" }, emailUndeliverableAt: null },
+      where: { email: email.toLowerCase(), emailUndeliverableAt: null },
       data: { emailUndeliverableAt: new Date(), emailUndeliverableReason: `${kind}:${reason}` },
     })
   },
