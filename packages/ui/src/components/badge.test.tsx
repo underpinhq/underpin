@@ -1,0 +1,76 @@
+import { describe, expect, test } from "bun:test"
+import { listAxeViolations, registerDom, render } from "../test-dom"
+
+registerDom()
+
+function getDot() {
+  const dot = document.querySelector<HTMLElement>("[data-badge] > span")
+  if (!dot) throw new Error("No dot")
+  return dot
+}
+
+describe("Badge", () => {
+  test("leads with a dot in its tone, hidden from screen readers", async () => {
+    const { Badge } = await import("./badge")
+
+    const view = await render(
+      <Badge data-badge tone="success" variant="outline" dot>
+        Published
+      </Badge>,
+    )
+
+    const dot = getDot()
+    expect(dot.className).toContain("text-success")
+    expect(dot.className).toContain("size-1.5")
+    expect(dot.getAttribute("aria-hidden")).toBe("true")
+    expect(document.body.textContent).toBe("Published")
+    expect(await listAxeViolations()).toEqual([])
+
+    await view.unmount()
+  })
+
+  test("draws the brand tone and grows the dot with the badge", async () => {
+    const { Badge } = await import("./badge")
+
+    const view = await render(
+      <Badge data-badge tone="brand" variant="outline" size="lg" dot>
+        Featured
+      </Badge>,
+    )
+
+    expect(getDot().className).toContain("text-brand")
+    expect(getDot().className).toContain("size-2")
+
+    await view.unmount()
+  })
+
+  test("takes the label's colour on a solid badge", async () => {
+    const { Badge } = await import("./badge")
+
+    const view = await render(
+      <Badge data-badge tone="danger" variant="solid" dot>
+        Failed
+      </Badge>,
+    )
+
+    expect(getDot().className).toContain("text-current")
+    expect(getDot().className).not.toContain("text-danger")
+
+    await view.unmount()
+  })
+
+  test("pulses for a live status and replaces the prefix", async () => {
+    const { Badge } = await import("./badge")
+
+    const view = await render(
+      <Badge data-badge dot="pulse" prefix={<svg data-prefix />}>
+        Live
+      </Badge>,
+    )
+
+    expect(document.querySelector(".animate-ping")).not.toBeNull()
+    expect(document.querySelector("[data-prefix]")).toBeNull()
+
+    await view.unmount()
+  })
+})

@@ -11,7 +11,10 @@ const pingVariants = variants({
       warning: "text-warning",
       danger: "text-danger",
       neutral: "text-ink-muted",
-    } satisfies Record<Tone, string>,
+      // The product's accent, for a state the brand owns rather than a status (a feature
+      // turned on, the current plan).
+      brand: "text-brand",
+    } satisfies Record<Tone | "brand", string>,
     size: {
       sm: "size-1.5",
       md: "size-2",

@@ -3,6 +3,7 @@ import { useRender } from "@base-ui/react/use-render"
 import type { ReactNode } from "react"
 import { slot } from "../lib/slot"
 import { variants, type VariantProps } from "../lib/variants"
+import { Ping } from "./ping"
 
 /**
  * Three independent axes, as most design systems split a badge: `tone` is what it means (the
@@ -125,6 +126,9 @@ const badgeVariants = variants({
 
 const badgeAffixClasses = "shrink-0 size-[1.1em]"
 
+/** The dot's size per badge size: 6px on the two smaller badges, 8px on `lg`. */
+const BADGE_DOT_SIZES = { sm: "sm", md: "sm", lg: "md" } as const
+
 interface BadgeProps
   extends Omit<useRender.ComponentProps<"span">, "prefix">, VariantProps<typeof badgeVariants> {
   /** The slot to be rendered before the label. */
@@ -132,6 +136,14 @@ interface BadgeProps
 
   /** The slot to be rendered after the label. */
   suffix?: ReactNode
+
+  /**
+   * Leads with a status dot in the badge's tone, sized to the badge: an outline badge with a
+   * dot reads as a record's status (Published, Scheduled, Draft). On a solid badge the dot takes
+   * the label's colour. `"pulse"` adds `Ping`'s glow, for a status that is live right now. It
+   * replaces `prefix`.
+   */
+  dot?: boolean | "pulse"
 }
 
 function Badge({
@@ -143,14 +155,26 @@ function Badge({
   size,
   prefix,
   suffix,
+  dot,
   ...rest
 }: BadgeProps) {
+  const lead = dot ? (
+    <Ping
+      tone={tone ?? "neutral"}
+      size={BADGE_DOT_SIZES[size ?? "md"]}
+      animate={dot === "pulse"}
+      className={variant === "solid" ? "text-current" : undefined}
+    />
+  ) : (
+    slot(prefix, { className: badgeAffixClasses })
+  )
+
   const props = mergeProps<"span">(
     {
       className: badgeVariants({ tone, variant, size, className }),
       children: (
         <>
-          {slot(prefix, { className: badgeAffixClasses })}
+          {lead}
           {children}
           {slot(suffix, { className: badgeAffixClasses })}
         </>
