@@ -453,6 +453,45 @@ describe("DataTable", () => {
     }
   })
 
+  test("leaves columns with no name out of the column picker", async () => {
+    const { createDataTableColumnHelper } = await import("../lib/data-table-state")
+    const { DataTable } = await import("./data-table")
+    const { TableCell } = await import("./table")
+    const helper = createDataTableColumnHelper<Site>()
+    const columns = helper.columns([
+      helper.display({ id: "select", header: () => <input type="checkbox" aria-label="All" /> }),
+      helper.accessor("name", {
+        header: "Site",
+        cell: ({ getValue }) => <TableCell>{getValue()}</TableCell>,
+      }),
+      helper.accessor("plan", {
+        header: () => <span>Plan</span>,
+        meta: { label: "Plan" },
+        cell: ({ getValue }) => <TableCell>{getValue()}</TableCell>,
+      }),
+      helper.display({ id: "owner", enableHiding: true, cell: () => <TableCell>Ada</TableCell> }),
+      helper.display({ id: "actions", cell: () => <TableCell>…</TableCell> }),
+    ])
+
+    const view = await render(
+      <DataTable
+        aria-label="Sites"
+        columns={columns}
+        data={SITES}
+        getRowId={site => site.id}
+        state={{ page: 1, perPage: 25 }}
+        onStateChange={() => {}}
+        toolbar={({ columnPicker }) => <div>{columnPicker}</div>}
+      />,
+    )
+    mounted.push(view)
+
+    await click(getButton("Columns"))
+    const items = [...document.querySelectorAll('[role="menuitemcheckbox"]')]
+    // The select box and the actions have no name; the owner column opts in with `enableHiding`.
+    expect(items.map(item => item.textContent)).toEqual(["Site", "Plan", "owner"])
+  })
+
   test("hands the toolbar a setter that sends a new search back to page 1", async () => {
     let setState: ((change: Partial<DataTableState>) => void) | undefined
     const view = await renderExample({

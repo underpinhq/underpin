@@ -261,6 +261,20 @@ function formatColumnLabel<TData extends RowData>(
   return getMeta(column).label ?? (typeof header === "string" ? header : column.id)
 }
 
+/**
+ * Whether the column picker offers the column. The picker lists a column by its `meta.label` or
+ * its text header; one with neither (a row's actions, a select box, a header drawn as a node)
+ * has no name to list, and hiding it would only break the row, so it stays out unless its
+ * definition sets `enableHiding: true`.
+ */
+function isPickable<TData extends RowData>(column: Column<DataTableFeatures, TData, unknown>) {
+  if (!column.getCanHide()) return false
+  const { header, enableHiding } = column.columnDef
+  return (
+    enableHiding === true || !!getMeta(column).label || (typeof header === "string" && !!header)
+  )
+}
+
 interface HeadProps<TData extends RowData> {
   header: Header<DataTableFeatures, TData, unknown>
   /** False on a table with no `onStateChange`, where a sort would go nowhere. */
@@ -559,7 +573,7 @@ export function DataTable<TData extends RowData>({
     }
   }
 
-  const hideable = table.getAllLeafColumns().filter(column => column.getCanHide())
+  const hideable = table.getAllLeafColumns().filter(isPickable)
   const columnPicker = hideable.length > 0 && (
     <Menu>
       <MenuTrigger render={<Button variant="secondary" suffix={<ChevronDownIcon />} />}>
