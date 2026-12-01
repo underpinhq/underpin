@@ -177,6 +177,73 @@ describe("Pagination", () => {
 
     await view.unmount()
   })
+
+  test("keeps the per-page select on one page while a smaller size would split the rows", async () => {
+    const { Pagination } = await import("./pagination")
+
+    // 17 rows at 25 a page fit one page, but 10 a page would make two.
+    const view = await render(
+      <Pagination
+        page={1}
+        pageCount={1}
+        total={17}
+        perPage={25}
+        perPageOptions={[10, 25, 50, 100]}
+        onPerPageChange={() => {}}
+        onPageChange={() => {}}
+      />,
+    )
+
+    expect(document.body.textContent).toContain("Per page")
+    expect(document.body.textContent).not.toContain("Page 1 of 1")
+    expect(document.querySelector('button[aria-label="Next page"]')).toBeNull()
+
+    await view.unmount()
+  })
+
+  test("drops the per-page select when every size draws one page", async () => {
+    const { Pagination } = await import("./pagination")
+
+    const props = {
+      page: 1,
+      pageCount: 1,
+      perPage: 25,
+      perPageOptions: [10, 25, 50],
+      onPerPageChange: () => {},
+      onPageChange: () => {},
+    }
+    const view = await render(<Pagination total={8} {...props} />)
+    expect(document.body.textContent).not.toContain("Per page")
+
+    // Exactly the smallest size still fits one page.
+    await view.rerender(<Pagination total={10} {...props} />)
+    expect(document.body.textContent).not.toContain("Per page")
+    expect(document.body.textContent).toContain("Showing 1–10 of 10")
+
+    await view.unmount()
+  })
+
+  test("shows the select, the page and its buttons across several pages", async () => {
+    const { Pagination } = await import("./pagination")
+
+    const view = await render(
+      <Pagination
+        page={2}
+        pageCount={3}
+        total={60}
+        perPage={25}
+        perPageOptions={[10, 25, 50]}
+        onPerPageChange={() => {}}
+        onPageChange={() => {}}
+      />,
+    )
+
+    expect(document.body.textContent).toContain("Per page")
+    expect(document.body.textContent).toContain("Page 2 of 3")
+    expect(document.querySelector('button[aria-label="Next page"]')).not.toBeNull()
+
+    await view.unmount()
+  })
 })
 
 describe("PaginationInfinite", () => {

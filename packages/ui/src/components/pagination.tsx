@@ -107,7 +107,8 @@ interface PaginationProps extends Omit<ComponentProps<"div">, "children"> {
 /**
  * The footer band of a paged table: "Showing 26–50 of 1,204", an optional per-page select,
  * "Page 2 of 49" and the joined first, previous, next and last buttons. A single page keeps the
- * count and drops the controls; an empty table has no band. On a phone the count drops
+ * count and drops the page controls, and keeps the per-page select while a smaller size would
+ * split the rows; an empty table has no band. On a phone the count drops
  * "Showing", and the per-page select and the first and last buttons go. Presentational and
  * router-agnostic: the caller wires `onPageChange` to its search params.
  */
@@ -137,6 +138,11 @@ export function Pagination({
   }
   const first = page <= 1
   const last = page >= pageCount
+  const hasPages = pageCount > 1
+  // The select shows while another size would page the rows differently: a table of 17 rows at
+  // 25 a page still offers 10. At or under the smallest size, every choice draws one page.
+  const offersPerPage =
+    !!perPageOptions?.length && !!onPerPageChange && total > Math.min(...perPageOptions)
 
   return (
     <div aria-busy={loading || undefined} className={cn(BAND_CLASSES, className)} {...props}>
@@ -145,23 +151,23 @@ export function Pagination({
         <span className="sm:hidden">{labels.rangeShort(range)}</span>
       </p>
 
-      {pageCount > 1 && (
+      {(hasPages || offersPerPage) && (
         <div className="flex items-center gap-4">
-          {perPageOptions && onPerPageChange && (
+          {offersPerPage && (
             <div className="flex items-center gap-2 max-sm:hidden">
               <span id={perPageLabelId}>{labels.perPage}</span>
               <Select
                 value={perPage}
                 disabled={loading}
                 onValueChange={value => {
-                  if (value !== null) onPerPageChange(value)
+                  if (value !== null) onPerPageChange?.(value)
                 }}
               >
                 <SelectTrigger size="sm" aria-labelledby={perPageLabelId} className="w-18">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {perPageOptions.map(option => (
+                  {perPageOptions?.map(option => (
                     <SelectItem key={option} value={option}>
                       {format(option)}
                     </SelectItem>
@@ -171,54 +177,58 @@ export function Pagination({
             </div>
           )}
 
-          <p className="whitespace-nowrap">
-            {labels.pageOf({
-              page: <span className={FIGURE_CLASSES}>{format(page)}</span>,
-              pageCount: <span className={FIGURE_CLASSES}>{format(pageCount)}</span>,
-            })}
-          </p>
+          {hasPages && (
+            <>
+              <p className="whitespace-nowrap">
+                {labels.pageOf({
+                  page: <span className={FIGURE_CLASSES}>{format(page)}</span>,
+                  pageCount: <span className={FIGURE_CLASSES}>{format(pageCount)}</span>,
+                })}
+              </p>
 
-          <ButtonGroup>
-            <Button
-              variant="secondary"
-              size="sm"
-              aria-label={labels.firstPage}
-              prefix={<ChevronsLeftIcon />}
-              disabled={loading || first}
-              className="max-sm:hidden"
-              onClick={() => onPageChange(1)}
-            />
-            {/* On a phone the first and last buttons are gone, so the inner two take the
+              <ButtonGroup>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-label={labels.firstPage}
+                  prefix={<ChevronsLeftIcon />}
+                  disabled={loading || first}
+                  className="max-sm:hidden"
+                  onClick={() => onPageChange(1)}
+                />
+                {/* On a phone the first and last buttons are gone, so the inner two take the
                 group's ends: their outer corners and the left edge the group drops. Marked
                 important, since the group's rules for its members outrank a member's own. */}
-            <Button
-              variant="secondary"
-              size="sm"
-              aria-label={labels.previousPage}
-              prefix={<ChevronLeftIcon />}
-              disabled={loading || first}
-              className="max-sm:rounded-l-md! max-sm:border-l!"
-              onClick={() => onPageChange(page - 1)}
-            />
-            <Button
-              variant="secondary"
-              size="sm"
-              aria-label={labels.nextPage}
-              prefix={<ChevronRightIcon />}
-              disabled={loading || last}
-              className="max-sm:rounded-r-md!"
-              onClick={() => onPageChange(page + 1)}
-            />
-            <Button
-              variant="secondary"
-              size="sm"
-              aria-label={labels.lastPage}
-              prefix={<ChevronsRightIcon />}
-              disabled={loading || last}
-              className="max-sm:hidden"
-              onClick={() => onPageChange(pageCount)}
-            />
-          </ButtonGroup>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-label={labels.previousPage}
+                  prefix={<ChevronLeftIcon />}
+                  disabled={loading || first}
+                  className="max-sm:rounded-l-md! max-sm:border-l!"
+                  onClick={() => onPageChange(page - 1)}
+                />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-label={labels.nextPage}
+                  prefix={<ChevronRightIcon />}
+                  disabled={loading || last}
+                  className="max-sm:rounded-r-md!"
+                  onClick={() => onPageChange(page + 1)}
+                />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-label={labels.lastPage}
+                  prefix={<ChevronsRightIcon />}
+                  disabled={loading || last}
+                  className="max-sm:hidden"
+                  onClick={() => onPageChange(pageCount)}
+                />
+              </ButtonGroup>
+            </>
+          )}
         </div>
       )}
     </div>
