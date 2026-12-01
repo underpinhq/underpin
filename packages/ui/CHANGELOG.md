@@ -1,5 +1,13 @@
 # @underpin/ui
 
+## 2.17.0
+
+### Minor Changes
+
+- `ConfirmDialog` is an `alertdialog`: it ignores a press outside, opens on Cancel and confirms on ⌘Enter. Tests that find it by `role="dialog"` should use `alertdialog`.
+- `Kbd` takes `keys` (`["mod", "s"]`) and draws them per platform, with spoken names. `DataTable`'s column picker skips columns with no name, such as actions or a select box.
+- `TableToolbar` folds its filters into a Filters button on phones, with `activeFilters` and `onClearFilters`. `Input`'s `prefix` also takes an icon.
+
 ## 2.16.2
 
 ### Patch Changes
