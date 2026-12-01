@@ -58,9 +58,13 @@ export function passwordManagerAttributes(allowPasswordManager = false) {
   return allowPasswordManager ? undefined : NO_PASSWORD_MANAGER
 }
 
-// The prefix starts where the value would: past the 1px border, at the field's own start padding
-// for each size, in spacing steps.
-const PREFIX_INSET = { sm: 2, md: 3, lg: 3.5 } as const
+// The prefix starts where the value would, at the field's own start padding for each size (in
+// spacing steps, for the frame's width estimate), and in the value's text size.
+const PREFIX_LAYOUT = {
+  sm: { inset: 2, className: "ps-2 text-control" },
+  md: { inset: 3, className: "ps-3 text-control" },
+  lg: { inset: 3.5, className: "ps-3.5 text-sm" },
+} as const
 
 type InputProps = Omit<ComponentProps<"input">, "size" | "prefix"> &
   VariantProps<typeof inputVariants> &
@@ -101,11 +105,7 @@ function Input({
   // The prefix is measured in the browser, so its frame is a client part; the input itself stays
   // server-rendered markup.
   return (
-    <InputPrefixFrame
-      prefix={prefix}
-      inset={PREFIX_INSET[size ?? "md"]}
-      className={size === "lg" ? "text-sm" : "text-control"}
-    >
+    <InputPrefixFrame prefix={prefix} {...PREFIX_LAYOUT[size ?? "md"]}>
       {input}
     </InputPrefixFrame>
   )

@@ -15,16 +15,14 @@ import { cn } from "./variants"
  * exports and `Input` stays usable from a server component.
  */
 
-const PREFIX_PADDING: Record<number, string> = { 2: "ps-2", 3: "ps-3", 3.5: "ps-3.5" }
-
 interface InputPrefixFrameProps {
   prefix: string
 
   /** The field's start padding in spacing steps, where the prefix starts. */
   inset: number
 
-  /** The field's text size, so the prefix matches the value. */
-  className?: string
+  /** The field's start padding and text size, so the prefix sits and reads as the value would. */
+  className: string
 
   /** The input, which runs under the prefix and reads its width from `--input-prefix`. */
   children: ReactElement<{ style?: CSSProperties }>
@@ -67,7 +65,6 @@ export function InputPrefixFrame({ prefix, inset, className, children }: InputPr
         className={cn(
           // Past the input's 1px border, so the prefix starts where a value would.
           "pointer-events-none absolute inset-y-0 start-px flex items-center whitespace-nowrap text-ink-muted select-none",
-          PREFIX_PADDING[inset],
           className,
         )}
       >
