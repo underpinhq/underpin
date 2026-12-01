@@ -13,6 +13,7 @@ import {
   isVersionAtLeast,
   planPublish,
   readPublishTargets,
+  isPublishConflict,
   withPublishableManifest,
 } from "./publish.ts"
 
@@ -453,5 +454,28 @@ describe("withPublishableManifest", () => {
     expect(await readFile(path.join(root, "package.json"), "utf8")).toBe(
       manifest("@acme/utils", "3.5.0"),
     )
+  })
+})
+
+describe("isPublishConflict", () => {
+  it("should match npm's answers for a version that is on the registry", () => {
+    expect(
+      isPublishConflict(
+        'npm error 409 Conflict - PUT https://registry.npmjs.org/@underpin%2fconfig - Cannot publish over previously staged version "1.16.0".',
+      ),
+    ).toBe(true)
+    expect(
+      isPublishConflict(
+        "npm error 403 403 Forbidden - PUT https://registry.npmjs.org/@underpin%2fconfig - You cannot publish over the previously published versions: 1.16.0.",
+      ),
+    ).toBe(true)
+    expect(isPublishConflict("npm error code EPUBLISHCONFLICT")).toBe(true)
+  })
+
+  it("should not match other publish failures", () => {
+    expect(isPublishConflict("npm error code E403\nnpm error 403 Forbidden - not authorized")).toBe(
+      false,
+    )
+    expect(isPublishConflict("npm error code ENEEDAUTH")).toBe(false)
   })
 })
