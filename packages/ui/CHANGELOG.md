@@ -1,5 +1,24 @@
 # @underpin/ui
 
+## 2.16.0
+
+### Minor Changes
+
+- Six parts for admin screens. `Sheet`, `SheetContent`, `SheetHeader`, `SheetBody`, `SheetFooter` and `SheetClose` in `@underpin/ui/dialog` open a side panel on the right edge, 480px wide unless `width` says otherwise, built on the dialog, so focus, Escape and the phone's bottom sheet work as a dialog's do. `FaviconStack` (`@underpin/ui/favicon-stack`) draws overlapping favicons with a "+N" count. `SearchPreview` (`@underpin/ui/search-preview`) shows a page as a search result, and `formatSearchUrl` reads a URL as its breadcrumb. `MediaTile` and `MediaAddTile` (`@underpin/ui/media-tile`) draw a gallery field's items, with waiting, uploading and error states, and `CoverImageField` (`@underpin/ui/cover-image-field`) a single cover image at 1.91:1. Two tokens join them for text over a picture: `--color-media-shade` and `--color-media-ink`.
+- `Badge` takes `dot` to lead with a 6px status dot in its tone, and `pulse` for a live status. `Ping` takes a `brand` tone. `BulkActionBar` now centres on the content column inside a `Shell` rather than on the viewport, through a `--shell-inset-start` variable that `Shell` sets to its rail's width. Without a shell it centres on the viewport as before.
+- `formatAge` from `@underpin/ui/day` reads how long ago an instant was as a bare age in the language's narrowest unit ("now", "14s", "3m", "2h"), for a narrow column of times such as a live activity stream.
+- `Input` takes `prefix`: fixed, muted text inside the field's box before the value, such as a site and path before a slug. A click on the prefix focuses the input, and the value starts 2px after it.
+
+  `Button` centres its label with its icon when the button is stretched, and only a button with a `suffix` lets its label fill the row. A content-width button looks the same as before. A stretched button with a prefix and no suffix moves its label from the start to the centre: add `justify-start` to keep it at the start.
+- A press is quieter. It keeps the hover look and adds no colour of its own: buttons, nav rows, menu rows, table rows, select and date-picker triggers no longer darken under a press, and a nav row's current page keeps its raised look. A primary or bordered button and a card with one link still drop 1px, and now keep their shadow. Ghost, soft and secondary buttons without a border stay put.
+
+  On a screen without hover, the stylesheet's `hover` variant now matches while the element is held, so a tap shows exactly what a mouse shows. It replaces the 60% opacity every control took under a finger. The `hover:` variant in a product's own classes follows the same rule. `rowPressClasses` stays in `@underpin/ui/classes`, but the table no longer uses it.
+- `Trend` takes `hideZero`, which renders nothing for a change that rounds to zero at the trend's `precision`. Without it, such a change still reads `≈0%`. Use it only where a blank cannot be misread, such as a stat that prints its compared figure beside it.
+
+### Patch Changes
+
+- The active underline of `TabsList variant="underline"` now covers the row's hairline instead of sitting on top of it, so the two read as one line. The hairline is drawn as an inset shadow in place of a bottom border, at the same 1px and colour.
+
 ## 2.15.2
 
 ### Patch Changes
