@@ -1,9 +1,20 @@
 "use client"
 
-import type { ComponentProps, ReactNode } from "react"
-import { CancelIcon, PlusCircleIcon } from "../lib/icons"
+import { Children, type ComponentProps, type ReactNode } from "react"
+import { CancelIcon, FilterIcon, PlusCircleIcon } from "../lib/icons"
 import { interactiveVariants } from "../lib/interactive"
+import { useBelowSm } from "../lib/media"
 import { cn } from "../lib/variants"
+import { Button } from "./button"
+import {
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTrigger,
+} from "./dialog"
 import {
   Menu,
   MenuCheckboxItem,
@@ -28,6 +39,9 @@ const FACET_TRIGGER_CLASSES = cn(
   "border-dashed border-edge",
   "data-active:border-solid data-active:bg-surface data-active:pr-1.5 data-active:shadow-control",
 )
+
+/** A facet's chosen value, and the folded Filters button's count. */
+const PILL_CLASSES = "inline-flex h-5 items-center rounded-sm bg-fill px-1.5 text-xs"
 
 const CHIP_PART_CLASSES = cn(
   interactiveVariants(),
@@ -61,21 +75,118 @@ function ChipPart({ menu, label, className, children }: ChipPartProps) {
 interface TableToolbarProps extends Omit<ComponentProps<"div">, "children"> {
   /** A `SearchInput`, 200px wide; on a phone it fills its own row. */
   search?: ReactNode
-  /** The filters: a `TableFacetFilter` per common field, the Filter button, its chips. */
+  /** The filters. On a phone they fold into one Filters button that opens a sheet. */
   children?: ReactNode
   /** The sort picker (only for an order no column shows) and the column picker. */
   end?: ReactNode
+  /** The count on the phone's Filters button. */
+  activeFilters?: number
+  /** Adds a Clear button to the phone's sheet, hidden while `activeFilters` is 0. */
+  onClearFilters?: () => void
+  /** The Filters button and sheet title. */
+  filtersLabel?: string
+  /** The count as a screen reader hears it. */
+  formatActiveFilters?: (count: number) => string
+  /** The sheet's Clear button. */
+  clearLabel?: string
+  /** The sheet's Done button. */
+  doneLabel?: string
+}
+
+type FoldedFiltersProps = Pick<
+  TableToolbarProps,
+  | "activeFilters"
+  | "onClearFilters"
+  | "filtersLabel"
+  | "formatActiveFilters"
+  | "clearLabel"
+  | "doneLabel"
+  | "children"
+>
+
+/** The phone's Filters button and the sheet it opens. */
+function FoldedFilters({
+  activeFilters,
+  onClearFilters,
+  filtersLabel = "Filters",
+  formatActiveFilters = count => `${count} active`,
+  clearLabel = "Clear filters",
+  doneLabel = "Done",
+  children,
+}: FoldedFiltersProps) {
+  return (
+    <Dialog>
+      <DialogTrigger
+        render={
+          <Button variant="secondary" prefix={<FilterIcon />}>
+            {filtersLabel}
+            {!!activeFilters && (
+              <>
+                <span className="sr-only">, {formatActiveFilters(activeFilters)}</span>
+                <span aria-hidden className={cn(PILL_CLASSES, "ml-1.5 tabular-nums")}>
+                  {activeFilters}
+                </span>
+              </>
+            )}
+          </Button>
+        }
+      />
+      <DialogContent>
+        <DialogBody>
+          <DialogHeader title={filtersLabel} />
+          <div className="flex flex-wrap items-center gap-2">{children}</div>
+        </DialogBody>
+        <DialogFooter>
+          {/* Closing returns focus to the Filters button, which Clear would otherwise unmount. */}
+          {onClearFilters && activeFilters !== 0 && (
+            <DialogClose onClick={onClearFilters}>{clearLabel}</DialogClose>
+          )}
+          <DialogClose variant="primary">{doneLabel}</DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
 }
 
 /**
  * The row above a table: the search, then the filters, which wrap onto a second row, then the
- * pickers at the end. Page actions ("New site") belong in the page header, never here.
+ * pickers at the end. On a phone the filters fold into one Filters button. Page actions ("New
+ * site") belong in the page header, never here.
  */
-export function TableToolbar({ search, children, end, className, ...props }: TableToolbarProps) {
+export function TableToolbar({
+  search,
+  children,
+  end,
+  activeFilters,
+  onClearFilters,
+  filtersLabel,
+  formatActiveFilters,
+  clearLabel,
+  doneLabel,
+  className,
+  ...props
+}: TableToolbarProps) {
+  const phone = useBelowSm()
+  // `{show && <Facet />}` leaves `false` behind.
+  const hasFilters = Children.toArray(children).length > 0
+
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)} {...props}>
       {search && <div className="w-50 max-sm:w-full *:w-full">{search}</div>}
-      {children}
+      {hasFilters && phone ? (
+        <FoldedFilters
+          activeFilters={activeFilters}
+          onClearFilters={onClearFilters}
+          filtersLabel={filtersLabel}
+          formatActiveFilters={formatActiveFilters}
+          clearLabel={clearLabel}
+          doneLabel={doneLabel}
+        >
+          {children}
+        </FoldedFilters>
+      ) : (
+        children
+      )}
       {end && <div className="ml-auto flex items-center gap-2">{end}</div>}
     </div>
   )
@@ -127,9 +238,7 @@ export function TableFacetFilter({
         {chosen.length > 0 && (
           <>
             <span aria-hidden className="h-4 w-px bg-edge" />
-            <span className="inline-flex h-5 items-center rounded-sm bg-fill px-1.5 text-xs">
-              {summary}
-            </span>
+            <span className={PILL_CLASSES}>{summary}</span>
           </>
         )}
       </MenuTrigger>

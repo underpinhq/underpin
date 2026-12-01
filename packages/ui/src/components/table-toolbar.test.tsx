@@ -1,6 +1,15 @@
 import { describe, expect, mock, test } from "bun:test"
 import { useState } from "react"
-import { click, listAxeViolations, press, registerDom, render } from "../test-dom"
+import {
+  click,
+  DESKTOP_WIDTH,
+  listAxeViolations,
+  PHONE_WIDTH,
+  press,
+  registerDom,
+  render,
+  resize,
+} from "../test-dom"
 
 registerDom()
 
@@ -173,5 +182,128 @@ describe("TableFilterChip", () => {
     expect(await listAxeViolations()).toEqual([])
 
     await view.unmount()
+  })
+})
+
+/** The Filters button on a phone: the first button the toolbar draws. */
+function getFiltersButton() {
+  const button = document.querySelector<HTMLButtonElement>("button")
+  if (!button) throw new Error("No Filters button")
+  return button
+}
+
+/** An element's text as a screen reader reads it, without the parts hidden from it. */
+function readSpokenText(element: Element) {
+  const copy = element.cloneNode(true) as Element
+  for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove()
+  return copy.textContent
+}
+
+/** Lets a closing sheet finish and hand focus back. */
+async function settle() {
+  const { act } = await import("react")
+  await act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 50))
+  })
+}
+
+describe("TableToolbar on a phone", () => {
+  test("folds the filters into a sheet", async () => {
+    const { TableToolbar } = await import("./table-toolbar")
+    const onClearFilters = mock(() => {})
+    await resize(PHONE_WIDTH)
+
+    try {
+      const view = await render(
+        <TableToolbar activeFilters={2} onClearFilters={onClearFilters}>
+          <button type="button">Status</button>
+          <button type="button">Category</button>
+        </TableToolbar>,
+      )
+
+      const trigger = getFiltersButton()
+      expect(readSpokenText(trigger)).toBe("Filters, 2 active")
+      expect(document.querySelectorAll("button")).toHaveLength(1)
+      await click(trigger)
+
+      const sheet = document.querySelector('[role="dialog"]')
+      expect(sheet?.textContent).toContain("Status")
+      expect(sheet?.textContent).toContain("Category")
+      const clear = [...(sheet?.querySelectorAll("button") ?? [])].find(
+        button => button.textContent === "Clear filters",
+      )
+      if (!clear) throw new Error("No Clear button")
+      await click(clear)
+      expect(onClearFilters).toHaveBeenCalledTimes(1)
+      // Clear closes the sheet, and focus goes back to the button that opened it.
+      await settle()
+      expect(document.querySelector('[role="dialog"]')).toBeNull()
+      expect(document.activeElement).toBe(getFiltersButton())
+
+      await view.unmount()
+    } finally {
+      await resize(DESKTOP_WIDTH)
+    }
+  })
+
+  test("keeps the filters inline from `sm` up", async () => {
+    const { TableToolbar } = await import("./table-toolbar")
+    await resize(DESKTOP_WIDTH)
+
+    const view = await render(
+      <TableToolbar activeFilters={1}>
+        <button type="button">Status</button>
+      </TableToolbar>,
+    )
+
+    expect([...document.querySelectorAll("button")].map(button => button.textContent)).toEqual([
+      "Status",
+    ])
+
+    await view.unmount()
+  })
+
+  test("offers Clear without a count", async () => {
+    const { TableToolbar } = await import("./table-toolbar")
+    await resize(PHONE_WIDTH)
+
+    try {
+      const view = await render(
+        <TableToolbar onClearFilters={() => {}}>
+          <button type="button">Status</button>
+        </TableToolbar>,
+      )
+
+      expect(readSpokenText(getFiltersButton())).toBe("Filters")
+      await click(getFiltersButton())
+      const labels = [...document.querySelectorAll('[role="dialog"] button')].map(
+        button => button.textContent,
+      )
+      expect(labels).toContain("Clear filters")
+
+      await view.unmount()
+    } finally {
+      await resize(DESKTOP_WIDTH)
+    }
+  })
+
+  test("skips the fold with no filters", async () => {
+    const { TableToolbar } = await import("./table-toolbar")
+    await resize(PHONE_WIDTH)
+
+    try {
+      const view = await render(
+        <TableToolbar>
+          {false}
+          {false}
+        </TableToolbar>,
+      )
+
+      expect(document.querySelector("button")).toBeNull()
+
+      await view.unmount()
+    } finally {
+      await resize(DESKTOP_WIDTH)
+    }
   })
 })

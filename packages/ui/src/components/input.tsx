@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react"
+import type { ComponentProps, ReactNode } from "react"
 import { InputPrefixFrame } from "../lib/input-prefix"
 import { interactiveVariants } from "../lib/interactive"
 import { cn, variants, type VariantProps } from "../lib/variants"
@@ -66,15 +66,23 @@ const PREFIX_LAYOUT = {
   lg: { inset: 3.5, className: "ps-3.5 text-sm" },
 } as const
 
+// Matches `SearchInput`'s icon inset.
+const ICON_LAYOUT = {
+  sm: { icon: "start-2", input: "ps-7" },
+  md: { icon: "start-3", input: "ps-8.5" },
+  lg: { icon: "start-3.5", input: "ps-9" },
+} as const
+
 type InputProps = Omit<ComponentProps<"input">, "size" | "prefix"> &
   VariantProps<typeof inputVariants> &
   PasswordManagerProps & {
     /**
      * Fixed text before the value, inside the field's box and in the muted ink: the part of a URL
-     * a slug field does not edit ("dirstarter.com/blog/"). A click on it reaches the input, which
+     * a slug field does not edit ("dirstarter.com/blog/"), or an icon such as a link glyph. A
+     * click on either reaches the input, which
      * runs under it, so the field focuses and draws its own ring.
      */
-    prefix?: string
+    prefix?: ReactNode
   }
 
 function Input({
@@ -86,26 +94,50 @@ function Input({
   prefix,
   ...props
 }: InputProps) {
+  const text = typeof prefix === "string" || typeof prefix === "number" ? String(prefix) : undefined
+  const icon = prefix && !text ? prefix : undefined
+  const iconLayout = ICON_LAYOUT[size ?? "md"]
+
   const input = (
     <input
       className={inputVariants({
         interactive,
         bordered,
         size,
-        // 2px between the prefix and the value, so the two never touch.
-        className: cn(prefix && "ps-[calc(var(--input-prefix)+2px)]", className),
+        // 2px between a text prefix and the value.
+        className: cn(
+          text && "ps-[calc(var(--input-prefix)+2px)]",
+          icon && iconLayout.input,
+          className,
+        ),
       })}
       {...passwordManagerAttributes(allowPasswordManager)}
       {...props}
     />
   )
 
-  if (!prefix) return input
+  if (icon) {
+    return (
+      <div className="relative flex w-full self-stretch">
+        {input}
+        <span
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute top-1/2 flex -translate-y-1/2 text-ink-muted [&_svg]:size-3.5",
+            iconLayout.icon,
+          )}
+        >
+          {icon}
+        </span>
+      </div>
+    )
+  }
 
-  // The prefix is measured in the browser, so its frame is a client part; the input itself stays
-  // server-rendered markup.
+  if (!text) return input
+
+  // Only a text prefix needs measuring, in a client frame.
   return (
-    <InputPrefixFrame prefix={prefix} {...PREFIX_LAYOUT[size ?? "md"]}>
+    <InputPrefixFrame prefix={text} {...PREFIX_LAYOUT[size ?? "md"]}>
       {input}
     </InputPrefixFrame>
   )
