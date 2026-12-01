@@ -40,6 +40,9 @@ const FACET_TRIGGER_CLASSES = cn(
   "data-active:border-solid data-active:bg-surface data-active:pr-1.5 data-active:shadow-control",
 )
 
+/** A count or a value in a small fill: a facet's chosen value, the folded Filters button's count. */
+const PILL_CLASSES = "inline-flex h-5 items-center rounded-sm bg-fill px-1.5 text-xs"
+
 const CHIP_PART_CLASSES = cn(
   interactiveVariants(),
   "inline-flex items-center px-2 outline-offset-[-2px] hover:bg-fill-subtle data-popup-open:bg-fill-subtle",
@@ -88,6 +91,11 @@ interface TableToolbarProps extends Omit<ComponentProps<"div">, "children"> {
   doneLabel?: string
 }
 
+type FoldedFiltersProps = Pick<
+  TableToolbarProps,
+  "activeFilters" | "onClearFilters" | "filtersLabel" | "clearLabel" | "doneLabel" | "children"
+>
+
 /** The phone's one button for the filters: it opens them in a sheet, its count on the button. */
 function FoldedFilters({
   activeFilters = 0,
@@ -96,10 +104,7 @@ function FoldedFilters({
   clearLabel = "Clear filters",
   doneLabel = "Done",
   children,
-}: Pick<
-  TableToolbarProps,
-  "activeFilters" | "onClearFilters" | "filtersLabel" | "clearLabel" | "doneLabel" | "children"
->) {
+}: FoldedFiltersProps) {
   return (
     <Dialog>
       <DialogTrigger
@@ -107,9 +112,7 @@ function FoldedFilters({
           <Button variant="secondary" prefix={<FilterIcon />}>
             {filtersLabel}
             {activeFilters > 0 && (
-              <span className="ml-1.5 inline-flex h-5 items-center rounded-sm bg-fill px-1.5 text-xs tabular-nums">
-                {activeFilters}
-              </span>
+              <span className={cn(PILL_CLASSES, "ml-1.5 tabular-nums")}>{activeFilters}</span>
             )}
           </Button>
         }
@@ -219,9 +222,7 @@ export function TableFacetFilter({
         {chosen.length > 0 && (
           <>
             <span aria-hidden className="h-4 w-px bg-edge" />
-            <span className="inline-flex h-5 items-center rounded-sm bg-fill px-1.5 text-xs">
-              {summary}
-            </span>
+            <span className={PILL_CLASSES}>{summary}</span>
           </>
         )}
       </MenuTrigger>
