@@ -1,5 +1,6 @@
 import type { Address, Addresses } from "./address.js"
 import type { EmailErrorDetails } from "./index.js"
+import { DAY_MS } from "./internal.js"
 import { getInvalidAddressFailure, isRetryable, type MailerSendResult } from "./mailer.js"
 
 export type EmailDeliveryStatus = "pending" | "sending" | "sent" | "failed" | "skipped"
@@ -174,8 +175,6 @@ export interface EmailDelivery<Message> {
 const DEFAULT_STALE_AFTER_MS = 10 * 60 * 1000
 
 const DEFAULT_PRUNE_DAYS = 30
-
-const DAY_MS = 24 * 60 * 60 * 1000
 
 // A key whose row has one of these never sends again. A `failed` row can, after a fix.
 const HANDLED_STATUSES = new Set<EmailDeliveryStatus>(["sent", "skipped"])

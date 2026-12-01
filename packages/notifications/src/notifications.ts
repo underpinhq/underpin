@@ -177,6 +177,11 @@ export interface PreferenceInput<CategoryId extends string> {
   scope?: string
 }
 
+export interface UnsubscribeAllOptions<Channels extends NotificationChannels> {
+  // Defaults to every channel.
+  channels?: readonly (keyof Channels & string)[]
+}
+
 export type UnsubscribeResult =
   | { status: "unsubscribed"; target: UnsubscribeTarget }
   | { status: "invalid" }
@@ -199,8 +204,8 @@ export interface Notifications<Channels extends NotificationChannels, CategoryId
   // Throws when the category is unknown, or when it cannot be turned off.
   setPreference(userId: string, preference: PreferenceInput<CategoryId>): Promise<void>
   // Turns off every unsubscribable category on the channels, in every scope the user has a row
-  // for, such as after a spam complaint. Defaults to every channel.
-  unsubscribeAll(userId: string, options?: { channels?: readonly string[] }): Promise<void>
+  // for, such as after a spam complaint.
+  unsubscribeAll(userId: string, options?: UnsubscribeAllOptions<Channels>): Promise<void>
   // Disables the one category, channel and scope the token names.
   unsubscribe(token: string): Promise<UnsubscribeResult>
   // Answers the one-click POST. A GET redirects to the preferences page when one is set, and
@@ -451,7 +456,7 @@ export function createNotifications<
 
   async function unsubscribeAll(
     userId: string,
-    { channels: channelIds = Object.keys(channels) }: { channels?: readonly string[] } = {},
+    { channels: channelIds = Object.keys(channels) }: UnsubscribeAllOptions<Channels> = {},
   ): Promise<void> {
     channelIds.forEach(getChannel)
 

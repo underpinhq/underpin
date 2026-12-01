@@ -6,6 +6,7 @@ import {
   type SQSClientConfig,
 } from "@aws-sdk/client-sqs"
 import type { EmailDeliveryFeedbackStore, EmailDeliveryRecord } from "./delivery.js"
+import { DAY_MS, isRecord } from "./internal.js"
 
 export type SesBounceType = "Permanent" | "Transient" | "Undetermined"
 
@@ -125,13 +126,7 @@ const DEFAULT_MAX_BATCHES = 10
 // The most messages one SQS receive returns.
 const BATCH_SIZE = 10
 
-const DAY_MS = 24 * 60 * 60 * 1000
-
 const BOUNCE_TYPES = new Set<string>(["Permanent", "Transient", "Undetermined"])
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-}
 
 function parseJson(value: string): unknown {
   try {
@@ -216,11 +211,11 @@ export function parseSesFeedbackEvent(input: unknown): SesFeedbackEvent | undefi
     const timestamp = parseDate(bounce.timestamp)
     const feedbackId = getString(bounce.feedbackId)
 
-    if (!messageId || !bounceType || !BOUNCE_TYPES.has(bounceType) || !recipients) {
+    if (!messageId || !recipients || !timestamp || !feedbackId) {
       return
     }
 
-    if (!timestamp || !feedbackId) {
+    if (!bounceType || !BOUNCE_TYPES.has(bounceType)) {
       return
     }
 

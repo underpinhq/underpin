@@ -596,9 +596,10 @@ describe("createNotifications", () => {
     it("throws for an unknown channel", async () => {
       const notifications = createTestNotifications()
 
-      await expect(notifications.unsubscribeAll("user_1", { channels: ["sms"] })).rejects.toThrow(
-        'Unknown notification channel "sms".',
-      )
+      // @ts-expect-error The channels list has no "sms".
+      const unsubscribe = notifications.unsubscribeAll("user_1", { channels: ["sms"] })
+
+      await expect(unsubscribe).rejects.toThrow('Unknown notification channel "sms".')
     })
   })
 
