@@ -59,17 +59,36 @@ describe("Badge", () => {
     await view.unmount()
   })
 
-  test("pulses for a live status and replaces the prefix", async () => {
+  test("pulses for a live status", async () => {
     const { Badge } = await import("./badge")
 
     const view = await render(
-      <Badge data-badge dot="pulse" prefix={<svg data-prefix />}>
+      <Badge data-badge dot pulse>
         Live
       </Badge>,
     )
 
     expect(document.querySelector(".animate-ping")).not.toBeNull()
-    expect(document.querySelector("[data-prefix]")).toBeNull()
+
+    await view.unmount()
+  })
+
+  test("takes a dot or a prefix, never both", async () => {
+    const { Badge } = await import("./badge")
+
+    // @ts-expect-error A dot takes the prefix's place, so the two are rejected together.
+    const both = <Badge dot prefix={<svg />} />
+    // @ts-expect-error A pulse needs a dot to glow around.
+    const pulseAlone = <Badge pulse />
+
+    const view = await render(
+      <Badge data-badge prefix={<svg data-prefix />}>
+        Label
+      </Badge>,
+    )
+
+    expect([both, pulseAlone]).toHaveLength(2)
+    expect(document.querySelector("[data-prefix]")).not.toBeNull()
 
     await view.unmount()
   })
