@@ -1,5 +1,13 @@
 # @underpin/checks
 
+## 0.2.1
+
+### Patch Changes
+
+- Counts in the summary lines now come from `formatCount` in `@underpin/utils`, so large counts get thousands separators ("1,204 files checked"). `@underpin/utils` is now a dependency. ([cb87faf](https://github.com/underpinhq/underpin/commit/cb87fafdf32531b79f7f01bf53dbe7642956993e))
+- Updated dependencies
+  - @underpin/utils@3.8.0
+
 ## 0.2.0
 
 ### Minor Changes

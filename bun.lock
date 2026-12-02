@@ -64,7 +64,7 @@
     },
     "packages/checks": {
       "name": "@underpin/checks",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "bin": {
         "underpin-checks": "./bin/underpin-checks.js",
       },
@@ -267,7 +267,7 @@
     },
     "packages/utils": {
       "name": "@underpin/utils",
-      "version": "3.7.0",
+      "version": "3.8.0",
       "dependencies": {
         "@sindresorhus/slugify": "^3.0.1",
       },
