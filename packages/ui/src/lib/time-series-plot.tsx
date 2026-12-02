@@ -54,7 +54,7 @@ import { cn } from "./variants"
 
 const DEFAULT_COLOR = "var(--color-chart-1)"
 const BAR_COLOR = "var(--color-chart-2)"
-// Red, like every lost figure in the product: the outline is money the bar gave back.
+// Red: the outline is money the bar gave back.
 const OUTLINE_COLOR = "var(--color-danger)"
 /** The card-coloured gap between a bar and the outline segment on it, in px. */
 const OUTLINE_GAP = 1
@@ -676,8 +676,7 @@ export function TimeSeriesPlot({
         : []),
       // The outline spans the whole stack from zero, under the bar: the renderer grows a bar from
       // its `y1`, so one starting at the bar's top would float above a bar still in motion. It is
-      // a solid segment in its own colour, not a dashed one, so it never reads as a running
-      // bucket.
+      // solid, so it never reads as a partial bucket, which is dashed.
       ...(hasOutline
         ? [
             barY(points, {
@@ -687,7 +686,9 @@ export function TimeSeriesPlot({
               y2: point => (point.bar ?? 0) + (point.outline ?? 0),
               z: () => "bar",
               yScale: "bar",
-              fill: outlineColor,
+              // The mark keeps every bucket, since it sizes its bars by their spacing, so a bucket
+              // with nothing to outline draws nothing, or it would show through a partial bar.
+              fill: point => (isOutlined(point) ? outlineColor : "transparent"),
               fillOpacity: 0.55,
               radius: [...BAR_RADIUS],
               maxThickness: BAR_MAX_WIDTH,
@@ -698,9 +699,9 @@ export function TimeSeriesPlot({
       ...(hasBars
         ? [
             // The card's colour under every bar, which is translucent, so a bar comes out one
-            // colour whatever runs behind it: the area, a grid line, the outline segment. Under
-            // an outline its stroke, half of which pokes out, leaves a gap between the two, and
-            // it backs a partial bar too, which would otherwise show the segment through.
+            // colour whatever runs behind it: the area, a grid line, the outline segment. Under an
+            // outline it also backs a partial bar, and its stroke reaches past the bar's top to
+            // leave the gap between the two.
             barY(points, {
               id: "bar-mask",
               x: "time",
