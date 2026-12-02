@@ -69,6 +69,7 @@
         "underpin-checks": "./bin/underpin-checks.js",
       },
       "dependencies": {
+        "@underpin/utils": "workspace:^",
         "underpin-checks-typescript": "npm:typescript@5.9.3",
       },
       "devDependencies": {

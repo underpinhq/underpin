@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from "vitest"
 import {
   currencyExponent,
+  formatCount,
   formatCurrency,
   formatIntervalAmount,
   formatNumber,
   minorUnits,
+  pluralize,
 } from "./format"
 
 // Whitespace/separator characters Intl.NumberFormat inserts, shared across the currency tests.
@@ -224,5 +226,43 @@ describe("minorUnits", () => {
     expect(minorUnits("USD")).toBe(100)
     expect(minorUnits("JPY")).toBe(1)
     expect(minorUnits("KWD")).toBe(1000)
+  })
+})
+
+describe("pluralize", () => {
+  it("returns the singular for exactly one", () => {
+    expect(pluralize(1, "ad")).toBe("ad")
+  })
+
+  it("returns the plural for zero, many and fractions", () => {
+    expect(pluralize(0, "ad")).toBe("ads")
+    expect(pluralize(2, "ad")).toBe("ads")
+    expect(pluralize(1.5, "ad")).toBe("ads")
+    expect(pluralize(1_000_000, "ad")).toBe("ads")
+  })
+
+  it("uses a custom plural form", () => {
+    expect(pluralize(1, "ad was", "ads were")).toBe("ad was")
+    expect(pluralize(2, "ad was", "ads were")).toBe("ads were")
+    expect(pluralize(2, "person", "people")).toBe("people")
+  })
+})
+
+describe("formatCount", () => {
+  it("formats the count with the matching word", () => {
+    expect(formatCount(0, "ad")).toBe("0 ads")
+    expect(formatCount(1, "ad")).toBe("1 ad")
+    expect(formatCount(2, "ad")).toBe("2 ads")
+    expect(formatCount(1.5, "ad")).toBe("1.5 ads")
+  })
+
+  it("groups the digits of a large count", () => {
+    expect(formatCount(1204, "ad")).toBe("1,204 ads")
+    expect(formatCount(1_000_000, "ad")).toBe("1,000,000 ads")
+  })
+
+  it("uses a custom plural form", () => {
+    expect(formatCount(1, "person", "people")).toBe("1 person")
+    expect(formatCount(3, "person", "people")).toBe("3 people")
   })
 })

@@ -1,10 +1,11 @@
 import { basename, dirname } from "node:path"
 import { parseArgs } from "node:util"
+import { formatCount } from "@underpin/utils"
 import type { Check, CheckContext } from "./checks.js"
 import { findCheck, getConfiguredChecks } from "./checks.js"
 import { CONFIG_FILE, findConfig, loadConfig } from "./config.js"
 import { ChecksError } from "./errors.js"
-import { formatFinding, pluralize } from "./finding.js"
+import { formatFinding } from "./finding.js"
 
 const HELP = `Usage: underpin-checks <check...|all> [--config <file>]
 
@@ -126,7 +127,7 @@ export async function main(args: string[]): Promise<number> {
       console.error(formatFinding(finding))
     }
 
-    console.error(`${name}: ${pluralize(findings.length, "finding")}${details}\n`)
+    console.error(`${name}: ${formatCount(findings.length, "finding")}${details}\n`)
   }
 
   return failed ? 1 : 0

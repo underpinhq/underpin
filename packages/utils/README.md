@@ -38,7 +38,7 @@ Each module is also available on its own path, such as `@underpin/utils/array` o
 | `batch` | `processBatch`, `processBatchSettled` (ordered, concurrency-limited, with `onProgress`) |
 | `errors` | `getErrorMessage`, `toError` |
 | `files` | `formatBytes`, `isMimeTypeMatch`, `toBase64`, `toDataUrl` |
-| `format` | `formatNumber`, `formatCurrency`, `formatIntervalAmount`, `currencyExponent`, `minorUnits` |
+| `format` | `formatNumber`, `formatCount`, `pluralize`, `formatCurrency`, `formatIntervalAmount`, `currencyExponent`, `minorUnits` |
 | `helpers` | `sleep`, `isTruthy`, `tryCatch`, `retry`, `withTimeout`, `timeoutSignal` |
 | `http` | `isValidUrl`, `addProtocol`, `removeProtocol`, `getDomain`, `isExternalUrl`, `joinUrlPaths`, `setQueryParams`, `removeQueryParams`, `isValidImageSrc`, `isHostname`, `normalizeHostname`, `stripWildcard`, `isWithinDomain`, `getParentDomains`, `isHostnameAllowed`, `isIp`, `isIpInRange`, `isPublicIp`, `isCloudflareIp`, `getClientIp`, `resolveClientIp`, `CLOUDFLARE_IP_RANGES` |
 | `numbers` | `clamp`, `preciseRound` |
