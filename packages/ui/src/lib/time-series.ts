@@ -32,8 +32,9 @@ export interface TimeSeriesPoint {
    */
   bar?: number
   /**
-   * A segment stacked on `bar`, drawn as a dashed outline: the part the bar lost (a refund
-   * over net revenue). Drawn, and listed in the tooltip, once any point is above zero.
+   * A segment stacked on `bar`, drawn solid in `outlineColor` (red by default): the part the
+   * bar lost (a refund over net revenue). Drawn, and listed in the tooltip, once any point is
+   * above zero.
    */
   outline?: number
   /** Multi-series mode: one figure per `TimeSeriesSeries.key`. */

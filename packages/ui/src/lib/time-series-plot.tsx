@@ -54,6 +54,10 @@ import { cn } from "./variants"
 
 const DEFAULT_COLOR = "var(--color-chart-1)"
 const BAR_COLOR = "var(--color-chart-2)"
+// Red: the outline is money the bar gave back.
+const OUTLINE_COLOR = "var(--color-danger)"
+/** The card-coloured gap between a bar and the outline segment on it, in px. */
+const OUTLINE_GAP = 1
 // Neither the line's hue nor the bars': a note is a third thing on the chart.
 const NOTE_COLOR = "var(--color-chart-3)"
 /** How far a value label sits above its grid line, so the line runs under it, not through. */
@@ -344,6 +348,10 @@ export interface TimeSeriesChartProps extends Omit<ComponentProps<"div">, "child
   /** The outline series' name (tooltip); shown when any point carries an `outline`. */
   outlineLabel?: string
   /**
+   * The outline segment's colour, in its bar and its tooltip swatch; `--color-danger` by default.
+   */
+  outlineColor?: string
+  /**
    * Bar colour; one of the `--color-chart-*` tokens.
    */
   barColor?: string
@@ -418,6 +426,7 @@ export function TimeSeriesPlot({
   shape = "line",
   barLabel = "",
   outlineLabel = "",
+  outlineColor = OUTLINE_COLOR,
   barColor = BAR_COLOR,
   formatBarTick = formatTick,
   formatBarValue = formatValue,
@@ -604,8 +613,7 @@ export function TimeSeriesPlot({
               key: "outline",
               label: outlineLabel,
               value: formatBarValue(outline),
-              color: barColor,
-              indicator: "outline",
+              color: outlineColor,
             },
           ]
         : []
@@ -667,7 +675,8 @@ export function TimeSeriesPlot({
           ]
         : []),
       // The outline spans the whole stack from zero, under the bar: the renderer grows a bar from
-      // its `y1`, so one starting at the bar's top would float above a bar still in motion.
+      // its `y1`, so one starting at the bar's top would float above a bar still in motion. It is
+      // solid, so it never reads as a partial bucket, which is dashed.
       ...(hasOutline
         ? [
             barY(points, {
@@ -677,19 +686,12 @@ export function TimeSeriesPlot({
               y2: point => (point.bar ?? 0) + (point.outline ?? 0),
               z: () => "bar",
               yScale: "bar",
-              fill: barColor,
-              fillOpacity: 0.15,
               // The mark keeps every bucket, since it sizes its bars by their spacing, so a bucket
-              // with nothing to outline hides its stroke.
-              stroke: point => (isOutlined(point) ? barColor : "transparent"),
-              strokeOpacity: 0.7,
-              strokeDasharray: "3 2",
-              strokeWidth: 1,
-              // Inset by half the stroke, so the dashes sit inside the bar's width. A bar at its
-              // cap is not inset, so the cap shrinks by the whole stroke.
-              inset: 0.5,
+              // with nothing to outline draws nothing, or it would show through a partial bar.
+              fill: point => (isOutlined(point) ? outlineColor : "transparent"),
+              fillOpacity: 0.55,
               radius: [...BAR_RADIUS],
-              maxThickness: BAR_MAX_WIDTH - 1,
+              maxThickness: BAR_MAX_WIDTH,
               ...(pairs && { layout: pairLayout }),
             }),
           ]
@@ -697,15 +699,19 @@ export function TimeSeriesPlot({
       ...(hasBars
         ? [
             // The card's colour under every bar, which is translucent, so a bar comes out one
-            // colour whatever runs behind it: the area, a grid line, an outline's dashed sides.
+            // colour whatever runs behind it: the area, a grid line, the outline segment. Under an
+            // outline it also backs a partial bar, and its stroke reaches past the bar's top to
+            // leave the gap between the two.
             barY(points, {
               id: "bar-mask",
               x: "time",
               y1: 0,
-              y2: point => (point.partial ? 0 : (point.bar ?? 0)),
+              y2: point => (point.partial && !isOutlined(point) ? 0 : (point.bar ?? 0)),
               z: () => "bar",
               yScale: "bar",
               fill: "var(--color-surface)",
+              stroke: point => (isOutlined(point) ? "var(--color-surface)" : "transparent"),
+              strokeWidth: OUTLINE_GAP * 2,
               radius: point => (isOutlined(point) ? 0 : [...BAR_RADIUS]),
               maxThickness: BAR_MAX_WIDTH,
               ...(pairs && { layout: pairLayout }),
@@ -724,8 +730,8 @@ export function TimeSeriesPlot({
               maxThickness: BAR_MAX_WIDTH,
               ...(pairs && { layout: pairLayout }),
             }),
-            // A partial bucket's bar is a dashed outline, drawn as a refund's is, since its figure
-            // covers only part of the bucket.
+            // A partial bucket's bar is a dashed outline, since its figure covers only part of the
+            // bucket.
             ...(running + leading > 0
               ? [
                   barY(points, {
