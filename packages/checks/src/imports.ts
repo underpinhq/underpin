@@ -1,11 +1,11 @@
 import { realpathSync } from "node:fs"
 import { isBuiltin } from "node:module"
 import { dirname, join, relative } from "node:path"
+import { formatCount } from "@underpin/utils"
 import type { CheckResult } from "./checks.js"
 import type { ImportsCheckOptions } from "./config.js"
 import { ConfigError } from "./errors.js"
 import type { Finding } from "./finding.js"
-import { pluralize } from "./finding.js"
 
 /**
  * Resolves every runtime import reachable from the entry modules, without running any of
@@ -91,5 +91,5 @@ export async function checkImports(
     }
   }
 
-  return { findings, summary: `${pluralize(seen.size, "module")} resolved` }
+  return { findings, summary: `${formatCount(seen.size, "module")} resolved` }
 }

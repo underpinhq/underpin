@@ -90,3 +90,34 @@ export function currencyExponent(currency: string): number {
 export function minorUnits(currency: string): number {
   return 10 ** currencyExponent(currency)
 }
+
+// The words passed in are English, so the plural rules stay English whatever the reader's locale.
+// Created on first use, so importing the module has no side effects.
+let pluralRules: Intl.PluralRules | undefined
+
+/**
+ * Picks the singular or plural form of a word for a count, using English plural rules.
+ * @param count - The count the word describes. A fractional count takes the plural ("1.5 ads").
+ * @param one - The singular form.
+ * @param other - The plural form. Defaults to `one` followed by "s".
+ * @returns The word only, without the count.
+ * @example
+ * pluralize(1, "ad") // "ad"
+ * pluralize(3, "ad was", "ads were") // "ads were"
+ */
+export function pluralize(count: number, one: string, other: string = `${one}s`): string {
+  pluralRules ??= new Intl.PluralRules("en")
+
+  return pluralRules.select(count) === "one" ? one : other
+}
+
+/**
+ * Formats a count with {@link formatNumber}, followed by the matching form of a word.
+ * @param count - The count to format.
+ * @param one - The singular form.
+ * @param other - The plural form. Defaults to `one` followed by "s".
+ * @returns The formatted count and word, for example "1,204 ads" or "1 ad".
+ */
+export function formatCount(count: number, one: string, other?: string): string {
+  return `${formatNumber(count)} ${pluralize(count, one, other)}`
+}

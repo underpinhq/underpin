@@ -1,9 +1,9 @@
 import { dirname, join, relative } from "node:path"
+import { formatCount } from "@underpin/utils"
 import ts from "underpin-checks-typescript"
 import type { CheckResult } from "./checks.js"
 import type { NamesCheckOptions } from "./config.js"
 import type { Finding } from "./finding.js"
-import { pluralize } from "./finding.js"
 
 /**
  * Checks the naming rule for lookups against each function's real return type: a `get*`
@@ -137,5 +137,5 @@ export function checkNames(root: string, options: NamesCheckOptions): CheckResul
     }
   }
 
-  return { findings, summary: `${pluralize(seen.size, "file")} checked` }
+  return { findings, summary: `${formatCount(seen.size, "file")} checked` }
 }

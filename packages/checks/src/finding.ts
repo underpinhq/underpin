@@ -5,10 +5,6 @@ export interface Finding {
   text?: string // The offending source line, when the check has it.
 }
 
-export function pluralize(count: number, word: string): string {
-  return `${count} ${word}${count === 1 ? "" : "s"}`
-}
-
 /**
  * Formats a finding as `path:line  message`, followed by the source line when known.
  */
