@@ -478,6 +478,32 @@ const transport = env.MAILPIT_URL
 
 Headers pass through. Tags go into the `X-SES-MESSAGE-TAGS` header, which SES reads in raw and SMTP email, so Mailpit shows them. When Mailpit is not running or does not answer within 10 seconds (`timeoutMs`), the send resolves `ambiguous` with the `send-unconfirmed` code and a message naming the URL. A `400` from Mailpit resolves `rejected` with the `invalid-message` code.
 
+## Chute
+
+Chute is a self-hosted email service that stores each email, sends it through SES and records its events. `createChuteTransport` hands each email to Chute's send route (`POST /v1/workspaces/{workspace}/emails`) with a workspace API key that holds the `send` scope:
+
+```ts
+import { createChuteTransport } from "@underpin/email"
+
+const transport = createChuteTransport({
+  url: env.CHUTE_URL,
+  apiKey: env.CHUTE_API_KEY,
+  workspace: "openalternative",
+})
+```
+
+Chute answers before SES sees the email, so `accepted` means Chute stored it and `messageId` is Chute's message id. An email Chute skips for a suppressed recipient is `accepted` too, as a send to an address on SES's own suppression list is. Chute's own retries, bounces and complaints show in Chute, not in the result.
+
+A timeout (5 seconds per attempt, `timeoutMs`), a network error, a `429` or a `5xx` is tried again after 1, 3 and 6 seconds (`delaysMs`). Every attempt of one send carries the same dedupe key, so a retry after a lost answer never stores a second copy. When the retries run out, a `429` resolves `rejected` with the `throttled` code and anything else `ambiguous` with `send-unconfirmed`, so the mailer's `send` throws and `trySend` resolves the failure.
+
+| Chute answers | Result |
+| --- | --- |
+| `202` with the message | `accepted`, or `rejected` with `ses-rejected` when the message is already `failed` |
+| `400` or `413` | `rejected` with `invalid-message` |
+| `401`, `403` or `404` | `rejected` with `credentials-unavailable`: check the key, its scope, the workspace and the sender's domain |
+
+Chute's send takes one To recipient, at most one reply-to, and no Cc, Bcc or custom headers. The transport refuses any other email with `invalid-message` before it makes a request. Tags have no field in Chute and are left out.
+
 ## Transport
 
 `createSesTransport().send` is the low-level primitive the mailer builds on. It takes a full message, including `from`, and resolves an `accepted`, `rejected` or `ambiguous` result without throwing. Use it directly only when an app needs no React, sender defaults or dry runs.

@@ -47,6 +47,9 @@ export type {
 export { sendWithRetry } from "./retry.js"
 export type { RetryMailer, SendWithRetryOptions } from "./retry.js"
 
+export { createChuteTransport } from "./chute.js"
+export type { ChuteTransportOptions } from "./chute.js"
+
 export { createMailpitTransport } from "./mailpit.js"
 export type { MailpitTransportOptions } from "./mailpit.js"
 

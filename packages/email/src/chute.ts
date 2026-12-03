@@ -1,0 +1,198 @@
+import { setTimeout } from "node:timers/promises"
+import { parseAddress, toAddressList } from "./address.js"
+import type { EmailMessage, EmailSendResult, EmailTransport } from "./index.js"
+import { isRecord } from "./internal.js"
+
+export interface ChuteTransportOptions {
+  // The Chute API's base address, such as `http://chute:3000`.
+  url: string
+  // A Chute API key with the `send` scope.
+  apiKey: string
+  // The id or slug of the workspace the key belongs to.
+  workspace: string
+  // Milliseconds to wait for one attempt before it counts as unconfirmed. Defaults to 5 seconds.
+  timeoutMs?: number
+  // The waits before each further attempt. Defaults to 1, 3 and 6 seconds: three retries over
+  // about 10 seconds.
+  delaysMs?: readonly number[]
+  // Waits the given milliseconds. Tests pass a stub.
+  sleep?: (ms: number) => Promise<unknown>
+}
+
+const DEFAULT_TIMEOUT_MS = 5000
+
+const DEFAULT_DELAYS_MS = [1000, 3000, 6000]
+
+// Every message status but this one means Chute took the email. `skipped`, a suppressed
+// recipient, counts as accepted, as a send to an address on SES's own suppression list does.
+const FAILED_STATUS = "failed"
+
+function getInvalidMessage(message: string, httpStatusCode?: number): EmailSendResult {
+  return {
+    status: "rejected",
+    error: {
+      code: "invalid-message",
+      message,
+      ...(httpStatusCode !== undefined && { httpStatusCode }),
+    },
+  }
+}
+
+function getUnconfirmed(httpStatusCode?: number): EmailSendResult {
+  return {
+    status: "ambiguous",
+    error: {
+      code: "send-unconfirmed",
+      message: "Chute did not confirm the send.",
+      ...(httpStatusCode !== undefined && { httpStatusCode }),
+    },
+  }
+}
+
+// Chute's send takes one recipient, one reply-to and no extra headers. An email it cannot carry
+// is refused here, before any request, rather than sent without a part the caller set.
+function findUnsupportedPart(message: EmailMessage): string | undefined {
+  if ((toAddressList(message.to)?.length ?? 0) !== 1) return "one To recipient"
+  if (message.cc !== undefined || message.bcc !== undefined) return "no Cc or Bcc"
+  if ((toAddressList(message.replyTo)?.length ?? 0) > 1) return "at most one reply-to"
+  if (Object.keys(message.headers ?? {}).length > 0) return "no custom headers"
+
+  return
+}
+
+// The body `POST /v1/workspaces/{workspace}/emails` takes. Chute refuses a field it does not
+// read, so only these are sent. `to` is the bare address, and tags have no field.
+function toChutePayload(message: EmailMessage, dedupeKey: string): Record<string, unknown> {
+  const [to = ""] = toAddressList(message.to) ?? []
+  const [replyTo] = toAddressList(message.replyTo) ?? []
+
+  return {
+    to: parseAddress(to).email,
+    from: message.from,
+    ...(replyTo !== undefined && { replyTo }),
+    subject: message.subject,
+    ...(message.html !== undefined && { html: message.html }),
+    ...(message.text !== undefined && { text: message.text }),
+    dedupeKey,
+  }
+}
+
+async function toAcceptedResult(response: Response): Promise<EmailSendResult> {
+  const body: unknown = await response.json().catch(() => undefined)
+
+  if (!isRecord(body) || typeof body.id !== "string" || !body.id) {
+    return {
+      status: "ambiguous",
+      error: {
+        code: "missing-message-id",
+        message: "Chute returned a success response without a message ID.",
+      },
+    }
+  }
+
+  if (body.status === FAILED_STATUS) {
+    return {
+      status: "rejected",
+      error: { code: "ses-rejected", message: "Chute marked the email failed." },
+    }
+  }
+
+  return { status: "accepted", messageId: body.id }
+}
+
+// Maps a refusal to a result. Chute's error message is left out: it may quote the request.
+function toRefusal(status: number): EmailSendResult {
+  if (status === 400) return getInvalidMessage("Chute refused the email as invalid.", status)
+  if (status === 413) return getInvalidMessage("The email is over Chute's size limit.", status)
+
+  if (status === 429) {
+    return {
+      status: "rejected",
+      error: { code: "throttled", message: "Chute throttled the send.", httpStatusCode: status },
+    }
+  }
+
+  if (status === 408 || status >= 500) return getUnconfirmed(status)
+
+  // A missing or revoked key, a key without the `send` scope, another workspace, or a sender
+  // outside the workspace's domains. A fix to the configuration lets the same email go out.
+  return {
+    status: "rejected",
+    error: {
+      code: "credentials-unavailable",
+      message:
+        "Chute refused the request. Check the API key, its `send` scope, the workspace and the sender's domain.",
+      httpStatusCode: status,
+    },
+  }
+}
+
+// Whether the next attempt may get another answer: a rate limit, a timeout or a server error.
+function isTransient(result: EmailSendResult) {
+  return (
+    "error" in result &&
+    (result.error.code === "throttled" || result.error.code === "send-unconfirmed")
+  )
+}
+
+// A transport that hands each email to Chute's transactional send, which stores it and sends it
+// through SES. Chute answers before SES sees the email, so `accepted` means Chute stored it, and
+// `messageId` is Chute's message id. A timeout, a network error, a rate limit or a server error
+// is tried again after each delay. Every attempt of one `send` carries the same dedupe key, so a
+// retry after a lost answer never stores a second copy.
+export function createChuteTransport({
+  url,
+  apiKey,
+  workspace,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  delaysMs = DEFAULT_DELAYS_MS,
+  sleep = setTimeout,
+}: ChuteTransportOptions): EmailTransport {
+  const endpoint = new URL(
+    `v1/workspaces/${encodeURIComponent(workspace)}/emails`,
+    url.endsWith("/") ? url : `${url}/`,
+  )
+
+  async function attempt(payload: Record<string, unknown>): Promise<EmailSendResult> {
+    let response: Response
+
+    try {
+      response = await fetch(endpoint, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(timeoutMs),
+      })
+    } catch {
+      return getUnconfirmed()
+    }
+
+    return response.ok ? await toAcceptedResult(response) : toRefusal(response.status)
+  }
+
+  async function send(message: EmailMessage): Promise<EmailSendResult> {
+    const unsupported = findUnsupportedPart(message)
+
+    if (unsupported !== undefined) {
+      return getInvalidMessage(`Chute sends emails with ${unsupported}.`)
+    }
+
+    if (message.html === undefined && message.text === undefined) {
+      return getInvalidMessage("Provide an HTML or text body.")
+    }
+
+    const payload = toChutePayload(message, crypto.randomUUID())
+    let result = await attempt(payload)
+
+    for (const delay of delaysMs) {
+      if (!isTransient(result)) break
+
+      await sleep(delay)
+      result = await attempt(payload)
+    }
+
+    return result
+  }
+
+  return { send }
+}

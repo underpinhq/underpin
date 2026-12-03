@@ -62,6 +62,36 @@ export function formatDisplayName(name: string): string {
   return `"${normalized.replace(/["\\]/g, "\\$&")}"`
 }
 
+const ENCODED_WORD = /=\?UTF-8\?B\?([A-Za-z0-9+/=]*)\?=/g
+
+// Reverses `formatDisplayName`: unquotes a quoted name and decodes RFC 2047 encoded words.
+function parseDisplayName(name: string): string {
+  const trimmed = name.trim()
+
+  if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
+    return trimmed.slice(1, -1).replace(/\\(.)/g, "$1")
+  }
+
+  return trimmed
+    .replace(/\?=\s+=\?/g, "?==?")
+    .replace(ENCODED_WORD, (_, base64: string) => Buffer.from(base64, "base64").toString("utf8"))
+}
+
+// Splits a formatted address back into its email and its decoded name, for a transport whose API
+// takes them apart.
+export function parseAddress(address: string): NamedAddress {
+  const match = /^(.*)<([^<>]+)>\s*$/.exec(address)
+
+  if (!match) {
+    return { email: address.trim() }
+  }
+
+  const name = parseDisplayName(match[1] ?? "")
+  const email = (match[2] ?? "").trim()
+
+  return name ? { email, name } : { email }
+}
+
 function formatAddress(address: Address): string {
   if (typeof address === "string") {
     return address
