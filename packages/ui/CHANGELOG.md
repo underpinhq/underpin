@@ -1,5 +1,11 @@
 # @underpin/ui
 
+## 2.20.0
+
+### Minor Changes
+
+- `ComboboxCreateItem` takes a `prefix` that replaces its plus. A `size-*` class on a `ComboboxItem` prefix's icon now sets its size, so `<PlusIcon className="size-3.5" />` needs no `!important`. `ComboboxList` drops its padding while nothing matches, so `ComboboxEmpty` sits in the middle of the popup.
+
 ## 2.19.0
 
 ### Minor Changes
