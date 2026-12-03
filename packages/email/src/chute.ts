@@ -133,14 +133,16 @@ function toRefusal(status: number): EmailSendResult {
   }
 
   // A missing or revoked key, a key without the `send` scope, another workspace, or a sender
-  // outside the workspace's domains. A fix to the configuration lets the same email go out.
+  // outside the workspace's domains. Every one fails again until someone changes the
+  // configuration, so `isRetryable` must not resend it: the code is not one it retries.
   return {
     status: "rejected",
     error: {
-      code: "credentials-unavailable",
+      code: "ses-rejected",
       message:
         "Chute refused the request. Check the API key, its `send` scope, the workspace and the sender's domain.",
       httpStatusCode: status,
+      providerCode: `chute-${status}`,
     },
   }
 }
@@ -156,8 +158,9 @@ function isTransient(result: EmailSendResult) {
 // A transport that hands each email to Chute's transactional send, which stores it and sends it
 // through SES. Chute answers before SES sees the email, so `accepted` means Chute stored it, and
 // `messageId` is Chute's message id. A timeout, a network error, a rate limit or a server error
-// is tried again after each delay. Every attempt of one `send` carries the same dedupe key, so a
-// retry after a lost answer never stores a second copy.
+// is tried again after each delay. Every attempt carries the message's `dedupeKey`, or one key
+// made for this `send`, so the retries here never store a second copy. A later `send` of the
+// same email stores it once only when the caller passes the same `dedupeKey`.
 export function createChuteTransport({
   url,
   apiKey,
@@ -199,7 +202,7 @@ export function createChuteTransport({
       return getInvalidMessageFailure("Provide an HTML or text body.")
     }
 
-    const payload = toChutePayload(message, crypto.randomUUID())
+    const payload = toChutePayload(message, message.dedupeKey ?? crypto.randomUUID())
     let result = await attempt(payload)
 
     for (const delay of delaysMs) {

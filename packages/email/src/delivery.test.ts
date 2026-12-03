@@ -113,11 +113,11 @@ describe("createEmailDelivery", () => {
   })
 
   describe("happy paths", () => {
-    it("sends the email and records the provider message ID", async () => {
+    it("sends the email with the row's dedupe key and records the provider message ID", async () => {
       const result = await createTestDelivery().send(message, key)
 
       expect(result.status).toBe("sent")
-      expect(sent).toEqual([message])
+      expect(sent).toEqual([{ ...message, dedupeKey: key.dedupeKey }])
       expect(getRow()).toEqual({
         id: "delivery_1",
         type: "first-site",

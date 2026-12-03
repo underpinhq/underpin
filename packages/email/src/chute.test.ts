@@ -103,12 +103,24 @@ describe("createChuteTransport", () => {
     expect(requests[0]?.path).toBe("/chute/v1/workspaces/open%20alternative/emails")
   })
 
-  it("gives each send its own dedupe key", async () => {
+  it("makes a dedupe key for each send without one", async () => {
     const transport = createTransport()
     await transport.send(message)
     await transport.send(message)
 
+    expect(requests[0]?.body.dedupeKey).toEqual(expect.any(String))
     expect(requests[0]?.body.dedupeKey).not.toBe(requests[1]?.body.dedupeKey)
+  })
+
+  it("sends the caller's dedupe key, so a later send of the same email reuses it", async () => {
+    const transport = createTransport()
+    await transport.send({ ...message, dedupeKey: "report-ready-user_1" })
+    await transport.send({ ...message, dedupeKey: "report-ready-user_1" })
+
+    expect(requests.map(request => request.body.dedupeKey)).toEqual([
+      "report-ready-user_1",
+      "report-ready-user_1",
+    ])
   })
 
   it("accepts an email Chute skipped for a suppressed recipient", async () => {
@@ -139,24 +151,41 @@ describe("createChuteTransport", () => {
     expect(requests).toHaveLength(1)
   })
 
-  it.each([
-    [400, "invalid-message"],
-    [413, "invalid-message"],
-    [401, "credentials-unavailable"],
-    [403, "credentials-unavailable"],
-    [404, "credentials-unavailable"],
-  ] as const)("maps a %d to %s once, without retrying", async (status, code) => {
+  it.each([400, 413])("rejects a %d as an invalid message once, without retrying", async status => {
     responses = [{ status, body: { code: "ERROR", message: "reader@example.net was refused" } }]
 
     const result = await createTransport().send(message)
 
     expect(result).toEqual({
       status: "rejected",
-      error: { code, message: expect.any(String), httpStatusCode: status },
+      error: { code: "invalid-message", message: expect.any(String), httpStatusCode: status },
     })
     expect(JSON.stringify(result)).not.toContain("reader@example.net")
+    expect(isRetryable(result)).toBe(false)
     expect(requests).toHaveLength(1)
   })
+
+  it.each([401, 403, 404])(
+    "rejects a %d for good once, so no job queue resends it",
+    async status => {
+      responses = [{ status, body: { code: "ERROR", message: "reader@example.net was refused" } }]
+
+      const result = await createTransport().send(message)
+
+      expect(result).toEqual({
+        status: "rejected",
+        error: {
+          code: "ses-rejected",
+          message: expect.any(String),
+          httpStatusCode: status,
+          providerCode: `chute-${status}`,
+        },
+      })
+      expect(JSON.stringify(result)).not.toContain("reader@example.net")
+      expect(isRetryable(result)).toBe(false)
+      expect(requests).toHaveLength(1)
+    },
+  )
 
   it("retries a server error three times over about 10 seconds with the same dedupe key", async () => {
     responses = [
