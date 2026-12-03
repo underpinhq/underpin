@@ -494,13 +494,13 @@ const transport = createChuteTransport({
 })
 ```
 
-Chute answers before SES sees the email, so `accepted` means Chute stored it and `messageId` is Chute's message id. An email Chute skips for a suppressed recipient is `accepted` too, as a send to an address on SES's own suppression list is. Chute's own retries, bounces and complaints show in Chute, not in the result.
+Chute answers before SES sees the email, so `accepted` means Chute stored it and `messageId` is Chute's message id. An email Chute skips is `accepted` too, as a send to an address on SES's own suppression list is, and its `skipReason` says why: `suppressed`, `unsubscribed` from the topic, or `unknown`. An app that wants to log skips wraps the transport and reads it. Chute's own retries, bounces and complaints show in Chute, not in the result.
 
 A timeout (5 seconds per attempt, `timeoutMs`), a network error, a `429` or a `5xx` is tried again after 1, 3 and 6 seconds (`delaysMs`). Every attempt carries the same dedupe key: the message's `dedupeKey`, or a key the transport makes for that one send. Chute stores one email per key and answers a repeated key with the first email, so these retries never store a second copy. A later send of the same email, from `sendWithRetry` or a job queue, is stored once only when it passes the same `dedupeKey`. `createEmailDelivery` passes the row's `dedupeKey`, so its sends and the queue's retries keep one copy. When the retries run out, a `429` resolves `rejected` with the `throttled` code and anything else `ambiguous` with `send-unconfirmed`, so the mailer's `send` throws and `trySend` resolves the failure.
 
 | Chute answers | Result |
 | --- | --- |
-| `202` with the message | `accepted`, or `rejected` with `ses-rejected` when the message is already `failed` |
+| `202` with the message | `accepted` (with `skipReason` when Chute skipped it), or `rejected` with `ses-rejected` when the message is already `failed` |
 | `400` or `413` | `rejected` with `invalid-message` |
 | `401`, `403` or `404` | `rejected` with `ses-rejected` and `providerCode` `chute-401`, `chute-403` or `chute-404`. Not retryable: check the key, its scope, the workspace and the sender's domain |
 

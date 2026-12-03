@@ -123,12 +123,25 @@ describe("createChuteTransport", () => {
     ])
   })
 
-  it("accepts an email Chute skipped for a suppressed recipient", async () => {
-    responses = [{ status: 202, body: { id: "msg_2", status: "skipped" } }]
+  it("accepts an email Chute skipped, with the reason it gave", async () => {
+    responses = [
+      { status: 202, body: { id: "msg_2", status: "skipped", skipReason: "unsubscribed" } },
+    ]
 
     expect(await createTransport().send(message)).toEqual({
       status: "accepted",
       messageId: "msg_2",
+      skipReason: "unsubscribed",
+    })
+  })
+
+  it("accepts a skipped email without a reason as skipped for an unknown reason", async () => {
+    responses = [{ status: 202, body: { id: "msg_2", status: "skipped", skipReason: null } }]
+
+    expect(await createTransport().send(message)).toEqual({
+      status: "accepted",
+      messageId: "msg_2",
+      skipReason: "unknown",
     })
   })
 

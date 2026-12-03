@@ -120,7 +120,9 @@ export interface EmailErrorDetails {
 }
 
 export type EmailSendResult =
-  | { status: "accepted"; messageId: string }
+  // `skipReason` is set when a transport that checks subscriptions, such as Chute, took the email
+  // and will never send it: `suppressed`, `unsubscribed`, or `unknown` when it named none.
+  | { status: "accepted"; messageId: string; skipReason?: string }
   | { status: "rejected" | "ambiguous"; error: EmailErrorDetails }
 
 export interface EmailTransport {

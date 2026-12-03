@@ -23,9 +23,12 @@ const DEFAULT_TIMEOUT_MS = 5000
 
 const DEFAULT_DELAYS_MS = [1000, 3000, 6000]
 
-// Every message status but this one means Chute took the email. `skipped`, a suppressed
-// recipient, counts as accepted, as a send to an address on SES's own suppression list does.
+// Every message status but this one means Chute took the email. `skipped`, a suppressed or
+// unsubscribed recipient, counts as accepted, as a send to an address on SES's own suppression
+// list does, and carries Chute's reason so the app can log it.
 const FAILED_STATUS = "failed"
+
+const SKIPPED_STATUS = "skipped"
 
 function getInvalidMessageFailure(message: string, httpStatusCode?: number): EmailSendResult {
   return {
@@ -124,6 +127,11 @@ async function readSuccessResponse(response: Response): Promise<EmailSendResult>
       status: "rejected",
       error: { code: "ses-rejected", message: "Chute marked the email failed." },
     }
+  }
+
+  if (body.status === SKIPPED_STATUS) {
+    const skipReason = typeof body.skipReason === "string" ? body.skipReason : "unknown"
+    return { status: "accepted", messageId: body.id, skipReason }
   }
 
   return { status: "accepted", messageId: body.id }
