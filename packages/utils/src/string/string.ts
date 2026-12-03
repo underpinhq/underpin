@@ -124,10 +124,14 @@ export function getInitials(value?: string | null, limit = 0): string {
   const trimmed = (value ?? "").trim()
 
   // Two characters or fewer are treated as initials already.
-  if (trimmed.length <= 2) return trimmed.toUpperCase()
-
-  const words = trimmed.split(" ").filter(isTruthy)
-  const initials = words.map(word => word.charAt(0).toUpperCase()).join("")
+  const initials =
+    trimmed.length <= 2
+      ? trimmed.toUpperCase()
+      : trimmed
+          .split(" ")
+          .filter(isTruthy)
+          .map(word => word.charAt(0).toUpperCase())
+          .join("")
 
   return limit > 0 ? initials.slice(0, limit) : initials
 }
