@@ -482,17 +482,29 @@ Headers pass through. Tags go into the `X-SES-MESSAGE-TAGS` header, which SES re
 
 ## Chute
 
-Chute is a self-hosted email service that stores each email, sends it through SES and records its events. `createChuteTransport` hands each email to Chute's send route (`POST /v1/workspaces/{workspace}/emails`) with a workspace API key that holds the `send` scope:
+Chute is a self-hosted email service that stores each email, sends it through SES, records its events and keeps each reader's topic choices. `@underpin/email/chute` holds everything Chute-specific, so an app that never uses Chute never loads it. `createChute` takes the workspace once and gives the transport for the mailer and the client for a settings page:
 
 ```ts
-import { createChuteTransport } from "@underpin/email"
+import { createChute } from "@underpin/email/chute"
+import { createReactMailer } from "@underpin/email/react"
 
-const transport = createChuteTransport({
+const chute = createChute({
   url: env.CHUTE_URL,
   apiKey: env.CHUTE_API_KEY,
-  workspace: "openalternative",
+  workspace: "example",
+})
+
+export const mailer = createReactMailer({
+  transport: chute.transport,
+  from: "Example <mail@example.com>",
 })
 ```
+
+The key needs the `send` scope for the transport and the `contacts` scope for the client. `createChuteTransport` and `createChuteClient` take the same options for an app that needs only one. `createChuteTransport` is still exported from `@underpin/email` too.
+
+### Sending
+
+The transport hands each email to Chute's send route (`POST /v1/workspaces/{workspace}/emails`).
 
 Chute answers before SES sees the email, so `accepted` means Chute stored it and `messageId` is Chute's message id. An email Chute skips is `accepted` too, as a send to an address on SES's own suppression list is, and its `skipReason` says why: `suppressed`, `unsubscribed` from the topic, or `unknown` for a reason Chute did not name or this package does not know. `createEmailDelivery` records it as a `skipped` row with that reason, and the [job queue](#job-queue) does not run `onSent` for it. Chute's own retries, bounces and complaints show in Chute, not in the result.
 
@@ -507,6 +519,32 @@ A timeout (5 seconds per attempt, `timeoutMs`), a network error, a `429` or a `5
 An email a reader can turn off names its topic in `topic`, such as `reports`. Chute then skips it for a reader who left the topic, adds its own one-click `List-Unsubscribe` headers and fills `{{unsubscribe_url}}` in the bodies with the link to its unsubscribe page. The topic must exist in the Chute workspace, which needs a public domain for the link, or Chute answers `400` and the send resolves `invalid-message`. The SES and Mailpit transports ignore `topic`.
 
 Chute's send takes one To recipient, at most one reply-to, and no Cc, Bcc or custom headers. The transport refuses any other email with `invalid-message` before it makes a request. The one exception is a topic email's `List-Unsubscribe` and `List-Unsubscribe-Post` headers, such as `@underpin/notifications` adds: the transport leaves them out, since Chute writes its own. Tags have no field in Chute and are left out.
+
+### Topic choices
+
+The client reads and writes a reader's topic choices, so an app's settings page keeps its toggles while Chute stores them:
+
+```ts
+const preferences = await chute.getPreferences(user.email)
+// { "weekly-report": true, "product-updates": false }
+
+await chute.setPreference(user.email, "weekly-report", false)
+
+const link = await chute.getPreferencesUrl(user.email)
+```
+
+- **`getPreferences(email)`** resolves whether the reader gets each topic's emails, keyed by topic key. A reader Chute has no contact for gets each topic's default, and the read creates no contact.
+- **`setPreference(email, topic, subscribed)`** turns one topic on or off and resolves every topic's choice after the change.
+- **`getPreferencesUrl(email)`** resolves the reader's link to Chute's preferences page. The link never expires, and the same reader always gets the same link.
+
+Each call makes one attempt within `timeoutMs`, with no retries, and throws when it fails, so a settings page can show the failure and let the reader try again:
+
+| Error | When |
+| --- | --- |
+| `ChuteResubscribeError` | The reader complained or unsubscribed from everything. Only the reader can subscribe again, from the preferences page, so show the link from `getPreferencesUrl`. |
+| `ChuteError` | Anything else: a timeout, a network error, a refused key, an unknown topic, a workspace without a public domain, a server error or an answer without the expected shape. `status` holds the HTTP status when Chute answered. |
+
+`ChuteResubscribeError` extends `ChuteError`. Neither message quotes Chute's own, which may contain the reader's address.
 
 ## Transport
 
