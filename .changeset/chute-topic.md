@@ -1,0 +1,5 @@
+---
+"@underpin/email": minor
+---
+
+An email can name its subscription topic in `topic`. The Chute transport sends it, so Chute skips the email for a reader who left the topic and adds its own one-click unsubscribe headers. A topic email's `List-Unsubscribe` and `List-Unsubscribe-Post` headers, such as `@underpin/notifications` adds, are left out instead of refusing the email. The SES and Mailpit transports ignore `topic`.

@@ -64,7 +64,7 @@ if (!isSent(result)) {
 
 `isSent` returns `true` for `accepted` and `skipped`, so flows that need the email also work locally. `send` throws for `rejected` and `ambiguous`.
 
-Each recipient field (`to`, `cc`, `bcc`, and `replyTo`) accepts one address or an array. Supply `html`, `text`, or both. Use `tags` for SES message tags and `headers` for custom headers with string values. A message can set its own `replyTo` to override the default. `dedupeKey` names one email for a transport that stores emails, such as [Chute](#chute), and the SES and Mailpit transports ignore it.
+Each recipient field (`to`, `cc`, `bcc`, and `replyTo`) accepts one address or an array. Supply `html`, `text`, or both. Use `tags` for SES message tags and `headers` for custom headers with string values. A message can set its own `replyTo` to override the default. `dedupeKey` names one email for a transport that stores emails, such as [Chute](#chute), and `topic` names the subscription topic Chute checks. The SES and Mailpit transports ignore both.
 
 ## Addresses
 
@@ -502,7 +502,9 @@ A timeout (5 seconds per attempt, `timeoutMs`), a network error, a `429` or a `5
 | `400` or `413` | `rejected` with `invalid-message` |
 | `401`, `403` or `404` | `rejected` with `ses-rejected` and `providerCode` `chute-401`, `chute-403` or `chute-404`. Not retryable: check the key, its scope, the workspace and the sender's domain |
 
-Chute's send takes one To recipient, at most one reply-to, and no Cc, Bcc or custom headers. The transport refuses any other email with `invalid-message` before it makes a request. Tags have no field in Chute and are left out.
+An email a reader can turn off names its topic in `topic`, such as `reports`. Chute then skips it for a reader who left the topic, adds its own one-click `List-Unsubscribe` headers and fills `{{unsubscribe_url}}` in the bodies with the link to its unsubscribe page. The topic must exist in the Chute workspace, which needs a public domain for the link, or Chute answers `400` and the send resolves `invalid-message`. The SES and Mailpit transports ignore `topic`.
+
+Chute's send takes one To recipient, at most one reply-to, and no Cc, Bcc or custom headers. The transport refuses any other email with `invalid-message` before it makes a request. The one exception is a topic email's `List-Unsubscribe` and `List-Unsubscribe-Post` headers, such as `@underpin/notifications` adds: the transport leaves them out, since Chute writes its own. Tags have no field in Chute and are left out.
 
 ## Transport
 

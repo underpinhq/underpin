@@ -83,6 +83,10 @@ export interface EmailEnvelope<Recipient> {
   // Names one email for a transport that stores it, such as Chute: a repeated key returns the
   // first send instead of storing a second copy. SES and Mailpit ignore it.
   dedupeKey?: string
+  // The subscription topic of an email a reader can turn off, for a transport that checks it,
+  // such as Chute: it skips the email for a reader who left the topic and adds its own one-click
+  // unsubscribe headers. SES and Mailpit ignore it.
+  topic?: string
 }
 
 export interface HtmlEmail<Recipient> extends EmailEnvelope<Recipient> {
