@@ -23,11 +23,11 @@ const DEFAULT_TIMEOUT_MS = 5000
 
 const DEFAULT_DELAYS_MS = [1000, 3000, 6000]
 
-// Every message status but this one means Chute took the email. `skipped`, a suppressed or
-// unsubscribed recipient, counts as accepted, as a send to an address on SES's own suppression
-// list does, and carries Chute's reason so the app can log it.
+// Every message status but this one means Chute took the email.
 const FAILED_STATUS = "failed"
 
+// A suppressed or unsubscribed recipient. It counts as accepted, as a send to an address on SES's
+// own suppression list does, and carries Chute's reason so the app can log it.
 const SKIPPED_STATUS = "skipped"
 
 function getInvalidMessageFailure(message: string, httpStatusCode?: number): EmailSendResult {
