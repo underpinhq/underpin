@@ -233,6 +233,25 @@ describe("createNotifications", () => {
         )
       })
 
+      it("adds no RFC 8058 headers to an email with a Chute topic, since Chute adds its own", async () => {
+        const notifications = createTestNotifications()
+        const type = notifications.define({
+          id: "no-traffic",
+          category: "site-reports",
+          channels: {
+            email: (props: NoTrafficProps) => ({
+              subject: `No visits on ${props.domain} yet`,
+              text: "Check the tracking script.",
+              topic: "site-reports",
+            }),
+          },
+        })
+
+        await notifications.notify(type, input)
+
+        expect(sent[0]).toMatchObject({ topic: "site-reports", headers: {} })
+      })
+
       it.each([
         [
           "https://app.example.com/ws_1/settings/notifications",

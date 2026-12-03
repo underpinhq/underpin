@@ -244,6 +244,25 @@ The store never imports `@prisma/client`: it takes any object with the model's `
 
 The email channel also needs the delivery table from [`@underpin/email`](../email#prisma-store).
 
+## Chute store
+
+`createChutePreferenceStore` keeps the preferences in a [Chute](../email#chute) workspace instead of a table. Each category is a Chute topic with the same key, so the settings page, `notify` and the one-click links read and write the reader's choice in Chute. A reader who unsubscribed from a link in a Chute email sees the toggle off and can turn it back on in the app.
+
+```ts
+import { createChute } from "@underpin/email/chute"
+import { createChutePreferenceStore } from "@underpin/notifications"
+
+const chute = createChute({ url: env.CHUTE_URL, apiKey: env.CHUTE_API_KEY, workspace: "example" })
+
+const preferences = createChutePreferenceStore(chute, {
+  getEmail: async userId => (await db.user.findUniqueOrThrow({ where: { id: userId } })).email,
+})
+```
+
+Chute keys its contacts by email, so `getEmail` gives the reader's address for a user ID. Chute holds one email choice per topic, so `set` throws for another channel or a scope. A Chute failure throws from `notify`, `getPreferences` and `setPreference`, and turning a topic back on for a reader who complained or unsubscribed from everything throws `ChuteResubscribeError` from `@underpin/email/chute`.
+
+When the email's message carries a `topic`, the email channel adds no `List-Unsubscribe` headers: Chute adds its own one-click headers and its preferences link for the topic. Links sent before the switch keep working, since `handleUnsubscribe` still verifies their tokens and writes the choice to Chute.
+
 ## Adopting in an app
 
 1. Add the `NotificationPreference` model above and the `EmailDelivery` model from [`@underpin/email`](../email#prisma-store), and run a migration.

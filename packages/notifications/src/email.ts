@@ -6,10 +6,12 @@ import type {
 } from "./notifications.js"
 import { getUnsubscribeHeaders } from "./unsubscribe.js"
 
-// What any message the channel sends has: a recipient and, optionally, headers.
+// What any message the channel sends has: a recipient and, optionally, headers and a topic.
 export interface EmailChannelMessage {
   to: Addresses
   headers?: Readonly<Record<string, string>>
+  // The Chute topic, for a transport that sends it, such as Chute's.
+  topic?: string
 }
 
 // `createEmailDelivery` from `@underpin/email` fits as is. Any object with the same two methods
@@ -28,6 +30,7 @@ function toAddress({ email, name }: NotificationRecipient): Addresses {
 
 // The email channel. A notification type's `email` builder returns the message without `to`,
 // and the channel adds the recipient and, in an unsubscribable category, the one-click headers.
+// A message with a topic gets no headers, since Chute adds its own for the topic.
 export function createEmailChannel<Message extends EmailChannelMessage>(
   sender: EmailSender<Message>,
 ): NotificationChannel<EmailContent<Message>> {
@@ -35,7 +38,9 @@ export function createEmailChannel<Message extends EmailChannelMessage>(
     async deliver({ type, dedupeKey, recipient, content, links }) {
       const headers = {
         ...content.headers,
-        ...(links.unsubscribeUrl && getUnsubscribeHeaders(links.unsubscribeUrl)),
+        ...(links.unsubscribeUrl &&
+          content.topic === undefined &&
+          getUnsubscribeHeaders(links.unsubscribeUrl)),
       }
 
       // The content is the message without `to`, so adding it back gives a whole message.
