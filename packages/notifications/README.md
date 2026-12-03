@@ -244,6 +244,36 @@ The store never imports `@prisma/client`: it takes any object with the model's `
 
 The email channel also needs the delivery table from [`@underpin/email`](../email#prisma-store).
 
+## Chute store
+
+`createChutePreferenceStore` keeps the preferences in a [Chute](../email#chute) workspace instead of a table. Each category is a Chute topic with the same key, so the settings page, `notify` and the one-click links read and write the reader's choice in Chute. A reader who unsubscribed from a link in a Chute email sees the toggle off and can turn it back on in the app.
+
+```ts
+import { createChute } from "@underpin/email/chute"
+import { createChutePreferenceStore } from "@underpin/notifications"
+
+const chute = createChute({ url: env.CHUTE_URL, apiKey: env.CHUTE_API_KEY, workspace: "example" })
+
+const preferences = createChutePreferenceStore(chute, {
+  getEmail: async userId => (await db.user.findUniqueOrThrow({ where: { id: userId } })).email,
+})
+```
+
+Chute keys its contacts by email, so `getEmail` gives the reader's address for a user ID. When a reader changes their address, the app copies their choices to the new address, since Chute starts a new contact for it. Chute holds one email choice per topic, so `set` throws for another channel or a scope. A Chute failure throws from `notify`, `getPreferences` and `setPreference`, and turning a topic back on for a reader who complained or unsubscribed from everything throws `ChuteResubscribeError` from `@underpin/email/chute`.
+
+Create the email channel with `topics: true` so every email in an unsubscribable category carries the category as its Chute topic, and the email builders never name one:
+
+```ts
+const notifications = createNotifications({
+  categories,
+  channels: { email: createEmailChannel(emailDelivery, { topics: true }) },
+  preferences,
+  unsubscribe: { secret, url },
+})
+```
+
+A topic the content sets itself wins, and a category that cannot be turned off gets no topic. An email with a topic carries no `List-Unsubscribe` headers from this package: Chute adds its own one-click headers and its preferences link for the topic. Links sent before the switch keep working, since `handleUnsubscribe` still verifies their tokens and writes the choice to Chute.
+
 ## Adopting in an app
 
 1. Add the `NotificationPreference` model above and the `EmailDelivery` model from [`@underpin/email`](../email#prisma-store), and run a migration.
@@ -280,7 +310,7 @@ export const emailQueue = createEmailQueue<JobContext>({
 })
 ```
 
-A job of a listed template sends through `notify` with the job's dedupe key, so the reader's preference applies and the one-click headers are added. The recipient is the job's `userId` and `to`. A listed job without `userId` resolves `failed` with the code `missing-user-id`, which the queue logs and completes, since no retry adds a reader. Every other template sends through the queue's `delivery`. The queue's `onSent` still runs only for a delivered email, never for one the preference skipped.
+A job of a listed template sends through `notify` with the job's dedupe key, so the reader's preference applies and the one-click headers are added. With Chute, create the `email` channel with `createEmailChannel(emailDelivery, { topics: true })`: a listed job then carries its category as the topic and no one-click headers of its own. The recipient is the job's `userId` and `to`. A listed job without `userId` resolves `failed` with the code `missing-user-id`, which the queue logs and completes, since no retry adds a reader. Every other template sends through the queue's `delivery`. The queue's `onSent` still runs only for a delivered email, never for one the preference skipped.
 
 `content` receives the rendered message, the links and the job, and returns the message to send. `preferencesUrl` gives one job's preferences page, without the token, or `undefined` for none. `queueNotifications.types` maps each listed `emailType` to its notification type, such as to list the categories a settings page shows.
 

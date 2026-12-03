@@ -1,5 +1,13 @@
 export { createEmailChannel } from "./email.js"
-export type { EmailChannelMessage, EmailContent, EmailSender } from "./email.js"
+export type {
+  EmailChannelMessage,
+  EmailChannelOptions,
+  EmailContent,
+  EmailSender,
+} from "./email.js"
+
+export { createChutePreferenceStore } from "./chute.js"
+export type { ChutePreferenceClient, ChutePreferenceStoreOptions } from "./chute.js"
 
 export { createNotifications } from "./notifications.js"
 export type {
