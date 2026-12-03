@@ -95,6 +95,77 @@ describe("Form fields", () => {
     await view.unmount()
   })
 
+  test("a checkbox group keeps the options' order and shows its error", async () => {
+    const { Form, useAppForm } = await loadForm()
+    const { act } = await import("react")
+    let submitted: string[] = []
+
+    function Scopes() {
+      const form = useAppForm({
+        defaultValues: { scopes: [] as string[] },
+        validators: {
+          onSubmit: ({ value }) =>
+            value.scopes.length ? undefined : { fields: { scopes: "Pick at least one." } },
+        },
+        onSubmit: ({ value }) => {
+          submitted = value.scopes
+        },
+      })
+
+      return (
+        <Form form={form} aria-label="Key scopes">
+          <form.AppField name="scopes">
+            {field => (
+              <field.CheckboxGroupField
+                label="Scopes"
+                options={[
+                  { value: "send", label: "Send" },
+                  { value: "admin", label: "Admin", description: "Manage the keys." },
+                ]}
+              />
+            )}
+          </form.AppField>
+        </Form>
+      )
+    }
+
+    const view = await render(<Scopes />)
+    // Every query stays inside this form, so a page another test left behind cannot answer.
+    const scope = document.querySelector<HTMLFormElement>('form[aria-label="Key scopes"]')
+    if (!scope) throw new Error("No form")
+
+    async function submitScopes() {
+      await act(async () => {
+        scope?.requestSubmit()
+        await new Promise(resolve => setTimeout(resolve, 20))
+      })
+    }
+
+    await submitScopes()
+
+    const boxes = [...scope.querySelectorAll<HTMLElement>('[role="checkbox"]')]
+    const fieldset = scope.querySelector("fieldset")
+    const message = document.getElementById(fieldset?.getAttribute("aria-describedby") ?? "")
+    // Only a legend that comes first names its fieldset.
+    expect(fieldset?.firstElementChild?.tagName).toBe("LEGEND")
+    expect(boxes[0]?.getAttribute("aria-invalid")).toBe("true")
+    expect(message?.textContent).toBe("Pick at least one.")
+    expect(document.activeElement).toBe(boxes[0] ?? null)
+
+    // Ticked out of order, so the value shows the options' order rather than the clicks'.
+    const labels = [...scope.querySelectorAll("fieldset label")]
+    for (const label of [labels[1], labels[0]]) {
+      await act(async () => {
+        label?.dispatchEvent(new MouseEvent("click", { bubbles: true }))
+        await new Promise(resolve => setTimeout(resolve, 0))
+      })
+    }
+    await submitScopes()
+    await view.unmount()
+
+    expect(submitted).toEqual(["send", "admin"])
+  })
+
   test("an unpicked radio-card field shows its error and focuses a card", async () => {
     const { Form, useAppForm } = await loadForm()
 
