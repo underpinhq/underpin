@@ -273,6 +273,19 @@ export function createEmailDelivery<Message extends { to: Addresses }>({
     claimed: EmailDeliveryRecord,
     result: MailerSendResult,
   ): Promise<EmailDeliveryResult> {
+    // A transport that checks subscriptions took the email and will never send it, so the row
+    // ends skipped with the transport's reason, and `onSent` does not run.
+    if (result.status === "accepted" && result.skipReason) {
+      const delivery = await finish(claimed, {
+        status: "skipped",
+        reason: result.skipReason,
+        providerMessageId: result.messageId,
+        error: null,
+      })
+
+      return { status: "skipped", delivery }
+    }
+
     if (result.status === "accepted") {
       const delivery = await finish(claimed, {
         status: "sent",

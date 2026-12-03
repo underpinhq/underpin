@@ -64,7 +64,7 @@ if (!isSent(result)) {
 
 `isSent` returns `true` for `accepted` and `skipped`, so flows that need the email also work locally. `send` throws for `rejected` and `ambiguous`.
 
-Each recipient field (`to`, `cc`, `bcc`, and `replyTo`) accepts one address or an array. Supply `html`, `text`, or both. Use `tags` for SES message tags and `headers` for custom headers with string values. A message can set its own `replyTo` to override the default. `dedupeKey` names one email for a transport that stores emails, such as [Chute](#chute), and the SES and Mailpit transports ignore it.
+Each recipient field (`to`, `cc`, `bcc`, and `replyTo`) accepts one address or an array. Supply `html`, `text`, or both. Use `tags` for SES message tags and `headers` for custom headers with string values. A message can set its own `replyTo` to override the default. `dedupeKey` names one email for a transport that stores emails, such as [Chute](#chute), and `topic` names the subscription topic Chute checks. The SES and Mailpit transports ignore both.
 
 ## Addresses
 
@@ -145,7 +145,7 @@ if (result.status === "retry") {
 | Status | Meaning | Row |
 | --- | --- | --- |
 | `sent` | The transport accepted the email. | `sent`, with `providerMessageId` (the SES message ID) and `sentAt` |
-| `skipped` | The mailer runs with `dryRun`, or `skip` recorded the email. | `skipped`, with a `reason` |
+| `skipped` | The mailer runs with `dryRun`, `skip` recorded the email, or the transport took it with a `skipReason`, such as [Chute](#chute) for an unsubscribed reader. | `skipped`, with a `reason` (`dry-run`, the reason `skip` got, or the `skipReason`). A transport's skip keeps its `providerMessageId` |
 | `duplicate` | An earlier call with the key already sent or skipped the email. Nothing is sent. | Unchanged |
 | `failed` | The transport refused the email for good. A later `send` with the same key tries again. When the message has no valid recipient, no row is written and `delivery` is unset. | `failed`, with the `error` code |
 | `retry` | The send failed with a retryable error (see [Retries](#retries)), or another call is sending the same email now. | `pending`, with the `error` code, ready for the next run |
@@ -373,7 +373,7 @@ Each job resolves one of these, through the delivery table's statuses:
 | `retry` | Runs `onRetry`, then throws an `EmailRetryError`, so pg-boss runs it again. When the send threw, the error holds it as `cause` and adds its message. On the last attempt it runs `onFailed` instead, and pg-boss marks the job failed. |
 | `failed` | Runs `onFailed`, then completes. A retry would fail the same way. |
 | No queued email in the payload | Logs an error and completes. A retry would read the same payload. |
-| `skipped`, or `duplicate` of a skipped row | Completes. Nothing was sent. |
+| `skipped`, or `duplicate` of a skipped row | Completes. Nothing was sent, including an email Chute took and skipped. |
 
 `onSent` never runs for a failed or skipped email. When it throws, the job retries, and the next run resolves `duplicate` and calls `onSent` again, so keep it idempotent. A throw from `onFailed` is logged and never retries the job, so a refused email is never sent again. After the last attempt of a retryable failure, the delivery row stays `pending`. Query those rows for stuck emails.
 
@@ -404,6 +404,8 @@ createEmailQueue({
 Changing the format for a live queue changes every key, so an email already sent under the old key sends again.
 
 **Retries.** The queue's retry options (`emailQueue.retryOptions`) default to six retries a minute apart and doubling, with each run expiring after 15 minutes. pg-boss jitters each wait between half and all of its nominal length, so the retries span 63 to 126 minutes. The shortest span must exceed the delivery helper's `staleAfterMs`, or a row a crashed worker left `sending` uses up every retry. `createEmailQueue` raises the delay to fit a longer `retry.staleAfterMs`, and throws a `RangeError` for a `retry.retryDelay` that is too short. `emailQueue.retryWindow.maxLifetimeMs` is the longest a job can live (231 minutes with the defaults). A claim that waits for an email's outcome, such as a "notified" flag, must outlast it.
+
+**Topics.** Pass `topic` to `enqueue` or `createJob` for an email a reader can turn off, and the job carries it to the message it sends, for a transport that checks it, such as [Chute](#chute). A `send` hook gets it on the content and may set its own, as a notification router does with the reader's category.
 
 **Payload changes.** Jobs an older release queued may still run after a deploy. Give a new payload format a new queue `name`, such as `email.send.v2`, and keep the old worker until its queue drains. A job whose template the running release does not know throws, so it retries until a release that knows it picks it up.
 
@@ -492,17 +494,19 @@ const transport = createChuteTransport({
 })
 ```
 
-Chute answers before SES sees the email, so `accepted` means Chute stored it and `messageId` is Chute's message id. An email Chute skips for a suppressed recipient is `accepted` too, as a send to an address on SES's own suppression list is. Chute's own retries, bounces and complaints show in Chute, not in the result.
+Chute answers before SES sees the email, so `accepted` means Chute stored it and `messageId` is Chute's message id. An email Chute skips is `accepted` too, as a send to an address on SES's own suppression list is, and its `skipReason` says why: `suppressed`, `unsubscribed` from the topic, or `unknown` for a reason Chute did not name or this package does not know. `createEmailDelivery` records it as a `skipped` row with that reason, and the [job queue](#job-queue) does not run `onSent` for it. Chute's own retries, bounces and complaints show in Chute, not in the result.
 
 A timeout (5 seconds per attempt, `timeoutMs`), a network error, a `429` or a `5xx` is tried again after 1, 3 and 6 seconds (`delaysMs`). Every attempt carries the same dedupe key: the message's `dedupeKey`, or a key the transport makes for that one send. Chute stores one email per key and answers a repeated key with the first email, so these retries never store a second copy. A later send of the same email, from `sendWithRetry` or a job queue, is stored once only when it passes the same `dedupeKey`. `createEmailDelivery` passes the row's `dedupeKey`, so its sends and the queue's retries keep one copy. When the retries run out, a `429` resolves `rejected` with the `throttled` code and anything else `ambiguous` with `send-unconfirmed`, so the mailer's `send` throws and `trySend` resolves the failure.
 
 | Chute answers | Result |
 | --- | --- |
-| `202` with the message | `accepted`, or `rejected` with `ses-rejected` when the message is already `failed` |
+| `202` with the message | `accepted` (with `skipReason` when Chute skipped it), or `rejected` with `ses-rejected` when the message is already `failed` |
 | `400` or `413` | `rejected` with `invalid-message` |
 | `401`, `403` or `404` | `rejected` with `ses-rejected` and `providerCode` `chute-401`, `chute-403` or `chute-404`. Not retryable: check the key, its scope, the workspace and the sender's domain |
 
-Chute's send takes one To recipient, at most one reply-to, and no Cc, Bcc or custom headers. The transport refuses any other email with `invalid-message` before it makes a request. Tags have no field in Chute and are left out.
+An email a reader can turn off names its topic in `topic`, such as `reports`. Chute then skips it for a reader who left the topic, adds its own one-click `List-Unsubscribe` headers and fills `{{unsubscribe_url}}` in the bodies with the link to its unsubscribe page. The topic must exist in the Chute workspace, which needs a public domain for the link, or Chute answers `400` and the send resolves `invalid-message`. The SES and Mailpit transports ignore `topic`.
+
+Chute's send takes one To recipient, at most one reply-to, and no Cc, Bcc or custom headers. The transport refuses any other email with `invalid-message` before it makes a request. The one exception is a topic email's `List-Unsubscribe` and `List-Unsubscribe-Post` headers, such as `@underpin/notifications` adds: the transport leaves them out, since Chute writes its own. Tags have no field in Chute and are left out.
 
 ## Transport
 

@@ -1,6 +1,6 @@
 import { setTimeout } from "node:timers/promises"
 import { parseAddress, toAddressList } from "./address.js"
-import type { EmailMessage, EmailSendResult, EmailTransport } from "./index.js"
+import type { EmailMessage, EmailSendResult, EmailSkipReason, EmailTransport } from "./index.js"
 import { isRecord } from "./internal.js"
 
 export interface ChuteTransportOptions {
@@ -23,9 +23,12 @@ const DEFAULT_TIMEOUT_MS = 5000
 
 const DEFAULT_DELAYS_MS = [1000, 3000, 6000]
 
-// Every message status but this one means Chute took the email. `skipped`, a suppressed
-// recipient, counts as accepted, as a send to an address on SES's own suppression list does.
+// Every message status but this one means Chute took the email.
 const FAILED_STATUS = "failed"
+
+// A suppressed or unsubscribed recipient. It counts as accepted, as a send to an address on SES's
+// own suppression list does, and carries Chute's reason, which ends a delivery row as skipped.
+const SKIPPED_STATUS = "skipped"
 
 function getInvalidMessageFailure(message: string, httpStatusCode?: number): EmailSendResult {
   return {
@@ -49,6 +52,26 @@ function getUnconfirmed(httpStatusCode?: number): EmailSendResult {
   }
 }
 
+const SKIP_REASONS: readonly EmailSkipReason[] = ["suppressed", "unsubscribed"]
+
+// Chute's reason for a skip, or `unknown` for one it did not name or a newer Chute added.
+function findSkipReason(value: unknown): EmailSkipReason {
+  return SKIP_REASONS.find(reason => reason === value) ?? "unknown"
+}
+
+// The RFC 8058 headers a notification library adds to an email a reader can turn off. Chute
+// writes its own for a topic send, pointing at its own unsubscribe page, so a topic email's copies
+// are left out rather than refused.
+const ONE_CLICK_HEADERS = new Set(["list-unsubscribe", "list-unsubscribe-post"])
+
+// The headers Chute would have to carry: every header but a topic email's one-click pair.
+function getCustomHeaderNames(message: EmailMessage) {
+  const names = Object.keys(message.headers ?? {})
+  if (message.topic === undefined) return names
+
+  return names.filter(name => !ONE_CLICK_HEADERS.has(name.toLowerCase()))
+}
+
 // Chute's send takes one recipient, one reply-to and no extra headers. An email it cannot carry
 // is refused here, before any request, rather than sent without a part the caller set.
 function findUnsupportedPart(message: EmailMessage): string | undefined {
@@ -64,15 +87,19 @@ function findUnsupportedPart(message: EmailMessage): string | undefined {
     return "at most one reply-to"
   }
 
-  if (Object.keys(message.headers ?? {}).length > 0) {
+  if (getCustomHeaderNames(message).length > 0) {
     return "no custom headers"
+  }
+
+  if (message.topic === "") {
+    return "a topic key, if any"
   }
 
   return
 }
 
 // The body `POST /v1/workspaces/{workspace}/emails` takes. Chute refuses a field it does not
-// read, so only these are sent. `to` is the bare address, and tags have no field.
+// read, so only these are sent. `to` is the bare address, and tags and headers have no field.
 function toChutePayload(message: EmailMessage, dedupeKey: string): Record<string, unknown> {
   const [to = ""] = toAddressList(message.to) ?? []
   const [replyTo] = toAddressList(message.replyTo) ?? []
@@ -85,6 +112,7 @@ function toChutePayload(message: EmailMessage, dedupeKey: string): Record<string
     ...(message.html !== undefined && { html: message.html }),
     ...(message.text !== undefined && { text: message.text }),
     dedupeKey,
+    ...(message.topic !== undefined && { topic: message.topic }),
   }
 }
 
@@ -106,6 +134,10 @@ async function readSuccessResponse(response: Response): Promise<EmailSendResult>
       status: "rejected",
       error: { code: "ses-rejected", message: "Chute marked the email failed." },
     }
+  }
+
+  if (body.status === SKIPPED_STATUS) {
+    return { status: "accepted", messageId: body.id, skipReason: findSkipReason(body.skipReason) }
   }
 
   return { status: "accepted", messageId: body.id }

@@ -123,12 +123,35 @@ describe("createChuteTransport", () => {
     ])
   })
 
-  it("accepts an email Chute skipped for a suppressed recipient", async () => {
-    responses = [{ status: 202, body: { id: "msg_2", status: "skipped" } }]
+  it("accepts an email Chute skipped, with the reason it gave", async () => {
+    responses = [
+      { status: 202, body: { id: "msg_2", status: "skipped", skipReason: "unsubscribed" } },
+    ]
 
     expect(await createTransport().send(message)).toEqual({
       status: "accepted",
       messageId: "msg_2",
+      skipReason: "unsubscribed",
+    })
+  })
+
+  it("accepts a skipped email without a reason as skipped for an unknown reason", async () => {
+    responses = [{ status: 202, body: { id: "msg_2", status: "skipped", skipReason: null } }]
+
+    expect(await createTransport().send(message)).toEqual({
+      status: "accepted",
+      messageId: "msg_2",
+      skipReason: "unknown",
+    })
+  })
+
+  it("reads a skip reason it does not know as unknown", async () => {
+    responses = [{ status: 202, body: { id: "msg_2", status: "skipped", skipReason: "bounced" } }]
+
+    expect(await createTransport().send(message)).toEqual({
+      status: "accepted",
+      messageId: "msg_2",
+      skipReason: "unknown",
     })
   })
 
@@ -252,6 +275,68 @@ describe("createChuteTransport", () => {
       error: { code: "invalid-message", message: `Chute sends emails with ${reason}.` },
     })
     expect(requests).toHaveLength(0)
+  })
+
+  it("sends the topic, so Chute checks the reader's subscription", async () => {
+    await createTransport().send({ ...message, topic: "weekly-report" })
+
+    expect(requests[0]?.body).toMatchObject({ topic: "weekly-report" })
+  })
+
+  it("sends no topic field for an email without one", async () => {
+    await createTransport().send(message)
+
+    expect(requests[0]?.body).not.toHaveProperty("topic")
+  })
+
+  it("leaves out the one-click headers of a topic email, as Chute adds its own", async () => {
+    const result = await createTransport().send({
+      ...message,
+      topic: "weekly-report",
+      headers: {
+        "list-unsubscribe": "<https://example.com/u>",
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+      },
+    })
+
+    expect(result).toEqual({ status: "accepted", messageId: "msg_1" })
+    expect(requests[0]?.body).not.toHaveProperty("headers")
+  })
+
+  it("refuses any other header on a topic email before any request", async () => {
+    const result = await createTransport().send({
+      ...message,
+      topic: "weekly-report",
+      headers: { "List-Unsubscribe": "<https://example.com/u>", "X-Campaign": "spring" },
+    })
+
+    expect(result).toEqual({
+      status: "rejected",
+      error: { code: "invalid-message", message: "Chute sends emails with no custom headers." },
+    })
+    expect(requests).toHaveLength(0)
+  })
+
+  it("refuses an empty topic before any request", async () => {
+    const result = await createTransport().send({ ...message, topic: "" })
+
+    expect(result).toEqual({
+      status: "rejected",
+      error: { code: "invalid-message", message: "Chute sends emails with a topic key, if any." },
+    })
+    expect(requests).toHaveLength(0)
+  })
+
+  it("passes a topic from the mailer to Chute", async () => {
+    const mailer = createReactMailer({
+      transport: createTransport(),
+      from: "reports@example.com",
+      logger: { info: () => {}, warn: () => {} },
+    })
+
+    await mailer.send({ to: "reader@example.net", subject: "Hi", text: "Hi", topic: "alerts" })
+
+    expect(requests[0]?.body).toMatchObject({ topic: "alerts" })
   })
 
   it("feeds the mailer's send and trySend", async () => {

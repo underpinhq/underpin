@@ -83,6 +83,10 @@ export interface EmailEnvelope<Recipient> {
   // Names one email for a transport that stores it, such as Chute: a repeated key returns the
   // first send instead of storing a second copy. SES and Mailpit ignore it.
   dedupeKey?: string
+  // The subscription topic of an email a reader can turn off, for a transport that checks it,
+  // such as Chute: it skips the email for a reader who left the topic and adds its own one-click
+  // unsubscribe headers. SES and Mailpit ignore it.
+  topic?: string
 }
 
 export interface HtmlEmail<Recipient> extends EmailEnvelope<Recipient> {
@@ -115,8 +119,13 @@ export interface EmailErrorDetails {
   providerCode?: string
 }
 
+// Why a transport that checks subscriptions, such as Chute, took an email and will never send it.
+// `unknown` stands for a reason the transport did not name or this package does not know.
+export type EmailSkipReason = "suppressed" | "unsubscribed" | "unknown"
+
 export type EmailSendResult =
-  | { status: "accepted"; messageId: string }
+  // `skipReason` is set when the transport took the email and will never send it.
+  | { status: "accepted"; messageId: string; skipReason?: EmailSkipReason }
   | { status: "rejected" | "ambiguous"; error: EmailErrorDetails }
 
 export interface EmailTransport {

@@ -205,6 +205,40 @@ describe("createEmailQueue", () => {
       expect(calls[0]).toEqual(["update", { heartbeatSeconds: 30, ...queue.retryOptions }])
     })
 
+    it("carries a job's topic into the message it sends", async () => {
+      const queue = createTestQueue()
+      const job = queue.createJob(
+        Reminder,
+        { domain: "example.net" },
+        { to: "reader@example.net", occasion: "sub_1", topic: "reminders" },
+      )
+
+      await queue.handle(job)
+
+      expect(job.topic).toBe("reminders")
+      expect(sent[0]?.topic).toBe("reminders")
+    })
+
+    it("hands the send hook content with the job's topic", async () => {
+      const topics: (string | undefined)[] = []
+      const queue = createTestQueue({
+        send: (_email, content) => {
+          topics.push(content.topic)
+          return Promise.resolve({ status: "sent" })
+        },
+      })
+
+      await queue.handle({ ...createReminderJob(), topic: "reminders" })
+
+      expect(topics).toEqual(["reminders"])
+    })
+
+    it("sends no topic for a job without one", async () => {
+      await createTestQueue().handle(createReminderJob())
+
+      expect(sent[0]).not.toHaveProperty("topic")
+    })
+
     it("sends through the send hook when it returns an outcome", async () => {
       const routed: string[] = []
       const queue = createTestQueue({
@@ -319,6 +353,14 @@ describe("createEmailQueue", () => {
       expect(sent).toEqual([])
     })
 
+    it("logs and completes a job whose topic is not a string", async () => {
+      const outcome = await createTestQueue().handle({ ...createReminderJob(), topic: 7 })
+
+      expect(outcome).toBeUndefined()
+      expect(logs).toEqual([["Email job holds no queued email", { queue: "email.send" }]])
+      expect(sent).toEqual([])
+    })
+
     it("throws for a job whose type no template has, so a newer release can retry it", async () => {
       const job = { ...createReminderJob(), type: "renamed" }
 
@@ -369,6 +411,15 @@ describe("createEmailQueue", () => {
       }).handle(job)
 
       expect([duplicate?.status, skipped?.status]).toEqual(["duplicate", "skipped"])
+      expect(effects).toEqual([])
+    })
+
+    it("never runs onSent for an email the transport took and skipped", async () => {
+      results = [{ status: "accepted", messageId: "chute-message-id", skipReason: "unsubscribed" }]
+
+      const outcome = await createTestQueue().handle(createReminderJob())
+
+      expect(outcome?.status).toBe("skipped")
       expect(effects).toEqual([])
     })
 

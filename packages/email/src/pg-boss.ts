@@ -18,6 +18,8 @@ export interface QueuedEmail<Context = unknown> {
   dedupeKey: string
   // The reader a preference belongs to, for a notification `send` hook.
   userId?: string
+  // The subscription topic, for a transport that checks it, such as Chute.
+  topic?: string
   // App data the hooks read, such as the effect `onSent` applies. Stored as JSON too.
   context?: Context
 }
@@ -28,6 +30,8 @@ export interface QueuedEmailContent {
   react: ReactElement
   tags: { type: string }
   replyTo?: Address
+  // The job's topic. A `send` hook may set one for the email it sends.
+  topic?: string
 }
 
 export interface QueuedEmailMessage extends QueuedEmailContent {
@@ -86,6 +90,8 @@ export type EnqueueEmailOptions<Context = unknown> = DedupeOptions & {
   subject?: string
   replyTo?: Address
   userId?: string
+  // The subscription topic, for a transport that checks it, such as Chute.
+  topic?: string
   context?: Context
 }
 
@@ -332,7 +338,8 @@ function isQueuedEmail(value: unknown): value is QueuedEmail<unknown> {
     typeof value.subject === "string" &&
     typeof value.dedupeKey === "string" &&
     (value.replyTo === undefined || isAddress(value.replyTo)) &&
-    (value.userId === undefined || typeof value.userId === "string")
+    (value.userId === undefined || typeof value.userId === "string") &&
+    (value.topic === undefined || typeof value.topic === "string")
   )
 }
 
@@ -527,6 +534,7 @@ export function createEmailQueue<Context = undefined>({
       react: createTemplateElement(template, email.props),
       tags: { type: email.type },
       ...(email.replyTo !== undefined && { replyTo: email.replyTo }),
+      ...(email.topic !== undefined && { topic: email.topic }),
     }
 
     const outcome =
