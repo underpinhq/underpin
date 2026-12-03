@@ -634,13 +634,14 @@ function ComboboxContent({
  * fixed cap that keeps the list scrolling inside whatever surface holds it. A Popover's own
  * positioner does set the variable, and it reaches a list inside the popover: give that list a
  * `max-h` of its own, or it grows to the whole room and the popover overflows it by the height
- * of everything else it holds.
+ * of everything else it holds. With nothing to show it drops its padding, so the empty state
+ * beside it centres in the popup.
  */
 function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
   return (
     <ComboboxPrimitive.List
       className={cn(
-        "max-h-[var(--available-height,18rem)] overflow-y-auto overscroll-contain p-1",
+        "max-h-[var(--available-height,18rem)] overflow-y-auto overscroll-contain p-1 empty:p-0",
         className,
       )}
       {...props}
@@ -649,8 +650,8 @@ function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
 }
 
 /**
- * One option. `prefix` leads the label with a glyph that tells the row apart at a glance;
- * `suffix` fills the trailing edge, for the count or shortcut that belongs to the row rather
+ * One option. `prefix` leads the label with a glyph that tells the row apart at a glance,
+ * 16px unless the glyph carries a `size-*` class of its own; `suffix` fills the trailing edge, for the count or shortcut that belongs to the row rather
  * than to its label. The selected option ends in a check, as in a `Select`.
  */
 function ComboboxItem({
@@ -668,8 +669,9 @@ function ComboboxItem({
       className={cn(popupItemClasses, "group/choice w-full gap-2 px-2", className)}
       {...props}
     >
+      {/* The default size sits in `:where()`, so a `size-*` class on the glyph itself wins. */}
       {prefix != null && (
-        <span className="flex shrink-0 text-ink-muted [&>svg]:size-4">{prefix}</span>
+        <span className="flex shrink-0 text-ink-muted [:where(&>svg)]:size-4">{prefix}</span>
       )}
       {/* Truncation belongs on a child: `text-overflow` has no effect on a flex container,
           so the same classes on the item itself clip a long label without an ellipsis. */}
@@ -700,6 +702,8 @@ interface ComboboxCreateItemProps extends Omit<
 > {
   /** The option `findComboboxCreateOption` built for the typed term. */
   value: ComboboxCreateOption
+  /** The glyph that leads the row. Defaults to a plus. */
+  prefix?: ReactNode
   /** The row's label. Defaults to "Create" and the term in quotes. */
   children?: ReactNode
 }
@@ -708,9 +712,14 @@ interface ComboboxCreateItemProps extends Omit<
  * The row that creates the typed term, led by a plus. Render it for the create option where the
  * list renders its items, so it takes its place in the keyboard order.
  */
-function ComboboxCreateItem({ value, children, ...props }: ComboboxCreateItemProps) {
+function ComboboxCreateItem({
+  value,
+  prefix = <PlusIcon />,
+  children,
+  ...props
+}: ComboboxCreateItemProps) {
   return (
-    <ComboboxItem value={value} prefix={<PlusIcon />} {...props}>
+    <ComboboxItem value={value} prefix={prefix} {...props}>
       {children ?? `Create “${value.create}”`}
     </ComboboxItem>
   )
