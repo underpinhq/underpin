@@ -1,5 +1,11 @@
 # @underpin/ui
 
+## 2.21.0
+
+### Minor Changes
+
+- `ComboboxSearch` is a new part for the top of a `ComboboxContent`: a borderless search line with a search glyph and a hairline under it, as in a command menu. `ComboboxTrigger` takes `variant="button"`, which drops its field box and chevron and takes the look of the element `render` gives, so `render={<Button />}` opens the list from a button such as "Add tools", with the popup anchored to it. The default `variant="field"` is unchanged. Escape closes that popup and keeps the value.
+
 ## 2.20.0
 
 ### Minor Changes
