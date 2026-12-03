@@ -9,6 +9,7 @@ import {
 import {
   createEmailChannel,
   createNotifications,
+  type EmailChannelOptions,
   createUnsubscribeToken,
   type NotificationChannel,
   type NotificationChannels,
@@ -136,12 +137,13 @@ describe("createNotifications", () => {
       NotificationChannels,
       typeof categories
     >["isUndeliverable"],
+    channelOptions?: EmailChannelOptions,
   ) {
     const delivery = createEmailDelivery({ mailer, store: createMemoryDeliveryStore(deliveries) })
 
     return createNotifications({
       categories,
-      channels: { email: createEmailChannel(delivery) },
+      channels: { email: createEmailChannel(delivery, channelOptions) },
       preferences: createMemoryPreferenceStore(preferenceRows),
       unsubscribe: {
         secret,
@@ -250,6 +252,47 @@ describe("createNotifications", () => {
         await notifications.notify(type, input)
 
         expect(sent[0]).toMatchObject({ topic: "site-reports", headers: {} })
+      })
+
+      it("names an unsubscribable category's email with its topic when topics are on", async () => {
+        const notifications = createTestNotifications(undefined, undefined, undefined, {
+          topics: true,
+        })
+
+        await notifications.notify(defineNoTraffic(notifications), input)
+
+        expect(sent[0]).toMatchObject({ topic: "site-reports", headers: {} })
+      })
+
+      it("keeps the content's own topic when topics are on", async () => {
+        const notifications = createTestNotifications(undefined, undefined, undefined, {
+          topics: true,
+        })
+        const type = notifications.define({
+          id: "no-traffic",
+          category: "site-reports",
+          channels: {
+            email: () => ({ subject: "No visits", text: "No visits.", topic: "reports" }),
+          },
+        })
+
+        await notifications.notify(type, input)
+
+        expect(sent[0]?.topic).toBe("reports")
+      })
+
+      it("sends a category that cannot be turned off without a topic when topics are on", async () => {
+        const notifications = createTestNotifications(undefined, undefined, undefined, {
+          topics: true,
+        })
+
+        await notifications.notify(defineReceipt(notifications), {
+          ...input,
+          props: { amount: "$9" },
+        })
+
+        expect(sent[0]?.topic).toBeUndefined()
+        expect(sent[0]?.headers).toEqual({})
       })
 
       it.each([

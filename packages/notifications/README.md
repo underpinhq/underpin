@@ -259,9 +259,20 @@ const preferences = createChutePreferenceStore(chute, {
 })
 ```
 
-Chute keys its contacts by email, so `getEmail` gives the reader's address for a user ID. Chute holds one email choice per topic, so `set` throws for another channel or a scope. A Chute failure throws from `notify`, `getPreferences` and `setPreference`, and turning a topic back on for a reader who complained or unsubscribed from everything throws `ChuteResubscribeError` from `@underpin/email/chute`.
+Chute keys its contacts by email, so `getEmail` gives the reader's address for a user ID. When a reader changes their address, the app copies their choices to the new address, since Chute starts a new contact for it. Chute holds one email choice per topic, so `set` throws for another channel or a scope. A Chute failure throws from `notify`, `getPreferences` and `setPreference`, and turning a topic back on for a reader who complained or unsubscribed from everything throws `ChuteResubscribeError` from `@underpin/email/chute`.
 
-When the email's message carries a `topic`, the email channel adds no `List-Unsubscribe` headers: Chute adds its own one-click headers and its preferences link for the topic. Links sent before the switch keep working, since `handleUnsubscribe` still verifies their tokens and writes the choice to Chute.
+Create the email channel with `topics: true` so every email in an unsubscribable category carries the category as its Chute topic, and the email builders never name one:
+
+```ts
+const notifications = createNotifications({
+  categories,
+  channels: { email: createEmailChannel(emailDelivery, { topics: true }) },
+  preferences,
+  unsubscribe: { secret, url },
+})
+```
+
+A topic the content sets itself wins, and a category that cannot be turned off gets no topic. An email with a topic carries no `List-Unsubscribe` headers from this package: Chute adds its own one-click headers and its preferences link for the topic. Links sent before the switch keep working, since `handleUnsubscribe` still verifies their tokens and writes the choice to Chute.
 
 ## Adopting in an app
 

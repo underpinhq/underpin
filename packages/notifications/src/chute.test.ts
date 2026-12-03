@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "bun:test"
-import { createChuteClient } from "@underpin/email/chute"
+import { ChuteError, ChuteResubscribeError, createChuteClient } from "@underpin/email/chute"
 import {
   type ChutePreferenceClient,
   createChutePreferenceStore,
@@ -31,14 +31,17 @@ const categories = [
 describe("createChutePreferenceStore", () => {
   let topics: Record<string, boolean>
   let calls: unknown[][]
+  let failure: Error | undefined
 
   const client: ChutePreferenceClient = {
     async getPreferences(email) {
       calls.push(["get", email])
+      if (failure) throw failure
       return { ...topics }
     },
     async setPreference(email, topic, subscribed) {
       calls.push(["set", email, topic, subscribed])
+      if (failure) throw failure
       topics[topic] = subscribed
       return { ...topics }
     },
@@ -51,6 +54,7 @@ describe("createChutePreferenceStore", () => {
   beforeEach(() => {
     topics = { "weekly-report": true, "product-updates": false }
     calls = []
+    failure = undefined
   })
 
   it("lists each topic as the email preference for every scope", async () => {
@@ -98,7 +102,7 @@ describe("createChutePreferenceStore", () => {
   })
 
   describe("with createNotifications", () => {
-    function createTestNotifications() {
+    function createTestNotifications(preferences = store) {
       return createNotifications({
         categories,
         channels: {
@@ -107,7 +111,7 @@ describe("createChutePreferenceStore", () => {
             skip: async () => ({ status: "skipped" }),
           },
         },
-        preferences: store,
+        preferences,
         unsubscribe: { secret, url: "https://app.example.com/api/unsubscribe" },
       })
     }
@@ -136,6 +140,57 @@ describe("createChutePreferenceStore", () => {
 
       expect(result).toEqual({ status: "unsubscribed", target })
       expect(topics["weekly-report"]).toBe(false)
+    })
+
+    it("turns off every topic in Chute on unsubscribeAll", async () => {
+      topics = { "weekly-report": true, "product-updates": true }
+
+      await createTestNotifications().unsubscribeAll("user_1")
+
+      expect(topics).toEqual({ "weekly-report": false, "product-updates": false })
+    })
+
+    it("throws from notify and getPreferences when Chute fails, so the job retries", async () => {
+      const notifications = createTestNotifications()
+      const type = notifications.define({
+        id: "weekly",
+        category: "weekly-report",
+        channels: { email: () => ({}) as never },
+      })
+      failure = new ChuteError("Chute did not answer.")
+
+      const recipient = { userId: "user_1", email: "reader@example.net" }
+
+      await expect(
+        notifications.notify(type, { recipient, props: {}, dedupeKey: "weekly-1" }),
+      ).rejects.toBe(failure)
+      await expect(notifications.getPreferences("user_1")).rejects.toBe(failure)
+    })
+
+    it("passes a ChuteResubscribeError through setPreference", async () => {
+      failure = new ChuteResubscribeError()
+
+      await expect(
+        createTestNotifications().setPreference("user_1", {
+          category: "weekly-report",
+          channel: "email",
+          enabled: true,
+        }),
+      ).rejects.toBeInstanceOf(ChuteResubscribeError)
+    })
+
+    it("throws when getEmail fails, before any Chute call", async () => {
+      const lookupFailure = new Error("No such user.")
+      const failingStore = createChutePreferenceStore(client, {
+        getEmail: async () => {
+          throw lookupFailure
+        },
+      })
+
+      await expect(createTestNotifications(failingStore).getPreferences("user_1")).rejects.toBe(
+        lookupFailure,
+      )
+      expect(calls).toEqual([])
     })
   })
 })
