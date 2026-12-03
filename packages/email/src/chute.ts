@@ -1,6 +1,6 @@
 import { setTimeout } from "node:timers/promises"
 import { parseAddress, toAddressList } from "./address.js"
-import type { EmailMessage, EmailSendResult, EmailTransport } from "./index.js"
+import type { EmailMessage, EmailSendResult, EmailSkipReason, EmailTransport } from "./index.js"
 import { isRecord } from "./internal.js"
 
 export interface ChuteTransportOptions {
@@ -27,7 +27,7 @@ const DEFAULT_DELAYS_MS = [1000, 3000, 6000]
 const FAILED_STATUS = "failed"
 
 // A suppressed or unsubscribed recipient. It counts as accepted, as a send to an address on SES's
-// own suppression list does, and carries Chute's reason so the app can log it.
+// own suppression list does, and carries Chute's reason, which ends a delivery row as skipped.
 const SKIPPED_STATUS = "skipped"
 
 function getInvalidMessageFailure(message: string, httpStatusCode?: number): EmailSendResult {
@@ -50,6 +50,13 @@ function getUnconfirmed(httpStatusCode?: number): EmailSendResult {
       ...(httpStatusCode !== undefined && { httpStatusCode }),
     },
   }
+}
+
+const SKIP_REASONS: readonly EmailSkipReason[] = ["suppressed", "unsubscribed"]
+
+// Chute's reason for a skip, or `unknown` for one it did not name or a newer Chute added.
+function findSkipReason(value: unknown): EmailSkipReason {
+  return SKIP_REASONS.find(reason => reason === value) ?? "unknown"
 }
 
 // The RFC 8058 headers a notification library adds to an email a reader can turn off. Chute
@@ -130,8 +137,7 @@ async function readSuccessResponse(response: Response): Promise<EmailSendResult>
   }
 
   if (body.status === SKIPPED_STATUS) {
-    const skipReason = typeof body.skipReason === "string" ? body.skipReason : "unknown"
-    return { status: "accepted", messageId: body.id, skipReason }
+    return { status: "accepted", messageId: body.id, skipReason: findSkipReason(body.skipReason) }
   }
 
   return { status: "accepted", messageId: body.id }

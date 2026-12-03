@@ -119,10 +119,13 @@ export interface EmailErrorDetails {
   providerCode?: string
 }
 
+// Why a transport that checks subscriptions, such as Chute, took an email and will never send it.
+// `unknown` stands for a reason the transport did not name or this package does not know.
+export type EmailSkipReason = "suppressed" | "unsubscribed" | "unknown"
+
 export type EmailSendResult =
-  // `skipReason` is set when a transport that checks subscriptions, such as Chute, took the email
-  // and will never send it: `suppressed`, `unsubscribed`, or `unknown` when it named none.
-  | { status: "accepted"; messageId: string; skipReason?: string }
+  // `skipReason` is set when the transport took the email and will never send it.
+  | { status: "accepted"; messageId: string; skipReason?: EmailSkipReason }
   | { status: "rejected" | "ambiguous"; error: EmailErrorDetails }
 
 export interface EmailTransport {

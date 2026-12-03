@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "bun:test"
 import {
   createEmailDelivery,
   type EmailDeliveryRecord,
+  isDelivered,
   type EmailDeliveryStore,
   type MailerMessage,
   type MailerSendResult,
@@ -151,6 +152,33 @@ describe("createEmailDelivery", () => {
 
       expect((await createTestDelivery().send(message, key)).status).toBe("skipped")
       expect(getRow()).toMatchObject({ status: "skipped", reason: "dry-run" })
+    })
+
+    it("records an email the transport took and skipped as skipped, with its reason", async () => {
+      results = [{ status: "accepted", messageId: "chute-message-id", skipReason: "unsubscribed" }]
+
+      const result = await createTestDelivery().send(message, key)
+
+      expect(result.status).toBe("skipped")
+      expect(isDelivered(result)).toBe(false)
+      expect(getRow()).toMatchObject({
+        status: "skipped",
+        reason: "unsubscribed",
+        providerMessageId: "chute-message-id",
+        error: null,
+        sentAt: null,
+      })
+    })
+
+    it("answers a later send of a skipped key as a duplicate that was not delivered", async () => {
+      results = [{ status: "accepted", messageId: "chute-message-id", skipReason: "suppressed" }]
+      await createTestDelivery().send(message, key)
+
+      const result = await createTestDelivery().send(message, key)
+
+      expect(result.status).toBe("duplicate")
+      expect(isDelivered(result)).toBe(false)
+      expect(sent).toHaveLength(1)
     })
 
     it("stores every recipient's email without display names", async () => {

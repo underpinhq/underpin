@@ -145,6 +145,16 @@ describe("createChuteTransport", () => {
     })
   })
 
+  it("reads a skip reason it does not know as unknown", async () => {
+    responses = [{ status: 202, body: { id: "msg_2", status: "skipped", skipReason: "bounced" } }]
+
+    expect(await createTransport().send(message)).toEqual({
+      status: "accepted",
+      messageId: "msg_2",
+      skipReason: "unknown",
+    })
+  })
+
   it("rejects an email Chute already marked failed", async () => {
     responses = [{ status: 202, body: { id: "msg_3", status: "failed" } }]
 

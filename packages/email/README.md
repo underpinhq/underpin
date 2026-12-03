@@ -145,7 +145,7 @@ if (result.status === "retry") {
 | Status | Meaning | Row |
 | --- | --- | --- |
 | `sent` | The transport accepted the email. | `sent`, with `providerMessageId` (the SES message ID) and `sentAt` |
-| `skipped` | The mailer runs with `dryRun`, or `skip` recorded the email. | `skipped`, with a `reason` |
+| `skipped` | The mailer runs with `dryRun`, `skip` recorded the email, or the transport took it with a `skipReason`, such as [Chute](#chute) for an unsubscribed reader. | `skipped`, with a `reason` (`dry-run`, the reason `skip` got, or the `skipReason`). A transport's skip keeps its `providerMessageId` |
 | `duplicate` | An earlier call with the key already sent or skipped the email. Nothing is sent. | Unchanged |
 | `failed` | The transport refused the email for good. A later `send` with the same key tries again. When the message has no valid recipient, no row is written and `delivery` is unset. | `failed`, with the `error` code |
 | `retry` | The send failed with a retryable error (see [Retries](#retries)), or another call is sending the same email now. | `pending`, with the `error` code, ready for the next run |
@@ -373,7 +373,7 @@ Each job resolves one of these, through the delivery table's statuses:
 | `retry` | Runs `onRetry`, then throws an `EmailRetryError`, so pg-boss runs it again. When the send threw, the error holds it as `cause` and adds its message. On the last attempt it runs `onFailed` instead, and pg-boss marks the job failed. |
 | `failed` | Runs `onFailed`, then completes. A retry would fail the same way. |
 | No queued email in the payload | Logs an error and completes. A retry would read the same payload. |
-| `skipped`, or `duplicate` of a skipped row | Completes. Nothing was sent. |
+| `skipped`, or `duplicate` of a skipped row | Completes. Nothing was sent, including an email Chute took and skipped. |
 
 `onSent` never runs for a failed or skipped email. When it throws, the job retries, and the next run resolves `duplicate` and calls `onSent` again, so keep it idempotent. A throw from `onFailed` is logged and never retries the job, so a refused email is never sent again. After the last attempt of a retryable failure, the delivery row stays `pending`. Query those rows for stuck emails.
 
@@ -494,7 +494,7 @@ const transport = createChuteTransport({
 })
 ```
 
-Chute answers before SES sees the email, so `accepted` means Chute stored it and `messageId` is Chute's message id. An email Chute skips is `accepted` too, as a send to an address on SES's own suppression list is, and its `skipReason` says why: `suppressed`, `unsubscribed` from the topic, or `unknown`. An app that wants to log skips wraps the transport and reads it. Chute's own retries, bounces and complaints show in Chute, not in the result.
+Chute answers before SES sees the email, so `accepted` means Chute stored it and `messageId` is Chute's message id. An email Chute skips is `accepted` too, as a send to an address on SES's own suppression list is, and its `skipReason` says why: `suppressed`, `unsubscribed` from the topic, or `unknown` for a reason Chute did not name or this package does not know. `createEmailDelivery` records it as a `skipped` row with that reason, and the [job queue](#job-queue) does not run `onSent` for it. Chute's own retries, bounces and complaints show in Chute, not in the result.
 
 A timeout (5 seconds per attempt, `timeoutMs`), a network error, a `429` or a `5xx` is tried again after 1, 3 and 6 seconds (`delaysMs`). Every attempt carries the same dedupe key: the message's `dedupeKey`, or a key the transport makes for that one send. Chute stores one email per key and answers a repeated key with the first email, so these retries never store a second copy. A later send of the same email, from `sendWithRetry` or a job queue, is stored once only when it passes the same `dedupeKey`. `createEmailDelivery` passes the row's `dedupeKey`, so its sends and the queue's retries keep one copy. When the retries run out, a `429` resolves `rejected` with the `throttled` code and anything else `ambiguous` with `send-unconfirmed`, so the mailer's `send` throws and `trySend` resolves the failure.
 

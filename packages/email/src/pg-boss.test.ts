@@ -414,6 +414,15 @@ describe("createEmailQueue", () => {
       expect(effects).toEqual([])
     })
 
+    it("never runs onSent for an email the transport took and skipped", async () => {
+      results = [{ status: "accepted", messageId: "chute-message-id", skipReason: "unsubscribed" }]
+
+      const outcome = await createTestQueue().handle(createReminderJob())
+
+      expect(outcome?.status).toBe("skipped")
+      expect(effects).toEqual([])
+    })
+
     it("logs no outcome with logOutcomes off, so hooks that still log are not doubled", async () => {
       results = [refused]
 
