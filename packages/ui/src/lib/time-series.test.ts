@@ -3,7 +3,9 @@ import {
   bucketNotes,
   countPartialStart,
   countRunning,
+  countStepsBelow,
   domainTicks,
+  extendTicksBelow,
   niceTicks,
   seriesTotal,
   type TimeSeriesPoint,
@@ -91,6 +93,41 @@ describe("domainTicks", () => {
 
   test("starts from the scale's own floor", () => {
     expect(domainTicks([20, 60])).toEqual([20, 30, 40, 50, 60])
+  })
+})
+
+describe("countStepsBelow", () => {
+  test("needs no step when nothing falls below the lowest line", () => {
+    expect(countStepsBelow([0, 150, 300, 450, 600], 0)).toBe(0)
+    expect(countStepsBelow([0, 150, 300, 450, 600], 120)).toBe(0)
+  })
+
+  test("reaches a value just under the baseline with one step", () => {
+    expect(countStepsBelow([0, 150, 300, 450, 600], -104)).toBe(1)
+  })
+
+  test("takes a value on a step's line without one more", () => {
+    expect(countStepsBelow([0, 150, 300, 450, 600], -300)).toBe(2)
+  })
+
+  test("counts from a scale's own floor", () => {
+    expect(countStepsBelow([20, 30, 40, 50, 60], 5)).toBe(2)
+  })
+})
+
+describe("extendTicksBelow", () => {
+  test("leaves the lines alone with no step to add", () => {
+    expect(extendTicksBelow([0, 1, 2, 3, 4], 0)).toEqual([0, 1, 2, 3, 4])
+  })
+
+  test("continues the lines below zero at the same spacing", () => {
+    expect(extendTicksBelow([0, 150, 300, 450, 600], 2)).toEqual([
+      -300, -150, 0, 150, 300, 450, 600,
+    ])
+  })
+
+  test("keeps a decimal step free of float dust", () => {
+    expect(extendTicksBelow([0, 0.1, 0.2, 0.3, 0.4], 1)).toEqual([-0.1, 0, 0.1, 0.2, 0.3, 0.4])
   })
 })
 
