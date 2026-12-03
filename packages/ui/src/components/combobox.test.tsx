@@ -1,4 +1,5 @@
 import { describe, expect, mock, test } from "bun:test"
+import type { ReactNode } from "react"
 import type { ComboboxCreateOption } from "../lib/combobox-create"
 import { click, listAxeViolations, press, readDescription, registerDom, render } from "../test-dom"
 
@@ -21,6 +22,9 @@ interface TagPickerProps {
   commaAdds?: boolean
   creatable?: boolean
   maxLength?: number
+  /** Offers a row that creates the typed term. On by default. */
+  offersCreate?: boolean
+  createPrefix?: ReactNode
   onChange?: (tags: Tag[]) => void
   onCreate?: (names: string[]) => void
 }
@@ -86,6 +90,8 @@ async function loadPicker() {
     commaAdds,
     creatable,
     maxLength,
+    offersCreate = true,
+    createPrefix,
     onChange,
     onCreate,
   }: TagPickerProps) {
@@ -95,7 +101,7 @@ async function loadPicker() {
       query,
       TAGS.map(tag => tag.name),
     )
-    const items = option ? [...TAGS, option] : TAGS
+    const items = option && offersCreate ? [...TAGS, option] : TAGS
 
     return (
       <combobox.Combobox
@@ -134,7 +140,7 @@ async function loadPicker() {
           <combobox.ComboboxList>
             {(item: Tag | ComboboxCreateOption) =>
               create.isComboboxCreateOption(item) ? (
-                <combobox.ComboboxCreateItem key="create" value={item}>
+                <combobox.ComboboxCreateItem key="create" value={item} prefix={createPrefix}>
                   {`Create tag “${item.create}”`}
                 </combobox.ComboboxCreateItem>
               ) : (
@@ -144,6 +150,7 @@ async function loadPicker() {
               )
             }
           </combobox.ComboboxList>
+          <combobox.ComboboxEmpty>No tags match.</combobox.ComboboxEmpty>
           <combobox.ComboboxFooter>
             <combobox.ComboboxKeyHint keys="↵">Add</combobox.ComboboxKeyHint>
             <combobox.ComboboxKeyHint keys="Esc">Close</combobox.ComboboxKeyHint>
@@ -227,6 +234,41 @@ describe("Combobox with multiple values", () => {
     await press(getInput(), "Enter")
     expect(onCreate).toHaveBeenCalledWith(["Solid"])
     expect(readChips()).toEqual(["React"])
+
+    await view.unmount()
+  })
+
+  test("leads the create row with a plus, or with the prefix it is given", async () => {
+    const TagPicker = await loadPicker()
+    const view = await render(<TagPicker />)
+
+    await type(getInput(), "Solid")
+    const plus = getOption("Create tag").querySelector("svg")
+    expect(plus?.parentElement?.className).toContain("[:where(&>svg)]:size-4")
+    await view.unmount()
+
+    const custom = await render(
+      <TagPicker createPrefix={<svg data-glyph className="size-3.5" />} />,
+    )
+    await type(getInput(), "Solid")
+    const glyphs = getOption("Create tag").querySelectorAll("svg")
+    expect(glyphs[0]?.hasAttribute("data-glyph")).toBe(true)
+    expect(glyphs[0]?.parentElement?.childElementCount).toBe(1)
+    await custom.unmount()
+  })
+
+  test("drops the list's padding while nothing matches, so the empty state centres", async () => {
+    const TagPicker = await loadPicker()
+    const view = await render(<TagPicker offersCreate={false} />)
+
+    await type(getInput(), "Solid")
+    const list = document.querySelector<HTMLElement>('[role="listbox"]')
+    expect(document.body.textContent).toContain("No tags match.")
+    expect(list?.matches(":empty")).toBe(true)
+    expect(list?.className).toContain("empty:p-0")
+
+    await type(getInput(), "Vu")
+    expect(list?.matches(":empty")).toBe(false)
 
     await view.unmount()
   })
