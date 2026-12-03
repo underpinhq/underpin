@@ -9,7 +9,8 @@
     "analytics-react",
     "email",
     "notifications",
-    "checks"
+    "checks",
+    "chute"
   ],
   "releaseTag": "package"
 }
