@@ -104,7 +104,7 @@ describe("createEmailQueueNotifications", () => {
   let preferences: NotificationPreference[]
   let effects: string[]
 
-  function createTestQueue({ withContent = true } = {}) {
+  function createTestQueue({ withContent = true, topics = false } = {}) {
     const delivery = createEmailDelivery({
       mailer: {
         async trySend(message: QueuedEmailMessage) {
@@ -116,7 +116,7 @@ describe("createEmailQueueNotifications", () => {
     })
     const notifications = createNotifications({
       categories,
-      channels: { email: createEmailChannel(delivery) },
+      channels: { email: createEmailChannel(delivery, { topics }) },
       preferences: {
         list: async () => preferences,
         set: async (_userId, preference) => void preferences.push(preference),
@@ -185,6 +185,15 @@ describe("createEmailQueueNotifications", () => {
       expect(deliveries[0]?.dedupeKey).toBe("email:ad-reminder:sub_1:owner@example.net")
       expect(effects).toEqual(["sent:ad-reminder"])
       expect(queueNotifications.types.get("ad-reminder")?.category).toBe("reminders")
+    })
+
+    it("sends a listed template with its category as the topic and no one-click headers when topics are on", async () => {
+      const { queue } = createTestQueue({ topics: true })
+
+      const outcome = await queue.handle(createReminderJob({ userId: "user_1" }))
+
+      expect(outcome?.status).toBe("sent")
+      expect(sent[0]).toMatchObject({ topic: "reminders", headers: {} })
     })
 
     it.each([

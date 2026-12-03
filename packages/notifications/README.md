@@ -310,7 +310,7 @@ export const emailQueue = createEmailQueue<JobContext>({
 })
 ```
 
-A job of a listed template sends through `notify` with the job's dedupe key, so the reader's preference applies and the one-click headers are added. The recipient is the job's `userId` and `to`. A listed job without `userId` resolves `failed` with the code `missing-user-id`, which the queue logs and completes, since no retry adds a reader. Every other template sends through the queue's `delivery`. The queue's `onSent` still runs only for a delivered email, never for one the preference skipped.
+A job of a listed template sends through `notify` with the job's dedupe key, so the reader's preference applies and the one-click headers are added. With Chute, create the `email` channel with `createEmailChannel(emailDelivery, { topics: true })`: a listed job then carries its category as the topic and no one-click headers of its own. The recipient is the job's `userId` and `to`. A listed job without `userId` resolves `failed` with the code `missing-user-id`, which the queue logs and completes, since no retry adds a reader. Every other template sends through the queue's `delivery`. The queue's `onSent` still runs only for a delivered email, never for one the preference skipped.
 
 `content` receives the rendered message, the links and the job, and returns the message to send. `preferencesUrl` gives one job's preferences page, without the token, or `undefined` for none. `queueNotifications.types` maps each listed `emailType` to its notification type, such as to list the categories a settings page shows.
 
