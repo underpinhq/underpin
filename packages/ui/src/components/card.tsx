@@ -76,7 +76,9 @@ function Card({ render, className, divided, ...props }: CardProps) {
  * The action band under a card's body: hairline above, the canvas colour rather than the
  * card's, and the buttons right-aligned with the secondary before the primary. Every card
  * that carries the actions for its own body wears it, so the controls never float loose
- * under the surface they belong to. Content before the buttons takes `mr-auto` to stay left.
+ * under the surface they belong to. Content before the buttons takes `mr-auto` to stay left,
+ * and text that can wrap takes `min-w-0 flex-1` so it wraps beside the buttons rather than
+ * pushing them onto a line of their own.
  *
  * The band sets the control type scale, which the buttons in it already carry: it is there so
  * an `InlineAction`, which takes its size from the strip around it, lines up with them.
