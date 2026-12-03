@@ -1,6 +1,6 @@
 {
   "name": "@underpin/email",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Server-side email for Amazon SES: a mailer, a once-per-key delivery table, a pg-boss queue and React Email templates",
   "keywords": [
     "amazon-ses",
