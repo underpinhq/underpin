@@ -40,4 +40,40 @@ describe("Button", () => {
 
     await view.unmount()
   })
+
+  test("keeps the suffix as the last element while pending, so its `last:` inset holds", async () => {
+    const { Button } = await import("./button")
+
+    const view = await render(
+      <Button isPending suffix={<kbd />}>
+        Save
+      </Button>,
+    )
+
+    const button = document.querySelector("button")
+    expect(button?.lastElementChild?.tagName).toBe("KBD")
+    expect(button?.lastElementChild?.className).toContain("last:-mr-0.5")
+    expect(button?.querySelector(".animate-spin")).not.toBeNull()
+
+    await view.unmount()
+  })
+
+  test("draws the spinner in the prefix's place while pending, so the prefix keeps its `first:` inset", async () => {
+    const { Button } = await import("./button")
+
+    const view = await render(
+      <Button isPending prefix={<kbd />} suffix={<kbd />}>
+        Save
+      </Button>,
+    )
+
+    const button = document.querySelector("button")
+    const first = button?.firstElementChild
+    expect(first?.getAttribute("class")).toContain("animate-spin")
+    expect(first?.getAttribute("class")).toContain("first:-ml-0.5")
+    expect(button?.lastElementChild?.tagName).toBe("KBD")
+    expect(button?.querySelectorAll(".animate-spin").length).toBe(1)
+
+    await view.unmount()
+  })
 })

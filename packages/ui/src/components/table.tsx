@@ -363,14 +363,43 @@ export function TableHead({
   )
 }
 
-export interface TableCellProps
-  extends Omit<ComponentProps<"td">, "align">, TableCellVariantProps {}
+export interface TableCellProps extends Omit<ComponentProps<"td">, "align">, TableCellVariantProps {
+  /** A mark 4px after the value, such as a verified check, kept whole while the value truncates. */
+  extras?: ReactNode
+}
+
+interface TableCellValueProps {
+  value: ReactNode
+  extras?: ReactNode
+}
+
+/**
+ * Holds a value and its mark on one line: the value truncates, the mark keeps its size and
+ * follows the text rather than the cell's far edge.
+ */
+function TableCellValue({ value, extras }: TableCellValueProps) {
+  if (!extras) return value
+
+  return (
+    <span className="flex min-w-0 items-center gap-1">
+      {value}
+      <span className="flex shrink-0 items-center gap-1">{extras}</span>
+    </span>
+  )
+}
 
 /**
  * One cell, the Text type: a line of ink that ends in an ellipsis. Every other cell type is
  * built on it. Give it the `align` and `priority` of its column's head.
  */
-export function TableCell({ align, priority, className, children, ...props }: TableCellProps) {
+export function TableCell({
+  align,
+  priority,
+  extras,
+  className,
+  children,
+  ...props
+}: TableCellProps) {
   const { layout } = use(TableContext)
   const scope = use(TableColumnScopeContext)
   const columnPriority = priority ?? scope.priority
@@ -388,7 +417,10 @@ export function TableCell({ align, priority, className, children, ...props }: Ta
       })}
       {...props}
     >
-      {text ? <span className="truncate">{children}</span> : children}
+      <TableCellValue
+        value={text ? <span className="truncate">{children}</span> : children}
+        extras={extras}
+      />
     </Cell>
   )
 }
@@ -661,11 +693,11 @@ interface TablePersonCellProps extends Omit<TableCellProps, "children"> {
 }
 
 /** A person on one line: a 20px avatar and the name. */
-export function TablePersonCell({ avatar, name, ...props }: TablePersonCellProps) {
+export function TablePersonCell({ avatar, name, extras, ...props }: TablePersonCellProps) {
   return (
     <TableCell {...props}>
       {avatar && <span className="flex shrink-0">{avatar}</span>}
-      <span className="truncate">{name}</span>
+      <TableCellValue value={<span className="truncate">{name}</span>} extras={extras} />
     </TableCell>
   )
 }

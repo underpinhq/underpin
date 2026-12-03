@@ -609,4 +609,26 @@ describe("Table", () => {
 
     await view.unmount()
   })
+
+  test("draws a mark 4px after a Text or Person value, outside the truncated text", async () => {
+    const { TableBody, TableCell, TablePersonCell, TableRow } = await import("./table")
+    const view = await renderTable(
+      <TableBody>
+        <TableRow>
+          <TableCell extras={<svg data-mark="tier" />}>Premium</TableCell>
+          <TablePersonCell name="Alex Morgan" extras={<svg data-mark="verified" />} />
+        </TableRow>
+      </TableBody>,
+    )
+
+    for (const name of ["tier", "verified"]) {
+      const mark = document.querySelector(`[data-mark="${name}"]`)
+      const line = mark?.parentElement?.parentElement
+      expect(mark?.parentElement?.className).toContain("shrink-0")
+      expect(line?.className).toContain("gap-1")
+      expect(line?.firstElementChild?.className).toBe("truncate")
+    }
+
+    await view.unmount()
+  })
 })
