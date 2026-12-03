@@ -133,8 +133,8 @@ function toRefusal(status: number): EmailSendResult {
   }
 
   // A missing or revoked key, a key without the `send` scope, another workspace, or a sender
-  // outside the workspace's domains. Every one fails again until someone changes the
-  // configuration, so `isRetryable` must not resend it: the code is not one it retries.
+  // outside the workspace's domains. Each fails again until someone changes the configuration,
+  // so the result takes a code `isRetryable` never retries.
   return {
     status: "rejected",
     error: {
