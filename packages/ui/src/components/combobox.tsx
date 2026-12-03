@@ -29,7 +29,7 @@ import {
   splitComboboxTerms,
 } from "../lib/combobox-create"
 import { isDevelopment } from "../lib/env"
-import { CancelIcon, CheckIcon, ChevronsUpDownIcon, PlusIcon } from "../lib/icons"
+import { CancelIcon, CheckIcon, ChevronsUpDownIcon, PlusIcon, SearchIcon } from "../lib/icons"
 import { cn, variants, type VariantProps } from "../lib/variants"
 import { badgeVariants } from "./badge"
 import { inputVariants, passwordManagerAttributes, type PasswordManagerProps } from "./input"
@@ -157,6 +157,38 @@ function createChangeDetails(event: Event): ComboboxPrimitive.Root.ChangeEventDe
  * </Combobox>
  * ```
  *
+ * A list opened from a button, such as "Add tools" above a table, puts the field inside the
+ * popup: a `ComboboxTrigger` with `variant="button"` renders the `Button`, and a `ComboboxSearch`
+ * heads the popup. With
+ * `filter={null}` the list shows the server's results as they arrive for the controlled
+ * `inputValue`. A `multiple` list ticks each picked row and stays open for the next pick. The
+ * status line says the list is searching while the earlier results stay on screen.
+ *
+ * ```tsx
+ * <Combobox multiple items={results} filter={null} value={picked} inputValue={query}
+ *   itemToStringLabel={(tool: Tool) => tool.name}
+ *   isItemEqualToValue={(item: Tool, value: Tool) => item.id === value.id}
+ *   onInputValueChange={setQuery}
+ *   onValueChange={setPicked}>
+ *   <ComboboxTrigger variant="button"
+ *     render={<Button size="sm" variant="secondary" prefix={<PlusIcon />} />}>
+ *     Add tools
+ *   </ComboboxTrigger>
+ *   <ComboboxContent align="end" aria-label="Tools" className="w-72">
+ *     <ComboboxSearch aria-label="Search tools" placeholder="Search tools…" />
+ *     <ComboboxStatus>{isFetching ? "Searching…" : null}</ComboboxStatus>
+ *     <ComboboxEmpty>{isFetching ? null : "No tools match."}</ComboboxEmpty>
+ *     <ComboboxList>
+ *       {(tool: Tool) => (
+ *         <ComboboxItem key={tool.id} value={tool} prefix={<Favicon src={tool.faviconUrl} name={tool.name} size="sm" />}>
+ *           {tool.name}
+ *         </ComboboxItem>
+ *       )}
+ *     </ComboboxList>
+ *   </ComboboxContent>
+ * </Combobox>
+ * ```
+ *
  * The root is Base UI's. With `multiple` its value and its input's text are held controlled here
  * even when the caller passes only defaults, so the chips parts can read the value and add to it.
  */
@@ -240,15 +272,44 @@ const ComboboxGroup = ComboboxPrimitive.Group
 const ComboboxValue = ComboboxPrimitive.Value
 const ComboboxCollection = ComboboxPrimitive.Collection
 
-interface ComboboxTriggerProps
-  extends ComboboxPrimitive.Trigger.Props, Pick<VariantProps<typeof inputVariants>, "size"> {}
+interface ComboboxFieldTriggerProps
+  extends ComboboxPrimitive.Trigger.Props, Pick<VariantProps<typeof inputVariants>, "size"> {
+  /** Draws the trigger as a field showing the value. The default. */
+  variant?: "field"
+}
+
+interface ComboboxButtonTriggerProps extends ComboboxPrimitive.Trigger.Props {
+  /** Leaves the look to the element `render` gives, such as a `Button`. */
+  variant: "button"
+  size?: never
+}
+
+type ComboboxTriggerProps = ComboboxFieldTriggerProps | ComboboxButtonTriggerProps
 
 /**
  * The button that opens the list, for a searchable select: the field lives inside the popup and
  * the trigger shows the committed value. Styled as the package's Select trigger, so the two read
  * as one control with and without search.
+ *
+ * With `variant="button"` it takes the look of the element `render` gives and draws no field box
+ * and no chevron: `render={<Button />}` opens the list from a command such as "Add tools", and
+ * the popup anchors to that button. It is then a plain button that opens a dialog, named by its
+ * text: a combobox role would take no name from the text, and the button holds no value to
+ * announce.
  */
-function ComboboxTrigger({ children, className, size, ...props }: ComboboxTriggerProps) {
+function ComboboxTrigger(props: ComboboxTriggerProps) {
+  if (props.variant === "button") {
+    const { variant: _variant, size: _size, ...buttonProps } = props
+
+    return (
+      // The rendered element is a button already: the role only replaces Base UI's `combobox`.
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+      <ComboboxPrimitive.Trigger role="button" {...buttonProps} />
+    )
+  }
+
+  const { children, className, size, variant: _variant, ...fieldProps } = props
+
   return (
     <ComboboxPrimitive.Trigger
       className={cn(
@@ -256,7 +317,7 @@ function ComboboxTrigger({ children, className, size, ...props }: ComboboxTrigge
         "flex items-center justify-between",
         className,
       )}
-      {...props}
+      {...fieldProps}
     >
       <span className="flex min-w-0 items-center gap-2 truncate">{children}</span>
       <ComboboxPrimitive.Icon
@@ -288,6 +349,35 @@ function ComboboxInput({
       {...passwordManagerAttributes(allowPasswordManager)}
       {...props}
     />
+  )
+}
+
+interface ComboboxSearchProps
+  extends Omit<ComboboxPrimitive.Input.Props, "size">, PasswordManagerProps {}
+
+/**
+ * The search line at the top of a `ComboboxContent`, for a list opened from a `ComboboxTrigger`:
+ * a borderless input led by a search glyph, with a hairline under it, as in a command menu. Its
+ * glyph and text sit in the column of the rows' prefixes and labels.
+ *
+ * It draws no focus ring: the focus stays in it for as long as the popup is open, since the
+ * keys move the highlight through the rows from here, so a ring would mark nothing. Escape
+ * closes the popup and keeps the value.
+ */
+function ComboboxSearch({ className, allowPasswordManager, ...props }: ComboboxSearchProps) {
+  return (
+    <div className="flex shrink-0 items-center gap-2 border-b px-3 text-ink-muted">
+      <SearchIcon aria-hidden className="size-4 shrink-0" />
+      <ComboboxPrimitive.Input
+        // Merged outside `variants`, which cannot take Base UI's state-function `className`.
+        className={cn(
+          "h-9 min-w-0 flex-1 bg-transparent text-control text-ink outline-none placeholder:text-ink-muted pointer-coarse:h-10",
+          className,
+        )}
+        {...passwordManagerAttributes(allowPasswordManager)}
+        {...props}
+      />
+    </div>
   )
 }
 
@@ -587,7 +677,8 @@ function ComboboxChipsInput({
 
 /**
  * The popup the options appear in, for the popup layout only. Holds a `ComboboxList` and,
- * optionally, a `ComboboxEmpty` or `ComboboxStatus` beside it. Both have to be the list's sibling
+ * optionally, a `ComboboxSearch` above it, a `ComboboxFooter` below it, and a `ComboboxEmpty` or
+ * `ComboboxStatus` beside it. The empty and status lines have to be the list's sibling
  * to know whether it is empty. Sized to at least its anchor, so the popup lines up with
  * the control that opened it but a long label still gets the width it needs.
  */
@@ -611,7 +702,8 @@ function ComboboxContent({
         <ComboboxPrimitive.Popup
           className={cn(
             popupSurfaceClasses,
-            "relative z-50 isolate max-h-(--available-height) min-w-(--anchor-width) overflow-hidden outline-none",
+            // A column, so the list shrinks and scrolls between a search line and a footer.
+            "relative z-50 isolate flex max-h-(--available-height) min-w-(--anchor-width) flex-col overflow-hidden outline-none",
             popoverAnimationClasses,
             className,
           )}
@@ -802,6 +894,7 @@ export {
   ComboboxItem,
   ComboboxKeyHint,
   ComboboxList,
+  ComboboxSearch,
   ComboboxSeparator,
   ComboboxStatus,
   ComboboxTrigger,

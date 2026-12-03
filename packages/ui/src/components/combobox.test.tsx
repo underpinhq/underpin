@@ -676,3 +676,150 @@ describe("Combobox in a form", () => {
     await view.unmount()
   })
 })
+
+describe("Combobox opened from a button", () => {
+  async function loadToolPicker() {
+    const { useState } = await import("react")
+    const { Button } = await import("./button")
+    const {
+      Combobox,
+      ComboboxContent,
+      ComboboxEmpty,
+      ComboboxItem,
+      ComboboxList,
+      ComboboxSearch,
+      ComboboxTrigger,
+    } = await import("./combobox")
+
+    function ToolPicker({ onChange }: { onChange?: (tags: Tag[]) => void }) {
+      const [value, setValue] = useState<Tag[]>([])
+      const [query, setQuery] = useState("")
+      // The server's answer for the query: the list shows it as it is.
+      const results = TAGS.filter(tag => tag.name.toLowerCase().startsWith(query.toLowerCase()))
+
+      return (
+        <Combobox
+          multiple
+          items={results}
+          filter={null}
+          value={value}
+          inputValue={query}
+          itemToStringLabel={(tag: Tag) => tag.name}
+          isItemEqualToValue={(item: Tag, current: Tag) => item.id === current.id}
+          onInputValueChange={setQuery}
+          onValueChange={next => {
+            setValue(next)
+            onChange?.(next)
+          }}
+        >
+          <ComboboxTrigger variant="button" render={<Button size="sm" variant="secondary" />}>
+            Add tags
+          </ComboboxTrigger>
+          <ComboboxContent align="end" aria-label="Tags">
+            <ComboboxSearch aria-label="Search tags" placeholder="Search tags…" />
+            <ComboboxEmpty>No tags match.</ComboboxEmpty>
+            <ComboboxList>
+              {(tag: Tag) => (
+                <ComboboxItem key={tag.id} value={tag}>
+                  {tag.name}
+                </ComboboxItem>
+              )}
+            </ComboboxList>
+          </ComboboxContent>
+        </Combobox>
+      )
+    }
+
+    return ToolPicker
+  }
+
+  function getTrigger() {
+    const trigger = [...document.querySelectorAll<HTMLElement>("button")].find(
+      button => button.textContent === "Add tags",
+    )
+    if (!trigger) throw new Error("No Add tags button")
+    return trigger
+  }
+
+  function getSearch() {
+    return document.querySelector<HTMLInputElement>('input[aria-label="Search tags"]')
+  }
+
+  test("draws the trigger as the rendered button, with no field box or chevron", async () => {
+    const ToolPicker = await loadToolPicker()
+    const view = await render(<ToolPicker />)
+
+    const trigger = getTrigger()
+    expect(trigger.classList.contains("group/button")).toBe(true)
+    expect(trigger.querySelector("svg")).toBeNull()
+    expect(trigger.getAttribute("role")).toBe("button")
+    expect(trigger.getAttribute("aria-haspopup")).toBe("dialog")
+    expect(getSearch()).toBeNull()
+
+    await view.unmount()
+  })
+
+  test("keeps the field look when `render` only swaps the element", async () => {
+    const { Combobox, ComboboxTrigger } = await import("./combobox")
+    const view = await render(
+      <Combobox items={TAGS}>
+        <ComboboxTrigger aria-label="Tag" render={<button type="button" aria-label="Tag" />}>
+          Pick a tag
+        </ComboboxTrigger>
+      </Combobox>,
+    )
+
+    const trigger = document.querySelector<HTMLElement>("button")
+    expect(trigger?.getAttribute("role")).toBe("combobox")
+    expect(trigger?.querySelector("svg")).not.toBeNull()
+
+    await view.unmount()
+  })
+
+  test("searches from the top of the popup and ticks each pick", async () => {
+    const ToolPicker = await loadToolPicker()
+    const onChange = mock()
+    const view = await render(<ToolPicker onChange={onChange} />)
+
+    await click(getTrigger())
+    const search = getSearch()
+    if (!search) throw new Error("No search line")
+    expect(search.closest('[role="dialog"], [data-side]')).not.toBeNull()
+
+    await type(search, "Sv")
+    expect([...document.querySelectorAll('[role="option"]')].map(o => o.textContent)).toEqual([
+      "Svelte",
+    ])
+
+    await click(getOption("Svelte"))
+    expect(onChange).toHaveBeenLastCalledWith([SVELTE])
+    expect(getOption("Svelte").getAttribute("aria-selected")).toBe("true")
+    expect(getSearch()).not.toBeNull()
+
+    await type(search, "Zz")
+    expect(document.body.textContent).toContain("No tags match.")
+    expect(await listAxeViolations()).toEqual([])
+
+    await view.unmount()
+  })
+
+  test("closes on Escape and keeps the picks", async () => {
+    const ToolPicker = await loadToolPicker()
+    const onChange = mock()
+    const view = await render(<ToolPicker onChange={onChange} />)
+
+    await click(getTrigger())
+    await click(getOption("React"))
+    expect(onChange).toHaveBeenLastCalledWith([REACT])
+
+    const search = getSearch()
+    if (!search) throw new Error("No search line")
+    await press(search, "Escape")
+    await new Promise(resolve => setTimeout(resolve, 50))
+
+    expect(getTrigger().getAttribute("aria-expanded")).toBe("false")
+    expect(onChange).toHaveBeenCalledTimes(1)
+
+    await view.unmount()
+  })
+})
