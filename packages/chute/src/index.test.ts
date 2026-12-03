@@ -189,6 +189,18 @@ describe("createChuteClient", () => {
   })
 
   describe("failures", () => {
+    it("throws a ChuteError with the status for a refusal other than 409", async () => {
+      responses.push({ status: 404, body: { code: "NOT_FOUND", message: "Workspace not found" } })
+
+      const error = await createClient()
+        .getPreferences(email)
+        .catch((error: unknown) => error)
+
+      expect(error).toBeInstanceOf(ChuteError)
+      expect(error).not.toBeInstanceOf(ChuteResubscribeError)
+      expect(error).toMatchObject({ name: "ChuteError", status: 404 })
+    })
+
     it("throws a ChuteError without a request for an email that is not an address", async () => {
       await expect(createClient().getPreferences("..")).rejects.toThrow(
         new ChuteError("The reader's email is not an address."),

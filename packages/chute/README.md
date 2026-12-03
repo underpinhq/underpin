@@ -11,11 +11,13 @@ Server-only: it runs on Node.js 22.12 or later, or Bun, and keeps the API key on
 ## Usage
 
 ```ts
-import { ChuteResubscribeError, createChuteClient } from "@underpin/chute"
+import { createChuteClient } from "@underpin/chute"
+// The app's validated environment, where both values are strings.
+import { env } from "~/env"
 
 const chute = createChuteClient({
-  url: process.env.CHUTE_URL,
-  apiKey: process.env.CHUTE_API_KEY,
+  url: env.CHUTE_URL,
+  apiKey: env.CHUTE_API_KEY,
   workspace: "example",
 })
 

@@ -99,9 +99,13 @@ export function createChuteClient({
       throw new ChuteError("Chute did not answer.")
     }
 
-    // Chute's error message is left out: it may quote the reader's address.
-    if (response.status === 409) throw new ChuteResubscribeError()
-    if (!response.ok) throw new ChuteError(`Chute answered ${response.status}.`, response.status)
+    if (!response.ok) {
+      // Chute's error message is left out: it may quote the reader's address. Cancelling the body
+      // frees the connection.
+      await response.body?.cancel()
+      if (response.status === 409) throw new ChuteResubscribeError()
+      throw new ChuteError(`Chute answered ${response.status}.`, response.status)
+    }
 
     return (await response.json().catch(() => undefined)) as unknown
   }
