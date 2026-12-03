@@ -79,6 +79,9 @@ export function createChuteClient({
   const base = url.endsWith("/") ? url : `${url}/`
 
   async function request(method: string, email: string, path: string, body?: unknown) {
+    // A value such as `..` would move the URL to another route, still carrying the key.
+    if (!email.includes("@")) throw new ChuteError("The reader's email is not an address.")
+
     const contact = `v1/workspaces/${encodeURIComponent(workspace)}/contacts/${encodeURIComponent(email)}`
     let response: Response
 

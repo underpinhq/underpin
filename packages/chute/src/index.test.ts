@@ -189,6 +189,13 @@ describe("createChuteClient", () => {
   })
 
   describe("failures", () => {
+    it("throws a ChuteError without a request for an email that is not an address", async () => {
+      await expect(createClient().getPreferences("..")).rejects.toThrow(
+        new ChuteError("The reader's email is not an address."),
+      )
+      expect(requests).toEqual([])
+    })
+
     it("throws a ChuteError with the status for a server error, without Chute's message", async () => {
       responses.push({ status: 500, body: { message: `failed for ${email}` } })
 
