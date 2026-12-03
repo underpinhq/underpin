@@ -47,6 +47,9 @@ export type {
 export { sendWithRetry } from "./retry.js"
 export type { RetryMailer, SendWithRetryOptions } from "./retry.js"
 
+export { createChuteTransport } from "./chute.js"
+export type { ChuteTransportOptions } from "./chute.js"
+
 export { createMailpitTransport } from "./mailpit.js"
 export type { MailpitTransportOptions } from "./mailpit.js"
 
@@ -77,6 +80,9 @@ export interface EmailEnvelope<Recipient> {
   bcc?: Recipient | readonly Recipient[]
   tags?: Readonly<Record<string, string>>
   headers?: Readonly<Record<string, string>>
+  // Names one email for a transport that stores it, such as Chute: a repeated key returns the
+  // first send instead of storing a second copy. SES and Mailpit ignore it.
+  dedupeKey?: string
 }
 
 export interface HtmlEmail<Recipient> extends EmailEnvelope<Recipient> {

@@ -336,7 +336,9 @@ export function createEmailDelivery<Message extends { to: Addresses }>({
     let result: MailerSendResult
 
     try {
-      result = await mailer.trySend(message)
+      // The row's key travels with the email, so a transport that stores emails, such as Chute,
+      // keeps one copy across this table's retries too.
+      result = await mailer.trySend({ ...message, dedupeKey: key.dedupeKey })
     } catch (error) {
       // An unexpected throw, such as a bug in a template wrapper, releases the row for a retry.
       await finish(claimed, { status: "pending" })

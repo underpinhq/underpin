@@ -1,4 +1,4 @@
-import { toAddressList } from "./address.js"
+import { parseAddress, toAddressList } from "./address.js"
 import type { EmailMessage, EmailSendResult, EmailTransport } from "./index.js"
 
 export interface MailpitTransportOptions {
@@ -19,33 +19,10 @@ const TAGS_HEADER = "X-SES-MESSAGE-TAGS"
 
 const DEFAULT_TIMEOUT_MS = 10_000
 
-const ENCODED_WORD = /=\?UTF-8\?B\?([A-Za-z0-9+/=]*)\?=/g
-
-// Reverses `formatDisplayName`: unquotes a quoted name and decodes RFC 2047 encoded words, so
-// Mailpit encodes the name once instead of showing the encoded form.
-function parseDisplayName(name: string): string {
-  const trimmed = name.trim()
-
-  if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
-    return trimmed.slice(1, -1).replace(/\\(.)/g, "$1")
-  }
-
-  return trimmed
-    .replace(/\?=\s+=\?/g, "?==?")
-    .replace(ENCODED_WORD, (_, base64: string) => Buffer.from(base64, "base64").toString("utf8"))
-}
-
 function parseMailpitAddress(address: string): MailpitAddress {
-  const match = /^(.*)<([^<>]+)>\s*$/.exec(address)
+  const { email, name } = parseAddress(address)
 
-  if (!match) {
-    return { Email: address.trim() }
-  }
-
-  const name = parseDisplayName(match[1] ?? "")
-  const email = (match[2] ?? "").trim()
-
-  return name ? { Email: email, Name: name } : { Email: email }
+  return name === undefined ? { Email: email } : { Email: email, Name: name }
 }
 
 function toMailpitAddresses(
