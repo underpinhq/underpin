@@ -170,6 +170,11 @@ describe("getInitials", () => {
     expect(getInitials("JD")).toEqual("JD")
   })
 
+  it("should apply the limit to a value of two letters or fewer", () => {
+    expect(getInitials("JD", 1)).toEqual("J")
+    expect(getInitials("al", 1)).toEqual("A")
+  })
+
   it("should return the initials of a single name", () => {
     expect(getInitials("John")).toEqual("J")
   })

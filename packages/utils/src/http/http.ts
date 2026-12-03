@@ -2,6 +2,7 @@
  * Utility functions for URLs, hostnames and IP addresses.
  */
 
+import { compact } from "../array/array.js"
 import {
   HTTP_PROTOCOL,
   isLocalhostUrl,
@@ -578,10 +579,7 @@ function findForwardedIp(
   trustedProxies: number | readonly string[],
   socket: string | undefined,
 ): string | undefined {
-  const hops = (readHeader("x-forwarded-for") ?? "")
-    .split(",")
-    .map(normalizeClientIp)
-    .filter(Boolean)
+  const hops = compact((readHeader("x-forwarded-for") ?? "").split(",").map(normalizeClientIp))
 
   if (typeof trustedProxies === "number") {
     // The entry that many hops from the right, or the first entry when the chain is shorter.

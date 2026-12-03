@@ -1,6 +1,7 @@
 /**
  * Utility functions related to time.
  */
+import { compact } from "../array/array.js"
 import { createBoundedCache, serializeOptions } from "../internal/cache.js"
 
 /** A date, a date string, or milliseconds since the Unix epoch. Anything `new Date()` accepts. */
@@ -120,7 +121,7 @@ export function formatDateRange(
 export function getReadTime(content: string | null, wpm = 265): number {
   if (!content) return 0
 
-  const words = content.split(/\s+/).filter(Boolean).length
+  const words = compact(content.split(/\s+/)).length
   return Math.ceil(words / wpm)
 }
 
