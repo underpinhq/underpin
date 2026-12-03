@@ -1,5 +1,12 @@
 # @underpin/ui
 
+## 2.19.0
+
+### Minor Changes
+
+- `Button` keeps its suffix's width while pending: the spinner no longer takes the suffix's place as the last child, so a `Kbd` suffix stops growing the button by 2px when it starts loading. `TableCell` and `TablePersonCell` take `extras`, a mark drawn 4px after the value (a verified check, a tier badge) that keeps its size while the value truncates.
+- `TimeSeriesChart` draws a negative `bar` (a bucket that refunded more than it sold) below the baseline in `outlineColor`, and the bar axis extends below zero in whole grid steps to hold it. The `outline` segment now sits flush with its bar, at the bar's opacity and never under 2px tall. A bucket still running draws its bar and segment as faint fills inside one dashed outline round the whole stack.
+
 ## 2.18.0
 
 ### Minor Changes
