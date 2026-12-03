@@ -1,5 +1,11 @@
 # @underpin/utils
 
+## 3.8.1
+
+### Patch Changes
+
+- `getInitials` now applies `limit` to values of two characters or fewer. Before, `getInitials("JD", 1)` returned `"JD"`. It now returns `"J"`. ([6e80d67](https://github.com/underpinhq/underpin/commit/6e80d670f1d37003b412cf04432e649fa06657e3))
+
 ## 3.8.0
 
 ### Minor Changes
