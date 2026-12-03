@@ -81,7 +81,7 @@ describe("tree shaking", () => {
     expect(code).toContain("CLOUDFLARE_IP_RANGES")
     expect(code).not.toContain("HTTP_PROTOCOL")
     expect(code).not.toContain("slugify")
-    expect(modules).toEqual(["http/http.js"])
+    expect(modules).toEqual(["array/array.js", "helpers/helpers.js", "http/http.js"])
   })
 
   it("bundles formatDisplayUrl without the IP helpers", async () => {

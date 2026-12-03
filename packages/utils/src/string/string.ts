@@ -3,7 +3,7 @@
  */
 
 import slugifyString from "@sindresorhus/slugify"
-import { isTruthy } from "../helpers/helpers.js"
+import { compact } from "../array/array.js"
 import { createBoundedCache } from "../internal/cache.js"
 
 /**
@@ -127,9 +127,7 @@ export function getInitials(value?: string | null, limit = 0): string {
   const initials =
     trimmed.length <= 2
       ? trimmed.toUpperCase()
-      : trimmed
-          .split(" ")
-          .filter(isTruthy)
+      : compact(trimmed.split(" "))
           .map(word => word.charAt(0).toUpperCase())
           .join("")
 
