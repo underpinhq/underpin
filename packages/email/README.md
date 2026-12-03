@@ -491,7 +491,7 @@ import { createReactMailer } from "@underpin/email/react"
 const chute = createChute({
   url: env.CHUTE_URL,
   apiKey: env.CHUTE_API_KEY,
-  workspace: "openalternative",
+  workspace: "example",
 })
 
 export const mailer = createReactMailer({
