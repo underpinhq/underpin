@@ -13,16 +13,6 @@ export type SparklineProps = Omit<ComponentProps<"div">, "children"> & {
    */
   color?: string
   /**
-   * A second series drawn as bars behind the line, one per point of `data`, the way
-   * `TimeSeriesChart` pairs a line with bars. Scaled to its own largest value; a value at or
-   * below zero draws no bar.
-   */
-  bars?: number[]
-  /**
-   * Bar colour; one of the `--color-chart-*` tokens.
-   */
-  barColor?: string
-  /**
    * Line weight in px.
    */
   strokeWidth?: number
@@ -41,35 +31,6 @@ const WIDTH = 100
 const HEIGHT = 32
 /** Half a stroke at the box's top and bottom, so a line at either end is not cut in half. */
 const INSET = 1
-/** The tallest bar's share of the box, so bars stay a backdrop to the line. */
-const BAR_REACH = 0.75
-/** A bar's share of the step between two points. */
-const BAR_WIDTH = 0.5
-
-interface Bar {
-  x: number
-  y: number
-  width: number
-  height: number
-}
-
-/**
- * One box per positive value, centred on its point of the line and kept inside the drawing
- * box at either end.
- */
-function plotBars(values: number[], steps: number): Bar[] {
-  const max = Math.max(...values, 0)
-  if (max === 0) return []
-  const width = (WIDTH / steps) * BAR_WIDTH
-
-  return values.flatMap((value, index) => {
-    if (value <= 0) return []
-    const height = (value / max) * HEIGHT * BAR_REACH
-    const center = (index / steps) * WIDTH
-    const left = Math.min(Math.max(center - width / 2, 0), WIDTH - width)
-    return [{ x: left, y: HEIGHT - height, width, height }]
-  })
-}
 
 interface Plotted {
   x: number
@@ -88,15 +49,13 @@ const LINE = line<Plotted>()
 
 /**
  * A trend at a glance: the smooth gradient area of `TimeSeriesChart` with no axes, grid,
- * tooltip or hover, filling whatever box it is given, with optional bars behind the line. Plain SVG rather than a chart, so the
+ * tooltip or hover, filling whatever box it is given. Plain SVG rather than a chart, so the
  * pages that list sites never load the chart runtime for it. Purely a picture, so it takes no
  * pointer events and whatever sits under it stays clickable.
  */
 export function Sparkline({
   data,
-  bars,
   color = "var(--color-chart-1)",
-  barColor = "var(--color-chart-2)",
   strokeWidth = 1.5,
   animated = false,
   className,
@@ -140,17 +99,6 @@ export function Sparkline({
           </linearGradient>
         </defs>
         <path d={AREA(plotted) ?? undefined} fill={`url(#${gradientId})`} />
-        {bars &&
-          plotBars(bars, last).map(bar => (
-            <rect
-              key={bar.x}
-              x={bar.x}
-              y={bar.y}
-              width={bar.width}
-              height={bar.height}
-              fill={barColor}
-            />
-          ))}
         <path
           d={LINE(plotted) ?? undefined}
           fill="none"
