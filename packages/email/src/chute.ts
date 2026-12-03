@@ -27,7 +27,7 @@ const DEFAULT_DELAYS_MS = [1000, 3000, 6000]
 // recipient, counts as accepted, as a send to an address on SES's own suppression list does.
 const FAILED_STATUS = "failed"
 
-function getInvalidMessage(message: string, httpStatusCode?: number): EmailSendResult {
+function getInvalidMessageFailure(message: string, httpStatusCode?: number): EmailSendResult {
   return {
     status: "rejected",
     error: {
@@ -52,10 +52,21 @@ function getUnconfirmed(httpStatusCode?: number): EmailSendResult {
 // Chute's send takes one recipient, one reply-to and no extra headers. An email it cannot carry
 // is refused here, before any request, rather than sent without a part the caller set.
 function findUnsupportedPart(message: EmailMessage): string | undefined {
-  if ((toAddressList(message.to)?.length ?? 0) !== 1) return "one To recipient"
-  if (message.cc !== undefined || message.bcc !== undefined) return "no Cc or Bcc"
-  if ((toAddressList(message.replyTo)?.length ?? 0) > 1) return "at most one reply-to"
-  if (Object.keys(message.headers ?? {}).length > 0) return "no custom headers"
+  if ((toAddressList(message.to)?.length ?? 0) !== 1) {
+    return "one To recipient"
+  }
+
+  if (message.cc !== undefined || message.bcc !== undefined) {
+    return "no Cc or Bcc"
+  }
+
+  if ((toAddressList(message.replyTo)?.length ?? 0) > 1) {
+    return "at most one reply-to"
+  }
+
+  if (Object.keys(message.headers ?? {}).length > 0) {
+    return "no custom headers"
+  }
 
   return
 }
@@ -77,7 +88,7 @@ function toChutePayload(message: EmailMessage, dedupeKey: string): Record<string
   }
 }
 
-async function toAcceptedResult(response: Response): Promise<EmailSendResult> {
+async function readSuccessResponse(response: Response): Promise<EmailSendResult> {
   const body: unknown = await response.json().catch(() => undefined)
 
   if (!isRecord(body) || typeof body.id !== "string" || !body.id) {
@@ -102,8 +113,13 @@ async function toAcceptedResult(response: Response): Promise<EmailSendResult> {
 
 // Maps a refusal to a result. Chute's error message is left out: it may quote the request.
 function toRefusal(status: number): EmailSendResult {
-  if (status === 400) return getInvalidMessage("Chute refused the email as invalid.", status)
-  if (status === 413) return getInvalidMessage("The email is over Chute's size limit.", status)
+  if (status === 400) {
+    return getInvalidMessageFailure("Chute refused the email as invalid.", status)
+  }
+
+  if (status === 413) {
+    return getInvalidMessageFailure("The email is over Chute's size limit.", status)
+  }
 
   if (status === 429) {
     return {
@@ -112,7 +128,9 @@ function toRefusal(status: number): EmailSendResult {
     }
   }
 
-  if (status === 408 || status >= 500) return getUnconfirmed(status)
+  if (status === 408 || status >= 500) {
+    return getUnconfirmed(status)
+  }
 
   // A missing or revoked key, a key without the `send` scope, another workspace, or a sender
   // outside the workspace's domains. A fix to the configuration lets the same email go out.
@@ -167,25 +185,27 @@ export function createChuteTransport({
       return getUnconfirmed()
     }
 
-    return response.ok ? await toAcceptedResult(response) : toRefusal(response.status)
+    return response.ok ? await readSuccessResponse(response) : toRefusal(response.status)
   }
 
   async function send(message: EmailMessage): Promise<EmailSendResult> {
     const unsupported = findUnsupportedPart(message)
 
     if (unsupported !== undefined) {
-      return getInvalidMessage(`Chute sends emails with ${unsupported}.`)
+      return getInvalidMessageFailure(`Chute sends emails with ${unsupported}.`)
     }
 
     if (message.html === undefined && message.text === undefined) {
-      return getInvalidMessage("Provide an HTML or text body.")
+      return getInvalidMessageFailure("Provide an HTML or text body.")
     }
 
     const payload = toChutePayload(message, crypto.randomUUID())
     let result = await attempt(payload)
 
     for (const delay of delaysMs) {
-      if (!isTransient(result)) break
+      if (!isTransient(result)) {
+        break
+      }
 
       await sleep(delay)
       result = await attempt(payload)
