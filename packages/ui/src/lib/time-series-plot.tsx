@@ -37,7 +37,9 @@ import {
   AREA_FADE,
   countPartialStart,
   countRunning,
+  countStepsBelow,
   domainTicks,
+  extendTicksBelow,
   niceTicks,
   pickTicks,
   SERIES_COLORS,
@@ -54,10 +56,8 @@ import { cn } from "./variants"
 
 const DEFAULT_COLOR = "var(--color-chart-1)"
 const BAR_COLOR = "var(--color-chart-2)"
-// Red: the outline is money the bar gave back.
+// Red: the outline is money the bar gave back, and a bar below zero is money given back.
 const OUTLINE_COLOR = "var(--color-danger)"
-/** The card-coloured gap between a bar and the outline segment on it, in px. */
-const OUTLINE_GAP = 1
 // Neither the line's hue nor the bars': a note is a third thing on the chart.
 const NOTE_COLOR = "var(--color-chart-3)"
 /** How far a value label sits above its grid line, so the line runs under it, not through. */
@@ -68,6 +68,14 @@ const LABEL_RISE = 8
  */
 const PLOT_INSET = 40
 const PLOT_HEIGHT = 256
+/** The space under the plot for the date labels: their 12px padding, the line, its descent. */
+const DATE_AXIS_HEIGHT = 27
+/** The top margin: room for the highest value label, which rises above the top grid line. */
+const PLOT_TOP = 8 + LABEL_RISE
+/** The height the values are drawn over, between the margins. */
+const PLOT_AREA_HEIGHT = PLOT_HEIGHT - PLOT_TOP - DATE_AXIS_HEIGHT
+/** The least height a refund segment is drawn at, so a small refund still shows. */
+const MIN_OUTLINE_HEIGHT = 2
 /** The `text-2xs` size in px, as the chart renderer takes it. */
 const TICK_FONT_SIZE = 11
 const GRID: ChartGuideLineStyle = {
@@ -75,8 +83,11 @@ const GRID: ChartGuideLineStyle = {
   strokeOpacity: 1,
   strokeDasharray: "2 3",
 }
-const BAR_RADIUS = [2, 2, 0, 0] as const
+/** The rounding on a bar's value end: its top, or its bottom when it hangs below zero. */
+const BAR_RADIUS = 2
 const BAR_MAX_WIDTH = 18
+/** A settled bar's opacity, which its refund segment matches so neither reads paler. */
+const BAR_OPACITY = 0.7
 /** The share of the space between buckets that the renderer gives a bucket's bars. */
 const BAR_SHARE = 0.8
 /** The band a lone bucket's bars get, with no neighbour to measure the space against. */
@@ -225,9 +236,40 @@ function focusMarker(color: string) {
   return { radius: 4, fill: color, stroke: "var(--color-surface)", strokeWidth: 2 }
 }
 
-/** Whether a bucket has an outline segment to stack on its bar. */
+/**
+ * Whether a bucket has an outline segment to stack on its bar. A bar below zero has none: the
+ * refund already pulled it under the baseline, so the bar shows the loss on its own.
+ */
 function isOutlined(point: TimeSeriesPoint) {
-  return (point.outline ?? 0) > 0
+  return (point.outline ?? 0) > 0 && (point.bar ?? 0) >= 0
+}
+
+/**
+ * The faint fill of a partial bucket's bar, in its colour, since its figure covers only part of
+ * the bucket; one dashed line drawn around the whole stack goes with it. A bucket `isDrawn`
+ * rejects keeps its place in the mark, which sizes bars by their spacing, and draws nothing.
+ */
+function partialFill(
+  isDrawn: (point: TimeSeriesPoint) => boolean,
+  color: string | ((point: TimeSeriesPoint) => string),
+) {
+  return {
+    fill: (point: TimeSeriesPoint) => {
+      if (!isDrawn(point)) return "transparent"
+      return typeof color === "string" ? color : color(point)
+    },
+    fillOpacity: 0.15,
+    maxThickness: BAR_MAX_WIDTH,
+  }
+}
+
+/**
+ * How far a bucket's bars reach above zero: the bar and the outline stacked on it, the outline
+ * at least `minOutline` tall.
+ */
+function getStackTop(point: TimeSeriesPoint, minOutline = 0) {
+  if (!isOutlined(point)) return Math.max(point.bar ?? 0, 0)
+  return (point.bar ?? 0) + Math.max(point.outline ?? 0, minOutline)
 }
 
 /** A bucket as the chart draws it: the point, where its bucket starts and ends, and its notes. */
@@ -453,8 +495,12 @@ export function TimeSeriesPlot({
   const multi = lines.length > 0
   const compared = !multi && data.some(point => point.previous !== undefined)
   const hasOutline = data.some(isOutlined)
-  // An outline rides the bars' scale, so a range that holds refunds and no sales still needs it.
-  const hasBars = asBars || hasOutline || data.some(point => (point.bar ?? 0) > 0)
+  const hasRefunds = data.some(point => (point.outline ?? 0) > 0)
+  // Refunds ride the bars' scale, so a range that holds refunds and no sales still needs it.
+  const hasBars = asBars || hasRefunds || data.some(point => (point.bar ?? 0) !== 0)
+  function getBarColor(point: TimeSeriesPoint) {
+    return (point.bar ?? 0) < 0 ? outlineColor : barColor
+  }
   // The plot mounts one render after the rest of the chart, in a render React can interrupt,
   // so the page's first render does not also build the chart's scene. Its box keeps its
   // height meanwhile, so nothing around it moves.
@@ -546,16 +592,35 @@ export function TimeSeriesPlot({
   // sit on the same grid lines. As an overlay its top is scaled to twice the tallest bar so the
   // bars fill about half the plot and read as a backdrop under the line, rather than towering
   // over it; as the main series it is the chart's scale.
-  const bars = data.flatMap(point => [
-    (point.bar ?? 0) + (point.outline ?? 0),
-    ...(asBars && point.previous !== undefined ? [point.previous] : []),
-  ])
-  const barMax = Math.max(...bars, 0)
-  const barTicks = niceTicks(asBars ? barMax : barMax * 2, {
-    integer: bars.every(Number.isInteger),
+  // A bar below zero (a bucket that refunded more than it sold) takes whole intervals under the
+  // baseline, on both axes, so the grid lines stay shared. The step is sized to the larger of
+  // the two reaches, which caps the room below at the overlay's two intervals or the bar
+  // chart's four.
+  const previousBars = asBars ? data.flatMap(point => point.previous ?? []) : []
+  const barTops = [...data.map(point => getStackTop(point)), ...previousBars]
+  const barMax = Math.max(...barTops, 0)
+  const barMin = Math.min(...data.map(point => point.bar ?? 0), ...previousBars, 0)
+  const barReach = Math.max(barMax, -barMin)
+  const barScale = niceTicks(asBars ? barReach : barReach * 2, {
+    integer: [...barTops, barMin].every(Number.isInteger),
     format: formatBarTick,
   })
+  const stepsBelow = countStepsBelow(barScale, barMin)
+  const barTicks = extendTicksBelow(barScale, stepsBelow)
+  const barLow = barTicks[0] ?? 0
   const barTop = barTicks[barTicks.length - 1] ?? 1
+  const lineTicks = extendTicksBelow(yTicks, stepsBelow)
+  const lineLow = lineTicks[0] ?? low
+  // A refund segment grows to at least `MIN_OUTLINE_HEIGHT` on screen, so a refund of a few
+  // cents still shows; the tooltip carries its real figure.
+  const minOutline = (MIN_OUTLINE_HEIGHT * (barTop - barLow)) / PLOT_AREA_HEIGHT
+  function getDrawnTop(point: TimeSeriesPoint) {
+    return getStackTop(point, minOutline)
+  }
+  // The line's values never go below its floor, so the lines under it carry no label.
+  function formatLineTick(value: number) {
+    return value < low ? "" : formatTick(value)
+  }
 
   /**
    * The hovered bucket's rows: the chart's own series first, its compared period under it, the
@@ -567,13 +632,13 @@ export function TimeSeriesPlot({
     const bar = point.bar ?? 0
     const outline = point.outline ?? 0
     const barRow: ChartTooltipItem[] =
-      hasBars && (asBars || bar > 0)
+      hasBars && (asBars || bar !== 0)
         ? [
             {
               key: "bar",
               label: asBars ? label : barLabel,
               value: formatBarValue(bar),
-              color: barColor,
+              color: getBarColor(point),
             },
           ]
         : []
@@ -607,7 +672,7 @@ export function TimeSeriesPlot({
           ]
         : []
     const outlineRow: ChartTooltipItem[] =
-      hasOutline && outline > 0
+      hasRefunds && outline > 0
         ? [
             {
               key: "outline",
@@ -668,7 +733,7 @@ export function TimeSeriesPlot({
               z: () => "previous",
               yScale: "bar",
               fill: `url(#${hatchId})`,
-              radius: [...BAR_RADIUS],
+              radius: { end: BAR_RADIUS },
               maxThickness: BAR_MAX_WIDTH,
               layout: pairLayout,
             }),
@@ -676,32 +741,62 @@ export function TimeSeriesPlot({
         : []),
       // The outline spans the whole stack from zero, under the bar: the renderer grows a bar from
       // its `y1`, so one starting at the bar's top would float above a bar still in motion. It is
-      // solid, so it never reads as a partial bucket, which is dashed.
+      // solid on a settled bucket. On a partial one it is a faint fill like the bar under it,
+      // inside the dashed line round the whole stack, since its refunds are as unfinished as its
+      // sales, so the bucket reads as one bar.
       ...(hasOutline
         ? [
+            // The card's colour under the whole stack, so the translucent outline segment comes
+            // out one colour whatever runs behind it, like the bar under it.
+            barY(points, {
+              id: "outline-mask",
+              x: "time",
+              y1: 0,
+              y2: getDrawnTop,
+              z: () => "bar",
+              yScale: "bar",
+              fill: point => (isOutlined(point) ? "var(--color-surface)" : "transparent"),
+              radius: { end: BAR_RADIUS },
+              maxThickness: BAR_MAX_WIDTH,
+              ...(pairs && { layout: pairLayout }),
+            }),
             barY(points, {
               id: "outline",
               x: "time",
               y1: 0,
-              y2: point => (point.bar ?? 0) + (point.outline ?? 0),
+              y2: getDrawnTop,
               z: () => "bar",
               yScale: "bar",
               // The mark keeps every bucket, since it sizes its bars by their spacing, so a bucket
               // with nothing to outline draws nothing, or it would show through a partial bar.
-              fill: point => (isOutlined(point) ? outlineColor : "transparent"),
-              fillOpacity: 0.55,
-              radius: [...BAR_RADIUS],
+              fill: point => (isOutlined(point) && !point.partial ? outlineColor : "transparent"),
+              fillOpacity: BAR_OPACITY,
+              radius: { end: BAR_RADIUS },
               maxThickness: BAR_MAX_WIDTH,
               ...(pairs && { layout: pairLayout }),
             }),
+            ...(running + leading > 0
+              ? [
+                  barY(points, {
+                    id: "outline-running",
+                    x: "time",
+                    y1: 0,
+                    y2: getDrawnTop,
+                    z: () => "bar",
+                    yScale: "bar",
+                    ...partialFill(point => isOutlined(point) && !!point.partial, outlineColor),
+                    radius: { end: BAR_RADIUS },
+                    ...(pairs && { layout: pairLayout }),
+                  }),
+                ]
+              : []),
           ]
         : []),
       ...(hasBars
         ? [
             // The card's colour under every bar, which is translucent, so a bar comes out one
             // colour whatever runs behind it: the area, a grid line, the outline segment. Under an
-            // outline it also backs a partial bar, and its stroke reaches past the bar's top to
-            // leave the gap between the two.
+            // outline it also backs a partial bar.
             barY(points, {
               id: "bar-mask",
               x: "time",
@@ -710,9 +805,7 @@ export function TimeSeriesPlot({
               z: () => "bar",
               yScale: "bar",
               fill: "var(--color-surface)",
-              stroke: point => (isOutlined(point) ? "var(--color-surface)" : "transparent"),
-              strokeWidth: OUTLINE_GAP * 2,
-              radius: point => (isOutlined(point) ? 0 : [...BAR_RADIUS]),
+              radius: { end: point => (isOutlined(point) ? 0 : BAR_RADIUS) },
               maxThickness: BAR_MAX_WIDTH,
               ...(pairs && { layout: pairLayout }),
             }),
@@ -723,15 +816,15 @@ export function TimeSeriesPlot({
               y2: point => (point.partial ? 0 : (point.bar ?? 0)),
               z: () => "bar",
               yScale: "bar",
-              fill: barColor,
-              fillOpacity: 0.7,
+              fill: getBarColor,
+              fillOpacity: BAR_OPACITY,
               // Rounded on top, except where the outline stacks on it and rounds instead.
-              radius: point => (isOutlined(point) ? 0 : [...BAR_RADIUS]),
+              radius: { end: point => (isOutlined(point) ? 0 : BAR_RADIUS) },
               maxThickness: BAR_MAX_WIDTH,
               ...(pairs && { layout: pairLayout }),
             }),
-            // A partial bucket's bar is a dashed outline, since its figure covers only part of the
-            // bucket.
+            // A partial bucket's bar is a faint fill inside a dashed line, since its figure covers
+            // only part of the bucket.
             ...(running + leading > 0
               ? [
                   barY(points, {
@@ -741,17 +834,33 @@ export function TimeSeriesPlot({
                     y2: point => (point.partial ? (point.bar ?? 0) : 0),
                     z: () => "bar",
                     yScale: "bar",
-                    fill: barColor,
-                    fillOpacity: 0.15,
-                    // A running bucket with nothing in it yet draws nothing: a dashed stub on
-                    // the baseline would read as a figure.
+                    ...partialFill(point => !!point.partial, getBarColor),
+                    // Square on top where the refund segment stacks on it, as on a settled bar.
+                    radius: { end: point => (isOutlined(point) ? 0 : BAR_RADIUS) },
+                    ...(pairs && { layout: pairLayout }),
+                  }),
+                  // One dashed line around the whole stack, bar and refund segment together, so
+                  // no line runs between the two and the dashes stay in step round the corners.
+                  // A running bucket with nothing in it yet draws nothing: a dashed stub on the
+                  // baseline would read as a figure.
+                  barY(points, {
+                    id: "bar-running-edge",
+                    x: "time",
+                    y1: 0,
+                    y2: point => {
+                      if (!point.partial) return 0
+                      return (point.bar ?? 0) < 0 ? (point.bar ?? 0) : getDrawnTop(point)
+                    },
+                    z: () => "bar",
+                    yScale: "bar",
+                    fill: "transparent",
                     stroke: point =>
-                      point.partial && (point.bar ?? 0) > 0 ? barColor : "transparent",
+                      point.partial && (point.bar ?? 0) !== 0 ? getBarColor(point) : "transparent",
                     strokeOpacity: 0.7,
                     strokeDasharray: "3 2",
                     strokeWidth: 1,
                     inset: 0.5,
-                    radius: [...BAR_RADIUS],
+                    radius: { end: BAR_RADIUS },
                     maxThickness: BAR_MAX_WIDTH - 1,
                     ...(pairs && { layout: pairLayout }),
                   }),
@@ -913,7 +1022,7 @@ export function TimeSeriesPlot({
       },
       // The line's axis; hidden behind the bars, which carry their own on this side.
       y: {
-        scale: scaleLinear().domain([low, top > low ? top : low + 1]),
+        scale: scaleLinear().domain([lineLow, top > low ? top : low + 1]),
         side: "right",
         grid: asBars ? false : GRID,
         axis: asBars
@@ -922,10 +1031,10 @@ export function TimeSeriesPlot({
               motion: false,
               line: false,
               ticks: {
-                values: yTicks,
+                values: lineTicks,
                 size: 0,
                 padding: 0,
-                format: hideValueAxis ? formatNoTick : formatTick,
+                format: hideValueAxis ? formatNoTick : formatLineTick,
               },
               tickLabels: {
                 fontSize: TICK_FONT_SIZE,
@@ -939,7 +1048,7 @@ export function TimeSeriesPlot({
       ...(hasBars && {
         bar: {
           channel: "y" as const,
-          scale: scaleLinear().domain([0, barTop]),
+          scale: scaleLinear().domain([barLow, barTop]),
           // Beside a line the bar's own scale sits opposite it; as the chart itself it takes
           // the side every other chart's values are read on.
           side: asBars ? ("right" as const) : ("left" as const),
@@ -981,9 +1090,9 @@ export function TimeSeriesPlot({
       background: "transparent",
     },
     // The value labels sit inside the plot, so neither side reserves room for them: an
-    // authored side replaces the renderer's measured margin. The top leaves room for the
-    // highest label, which rises above the top grid line.
-    margin: { top: 8 + LABEL_RISE, right: 0, left: 0 },
+    // authored side replaces the renderer's measured margin. The top and bottom are authored
+    // too, so the plot's height is known and a refund's least height can be set in pixels.
+    margin: { top: PLOT_TOP, right: 0, bottom: DATE_AXIS_HEIGHT, left: 0 },
     focus: "group-x",
     maxFocusDistance: Number.POSITIVE_INFINITY,
     focusRing: false,

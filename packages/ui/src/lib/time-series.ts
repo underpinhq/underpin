@@ -28,13 +28,15 @@ export interface TimeSeriesPoint {
   previous?: number
   /**
    * An optional second series drawn as bars behind the line, on its own left-hand axis
-   * (a different unit, e.g. revenue against a traffic line). Shown when any point is above zero.
+   * (a different unit, e.g. revenue against a traffic line). Shown when any point is not zero.
+   * A negative bar (a bucket that refunded more than it sold) hangs below the baseline in
+   * `outlineColor`, and the bar axis reaches down to it.
    */
   bar?: number
   /**
    * A segment stacked on `bar`, drawn solid in `outlineColor` (red by default): the part the
-   * bar lost (a refund over net revenue). Drawn, and listed in the tooltip, once any point is
-   * above zero.
+   * bar lost (a refund over net revenue). Listed in the tooltip once any point is above zero,
+   * and drawn only on a bar at or above zero.
    */
   outline?: number
   /** Multi-series mode: one figure per `TimeSeriesSeries.key`. */
@@ -146,6 +148,24 @@ export function niceTicks(
   const fallback = readable[0] ?? plain
 
   return readable.find(scale => max >= scale.top * 0.75)?.ticks ?? fallback.ticks
+}
+
+/** How many grid intervals the scale needs below its lowest line to reach down to `min`. */
+export function countStepsBelow(ticks: number[], min: number): number {
+  const [first = 0, second = 1] = ticks
+  const step = second - first
+  if (!(min < first) || !(step > 0)) return 0
+  return Math.ceil(Number(((first - min) / step).toPrecision(12)))
+}
+
+/** The grid lines continued `steps` intervals below the lowest one, at the same spacing. */
+export function extendTicksBelow(ticks: number[], steps: number): number[] {
+  const [first = 0, second = 1] = ticks
+  const step = second - first
+  const below = Array.from({ length: steps }, (_, index) =>
+    Number((first - step * (steps - index)).toPrecision(12)),
+  )
+  return [...below, ...ticks]
 }
 
 /** Grid lines over a fixed scale (a rate pinned to `[0, 100]`), in equal intervals. */

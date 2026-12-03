@@ -155,8 +155,11 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
   gridlines, revenue bars under the visitors line on two axes, breakdown rows with a bar behind
   the label and fixed numeric columns. The bucket still running (today, this month) draws its
   stretch of the line dashed and its bar as a dashed outline, so a period that has only begun
-  never reads as a drop. A refund sits on its net revenue bar as a solid red segment, 1px
-  apart, with a red swatch in the tooltip: dashed means unfinished and nothing else. The strip
+  never reads as a drop. A refund sits on its net revenue bar as a solid red segment, flush
+  with it, with a red swatch in the tooltip; in the running bucket both parts are faint fills inside
+  one dashed outline round the whole bar, with no line between them. Dashed means unfinished and nothing
+  else. A bucket that refunded more than it sold hangs below zero as a red bar, and the bar axis
+  reaches down to it. The strip
   and its chart are one `PerformanceCard`: the selected figure is the series drawn under it,
   and the card's range control is the page's, in its header.
 

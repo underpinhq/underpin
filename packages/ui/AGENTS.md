@@ -53,6 +53,7 @@ Good: "`Kbd` takes `keys` (`["mod", "s"]`) and draws them per platform, with spo
 
 - A chart definition's identity is its update boundary: each new one rebuilds the scene. Memoize it only where its inputs are stable; `TimeSeriesChart` builds one per render because its callers hand it fresh rows and formatters every time
 - The `motion()` renderer grows an entering bar from its `y1` and shrinks an exiting one back to it. A segment stacked on another bar (`y1` at that bar's top) therefore floats in mid-air while the bar under it animates; draw it from zero, behind the bar
+- The renderer measures the plot's margins from its labels. A size set in pixels on the value axis (the refund segment's 2px floor) needs the plot's height, so `TimeSeriesChart` authors its top and bottom margins; `DATE_AXIS_HEIGHT` changes with the date labels' size or padding, or they clip
 - Grid lines default to 11% opacity and tick labels to 68%; set `strokeOpacity`/`opacity` to 1 to get the token colour as written
 - A click pins the built-in tooltip unless the definition sets `tooltip.sticky: false`, which a chart with its own click action needs
 - A chart declares gradients but not SVG patterns: a pattern lives in a sibling hidden `<svg>` and a mark reaches it with `fill: "url(#id)"`
