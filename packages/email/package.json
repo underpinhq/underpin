@@ -43,6 +43,10 @@
       "types": "./dist/prisma.d.ts",
       "default": "./dist/prisma.js"
     },
+    "./chute": {
+      "types": "./dist/chute.d.ts",
+      "default": "./dist/chute.js"
+    },
     "./pg-boss": {
       "types": "./dist/pg-boss.d.ts",
       "default": "./dist/pg-boss.js"
