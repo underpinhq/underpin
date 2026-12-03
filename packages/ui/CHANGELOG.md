@@ -1,5 +1,11 @@
 # @underpin/ui
 
+## 2.21.1
+
+### Patch Changes
+
+- `EntityAvatar` shows one initial when the avatar is too narrow for two, such as the 20px `size="sm"`. It goes by the avatar's rendered width, so a small avatar enlarged through `className` keeps both letters.
+
 ## 2.21.0
 
 ### Minor Changes
