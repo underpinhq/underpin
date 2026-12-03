@@ -1,5 +1,13 @@
 # @underpin/ui
 
+## 2.18.0
+
+### Minor Changes
+
+- `CheckboxGroupField` in `@underpin/ui/form` binds a `string[]` field to a list of checkbox rows, each with an optional description and badge. The value keeps the options' order. `fieldComponents` registers it, so a form reaches it as `field.CheckboxGroupField`.
+- `Sparkline` takes a second series as bars behind its line, as `TimeSeriesChart` pairs a line with bars. The new `bars` prop takes one value per point of `data`, scaled to its own largest value, and `barColor` sets their colour, `var(--color-chart-2)` by default.
+- `TimeSeriesChart` draws the `outline` segment stacked on a bar as a solid red block with a 1px gap above the bar, and its tooltip swatch as a solid square of the same colour. A partial bucket keeps the dashed outline, so the two no longer look alike. The new `outlineColor` prop sets the segment's colour and defaults to `var(--color-danger)`.
+
 ## 2.17.0
 
 ### Minor Changes
