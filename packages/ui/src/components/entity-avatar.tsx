@@ -11,7 +11,7 @@ function formatInitials(name: string) {
   const value = name.trim()
 
   if (Array.from(value).length <= 2) {
-    return value.toUpperCase()
+    return Array.from(value.toUpperCase())
   }
 
   return value
@@ -19,12 +19,28 @@ function formatInitials(name: string) {
     .filter(Boolean)
     .slice(0, 2)
     .map(word => Array.from(word)[0]?.toUpperCase() ?? "")
-    .join("")
+}
+
+/**
+ * The second initial shows only once the fallback is 2.5em wide, measured in its own font size.
+ * Inter's widest capital pair is about 2em wide, so two letters always keep some room on each side,
+ * and the rule follows the avatar's rendered width, including a size set through `className`.
+ */
+function Initials({ name }: { name: string }) {
+  const [first, second] = formatInitials(name)
+
+  return (
+    <>
+      {first}
+      {second && <span className="hidden @min-[2.5em]:inline">{second}</span>}
+    </>
+  )
 }
 
 // Radius lives on the root, which clips its children, and grows with the box (`sm`, `lg`, `xl`). The
 // edge is an inset outline rather than a border, so it draws over the artwork instead of shrinking
-// the box it sits in. Initials are two letters at most, in 500, about 40% of the box.
+// the box it sits in. Initials are two letters at most, in 500, and drop to one when the box is too
+// narrow for two (see `Initials`).
 //
 // At `md` and `lg` the inset is padding on the root and the image takes the frame's radius minus
 // that padding. Padding on the image itself would leave the picture's corners square, since a
@@ -34,7 +50,7 @@ const entityAvatar = variants({
   slots: {
     root: "outline outline-edge-subtle -outline-offset-1",
     image: "p-[7.5%]",
-    fallback: "absolute inset-0 font-medium text-ink-secondary",
+    fallback: "@container absolute inset-0 font-medium text-ink-secondary",
   },
 
   variants: {
@@ -111,7 +127,7 @@ export function EntityAvatar({
       {src && <AvatarImage src={src} alt="" className={styles.image()} />}
 
       <AvatarFallback className={styles.fallback()}>
-        {fallback ?? formatInitials(name)}
+        {fallback ?? <Initials name={name} />}
       </AvatarFallback>
     </Avatar>
   )

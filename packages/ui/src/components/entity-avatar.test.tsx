@@ -42,6 +42,28 @@ describe("EntityAvatar", () => {
   })
 
   test.each([
+    ["Piotr Kulpinski", "P", "K"],
+    ["pk", "P", "K"],
+  ])(
+    "keeps the second initial of %s for a box wide enough for two",
+    async (name, first, second) => {
+      const { EntityAvatar } = await import("./entity-avatar")
+
+      const view = await render(<EntityAvatar name={name} size="sm" />)
+      const fallback = document.querySelector('[aria-hidden="true"] > span')
+      const secondInitial = fallback?.querySelector("span")
+
+      expect(fallback?.classList).toContain("@container")
+      expect(fallback?.firstChild?.textContent).toBe(first)
+      expect(secondInitial?.textContent).toBe(second)
+      expect(secondInitial?.classList).toContain("hidden")
+      expect(secondInitial?.classList).toContain("@min-[2.5em]:inline")
+
+      await view.unmount()
+    },
+  )
+
+  test.each([
     ["md", "rounded-lg", "p-0.5", "rounded-md"],
     ["lg", "rounded-xl", "p-1", "rounded-lg"],
   ] as const)(
