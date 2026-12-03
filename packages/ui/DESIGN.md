@@ -130,6 +130,9 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
   gets a "Create …" row led by a plus, at the end of the list. A suggested group sits above the
   matches under its own label, a count ends its row in muted tabular figures, and a footer under
   the list names the keys.
+- A list opened from a command, such as "Add tools" over a table, keeps the command a button
+  and puts the search inside the popup: a borderless line led by a search glyph, with a hairline
+  under it, as in a command menu, and the rows below. The popup hangs off the button's end.
 - A press is quiet. It keeps the hover look and adds no colour of its own. A raised surface (a
   primary or bordered button, a card with one link) also drops 1px and keeps its shadow. A flat
   control, a row, a menu row and a button group's member do not move. On a touch screen the
