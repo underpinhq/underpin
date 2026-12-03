@@ -198,6 +198,12 @@ function Button({
       }),
       children: (
         <>
+          {/* Absolute, so it takes no room, and first, so the affixes keep their `first:` and
+              `last:` insets while it spins: after the suffix, it would become the last child. */}
+          {!prefix && !!isPending && (
+            <LoadingIcon className="absolute size-[1.25em] animate-spin" />
+          )}
+
           {slot(prefix && isPending ? <LoadingIcon className="animate-spin" /> : prefix, {
             className: affixClasses,
           })}
@@ -216,10 +222,6 @@ function Button({
             })}
 
           {slot(suffix, { className: cn(affixClasses, buttonPendingClasses) })}
-
-          {!prefix && !!isPending && (
-            <LoadingIcon className="absolute size-[1.25em] animate-spin" />
-          )}
         </>
       ),
     },
