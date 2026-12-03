@@ -1,5 +1,11 @@
 # @underpin/email
 
+## 0.12.0
+
+### Minor Changes
+
+- Add the `@underpin/email/chute` entry point with a client for a reader's topic choices in Chute. `createChute` takes the URL, key and workspace once and returns the transport plus `getPreferences`, `setPreference` and `getPreferencesUrl`. `createChuteClient` gives the client alone. A failed call throws a `ChuteError`, and a call for a reader who must subscribe again from the preferences page throws a `ChuteResubscribeError`. `createChuteTransport` is exported from both entry points, and the transport now frees the connection after a refusal. ([40e7008](https://github.com/underpinhq/underpin/commit/40e70086fdd7428bd2914f6d87272577982b8a4a))
+
 ## 0.11.0
 
 ### Minor Changes
