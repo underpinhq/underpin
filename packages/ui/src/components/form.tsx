@@ -551,6 +551,100 @@ export function CheckboxField({ label, description, className }: CheckboxFieldPr
   )
 }
 
+export interface CheckboxGroupOption {
+  value: string
+  label: ReactNode
+  description?: ReactNode
+  /** After the label on its line, such as a warning that the option is for people only. */
+  badge?: ReactNode
+}
+
+interface CheckboxGroupFieldProps {
+  label: ReactNode
+  description?: ReactNode
+  options: CheckboxGroupOption[]
+  className?: string
+}
+
+/**
+ * Any number of options out of a short list, bound to a `string[]` field, one checkbox row per
+ * option with a line of consequence under its label. The array keeps the options' order, so a
+ * value reads the same whichever box was ticked first. One option on or off is a
+ * `CheckboxField`, one choice out of a few a `RadioCardField`.
+ */
+export function CheckboxGroupField({
+  label,
+  description,
+  options,
+  className,
+}: CheckboxGroupFieldProps) {
+  const field = useFieldContext<string[]>()
+  // Names the option rows and the lines under the legend.
+  const id = useId()
+  const descriptionId = `${id}-description`
+  const messageId = `${id}-message`
+  const message = fieldError(field.state.meta)
+
+  function toggle(value: string, checked: boolean) {
+    const next = new Set(field.state.value)
+    if (checked) next.add(value)
+    else next.delete(value)
+    field.handleChange(options.map(option => option.value).filter(option => next.has(option)))
+  }
+
+  return (
+    // A block fieldset with the legend as its first child: a legend anywhere else is an ordinary
+    // element and leaves the group without a name.
+    <fieldset
+      aria-describedby={formatIdList(!!description && descriptionId, message && messageId)}
+      className={cn("min-w-0", className)}
+    >
+      <legend className="font-medium text-sm">{label}</legend>
+      {description && (
+        <p id={descriptionId} className={cn(descriptionClasses, "mt-0.5")}>
+          {description}
+        </p>
+      )}
+
+      <div className="mt-3 flex flex-col gap-3">
+        {options.map(option => {
+          const optionId = `${id}-${option.value}`
+
+          return (
+            <label key={option.value} className="flex cursor-pointer items-start gap-2">
+              <Checkbox
+                checked={field.state.value.includes(option.value)}
+                aria-labelledby={`${optionId}-label`}
+                aria-describedby={option.description ? `${optionId}-description` : undefined}
+                aria-invalid={message ? true : undefined}
+                className="mt-0.5"
+                onCheckedChange={checked => toggle(option.value, checked)}
+                onBlur={field.handleBlur}
+              />
+
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <span id={`${optionId}-label`} className="text-sm">
+                    {option.label}
+                  </span>
+                  {option.badge}
+                </span>
+                {option.description && (
+                  <span id={`${optionId}-description`} className={descriptionClasses}>
+                    {option.description}
+                  </span>
+                )}
+              </span>
+            </label>
+          )
+        })}
+      </div>
+
+      <FieldMessage id={messageId} message={message} className="mt-3" />
+    </fieldset>
+  )
+}
+
 export interface RadioCardOption {
   value: string
   label: ReactNode
@@ -753,6 +847,7 @@ export const fieldComponents = {
   DateField,
   SwitchField,
   CheckboxField,
+  CheckboxGroupField,
   RadioCardField,
 }
 export const formComponents = { SubmitButton, SaveChangesButton, FormError }
