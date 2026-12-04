@@ -1,5 +1,15 @@
 # @underpin/ui
 
+## 2.22.0
+
+### Minor Changes
+
+- `@underpin/ui/icons` exports the glyphs the components draw, such as `CheckIcon`, `ChevronDownIcon` and `CancelIcon`, and six that most apps draw: `DeleteIcon`, `FileIcon`, `KeyIcon`, `LogoutIcon`, `MailIcon` and `SettingsIcon`, so an app draws the same concept with the same glyph and name as the library. An app imports these from the library and names only its other glyphs itself, with `icon` from `@underpin/ui/icon`.
+
+### Patch Changes
+
+- Import each Hugeicons glyph from its own module, so a dev server no longer bundles and parses the whole Hugeicons set on every page load.
+
 ## 2.21.1
 
 ### Patch Changes
