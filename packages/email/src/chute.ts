@@ -2,8 +2,19 @@ import { type ChuteClient, createChuteClient } from "./chute-client.js"
 import { type ChuteTransportOptions, createChuteTransport } from "./chute-transport.js"
 import type { EmailTransport } from "./index.js"
 
-export { ChuteError, ChuteResubscribeError, createChuteClient } from "./chute-client.js"
-export type { ChuteClient, ChutePreferences } from "./chute-client.js"
+export {
+  ChuteAddressRejectedError,
+  ChuteError,
+  ChuteResubscribeError,
+  createChuteClient,
+} from "./chute-client.js"
+export type {
+  ChuteClient,
+  ChuteContact,
+  ChutePreferences,
+  ChuteSubscribeInput,
+  ChuteSubscribeResult,
+} from "./chute-client.js"
 export { createChuteTransport } from "./chute-transport.js"
 export type { ChuteOptions, ChuteTransportOptions } from "./chute-transport.js"
 

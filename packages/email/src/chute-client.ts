@@ -1,8 +1,59 @@
-import { type ChuteOptions, createChuteRequest } from "./chute-transport.js"
+import {
+  ADDRESS_REJECTED_CODE,
+  type ChuteOptions,
+  createChuteRequest,
+  findRejectReason,
+} from "./chute-transport.js"
+import type { EmailRejectReason } from "./index.js"
 import { isRecord } from "./internal.js"
 
 // Whether the reader gets each topic's emails, keyed by topic key.
 export type ChutePreferences = Record<string, boolean>
+
+export interface ChuteSubscribeInput {
+  email: string
+  firstName?: string | null
+  lastName?: string | null
+  // Values keyed by a property the workspace defines.
+  properties?: Record<string, string | number | boolean | null>
+  // Where the signup came from, such as `footer`. Kept only when Chute creates the contact.
+  source?: string
+  // The topic keys to subscribe the reader to. Defaults to none.
+  topics?: string[]
+  // The reader's IP address, user agent and the page of the form, kept with the consent.
+  ipAddress?: string
+  userAgent?: string
+  pageUrl?: string
+  // Whether Chute sends a confirmation email first. Defaults to `true`. With `false`, Chute
+  // subscribes the reader at once.
+  doubleOptIn?: boolean
+}
+
+export interface ChuteContact {
+  id: string
+  email: string
+  firstName: string | null
+  lastName: string | null
+  status: "pending" | "active" | "unsubscribed" | "bounced" | "complained"
+  properties: Record<string, string | number | boolean>
+  source: string | null
+  lastClickedAt: string | null
+  createdAt: string
+  updatedAt: string
+  workspaceId: string
+}
+
+// `pending_confirmation`: Chute sent the confirmation email. `subscribed`: the reader is in, with
+// no confirmation. `already_subscribed`: nothing changed. `suppressed`: Chute never emails the
+// address, so it keeps no contact for it. `messageId` is the confirmation email, when Chute sent
+// one.
+export type ChuteSubscribeResult =
+  | {
+      result: "pending_confirmation" | "subscribed" | "already_subscribed"
+      contact: ChuteContact
+      messageId: string | null
+    }
+  | { result: "suppressed"; contact: null; messageId: string | null }
 
 export interface ChuteClient {
   // Reads the reader's choice for every topic. A reader Chute has no contact for gets each
@@ -12,6 +63,8 @@ export interface ChuteClient {
   setPreference(email: string, topic: string, subscribed: boolean): Promise<ChutePreferences>
   // The reader's link to Chute's preferences page. It never expires.
   getPreferencesUrl(email: string): Promise<string>
+  // Signs the reader up to the given topics, after Chute's address checks.
+  subscribe(input: ChuteSubscribeInput): Promise<ChuteSubscribeResult>
 }
 
 // A call that failed: a timeout, a network error, an answer Chute could not give, or a body
@@ -33,6 +86,60 @@ export class ChuteResubscribeError extends ChuteError {
     super("Only the reader can subscribe again, from the preferences page.", 409)
     this.name = "ChuteResubscribeError"
   }
+}
+
+// Chute refused the address: `reason` says why, as for a send the transport resolves
+// `address-rejected`. Chute refuses the same address every time.
+export class ChuteAddressRejectedError extends ChuteError {
+  readonly reason: EmailRejectReason
+
+  constructor(reason: EmailRejectReason) {
+    super("Chute refused the reader's address.", 422)
+    this.name = "ChuteAddressRejectedError"
+    this.reason = reason
+  }
+}
+
+const SUBSCRIBED_RESULTS = ["pending_confirmation", "subscribed", "already_subscribed"] as const
+
+// Checks the fields a caller relies on. The rest of the contact passes through as Chute sent it.
+function isContact(value: unknown): value is ChuteContact {
+  return isRecord(value) && typeof value.id === "string" && typeof value.email === "string"
+}
+
+function toSubscribeResult(body: unknown): ChuteSubscribeResult {
+  if (isRecord(body) && (typeof body.messageId === "string" || body.messageId === null)) {
+    const { contact, messageId } = body
+    const result = SUBSCRIBED_RESULTS.find(value => value === body.result)
+
+    if (body.result === "suppressed" && contact === null) {
+      return { result: "suppressed", contact, messageId }
+    }
+
+    if (result && isContact(contact)) return { result, contact, messageId }
+  }
+
+  throw new ChuteError("Chute answered without a subscribe result.")
+}
+
+// Maps a refusal to an error. Chute's error message is left out: it may quote the reader's
+// address.
+async function toError(response: Response): Promise<ChuteError> {
+  if (response.status === 422) {
+    const body: unknown = await response.json().catch(() => undefined)
+
+    if (isRecord(body) && body.code === ADDRESS_REJECTED_CODE) {
+      return new ChuteAddressRejectedError(
+        findRejectReason(isRecord(body.data) ? body.data.reason : undefined),
+      )
+    }
+  } else {
+    // Cancelling the body frees the connection.
+    await response.body?.cancel()
+  }
+
+  if (response.status === 409) return new ChuteResubscribeError()
+  return new ChuteError(`Chute answered ${response.status}.`, response.status)
 }
 
 function toPreferences(body: unknown): ChutePreferences {
@@ -59,22 +166,19 @@ function toPreferences(body: unknown): ChutePreferences {
 export function createChuteClient(options: ChuteOptions): ChuteClient {
   const request = createChuteRequest(options)
 
+  async function send(method: string, path: string, body?: unknown) {
+    const response = await request(method, path, body)
+    if (!response) throw new ChuteError("Chute did not answer.")
+    if (!response.ok) throw await toError(response)
+
+    return (await response.json().catch(() => undefined)) as unknown
+  }
+
   async function call(method: string, email: string, path: string, body?: unknown) {
     // A value such as `..` would move the URL to another route, still carrying the key.
     if (!email.includes("@")) throw new ChuteError("The reader's email is not an address.")
 
-    const response = await request(method, `contacts/${encodeURIComponent(email)}/${path}`, body)
-    if (!response) throw new ChuteError("Chute did not answer.")
-
-    if (!response.ok) {
-      // Chute's error message is left out: it may quote the reader's address. Cancelling the body
-      // frees the connection.
-      await response.body?.cancel()
-      if (response.status === 409) throw new ChuteResubscribeError()
-      throw new ChuteError(`Chute answered ${response.status}.`, response.status)
-    }
-
-    return (await response.json().catch(() => undefined)) as unknown
+    return send(method, `contacts/${encodeURIComponent(email)}/${path}`, body)
   }
 
   return {
@@ -97,6 +201,10 @@ export function createChuteClient(options: ChuteOptions): ChuteClient {
       }
 
       return body.url
+    },
+
+    async subscribe(input) {
+      return toSubscribeResult(await send("POST", "contacts/subscribe", input))
     },
   }
 }
