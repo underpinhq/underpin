@@ -114,12 +114,12 @@ const REJECT_REASONS: readonly EmailRejectReason[] = [
 
 // Chute's reason for refusing an address, or `unknown` for one it did not name or a newer Chute
 // added.
-function findRejectReason(value: unknown): EmailRejectReason {
+export function findRejectReason(value: unknown): EmailRejectReason {
   return REJECT_REASONS.find(reason => reason === value) ?? "unknown"
 }
 
 // The code of Chute's 422 for an address that failed its checks.
-const ADDRESS_REJECTED_CODE = "ADDRESS_REJECTED"
+export const ADDRESS_REJECTED_CODE = "ADDRESS_REJECTED"
 
 // The RFC 8058 headers a notification library adds to an email a reader can turn off. Chute
 // writes its own for a topic send, pointing at its own unsubscribe page, so a topic email's copies

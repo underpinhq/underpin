@@ -540,14 +540,43 @@ const link = await chute.getPreferencesUrl(user.email)
 - **`setPreference(email, topic, subscribed)`** turns one topic on or off and resolves every topic's choice after the change.
 - **`getPreferencesUrl(email)`** resolves the reader's link to Chute's preferences page. The link never expires, and the same reader always gets the same link.
 
-Each call makes one attempt within `timeoutMs`, with no retries, and throws when it fails, so a settings page can show the failure and let the reader try again:
+### Signups
+
+`subscribe` signs a reader up to topics from a signup form, after Chute's address checks:
+
+```ts
+const { result } = await chute.subscribe({
+  email,
+  topics: ["newsletter"],
+  source: "footer",
+  ipAddress,
+  userAgent,
+  pageUrl,
+})
+```
+
+It also takes `firstName`, `lastName` and `properties`. Pass `ipAddress` as one address, such as `getClientIp(request.headers)` from `@underpin/utils`, never the raw `x-forwarded-for` header: its first entry is whatever the visitor sent. So that Chute never refuses a signup over its evidence, `subscribe` cuts the user agent to 1000 characters and names to 200, and leaves out an IP address or page URL that is not valid, and a blank name. Chute sends a confirmation email first unless the call passes `doubleOptIn: false`, which subscribes the reader at once. `result` is one of:
+
+| `result` | Meaning |
+| --- | --- |
+| `pending_confirmation` | Chute sent the confirmation email. `messageId` is its id, or `null` when the address is over its email limit. |
+| `subscribed` | The reader is subscribed, with no confirmation. |
+| `already_subscribed` | The reader was already subscribed. Nothing changed. |
+| `suppressed` | Chute never emails this address, so `contact` is `null`. |
+
+`contact` holds Chute's contact for the other three results.
+
+### Errors
+
+Each call makes one attempt within `timeoutMs`, with no retries, and throws when it fails, so a page can show the failure and let the reader try again:
 
 | Error | When |
 | --- | --- |
+| `ChuteAddressRejectedError` | `subscribe` got an address that failed Chute's checks. `reason` holds the same reasons as a send's `rejectReason`: `invalid_format`, `no_mail_host`, `disposable`, `blocked` or `unknown`. |
 | `ChuteResubscribeError` | The reader complained or unsubscribed from everything. Only the reader can subscribe again, from the preferences page, so show the link from `getPreferencesUrl`. |
-| `ChuteError` | Anything else: a timeout, a network error, a refused key, an unknown topic, a workspace without a public domain, a server error or an answer without the expected shape. `status` holds the HTTP status when Chute answered. |
+| `ChuteError` | Anything else: a timeout, a network error, a refused key, a rate limit (`429`), an unknown topic, a workspace without a sender or public domain, a server error or an answer without the expected shape. `status` holds the HTTP status when Chute answered. |
 
-`ChuteResubscribeError` extends `ChuteError`. Neither message quotes Chute's own, which may contain the reader's address.
+Both other errors extend `ChuteError`. No message quotes Chute's own, which may contain the reader's address.
 
 ## Transport
 
