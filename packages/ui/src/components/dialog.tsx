@@ -251,11 +251,11 @@ interface DialogContentProps
 /**
  * The side panel's shape from `sm` up: pinned to the right edge at full height, as wide as
  * `SheetContent`'s `width`, sliding in from that edge. The left hairline is the
- * panel's one edge, and the shadow is the drawer's turned to fall on the page to its left.
+ * panel's one edge, and `shadow-drawer` falls soft on the page to its left.
  */
 const panelClasses = [
   "fixed inset-y-0 right-0 z-50 flex max-w-[calc(100vw-2rem)] flex-col overflow-hidden border-l border-edge-subtle bg-surface outline-none",
-  "shadow-[-1px_0_2px_var(--color-drop),-6px_0_8px_-4px_var(--color-drop-strong),-24px_0_48px_-12px_var(--color-drop-ambient)]",
+  "shadow-drawer",
   "has-[[data-slot=dialog-header]]:[&>[data-slot=dialog-corner-close]]:hidden",
   ...dialogAnimationClasses,
   "data-open:slide-in-from-right-full data-closed:slide-out-to-right-full",
@@ -509,8 +509,8 @@ function DialogClose(props: ComponentProps<typeof Button>) {
 /**
  * The side panel: pinned to the left edge at full height, following the finger left and then
  * either springing back or riding the swipe's own momentum out, as the sheet does downward.
- * `shadow-drawer` is the modal shadow cast sideways, with the edge first: that edge is the
- * panel's right hairline, so the panel carries no border of its own.
+ * The right hairline is the panel's one edge, and `shadow-drawer` falls soft on the page to
+ * its right.
  */
 const sidePopup = [
   "flex h-full w-70 touch-none flex-col border-r bg-canvas shadow-drawer outline-none",
