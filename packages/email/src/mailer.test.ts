@@ -3,6 +3,7 @@ import {
   type EmailErrorDetails,
   EmailSendError,
   type EmailSendResult,
+  isAccepted,
   isRetryable,
   isSent,
   type MailerFailedResult,
@@ -31,6 +32,18 @@ describe("isSent", () => {
     [ambiguous, false],
   ] as const)("treats %j as sent: %p", (sendResult, expected) => {
     expect(isSent(sendResult)).toBe(expected)
+  })
+})
+
+describe("isAccepted", () => {
+  it.each([
+    [{ status: "accepted", messageId: "ses-message-id" }, true],
+    [{ status: "accepted", messageId: "chute-id", skipReason: "unsubscribed" }, false],
+    [{ status: "skipped" }, false],
+    [rejected, false],
+    [ambiguous, false],
+  ] as const)("treats %j as accepted: %p", (sendResult, expected) => {
+    expect(isAccepted(sendResult)).toBe(expected)
   })
 })
 
