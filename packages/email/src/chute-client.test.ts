@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "bun:test"
 import {
   type ChuteContact,
   type ChuteOptions,
+  type ChuteSubscribeInput,
   type ChuteSubscribeResult,
   ChuteAddressRejectedError,
   ChuteError,
@@ -209,6 +210,15 @@ describe("createChuteClient", () => {
   describe("subscribe", () => {
     const subscribePath = "/v1/workspaces/open%20alternative/contacts/subscribe"
 
+    // Sends one signup that Chute answers as suppressed, for tests that only read the request.
+    function sendSignup(input: ChuteSubscribeInput) {
+      responses.push({
+        status: 200,
+        body: { result: "suppressed", contact: null, messageId: null },
+      })
+      return createClient().subscribe(input)
+    }
+
     it("posts the signup and resolves a pending confirmation", async () => {
       const answer: ChuteSubscribeResult = {
         result: "pending_confirmation",
@@ -253,6 +263,46 @@ describe("createChuteClient", () => {
 
       expect(result).toEqual(answer)
       expect(JSON.parse(requests[0]?.body ?? "")).toEqual({ email, doubleOptIn: false })
+    })
+
+    it("sends the first address of a forwarded list and leaves out one that is not an address", async () => {
+      await sendSignup({ email, ipAddress: " 203.0.113.7, 10.0.0.2" })
+      await sendSignup({ email, ipAddress: "2001:db8::1" })
+      await sendSignup({ email, ipAddress: "unknown, 10.0.0.2" })
+
+      expect(requests.map(request => JSON.parse(request.body).ipAddress)).toEqual([
+        "203.0.113.7",
+        "2001:db8::1",
+        undefined,
+      ])
+    })
+
+    it("cuts the user agent to Chute's 1000 characters", async () => {
+      await sendSignup({ email, userAgent: "a".repeat(1001) })
+
+      expect(JSON.parse(requests[0]?.body ?? "").userAgent).toBe("a".repeat(1000))
+    })
+
+    it("leaves out a page URL that is not a URL or is over 2048 characters", async () => {
+      await sendSignup({ email, pageUrl: "/newsletter" })
+      await sendSignup({ email, pageUrl: `https://example.com/${"a".repeat(2029)}` })
+      await sendSignup({ email, pageUrl: "https://example.com/newsletter" })
+
+      expect(requests.map(request => JSON.parse(request.body).pageUrl)).toEqual([
+        undefined,
+        undefined,
+        "https://example.com/newsletter",
+      ])
+    })
+
+    it("leaves out blank names and trims the rest to Chute's 200 characters", async () => {
+      await sendSignup({ email, firstName: "  ", lastName: "" })
+      await sendSignup({ email, firstName: " Ada ", lastName: "b".repeat(201) })
+
+      expect(requests.map(request => JSON.parse(request.body))).toEqual([
+        { email },
+        { email, firstName: "Ada", lastName: "b".repeat(200) },
+      ])
     })
 
     it("resolves a reader who was already subscribed", async () => {
@@ -356,6 +406,10 @@ describe("createChuteClient", () => {
         { result: "subscribed", contact: null, messageId: null },
       ],
       ["no message id field", { result: "suppressed", contact: null }],
+      [
+        "a suppressed result with a message id",
+        { result: "suppressed", contact: null, messageId: "msg_1" },
+      ],
     ])("throws a ChuteError for %s", async (_, body) => {
       responses.push({ status: 200, body })
 

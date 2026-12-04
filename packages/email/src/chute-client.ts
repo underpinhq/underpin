@@ -1,3 +1,4 @@
+import { isIP } from "node:net"
 import {
   ADDRESS_REJECTED_CODE,
   type ChuteOptions,
@@ -53,7 +54,7 @@ export type ChuteSubscribeResult =
       contact: ChuteContact
       messageId: string | null
     }
-  | { result: "suppressed"; contact: null; messageId: string | null }
+  | { result: "suppressed"; contact: null; messageId: null }
 
 export interface ChuteClient {
   // Reads the reader's choice for every topic. A reader Chute has no contact for gets each
@@ -100,6 +101,38 @@ export class ChuteAddressRejectedError extends ChuteError {
   }
 }
 
+// Chute's limits on the consent evidence. A value over them makes Chute refuse the signup.
+const MAX_NAME_LENGTH = 200
+const MAX_USER_AGENT_LENGTH = 1000
+const MAX_PAGE_URL_LENGTH = 2048
+
+function toName(name: string | null | undefined) {
+  return name?.trim().slice(0, MAX_NAME_LENGTH) || undefined
+}
+
+// The first address of a header such as `x-forwarded-for`, or `undefined` when it is not one.
+function toIpAddress(value: string | undefined) {
+  const address = value?.split(",")[0]?.trim()
+  return address && isIP(address) ? address : undefined
+}
+
+function toPageUrl(value: string | undefined) {
+  return value && value.length <= MAX_PAGE_URL_LENGTH && URL.canParse(value) ? value : undefined
+}
+
+// Chute refuses the whole signup for one bad piece of evidence, and every piece is optional, so
+// a bad value is cut or left out instead.
+function toSubscribeBody(input: ChuteSubscribeInput): ChuteSubscribeInput {
+  return {
+    ...input,
+    firstName: toName(input.firstName),
+    lastName: toName(input.lastName),
+    ipAddress: toIpAddress(input.ipAddress),
+    userAgent: input.userAgent?.slice(0, MAX_USER_AGENT_LENGTH),
+    pageUrl: toPageUrl(input.pageUrl),
+  }
+}
+
 const SUBSCRIBED_RESULTS = ["pending_confirmation", "subscribed", "already_subscribed"] as const
 
 // Checks the fields a caller relies on. The rest of the contact passes through as Chute sent it.
@@ -112,7 +145,7 @@ function toSubscribeResult(body: unknown): ChuteSubscribeResult {
     const { contact, messageId } = body
     const result = SUBSCRIBED_RESULTS.find(value => value === body.result)
 
-    if (body.result === "suppressed" && contact === null) {
+    if (body.result === "suppressed" && contact === null && messageId === null) {
       return { result: "suppressed", contact, messageId }
     }
 
@@ -123,7 +156,8 @@ function toSubscribeResult(body: unknown): ChuteSubscribeResult {
 }
 
 // Maps a refusal to an error. Chute's error message is left out: it may quote the reader's
-// address.
+// address. A 422 `ADDRESS_REJECTED` maps the same way for every call, though only `subscribe`
+// gets one today.
 async function toError(response: Response): Promise<ChuteError> {
   if (response.status === 422) {
     const body: unknown = await response.json().catch(() => undefined)
@@ -204,7 +238,7 @@ export function createChuteClient(options: ChuteOptions): ChuteClient {
     },
 
     async subscribe(input) {
-      return toSubscribeResult(await send("POST", "contacts/subscribe", input))
+      return toSubscribeResult(await send("POST", "contacts/subscribe", toSubscribeBody(input)))
     },
   }
 }
