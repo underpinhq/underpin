@@ -6,8 +6,8 @@ export type IconComponent = ComponentType<IconProps>
 
 /**
  * Wraps a Hugeicons definition as a plain icon component, so call sites render `<CheckIcon />`.
- * The package ships no icon registry of its own: icon choice belongs to each consuming app,
- * which names every glyph it renders once with this helper.
+ * The glyphs this package's components draw are in `@underpin/ui/icons`. An app names every other
+ * glyph it renders once, in its own icon module, with this helper.
  *
  * Sized to `1em`, so a `size-*` class or the surrounding font size drives it, at the 1.75
  * stroke of the design's icon grid. Decorative by default, since an icon almost always sits

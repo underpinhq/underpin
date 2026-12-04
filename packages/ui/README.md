@@ -37,7 +37,7 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@underpin/ui/
 import { cn } from "@underpin/ui/variants"
 ```
 
-Every component under `src/components` is a subpath: `@underpin/ui/<file name>`. The helpers have fixed subpaths: `variants` (`cn`, `variants`, `VariantProps`), `classes`, `interactive`, `slot`, `tone`, `animation`, `icon`, `day`, `shortcuts`, `media`, `time-series`, `chart-curve` and `tokens` (the colour tokens as hex, for code that cannot read CSS).
+Every component under `src/components` is a subpath: `@underpin/ui/<file name>`. The helpers have fixed subpaths: `variants` (`cn`, `variants`, `VariantProps`), `classes`, `interactive`, `slot`, `tone`, `animation`, `icon`, `icons` (the glyphs the components draw), `day`, `shortcuts`, `media`, `time-series`, `chart-curve` and `tokens` (the colour tokens as hex, for code that cannot read CSS).
 
 Components that hold state or render a Base UI part open with `"use client"`. The rest render in a React Server Component as they are.
 

@@ -60,6 +60,10 @@
       "types": "./src/lib/icon.tsx",
       "default": "./src/lib/icon.tsx"
     },
+    "./icons": {
+      "types": "./src/lib/icons.tsx",
+      "default": "./src/lib/icons.tsx"
+    },
     "./day": {
       "types": "./src/lib/day.ts",
       "default": "./src/lib/day.ts"
