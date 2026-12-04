@@ -101,7 +101,7 @@ if (isRetryable(result)) {
 | `send-unconfirmed`, `missing-message-id` (the `ambiguous` results) | Yes, but SES may have sent the first attempt |
 | `credentials-unavailable`, `region-unavailable` | Yes. A fix to the configuration and a redeploy let the same email go out. |
 | `ses-rejected` with `providerCode` `SendingPausedException` or `AccountSuspendedException` | Yes. The account blocks every send until someone resolves it in AWS. |
-| Any other `ses-rejected`, and `invalid-message` | No |
+| Any other `ses-rejected`, `invalid-message`, and `address-rejected` | No |
 
 A retry after an `ambiguous` result can deliver a duplicate. Retry those only where a duplicate is acceptable, and use a message tag to match the send with SES events if the response is lost.
 
@@ -515,6 +515,9 @@ A timeout (5 seconds per attempt, `timeoutMs`), a network error, a `429` or a `5
 | `202` with the message | `accepted` (with `skipReason` when Chute skipped it), or `rejected` with `ses-rejected` when the message is already `failed` |
 | `400` or `413` | `rejected` with `invalid-message` |
 | `401`, `403` or `404` | `rejected` with `ses-rejected` and `providerCode` `chute-401`, `chute-403` or `chute-404`. Not retryable: check the key, its scope, the workspace and the sender's domain |
+| `422` | `rejected` with `address-rejected`, `providerCode` `ADDRESS_REJECTED`, a `rejectReason` and the `messageId` of the `failed` message Chute stored. Not retryable: Chute refuses the address on every send |
+
+Chute answers `422` when the recipient's address fails its checks. `rejectReason` says why: `invalid_format` for an address no mail server accepts, `no_mail_host` for a domain without a mail server, `disposable` for a throwaway email domain, `blocked` for an address or domain blocked in Chute, or `unknown` for a reason Chute did not name or this package does not know. The mailer logs the reason and the message id with the failure, and `createEmailDelivery` marks the row `failed`, so a job queue completes the job and never sends it again.
 
 An email a reader can turn off names its topic in `topic`, such as `reports`. Chute then skips it for a reader who left the topic, adds its own one-click `List-Unsubscribe` headers and fills `{{unsubscribe_url}}` in the bodies with the link to its unsubscribe page. The topic must exist in the Chute workspace, which needs a public domain for the link, or Chute answers `400` and the send resolves `invalid-message`. The SES and Mailpit transports ignore `topic`.
 

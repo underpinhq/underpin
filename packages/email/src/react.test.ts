@@ -238,6 +238,37 @@ describe("createReactMailer", () => {
       ])
     })
 
+    it("logs the reason and message id of an address the transport refused", async () => {
+      result = {
+        status: "rejected",
+        error: {
+          code: "address-rejected",
+          message: "Chute refused the recipient's address.",
+          httpStatusCode: 422,
+          providerCode: "ADDRESS_REJECTED",
+          rejectReason: "disposable",
+          messageId: "msg_rejected",
+        },
+      }
+
+      await createTestMailer().trySend(message)
+
+      expect(logs).toEqual([
+        {
+          level: "warn",
+          message: "Email send failed",
+          details: {
+            status: "rejected",
+            code: "address-rejected",
+            httpStatusCode: 422,
+            providerCode: "ADDRESS_REJECTED",
+            rejectReason: "disposable",
+            messageId: "msg_rejected",
+          },
+        },
+      ])
+    })
+
     it("rejects an address without an email before calling the transport", async () => {
       // A sender built from a missing environment variable, which the types cannot catch.
       const mailer = createTestMailer({

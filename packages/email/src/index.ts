@@ -114,10 +114,26 @@ export interface EmailErrorDetails {
     | "ses-rejected"
     | "send-unconfirmed"
     | "missing-message-id"
+    | "address-rejected"
   message: string
   httpStatusCode?: number
   providerCode?: string
+  // Why the transport refused the recipient's address, set with the code `address-rejected`.
+  rejectReason?: EmailRejectReason
+  // The id of the failed message the transport stored for a refused address, when it named one.
+  messageId?: string
 }
+
+// Why a transport that checks addresses, such as Chute, refused the recipient: an address no mail
+// server accepts, a domain without a mail server, a disposable email domain, or an address or
+// domain blocked by the transport. `unknown` stands for a reason the transport did not name or
+// this package does not know.
+export type EmailRejectReason =
+  | "invalid_format"
+  | "no_mail_host"
+  | "disposable"
+  | "blocked"
+  | "unknown"
 
 // Why a transport that checks subscriptions, such as Chute, took an email and will never send it.
 // `unknown` stands for a reason the transport did not name or this package does not know.

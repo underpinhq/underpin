@@ -1,6 +1,12 @@
 import { setTimeout } from "node:timers/promises"
 import { parseAddress, toAddressList } from "./address.js"
-import type { EmailMessage, EmailSendResult, EmailSkipReason, EmailTransport } from "./index.js"
+import type {
+  EmailMessage,
+  EmailRejectReason,
+  EmailSendResult,
+  EmailSkipReason,
+  EmailTransport,
+} from "./index.js"
 import { isRecord } from "./internal.js"
 
 // Where Chute runs and which workspace the key opens. The transport and the client share it.
@@ -99,6 +105,22 @@ function findSkipReason(value: unknown): EmailSkipReason {
   return SKIP_REASONS.find(reason => reason === value) ?? "unknown"
 }
 
+const REJECT_REASONS: readonly EmailRejectReason[] = [
+  "invalid_format",
+  "no_mail_host",
+  "disposable",
+  "blocked",
+]
+
+// Chute's reason for refusing an address, or `unknown` for one it did not name or a newer Chute
+// added.
+function findRejectReason(value: unknown): EmailRejectReason {
+  return REJECT_REASONS.find(reason => reason === value) ?? "unknown"
+}
+
+// The code of Chute's 422 for an address that failed its checks.
+const ADDRESS_REJECTED_CODE = "ADDRESS_REJECTED"
+
 // The RFC 8058 headers a notification library adds to an email a reader can turn off. Chute
 // writes its own for a topic send, pointing at its own unsubscribe page, so a topic email's copies
 // are left out rather than refused.
@@ -183,6 +205,30 @@ async function readSuccessResponse(response: Response): Promise<EmailSendResult>
   return { status: "accepted", messageId: body.id }
 }
 
+// Reads Chute's 422, which answers a send to an address that failed Chute's checks: the reason
+// and the id of the `failed` message Chute stored. A body without them still counts as a refused
+// address, with the reason `unknown`. Chute refuses the address again on every send, so the
+// result takes a code `isRetryable` never retries.
+async function readAddressRejection(response: Response): Promise<EmailSendResult> {
+  const body: unknown = await response.json().catch(() => undefined)
+  const isRejection = isRecord(body) && body.code === ADDRESS_REJECTED_CODE
+  const data = isRejection && isRecord(body.data) ? body.data : {}
+  const messageId =
+    typeof data.messageId === "string" && data.messageId ? data.messageId : undefined
+
+  return {
+    status: "rejected",
+    error: {
+      code: "address-rejected",
+      message: "Chute refused the recipient's address.",
+      httpStatusCode: response.status,
+      providerCode: ADDRESS_REJECTED_CODE,
+      rejectReason: findRejectReason(data.reason),
+      ...(messageId !== undefined && { messageId }),
+    },
+  }
+}
+
 // Maps a refusal to a result. Chute's error message is left out: it may quote the request.
 function toRefusal(status: number): EmailSendResult {
   if (status === 400) {
@@ -246,7 +292,9 @@ export function createChuteTransport({
     if (!response) return getUnconfirmed()
     if (response.ok) return await readSuccessResponse(response)
 
-    // The refusal's body is never read, and cancelling it frees the connection.
+    if (response.status === 422) return await readAddressRejection(response)
+
+    // Any other refusal's body is never read, and cancelling it frees the connection.
     await response.body?.cancel()
     return toRefusal(response.status)
   }
