@@ -39,6 +39,9 @@ describe("createChuteTransport", () => {
         body: (await request.json()) as Record<string, unknown>,
       })
       const response = responses.shift() ?? { status: 202, body: stored }
+      if (typeof response.body === "string") {
+        return new Response(response.body, { status: response.status })
+      }
       return Response.json(response.body, { status: response.status })
     },
   })
@@ -209,6 +212,89 @@ describe("createChuteTransport", () => {
       expect(requests).toHaveLength(1)
     },
   )
+
+  it.each(["invalid_format", "no_mail_host", "disposable", "blocked"])(
+    "rejects an address Chute refused as %s for good, with the reason and message id",
+    async reason => {
+      responses = [
+        {
+          status: 422,
+          body: {
+            defined: true,
+            code: "ADDRESS_REJECTED",
+            status: 422,
+            message: "Chute refused reader@example.net.",
+            data: { reason, messageId: "msg_rejected" },
+          },
+        },
+      ]
+
+      const result = await createTransport().send(message)
+
+      expect(result).toEqual({
+        status: "rejected",
+        error: {
+          code: "address-rejected",
+          message: "Chute refused the recipient's address.",
+          httpStatusCode: 422,
+          providerCode: "ADDRESS_REJECTED",
+          rejectReason: reason,
+          messageId: "msg_rejected",
+        },
+      })
+      expect(JSON.stringify(result)).not.toContain("reader@example.net")
+      expect(isRetryable(result)).toBe(false)
+      expect(requests).toHaveLength(1)
+    },
+  )
+
+  it("rejects an address for a reason this package does not know as unknown", async () => {
+    responses = [
+      { status: 422, body: { code: "ADDRESS_REJECTED", data: { reason: "greylisted" } } },
+    ]
+
+    const result = await createTransport().send(message)
+
+    expect(result).toEqual({
+      status: "rejected",
+      error: {
+        code: "address-rejected",
+        message: expect.any(String),
+        httpStatusCode: 422,
+        providerCode: "ADDRESS_REJECTED",
+        rejectReason: "unknown",
+      },
+    })
+  })
+
+  it.each([
+    ["a body that is not JSON", "<html>Unprocessable</html>"],
+    ["a body without data", { code: "ADDRESS_REJECTED" }],
+    ["another code", { code: "VALIDATION", data: { reason: "blocked", messageId: "msg_1" } }],
+    [
+      "an empty message id",
+      { code: "ADDRESS_REJECTED", data: { reason: "blocked", messageId: "" } },
+    ],
+  ])("rejects a 422 with %s as a refused address for good", async (_, body) => {
+    responses = [{ status: 422, body }]
+
+    const result = await createTransport().send(message)
+
+    expect(result).toEqual({
+      status: "rejected",
+      error: {
+        code: "address-rejected",
+        message: expect.any(String),
+        httpStatusCode: 422,
+        providerCode: "ADDRESS_REJECTED",
+        rejectReason: expect.any(String),
+      },
+    })
+    expect("error" in result && result.error.messageId).toBeFalsy()
+    expect(isRetryable(result)).toBe(false)
+    expect(sleeps).toEqual([])
+    expect(requests).toHaveLength(1)
+  })
 
   it("retries a server error three times over about 10 seconds with the same dedupe key", async () => {
     responses = [

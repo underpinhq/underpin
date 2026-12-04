@@ -103,6 +103,7 @@ describe("createEmailQueueNotifications", () => {
   let deliveries: EmailDeliveryRecord[]
   let preferences: NotificationPreference[]
   let effects: string[]
+  let logged: [string, Record<string, unknown>][]
 
   function createTestQueue({ withContent = true, topics = false } = {}) {
     const delivery = createEmailDelivery({
@@ -142,7 +143,7 @@ describe("createEmailQueueNotifications", () => {
       delivery,
       send: queueNotifications.send,
       onSent: email => void effects.push(`sent:${email.type}`),
-      logger: { error: () => {} },
+      logger: { error: (message, details) => void logged.push([message, details]) },
     })
 
     return { queue, queueNotifications }
@@ -169,6 +170,7 @@ describe("createEmailQueueNotifications", () => {
     deliveries = []
     preferences = []
     effects = []
+    logged = []
   })
 
   describe("happy paths", () => {
@@ -253,6 +255,36 @@ describe("createEmailQueueNotifications", () => {
 
       expect(outcome?.status).toBe("skipped")
       expect(sent).toEqual([])
+      expect(effects).toEqual([])
+    })
+
+    it("fails a send to an address the transport refused, logs it and never retries it", async () => {
+      results = [
+        {
+          status: "rejected",
+          error: {
+            code: "address-rejected",
+            message: "Chute refused the recipient's address.",
+            httpStatusCode: 422,
+            providerCode: "ADDRESS_REJECTED",
+            rejectReason: "no_mail_host",
+            messageId: "msg_rejected",
+          },
+        },
+      ]
+      const { queue } = createTestQueue()
+
+      const outcome = await queue.handle(createReminderJob({ userId: "user_1" }))
+
+      expect(outcome).toMatchObject({
+        status: "failed",
+        error: { code: "address-rejected", rejectReason: "no_mail_host" },
+      })
+      expect(deliveries[0]).toMatchObject({ status: "failed", error: "address-rejected" })
+      expect(logged).toEqual([
+        ["Email refused, not retrying", expect.objectContaining({ code: "address-rejected" })],
+      ])
+      expect(sent).toHaveLength(1)
       expect(effects).toEqual([])
     })
 

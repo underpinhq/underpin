@@ -90,12 +90,14 @@ export function createMailer({
 
     if (result.status !== "accepted") {
       // Recipients and bodies stay out of the log. These fields carry no personal data.
-      const { code, httpStatusCode, providerCode } = result.error
+      const { code, httpStatusCode, providerCode, rejectReason, messageId } = result.error
       logger.warn("Email send failed", {
         status: result.status,
         code,
         httpStatusCode,
         providerCode,
+        ...(rejectReason !== undefined && { rejectReason }),
+        ...(messageId !== undefined && { messageId }),
       })
     }
 
