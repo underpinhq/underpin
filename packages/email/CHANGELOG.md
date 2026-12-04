@@ -1,5 +1,11 @@
 # @underpin/email
 
+## 0.13.0
+
+### Minor Changes
+
+- The Chute transport now reads Chute's `422` for a refused recipient. The send resolves `rejected` with the new code `address-rejected`, a `rejectReason` (`invalid_format`, `no_mail_host`, `disposable`, `blocked` or `unknown`) and the `messageId` of the failed message Chute stored. `isRetryable` never retries it, and the mailer logs the reason and the message id. Before, a `422` resolved `ses-rejected` with a message that blamed the API key. ([e237508](https://github.com/underpinhq/underpin/commit/e2375081393fd6bbf97e55604f298e5137ba8ddc))
+
 ## 0.12.0
 
 ### Minor Changes
