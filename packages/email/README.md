@@ -64,6 +64,8 @@ if (!isSent(result)) {
 
 `isSent` returns `true` for `accepted` and `skipped`, so flows that need the email also work locally. `send` throws for `rejected` and `ambiguous`.
 
+`isAccepted` returns `true` only when the transport accepted the email and will send it. A dry run returns `false`, and so does an email Chute takes but skips, such as one to an unsubscribed recipient. Use it where the email must really go out, such as a job that reports how many people it notified.
+
 Each recipient field (`to`, `cc`, `bcc`, and `replyTo`) accepts one address or an array. Supply `html`, `text`, or both. Use `tags` for SES message tags and `headers` for custom headers with string values. A message can set its own `replyTo` to override the default. `dedupeKey` names one email for a transport that stores emails, such as [Chute](#chute), and `topic` names the subscription topic Chute checks. The SES and Mailpit transports ignore both.
 
 ## Addresses

@@ -53,8 +53,9 @@ export type { ChuteTransportOptions } from "./chute-transport.js"
 export { createMailpitTransport } from "./mailpit.js"
 export type { MailpitTransportOptions } from "./mailpit.js"
 
-export { EmailSendError, isRetryable, isSent } from "./mailer.js"
+export { EmailSendError, isAccepted, isRetryable, isSent } from "./mailer.js"
 export type {
+  MailerAcceptedResult,
   MailerFailedResult,
   MailerLogger,
   MailerMessage,

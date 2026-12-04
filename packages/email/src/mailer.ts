@@ -18,6 +18,8 @@ export type MailerSentResult = Extract<MailerSendResult, { status: "accepted" | 
 
 export type MailerFailedResult = Exclude<EmailSendResult, { status: "accepted" }>
 
+export type MailerAcceptedResult = Extract<MailerSendResult, { status: "accepted" }>
+
 // `console` fits, and so does any logger that takes the message first and a record of details.
 export interface MailerLogger {
   info(message: string, details: Record<string, unknown>): void
@@ -142,6 +144,13 @@ export function isRetryable(resultOrError: MailerSendResult | EmailSendError): b
 // A dry run counts as sent, so flows that require the email, such as sign-in links, work locally.
 export function isSent(result: MailerSendResult): result is MailerSentResult {
   return result.status === "accepted" || result.status === "skipped"
+}
+
+// Unlike `isSent`, a dry run does not count, and neither does an email the transport took but
+// will never send, such as one Chute skips for an unsubscribed recipient. Use it where the email
+// must really go out, such as a job that reports how many people it notified.
+export function isAccepted(result: MailerSendResult): result is MailerAcceptedResult {
+  return result.status === "accepted" && !result.skipReason
 }
 
 // Returns a sent result and throws an `EmailSendError` for any other.
