@@ -265,14 +265,16 @@ describe("createChuteClient", () => {
       expect(JSON.parse(requests[0]?.body ?? "")).toEqual({ email, doubleOptIn: false })
     })
 
-    it("sends the first address of a forwarded list and leaves out one that is not an address", async () => {
-      await sendSignup({ email, ipAddress: " 203.0.113.7, 10.0.0.2" })
+    it("sends one IP address and leaves out a list or a value that is not an address", async () => {
+      await sendSignup({ email, ipAddress: " 203.0.113.7 " })
       await sendSignup({ email, ipAddress: "2001:db8::1" })
-      await sendSignup({ email, ipAddress: "unknown, 10.0.0.2" })
+      await sendSignup({ email, ipAddress: "198.51.100.1, 203.0.113.7" })
+      await sendSignup({ email, ipAddress: "unknown" })
 
       expect(requests.map(request => JSON.parse(request.body).ipAddress)).toEqual([
         "203.0.113.7",
         "2001:db8::1",
+        undefined,
         undefined,
       ])
     })

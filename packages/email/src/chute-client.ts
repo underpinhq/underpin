@@ -110,9 +110,10 @@ function toName(name: string | null | undefined) {
   return name?.trim().slice(0, MAX_NAME_LENGTH) || undefined
 }
 
-// The first address of a header such as `x-forwarded-for`, or `undefined` when it is not one.
+// One address, or `undefined`. A list such as raw `x-forwarded-for` is left out rather than read,
+// because its first entry is whatever the visitor sent.
 function toIpAddress(value: string | undefined) {
-  const address = value?.split(",")[0]?.trim()
+  const address = value?.trim()
   return address && isIP(address) ? address : undefined
 }
 

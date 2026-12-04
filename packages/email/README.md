@@ -555,7 +555,7 @@ const { result } = await chute.subscribe({
 })
 ```
 
-It also takes `firstName`, `lastName` and `properties`. The consent evidence can come straight from the request headers: `subscribe` keeps the first address of an `x-forwarded-for` list, cuts the user agent to 1000 characters and names to 200, and leaves out an IP address or page URL that is not valid, and a blank name, so Chute never refuses a signup over them. Chute sends a confirmation email first unless the call passes `doubleOptIn: false`, which subscribes the reader at once. `result` is one of:
+It also takes `firstName`, `lastName` and `properties`. Pass `ipAddress` as one address, such as `getClientIp(request.headers)` from `@underpin/utils`, never the raw `x-forwarded-for` header: its first entry is whatever the visitor sent. So that Chute never refuses a signup over its evidence, `subscribe` cuts the user agent to 1000 characters and names to 200, and leaves out an IP address or page URL that is not valid, and a blank name. Chute sends a confirmation email first unless the call passes `doubleOptIn: false`, which subscribes the reader at once. `result` is one of:
 
 | `result` | Meaning |
 | --- | --- |
