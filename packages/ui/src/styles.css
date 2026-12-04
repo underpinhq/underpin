@@ -265,8 +265,10 @@
    * chosen option, and a press takes it away. `well` is anything sunk into its surface, and light
    * falls from above, so its top edge is the dark one. `card` is a resting panel and `card-hover`
    * a clickable card under the pointer. `popup` holds a menu, select or popover over the page,
-   * `tooltip` is the same idea at caption size, `modal` a dialog or bottom sheet, and `drawer` the
-   * modal shadow cast sideways.
+   * `tooltip` is the same idea at caption size, `modal` a dialog or bottom sheet, and `drawer` a
+   * full-height panel against a side edge. The drawer has no offset and no short layer, because
+   * along a whole screen edge a short layer reads as a hard band: it keeps the 1px drop and one
+   * faint long layer, and its hairline border is the edge.
    */
   --shadow-control: 0 1px 2px var(--color-drop);
   --shadow-well: inset 0 1px 2px var(--color-drop-soft);
@@ -279,9 +281,7 @@
   --shadow-modal:
     0 1px 2px var(--color-drop), 0 6px 8px -4px var(--color-drop-strong),
     0 24px 48px -12px var(--color-drop-ambient);
-  --shadow-drawer:
-    1px 0 2px var(--color-drop), 6px 0 8px -4px var(--color-drop-strong),
-    24px 0 48px -12px var(--color-drop-ambient);
+  --shadow-drawer: 0 0 2px var(--color-drop), 0 0 48px -12px var(--color-drop-ambient);
 
   --tracking-micro: -0.0125em;
 
