@@ -6,6 +6,7 @@ import {
   type ChartGuideLineStyle,
   createMark,
   defineChart,
+  dot,
   group,
   lineY,
 } from "@tanstack/charts"
@@ -40,6 +41,7 @@ import {
   countStepsBelow,
   domainTicks,
   extendTicksBelow,
+  listUpcoming,
   niceTicks,
   pickTicks,
   SERIES_COLORS,
@@ -92,6 +94,11 @@ const BAR_OPACITY = 0.7
 const BAR_SHARE = 0.8
 /** The band a lone bucket's bars get, with no neighbour to measure the space against. */
 const LONE_BANDWIDTH = 48
+/**
+ * A series of one bucket, as a dot about as wide as the line it would start: a line needs two
+ * points, and the area under it a width, so a lone bucket would draw nothing at all.
+ */
+const LONE_POINT_RADIUS = 3
 /** The gaps around a compared pair's two bars, as a share of the pair's band. */
 const PAIR_PADDING = 0.08
 /** Half the diagonal of the 9px square a note marker is, stood on its corner. */
@@ -422,6 +429,12 @@ export interface TimeSeriesChartProps extends Omit<ComponentProps<"div">, "child
    */
   bucketEnd?: (date: Date) => Date
   /**
+   * Where the date axis ends, when the range runs on past the last bucket: today at 00:30 lays
+   * out the whole day, and the line stops at the current hour with nothing drawn after it. The
+   * buckets past the data are sized by `bucketEnd`. Without it the axis ends at the last bucket.
+   */
+  axisEnd?: Date
+  /**
    * Called with the clicked bucket's date and exclusive end. The cursor turns into a pointer
    * when set.
    */
@@ -475,6 +488,7 @@ export function TimeSeriesPlot({
   notes = [],
   noteColor = NOTE_COLOR,
   bucketEnd,
+  axisEnd,
   onPointClick,
   pointClickHint,
   hideValueAxis = false,
@@ -520,12 +534,29 @@ export function TimeSeriesPlot({
   const insetRight = hideValueAxis ? 0 : PLOT_INSET
   const times = data.map(point => point.date.getTime())
   const first = times[0] ?? 0
-  const last = times[times.length - 1] ?? first
+  const lastDate = data[data.length - 1]?.date
+  const endOfLast = bucketEnd && lastDate ? bucketEnd(lastDate).getTime() : undefined
+  // A bucket past the data is as wide as `bucketEnd` says, else as wide as the last one.
+  const lastGap = times.length > 1 ? (times.at(-1) ?? 0) - (times.at(-2) ?? 0) : 0
+  function nextBucket(time: number) {
+    return bucketEnd ? bucketEnd(new Date(time)).getTime() : time + lastGap
+  }
+  // The buckets still to come in a range under way: they hold their place on the axis and
+  // draw nothing, so the line stops where the data does.
+  const upcomingFrom =
+    endOfLast ?? (lastDate && lastGap > 0 ? lastDate.getTime() + lastGap : undefined)
+  const upcoming =
+    axisEnd && upcomingFrom !== undefined
+      ? listUpcoming(upcomingFrom, axisEnd.getTime(), nextBucket)
+      : []
+  const axisTimes = [...times, ...upcoming]
+  const last = axisTimes[axisTimes.length - 1] ?? first
   // The renderer sizes bars from the closest two buckets, so a short month narrows them all.
   const closest = Math.min(...times.slice(1).map((time, index) => time - (times[index] ?? 0)))
   function reachAt(width: number) {
     if (!hasBars) return 0
-    const bandwidth = last > first ? (BAR_SHARE * width * closest) / (last - first) : LONE_BANDWIDTH
+    const bandwidth =
+      times.length > 1 ? (BAR_SHARE * width * closest) / (last - first) : LONE_BANDWIDTH
     return measureBarReach(bandwidth, pairs)
   }
   const edgeSpan = plotWidth - insetLeft - insetRight
@@ -556,8 +587,6 @@ export function TimeSeriesPlot({
     dismissAfterTouch()
   }
 
-  const lastDate = data[data.length - 1]?.date
-  const endOfLast = bucketEnd && lastDate ? bucketEnd(lastDate).getTime() : undefined
   // The tooltip reads a bucket's notes straight off the hovered point's row.
   const bucketed = bucketNotes(times, notes, endOfLast)
   const points: PlotPoint[] = data.map((point, index) => {
@@ -567,7 +596,8 @@ export function TimeSeriesPlot({
     const end = times[index + 1] ?? endOfLast ?? time + (time - (times[index - 1] ?? time))
     return { ...point, time, end, notes: bucketed.get(time) ?? [] }
   })
-  const xTicks = pickTicks(times, Math.min(tickCount, points.length))
+  const xTicks = pickTicks(axisTimes, Math.min(tickCount, axisTimes.length))
+  const lone = points.length === 1
   const labels = new Map(xTicks.map(tick => [tick, formatDate(new Date(tick))]))
   // Grid, axis labels and the area's baseline: round lines over the data, or an explicit
   // domain split into equal intervals. Hidden behind the bars, so nothing to fit then. Every
@@ -932,6 +962,41 @@ export function TimeSeriesPlot({
             ]
           : []),
       ]),
+      // A lone bucket draws a dot on each line, which has no second point to reach.
+      ...(lone && compared && !asBars
+        ? [
+            dot(points, {
+              id: "previous-lone",
+              x: "time",
+              y: point => point.previous,
+              r: LONE_POINT_RADIUS,
+              fill: color,
+              fillOpacity: 0.7,
+            }),
+          ]
+        : []),
+      ...(lone && !asBars && !multi
+        ? [
+            dot(points, {
+              id: "value-lone",
+              x: "time",
+              y: "value",
+              r: LONE_POINT_RADIUS,
+              fill: color,
+            }),
+          ]
+        : []),
+      ...(lone
+        ? lines.map(line =>
+            dot(points, {
+              id: `series-${line.key}-lone`,
+              x: "time",
+              y: point => point.values?.[line.key] ?? 0,
+              r: LONE_POINT_RADIUS,
+              fill: line.color,
+            }),
+          )
+        : []),
       // The hover rule, drawn in mark order: over the lines and bars, under the dots. A
       // `crosshair` paints in a layer above every mark, dots included. The rule and dots jump to
       // the bucket with the tooltip rather than tweening after it.
