@@ -21,13 +21,15 @@ import { Skeleton } from "./skeleton"
 const stripVariants = variants({
   // Stacked in a tighter cut (see the item) until there is room for one row: two-up on a
   // phone, three-up from a tablet, then a flex row that fits however many stats there are.
-  // A short last row stretches to the strip's edge instead of leaving an empty cell: a lone
-  // last tile spans the row on a phone, and at three-up the last tile takes whatever the row
-  // has left (four stats read three and one, five read three and two).
+  // Exactly four stats stay two-up on a tablet and read two by two, since three and one
+  // would leave the fourth alone on its row. A short last row stretches to the strip's edge
+  // instead of leaving an empty cell: a lone last tile spans the row on a phone, and at
+  // three-up the last tile takes whatever the row has left (five stats read three and two).
   // A container, so a figure can be sized against the whole strip rather than its own cell.
   base: [
     "@container group/strip grid grid-cols-2 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2",
-    "sm:grid-cols-3 sm:[&>*:last-child:nth-child(3n+1)]:col-span-3 sm:[&>*:last-child:nth-child(3n+2)]:col-span-2",
+    "sm:grid-cols-3 sm:[&:has(>:nth-child(4):last-child)]:grid-cols-2",
+    "sm:[&>*:last-child:nth-child(3n+1):not(:nth-child(4))]:col-span-3 sm:[&>*:last-child:nth-child(3n+2)]:col-span-2",
   ],
 
   variants: {
@@ -248,17 +250,24 @@ function StatStripItem({
         "group/stat relative min-w-0 flex-1 px-[clamp(1rem,2cqw,1.5rem)] py-[clamp(0.75rem,1.5cqw,1.25rem)] text-start",
         // Hairline divider before every neighbour: between the columns while the strip is
         // stacked, then between the cells of the single row. Hidden on whichever item starts
-        // a row, which is every other one at two-up and every third at three-up.
+        // a row, which is every other one at two-up and every third at three-up. In a strip
+        // of exactly four, which stays two-up, the third starts the second row and the fourth
+        // does not.
         "before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-edge",
         "first:before:hidden max-sm:[&:nth-child(odd)]:before:hidden",
-        "group-data-[row=lg]/strip:sm:max-lg:[&:nth-child(3n+1)]:before:hidden",
-        "group-data-[row=wide]/strip:sm:max-[1360px]:[&:nth-child(3n+1)]:before:hidden",
+        "group-data-[row=lg]/strip:sm:max-lg:[&:nth-child(3n+1):not(:nth-child(4):last-child)]:before:hidden",
+        "group-data-[row=lg]/strip:sm:max-lg:[&:nth-child(3):nth-last-child(2)]:before:hidden",
+        "group-data-[row=wide]/strip:sm:max-[1360px]:[&:nth-child(3n+1):not(:nth-child(4):last-child)]:before:hidden",
+        "group-data-[row=wide]/strip:sm:max-[1360px]:[&:nth-child(3):nth-last-child(2)]:before:hidden",
         // And one above every row after the first while the strip is stacked: from the third
-        // item at two-up, the fourth at three-up. The single row has nothing above it.
+        // item at two-up, the fourth at three-up, and the third again in a strip of exactly
+        // four. The single row has nothing above it.
         "after:absolute after:inset-x-0 after:top-0 after:hidden after:h-px after:bg-edge",
         "max-sm:[&:nth-child(n+3)]:after:block",
         "group-data-[row=lg]/strip:sm:max-lg:[&:nth-child(n+4)]:after:block",
+        "group-data-[row=lg]/strip:sm:max-lg:[&:nth-child(3):nth-last-child(2)]:after:block",
         "group-data-[row=wide]/strip:sm:max-[1360px]:[&:nth-child(n+4)]:after:block",
+        "group-data-[row=wide]/strip:sm:max-[1360px]:[&:nth-child(3):nth-last-child(2)]:after:block",
         // The selected cell carries a 2px bar in the first series colour along its bottom edge,
         // where the chart it picks begins, as a tab marks its panel; the hairlines either side
         // stay. The value is full-strength whichever way; the label is muted until the cell is
