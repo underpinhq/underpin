@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import {
+  listUpcoming,
   bucketNotes,
   countPartialStart,
   countRunning,
@@ -283,5 +284,24 @@ describe("countPartialStart", () => {
 
   test("leaves the running buckets at the end to countRunning", () => {
     expect(countPartialStart([point(7, true), point(8, true)])).toBe(0)
+  })
+})
+
+describe("listUpcoming", () => {
+  const HOUR = 3_600_000
+  function nextHour(time: number) {
+    return time + HOUR
+  }
+
+  test("lists each bucket from the last one's end up to the axis end", () => {
+    expect(listUpcoming(HOUR, 4 * HOUR, nextHour)).toEqual([HOUR, 2 * HOUR, 3 * HOUR])
+  })
+
+  test("lists nothing when the data already reaches the end", () => {
+    expect(listUpcoming(4 * HOUR, 4 * HOUR, nextHour)).toEqual([])
+  })
+
+  test("stops at a step that does not move forward", () => {
+    expect(listUpcoming(HOUR, 4 * HOUR, time => time)).toEqual([HOUR])
   })
 })

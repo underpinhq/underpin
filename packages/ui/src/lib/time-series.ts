@@ -186,6 +186,26 @@ export function pickTicks(times: number[], count: number): number[] {
   return times.filter((_, index) => index % step === 0)
 }
 
+/** The most buckets an axis lays out past the data: a day of minutes, with room to spare. */
+const MAX_UPCOMING = 2000
+
+/**
+ * The starts of the buckets that follow the one ending at `from` and start before `until`: the
+ * room a range still under way has left. `next` steps from one bucket's start to the next one's.
+ * A step that does not move forward ends the list, as does `MAX_UPCOMING`.
+ */
+export function listUpcoming(from: number, until: number, next: (time: number) => number) {
+  const upcoming: number[] = []
+  let time = from
+  while (time < until && upcoming.length < MAX_UPCOMING) {
+    upcoming.push(time)
+    const following = next(time)
+    if (!(following > time)) break
+    time = following
+  }
+  return upcoming
+}
+
 /**
  * Notes grouped onto the bucket that holds them: a note belongs to the last bucket starting at
  * or before it, so a week bucket folds in its seven days and an hourly chart shows a midnight
