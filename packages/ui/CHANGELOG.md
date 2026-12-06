@@ -1,5 +1,16 @@
 # @underpin/ui
 
+## 2.23.0
+
+### Minor Changes
+
+- `TimeSeriesChart` takes `axisEnd`, the instant its date axis runs to when the range goes on past the last bucket. Today at 00:30 then lays out the whole day, and the line stops at the current hour with nothing drawn after it. The buckets past the data are sized by `bucketEnd`. A series of one bucket now draws a dot on each line, where it used to draw nothing.
+
+### Patch Changes
+
+- `SheetContent` and `SideDrawer` cast a softer shadow on the page beside them. The `shadow-drawer` token loses its short dark layer, which read as a hard grey band along the panel's edge, and now works on either side, so `SheetContent` uses it too.
+- `StatStrip` lays exactly four stats out two by two on a tablet, from `sm` until the strip becomes one row, with a hairline between the columns and one between the rows. Four stats used to read three and one there, which left the fourth alone on its row. Three, five and six stats keep the three-up layout.
+
 ## 2.22.0
 
 ### Minor Changes
