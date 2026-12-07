@@ -45,6 +45,10 @@ on:
         description: "`max` also caches the build stages, `min` only the final image's layers."
         type: string
         default: max
+      cache-url:
+        description: Cache service for the `type=gha` layer cache, such as `https://cache.avrea.com/` on Avrea runners. Empty uses the runner's GitHub Actions cache.
+        type: string
+        default: ""
       runs-on:
         description: Runner label, such as `ubicloud-standard-2`.
         type: string
@@ -75,21 +79,23 @@ jobs:
         id: scope
         env:
           SCOPE: ${{ inputs.cache-scope }}
+          CACHE_URL: ${{ inputs.cache-url }}
           DEFAULT_REF: refs/heads/${{ github.event.repository.default_branch }}
         run: |
+          gha=type=gha${CACHE_URL:+,url_v2=$CACHE_URL}
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = "$DEFAULT_REF" ]; then
             {
-              echo "write=$SCOPE"
+              echo "write=$gha,scope=$SCOPE"
               echo "read<<EOF"
-              echo "type=gha,scope=$SCOPE"
+              echo "$gha,scope=$SCOPE"
               echo "EOF"
             } >> "$GITHUB_OUTPUT"
           else
             {
-              echo "write=$SCOPE-pr"
+              echo "write=$gha,scope=$SCOPE-pr"
               echo "read<<EOF"
-              echo "type=gha,scope=$SCOPE"
-              echo "type=gha,scope=$SCOPE-pr"
+              echo "$gha,scope=$SCOPE"
+              echo "$gha,scope=$SCOPE-pr"
               echo "EOF"
             } >> "$GITHUB_OUTPUT"
           fi
@@ -104,4 +110,4 @@ jobs:
           build-args: ${{ inputs.build-args }}
           outputs: type=cacheonly
           cache-from: ${{ steps.scope.outputs.read }}
-          cache-to: type=gha,mode=${{ inputs.cache-mode }},scope=${{ steps.scope.outputs.write }}
+          cache-to: ${{ steps.scope.outputs.write }},mode=${{ inputs.cache-mode }}
