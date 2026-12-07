@@ -207,6 +207,72 @@ describe("createChuteClient", () => {
     })
   })
 
+  describe("deleteContact", () => {
+    it("deletes the contact by address and resolves true", async () => {
+      responses.push({ status: 200, body: contact })
+
+      expect(await createClient().deleteContact(email)).toBe(true)
+      expect(requests).toEqual([
+        {
+          method: "DELETE",
+          path: contactPath,
+          authorization: "Bearer chute_test_key",
+          contentType: null,
+          body: "",
+        },
+      ])
+    })
+
+    it("resolves false when Chute has no contact for the address", async () => {
+      responses.push({
+        status: 404,
+        body: { code: "NOT_FOUND", message: `No contact "${email}".` },
+      })
+
+      expect(await createClient().deleteContact(email)).toBe(false)
+      expect(requests.map(request => [request.method, request.path])).toEqual([
+        ["DELETE", contactPath],
+      ])
+    })
+
+    it("throws a ChuteError on a 404 for a workspace the key cannot reach", async () => {
+      responses.push({
+        status: 404,
+        body: {
+          code: "NOT_FOUND",
+          message: 'No workspace "open alternative" is reachable by this caller.',
+        },
+      })
+
+      await expect(createClient().deleteContact(email)).rejects.toMatchObject({
+        name: "ChuteError",
+        status: 404,
+      })
+    })
+
+    it("throws a ChuteError with the status when Chute refuses the key", async () => {
+      responses.push({ status: 403, body: { code: "FORBIDDEN", message: "Missing scope" } })
+
+      await expect(createClient().deleteContact(email)).rejects.toMatchObject({
+        name: "ChuteError",
+        status: 403,
+      })
+    })
+
+    it("throws a ChuteError without a request for a value that is not an address", async () => {
+      await expect(createClient().deleteContact("..")).rejects.toThrow(
+        new ChuteError("The reader's email is not an address."),
+      )
+      expect(requests).toEqual([])
+    })
+
+    it("throws a ChuteError when Chute cannot be reached", async () => {
+      await expect(
+        createClient({ url: "http://localhost:1" }).deleteContact(email),
+      ).rejects.toMatchObject({ name: "ChuteError", status: undefined })
+    })
+  })
+
   describe("subscribe", () => {
     const subscribePath = "/v1/workspaces/open%20alternative/contacts/subscribe"
 
