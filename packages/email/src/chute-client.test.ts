@@ -224,9 +224,30 @@ describe("createChuteClient", () => {
     })
 
     it("resolves false when Chute has no contact for the address", async () => {
-      responses.push({ status: 404, body: { code: "NOT_FOUND", message: "No contact" } })
+      responses.push({
+        status: 404,
+        body: { code: "NOT_FOUND", message: `No contact "${email}".` },
+      })
 
       expect(await createClient().deleteContact(email)).toBe(false)
+      expect(requests.map(request => [request.method, request.path])).toEqual([
+        ["DELETE", contactPath],
+      ])
+    })
+
+    it("throws a ChuteError on a 404 for a workspace the key cannot reach", async () => {
+      responses.push({
+        status: 404,
+        body: {
+          code: "NOT_FOUND",
+          message: 'No workspace "open alternative" is reachable by this caller.',
+        },
+      })
+
+      await expect(createClient().deleteContact(email)).rejects.toMatchObject({
+        name: "ChuteError",
+        status: 404,
+      })
     })
 
     it("throws a ChuteError with the status when Chute refuses the key", async () => {

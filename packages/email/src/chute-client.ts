@@ -199,6 +199,17 @@ function toPreferences(body: unknown): ChutePreferences {
   return preferences
 }
 
+// Chute answers 404 both for an address with no contact and for a workspace the key cannot reach.
+// Only the first leaves nothing to delete, so any other 404 throws: a change to Chute's wording
+// then fails loudly instead of reading as a deleted contact.
+const MISSING_CONTACT_MESSAGE = /^No contact "/
+
+function isMissingContact(body: unknown) {
+  return (
+    isRecord(body) && typeof body.message === "string" && MISSING_CONTACT_MESSAGE.test(body.message)
+  )
+}
+
 // A client for the workspace's contacts. Each call makes one attempt and throws a `ChuteError`
 // when it fails, so a settings page can show the failure and let the reader try again.
 export function createChuteClient(options: ChuteOptions): ChuteClient {
@@ -252,11 +263,16 @@ export function createChuteClient(options: ChuteOptions): ChuteClient {
     async deleteContact(email) {
       const response = await request("DELETE", getContactPath(email))
       if (!response) throw new ChuteError("Chute did not answer.")
-      // Chute answers 404 for an address it holds no contact for, which leaves nothing to delete.
-      if (!response.ok && response.status !== 404) throw await toError(response)
+
+      if (response.status === 404) {
+        const body: unknown = await response.json().catch(() => undefined)
+        if (isMissingContact(body)) return false
+        throw new ChuteError("Chute answered 404.", 404)
+      }
+      if (!response.ok) throw await toError(response)
 
       await response.body?.cancel()
-      return response.ok
+      return true
     },
   }
 }
