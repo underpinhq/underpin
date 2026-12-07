@@ -59,4 +59,43 @@ describe("SectionHeader", () => {
 
     expect(document.documentElement.style.scrollPaddingTop).toBe("")
   })
+
+  test("draws its tabs on a row of their own after the title and actions, even unwrapped", async () => {
+    const { SectionHeader } = await import("./section-header")
+
+    const view = await render(
+      <SectionHeader
+        data-header
+        wrap={false}
+        title="Users"
+        actions={<button type="button">Invite</button>}
+        tabs={<div data-tabs />}
+      />,
+    )
+
+    const header = getHeader()
+    expect(header.lastElementChild?.querySelector("[data-tabs]")).not.toBeNull()
+    expect(header.className).toContain("flex-wrap")
+
+    await view.unmount()
+  })
+
+  test("drops a pinned header's bottom padding under its tabs and keeps its hairline", async () => {
+    const { SectionHeader } = await import("./section-header")
+
+    const view = await render(
+      <SectionHeader data-header sticky title="Users" tabs={<div data-tabs />} />,
+    )
+
+    const classes = getHeader().className.split(" ")
+    expect(classes).toContain("lg:pb-0")
+    expect(classes).toContain("lg:mb-0")
+    expect(classes).toContain("lg:data-stuck:before:border-edge")
+    expect(classes).toContain("lg:data-stuck:[--tabs-edge:transparent]")
+    expect(classes).not.toContain("lg:pb-3")
+    expect(classes).not.toContain("lg:-mb-3")
+    expect(classes).toContain("lg:pt-5")
+
+    await view.unmount()
+  })
 })

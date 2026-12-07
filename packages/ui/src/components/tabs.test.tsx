@@ -24,7 +24,7 @@ describe("Tabs", () => {
 
     const list = document.querySelector('[role="tablist"]')
     // The hairline is an inset shadow, so the underline covers it rather than stacking above it.
-    expect(list?.className).toContain("shadow-[inset_0_-1px_0_var(--color-edge)]")
+    expect(list?.className).toContain("shadow-[inset_0_-1px_0_var(--tabs-edge,var(--color-edge))]")
     expect(list?.className).not.toContain("border-b")
     // A row wider than a phone scrolls rather than wrapping or squeezing its labels.
     expect(list?.className).toContain("overflow-x-auto")

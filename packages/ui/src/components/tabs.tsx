@@ -45,7 +45,9 @@ const UNDERLINE_CLASSES = {
   // pixel above and below keeps the focus ring, drawn a pixel outside a tab, out of the clip.
   // The hairline is an inset shadow, not a border: a border sits outside the scroll clip, so
   // the underline could only stack above it. Inside the box, the underline covers it instead.
-  root: "relative flex items-center gap-5 overflow-x-auto py-px shadow-[inset_0_-1px_0_var(--color-edge)] [scrollbar-width:none]",
+  // A parent that draws its own line on the same row (a pinned `SectionHeader`) sets
+  // `--tabs-edge` to transparent, so two translucent lines never stack into a darker one.
+  root: "relative flex items-center gap-5 overflow-x-auto py-px shadow-[inset_0_-1px_0_var(--tabs-edge,var(--color-edge))] [scrollbar-width:none]",
   indicator: [
     "absolute bottom-0 left-0 h-0.5 bg-ink",
     "w-(--active-tab-width) translate-x-(--active-tab-left)",

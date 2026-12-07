@@ -149,6 +149,12 @@ export interface PagedDataTableProps<
   query: PagedDataTableQuery<TData>
   /** The view tabs above the toolbar, their value in the search param `param`. */
   views?: PagedDataTableViews<Value>
+  /**
+   * Where the view tabs sit. `toolbar` (the default) draws them above the table's toolbar.
+   * `header` leaves them to a `PagedDataTableTabs` in the page's `SectionHeader`, while the
+   * table still reads the view for its empty and filtered messages.
+   */
+  tabs?: "toolbar" | "header"
   empty: PagedDataTableEmpty
   filtered?: PagedDataTableFiltered
   error?: PagedDataTableError
@@ -164,14 +170,85 @@ function hasFilters(filters: DataTableState["filters"]) {
   return Object.values(filters ?? {}).some(values => values.length > 0)
 }
 
-/** The chosen view: the one the param names, or the first when it names none the table offers. */
-function findView<Value extends string>(
-  views: PagedDataTableViews<Value> | undefined,
-  search: Record<string, unknown>,
-) {
-  if (!views) return
-  const value = search[views.param]
-  return views.options.find(view => view.value === value) ?? views.options[0]
+export interface UsePagedDataTableViewOptions<Value extends string = string> {
+  /** The table's search params, from `createDataTableSearch`. */
+  table: Pick<DataTableSearch, "getProps" | "write" | "clearValue">
+  /** The route's search params: the table's, the view's and any of the page's own. */
+  search: Record<string, unknown>
+  /** Merges the changed params into the URL, adding a history entry unless `replace` is set. */
+  onSearchChange: (search: Record<string, unknown>, options: DataTableChangeOptions) => void
+  /** The table's views. Left out, there is no view and `writeView` writes nothing. */
+  views?: PagedDataTableViews<Value>
+}
+
+/**
+ * The chosen view of a `PagedDataTable`, read from the search params, and the writes that
+ * change it. The view keeps no state of its own, so the table and its tabs agree wherever the
+ * tabs sit: `view` is the one the param names, or the first when it names none the table
+ * offers, and `changeView` writes a new one and goes back to page 1. `narrows` says whether
+ * the view filters the first one, and `writeView` returns the params that set a view, or the
+ * first view when given none.
+ */
+export function usePagedDataTableView<Value extends string = string>({
+  table,
+  search,
+  onSearchChange,
+  views,
+}: UsePagedDataTableViewOptions<Value>) {
+  const firstView = views?.options[0]
+  const value = views ? search[views.param] : undefined
+  const view = views?.options.find(option => option.value === value) ?? firstView
+  const narrows = view !== undefined && view !== firstView && (view.narrows ?? !view.empty)
+
+  function writeView(next?: Value): Record<string, unknown> {
+    if (!views) return {}
+    return {
+      [views.param]: next === undefined || next === firstView?.value ? table.clearValue : next,
+    }
+  }
+
+  function changeView(next: Value) {
+    const { state } = table.getProps({ search, onSearchChange })
+    onSearchChange(
+      { ...table.write({ ...state, page: 1 }), ...writeView(next) },
+      { replace: false },
+    )
+  }
+
+  return { view, narrows, writeView, changeView }
+}
+
+export interface PagedDataTableTabsProps<
+  Value extends string = string,
+> extends UsePagedDataTableViewOptions<Value> {
+  views: PagedDataTableViews<Value>
+  /** Formats each count in the reader's locale. */
+  format?: (value: number) => string
+}
+
+/**
+ * The view tabs of a `PagedDataTable`, for a page that draws them outside the table: in a
+ * `SectionHeader`'s `tabs` slot, so they stay pinned with the title. Give it the table's own
+ * `table`, `search`, `onSearchChange` and `views`, and set `tabs="header"` on the table.
+ */
+export function PagedDataTableTabs<Value extends string = string>({
+  views,
+  format,
+  ...options
+}: PagedDataTableTabsProps<Value>) {
+  const { view, changeView } = usePagedDataTableView({ ...options, views })
+  if (!view) return null
+
+  return (
+    <DataTableViews
+      label={views.label}
+      views={views.options}
+      counts={views.counts}
+      value={view.value}
+      format={format}
+      onValueChange={changeView}
+    />
+  )
 }
 
 /**
@@ -180,7 +257,8 @@ function findView<Value extends string>(
  * query's total. In place of rows it says why there are none: the page failed (with a retry),
  * a search, a filter or a view matches nothing (with a button that clears them), or the table
  * is empty. The footer offers the page sizes the search was made with. View tabs, when given,
- * sit above the toolbar with a count each; a new view goes back to page 1.
+ * sit above the toolbar with a count each, or in the page's header with `tabs="header"`; a
+ * new view goes back to page 1.
  */
 export function PagedDataTable<TData extends RowData, Value extends string = string>({
   table,
@@ -188,6 +266,7 @@ export function PagedDataTable<TData extends RowData, Value extends string = str
   onSearchChange,
   query,
   views,
+  tabs: tabsPlacement = "toolbar",
   empty,
   filtered,
   error,
@@ -197,31 +276,19 @@ export function PagedDataTable<TData extends RowData, Value extends string = str
 }: PagedDataTableProps<TData, Value>) {
   const tableProps = table.getProps({ search, onSearchChange })
   const { state } = tableProps
-  const view = findView(views, search)
-  const firstView = views?.options[0]
-
-  const viewNarrows = view !== undefined && view !== firstView && (view.narrows ?? !view.empty)
+  const { view, narrows, writeView } = usePagedDataTableView({
+    table,
+    search,
+    onSearchChange,
+    views,
+  })
   const searched = !!state.search?.trim()
-
-  function writeView(value: Value | undefined) {
-    if (!views) return {}
-    return {
-      [views.param]: value === undefined || value === firstView?.value ? table.clearValue : value,
-    }
-  }
-
-  function changeView(value: Value) {
-    onSearchChange(
-      { ...table.write({ ...state, page: 1 }), ...writeView(value) },
-      { replace: false },
-    )
-  }
 
   function clearFilters() {
     onSearchChange(
       {
         ...table.write({ ...state, page: 1, search: undefined, filters: {} }),
-        ...(viewNarrows ? writeView(undefined) : {}),
+        ...(narrows ? writeView() : {}),
       },
       { replace: false },
     )
@@ -239,7 +306,7 @@ export function PagedDataTable<TData extends RowData, Value extends string = str
       )
     }
 
-    if (searched || hasFilters(state.filters) || viewNarrows) {
+    if (searched || hasFilters(state.filters) || narrows) {
       return (
         <TableMessage
           kind="filtered"
@@ -259,14 +326,13 @@ export function PagedDataTable<TData extends RowData, Value extends string = str
     return <TableMessage kind="empty" {...empty} {...view?.empty} />
   }
 
-  const tabs = views && view && (
-    <DataTableViews
-      label={views.label}
-      views={views.options}
-      counts={views.counts}
-      value={view.value}
+  const tabs = tabsPlacement === "toolbar" && views && (
+    <PagedDataTableTabs
+      table={table}
+      search={search}
+      views={views}
       format={format}
-      onValueChange={changeView}
+      onSearchChange={onSearchChange}
     />
   )
 
