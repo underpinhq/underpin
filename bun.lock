@@ -233,7 +233,7 @@
         "@types/d3-shape": "3",
         "@types/react": "^19.3.3",
         "@types/react-dom": "^19.3.0",
-        "@underpin/config": "1.16.1",
+        "@underpin/config": "1.17.0",
         "axe-core": "^4.14.1",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
@@ -1510,7 +1510,7 @@
 
     "@underpin/notifications/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 
-    "@underpin/ui/@underpin/config": ["@underpin/config@1.16.1", "", { "peerDependencies": { "@commitlint/cli": ">=21", "@commitlint/config-conventional": ">=21", "conventional-changelog-conventionalcommits": ">=10", "eslint-plugin-better-tailwindcss": ">=4", "knip": ">=6", "lefthook": ">=2", "oxfmt": ">=0.58", "oxlint": ">=1.73", "semantic-release": ">=25", "typescript": ">=5" }, "optionalPeers": ["@commitlint/cli", "@commitlint/config-conventional", "conventional-changelog-conventionalcommits", "eslint-plugin-better-tailwindcss", "knip", "lefthook", "oxfmt", "oxlint", "semantic-release", "typescript"], "bin": { "kodeks": "bin/underpin.js", "underpin": "bin/underpin.js" } }, "sha512-jxge6XZHl+43Ohk1fGDulzfusBSDy+P5oK8AiOOA8PCtjVlx5GBkNV4l9FCFPLYm6R8jAzty/Er4KeEJ06/2pg=="],
+    "@underpin/ui/@underpin/config": ["@underpin/config@1.17.0", "", { "peerDependencies": { "@commitlint/cli": ">=21", "@commitlint/config-conventional": ">=21", "conventional-changelog-conventionalcommits": ">=10", "eslint-plugin-better-tailwindcss": ">=4", "knip": ">=6", "lefthook": ">=2", "oxfmt": ">=0.58", "oxlint": ">=1.73", "semantic-release": ">=25", "typescript": ">=5" }, "optionalPeers": ["@commitlint/cli", "@commitlint/config-conventional", "conventional-changelog-conventionalcommits", "eslint-plugin-better-tailwindcss", "knip", "lefthook", "oxfmt", "oxlint", "semantic-release", "typescript"], "bin": { "kodeks": "bin/underpin.js", "underpin": "bin/underpin.js" } }, "sha512-ejpCx/UibWiwjKCNcaJJyncRAIo1LXvCDnzB2HU/RoM9CtsSgDyOGMW5WJMXADSb0aAh7YfIPxm+DZFuaWrC0A=="],
 
     "@underpin/utils/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 
