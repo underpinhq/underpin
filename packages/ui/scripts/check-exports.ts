@@ -104,12 +104,16 @@ for (const [subpath, conditions] of Object.entries(manifest.exports)) {
   }
 }
 
-if (manifest.exports["./styles.css"] !== "./styles.css") {
-  failures.push('./styles.css: must point at "./styles.css", beside the built components')
+const STYLESHEETS = ["styles.css", "tokens.css"]
+
+for (const stylesheet of STYLESHEETS) {
+  if (manifest.exports[`./${stylesheet}`] !== `./${stylesheet}`) {
+    failures.push(`./${stylesheet}: must point at "./${stylesheet}", beside the built components`)
+  }
 }
 
 // Every stylesheet the package ships, followed through its relative imports.
-const stylesheets = [path.join(DIST, "styles.css")]
+const stylesheets = STYLESHEETS.map(stylesheet => path.join(DIST, stylesheet))
 const checkedStylesheets = new Set<string>()
 
 while (stylesheets.length > 0) {

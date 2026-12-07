@@ -6,13 +6,13 @@ import { readDesignTokens } from "./lib/design-tokens"
 import { TOKENS } from "./tokens"
 import DESIGN_TOKENS from "./tokens.json"
 
-const CSS = readFileSync(join(import.meta.dir, "styles.css"), "utf8")
+const CSS = readFileSync(join(import.meta.dir, "tokens.css"), "utf8")
 
-test("tokens.ts matches styles.css; run `bun run tokens` in packages/ui when it does not", () => {
+test("tokens.ts matches tokens.css; run `bun run tokens` in packages/ui when it does not", () => {
   expect(readOpaqueTokens(CSS)).toEqual(TOKENS)
 })
 
-test("tokens.json matches styles.css; run `bun run tokens` in packages/ui when it does not", () => {
+test("tokens.json matches tokens.css; run `bun run tokens` in packages/ui when it does not", () => {
   const tailwindTheme = readFileSync(
     Bun.resolveSync("tailwindcss/theme.css", import.meta.dir),
     "utf8",

@@ -23,6 +23,15 @@ Import the stylesheet once in your Tailwind entry, after Tailwind itself:
 
 The stylesheet carries the design tokens, the `tailwindcss-animate` plugin, the Inter and Geist Mono variable fonts, and a `@source` rule that scans the built components. You do not add the package to your own `@source` list.
 
+A site that uses the tokens but none of the components imports `tokens.css` instead:
+
+```css
+@import "tailwindcss";
+@import "@underpin/ui/tokens.css";
+```
+
+`tokens.css` holds the fonts, the colour, shadow, radius, type and font tokens, the `hover` variant and the base rules (theme switch, text wrapping, border colour, focus ring). It has no `@source` rule, no `tailwindcss-animate` and no component motion, so Tailwind generates CSS only for the classes your own files use. `styles.css` imports `tokens.css` and adds the rest, so never import both. Use `styles.css` as soon as a page renders one component: without it, the component's classes are missing from your CSS.
+
 Every colour is a `light-dark()` pair. Left alone it follows the operating system, and `data-theme="dark"` or `data-theme="light"` on `<html>` forces one. `@underpin/ui/theme` manages that attribute: `useTheme()` returns `[theme, setTheme]` and stores the choice in `localStorage.theme`, and `ThemeSelect` is a ready System, Light and Dark control. To avoid a flash of the wrong scheme, apply the stored theme before first paint:
 
 ```html

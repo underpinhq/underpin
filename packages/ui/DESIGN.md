@@ -26,7 +26,7 @@ then in the library, then gets published.
 
 ## How the library mirrors code
 
-- **Tokens come from one file.** `bun run tokens` writes `src/tokens.json` from `styles.css`
+- **Tokens come from one file.** `bun run tokens` writes `src/tokens.json` from `tokens.css`
   and Tailwind's theme: every colour in both themes, every shadow layer, the type scale,
   tracking, radii and spacing. The library takes every value from that file, and nobody types a
   value into Figma by hand.
