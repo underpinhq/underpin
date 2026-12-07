@@ -1,5 +1,11 @@
 # @underpin/ui
 
+## 2.27.0
+
+### Minor Changes
+
+- New stylesheet entry `@underpin/ui/tokens.css`: the design tokens, fonts, `hover` variant and base rules, without the components. A site that uses the tokens but no component imports it in place of `styles.css`, and Tailwind then generates CSS only for the site's own classes. `styles.css` imports `tokens.css` and produces the same CSS as before.
+
 ## 2.26.0
 
 ### Minor Changes
