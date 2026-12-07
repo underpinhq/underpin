@@ -56,29 +56,37 @@ function useClipboard({ timeout = 2000 }: { timeout?: number } = {}) {
   return { status, copy }
 }
 
-/** One label laid over the others, all in the same grid cell. */
-const copyLabel = "col-start-1 row-start-1 transition-opacity duration-150 ease-out"
+const COPY_STATUSES: CopyStatus[] = ["idle", "copied", "failed"]
+
+/** One state's icon and label, laid over the others in the same grid cell. */
+const copyLayer =
+  "col-start-1 row-start-1 inline-flex items-center gap-[inherit] transition-opacity duration-150 ease-out"
 
 interface CopyLabelProps {
   status: CopyStatus
+  icons: Record<CopyStatus, ReactNode>
   labels: Record<CopyStatus, ReactNode>
 }
 
 /**
- * The labels stacked, so the button is as wide as the longest of them in every state and never
- * resizes under the pointer that just clicked it. The ones not on show keep their space rather
- * than unmounting, which is also what lets the swap cross-fade.
+ * Each state's icon and label stacked, so the button is as wide as the widest of them in every
+ * state and never resizes under the pointer that just clicked it. The icon travels with its
+ * label and the pair is centred in that width, so "Copy" sits beside its icon rather than at the
+ * start of a cell sized for "Copy failed", in a stretched button too. The layers not on show keep
+ * their space rather than unmounting, which is also what lets the swap cross-fade. The gap is the
+ * button's own, inherited through the grid.
  */
-function CopyLabel({ status, labels }: CopyLabelProps) {
+function CopyLabel({ status, icons, labels }: CopyLabelProps) {
   return (
-    <span className="grid">
-      {Object.entries<ReactNode>(labels).map(([key, text]) => (
+    <span className="grid justify-items-center gap-[inherit]">
+      {COPY_STATUSES.map(key => (
         <span
           key={key}
           aria-hidden={key !== status}
-          className={cn(copyLabel, key === status ? "opacity-100" : "opacity-0")}
+          className={cn(copyLayer, key === status ? "opacity-100" : "opacity-0")}
         >
-          {text}
+          <span className="shrink-0">{icons[key]}</span>
+          {labels[key]}
         </span>
       ))}
     </span>
@@ -128,6 +136,11 @@ export function CopyButton({
   const clipboard = useClipboard({ timeout: 2000 })
   const outcomes = { copied: copiedLabel, failed: failedLabel }
   const outcome = clipboard.status === "idle" ? undefined : outcomes[clipboard.status]
+  const icons = {
+    idle: <CopyIcon className="size-3.5" />,
+    copied: <CheckIcon className="size-3.5 text-success-ink" />,
+    failed: <CancelIcon className="size-3.5 text-danger-ink" />,
+  }
 
   return (
     <>
@@ -137,16 +150,7 @@ export function CopyButton({
           variant="secondary"
           size="sm"
           aria-label={label ? undefined : "Copy to clipboard"}
-          prefix={
-            <IconSwap
-              value={clipboard.status}
-              marks={{
-                idle: <CopyIcon className="size-3.5" />,
-                copied: <CheckIcon className="size-3.5 text-success-ink" />,
-                failed: <CancelIcon className="size-3.5 text-danger-ink" />,
-              }}
-            />
-          }
+          prefix={!label && <IconSwap value={clipboard.status} marks={icons} />}
           onClick={() => {
             void clipboard.copy(value).then(copied => {
               if (copied) onCopy?.()
@@ -156,7 +160,13 @@ export function CopyButton({
           className={cn(!label && "pointer-coarse:size-10", className)}
           {...props}
         >
-          {label && <CopyLabel status={clipboard.status} labels={{ idle: label, ...outcomes }} />}
+          {label && (
+            <CopyLabel
+              status={clipboard.status}
+              icons={icons}
+              labels={{ idle: label, ...outcomes }}
+            />
+          )}
         </Button>
       </Tooltip>
 

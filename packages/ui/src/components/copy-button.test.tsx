@@ -20,9 +20,7 @@ describe("CopyButton", () => {
     await act(async () => document.querySelector("button")?.click())
 
     expect(document.querySelector("output")?.textContent).toBe("Copy failed")
-    expect(document.querySelector('button [aria-hidden="false"]:not(:has(svg))')?.textContent).toBe(
-      "Copy failed",
-    )
+    expect(document.querySelector('button [aria-hidden="false"]')?.textContent).toBe("Copy failed")
     expect(errors).toBe(1)
 
     await view.unmount()
