@@ -1,5 +1,11 @@
 # @underpin/ui
 
+## 2.24.0
+
+### Minor Changes
+
+- `SectionHeader` takes `sticky` (off by default). A `page` header with it stays pinned to the top of the window from `lg` up, inside a `Shell`, and draws a hairline under itself once the page scrolls. While it is pinned, fields reached with Tab or an anchor scroll clear of it, and its height is on the document as `--page-header-height`, so a side column can stick below it. Under `lg` it scrolls with the page as before. `Shell` now clips horizontal overflow from `lg` up, so a part wider than the window no longer adds a horizontal scrollbar there.
+
 ## 2.23.0
 
 ### Minor Changes
