@@ -1,5 +1,11 @@
 # @underpin/email
 
+## 0.16.0
+
+### Minor Changes
+
+- Add `deleteContact(email)` to the Chute client. It deletes the reader's contact with its consent and topic choices. Use it when a user deletes their account. It resolves `false` when Chute has no contact for the address. ([83866a8](https://github.com/underpinhq/underpin/commit/83866a851a29ed4714f74c3e8db66e5063eeba2b))
+
 ## 0.15.0
 
 ### Minor Changes
