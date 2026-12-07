@@ -19,11 +19,6 @@ export interface EmailDeliveryRecord {
   createdAt: Date
   updatedAt: Date
   sentAt: Date | null
-  // What SES reported after accepting the email. Unset when the table has no such columns.
-  // `bounceType` is `Permanent`, `Transient` or `Undetermined`.
-  bounceType?: string | null
-  bouncedAt?: Date | null
-  complainedAt?: Date | null
 }
 
 export interface EmailDeliveryCreate {
@@ -39,16 +34,7 @@ export interface EmailDeliveryCreate {
 export type EmailDeliveryUpdate = Partial<
   Pick<
     EmailDeliveryRecord,
-    | "status"
-    | "reason"
-    | "providerMessageId"
-    | "attempts"
-    | "error"
-    | "updatedAt"
-    | "sentAt"
-    | "bounceType"
-    | "bouncedAt"
-    | "complainedAt"
+    "status" | "reason" | "providerMessageId" | "attempts" | "error" | "updatedAt" | "sentAt"
   >
 >
 
@@ -75,13 +61,6 @@ export interface EmailDeliveryStore {
   // Deletes the rows created before `createdBefore` whose status is one of `statuses`, and
   // resolves how many it deleted.
   prune(filter: EmailDeliveryPruneFilter): Promise<number>
-  // Finds the row SES accepted with this message ID. The SES feedback consumer needs it.
-  findByProviderMessageId?(providerMessageId: string): Promise<EmailDeliveryRecord | undefined>
-}
-
-// A delivery store with the method the SES feedback consumer needs, such as the Prisma one.
-export interface EmailDeliveryFeedbackStore extends EmailDeliveryStore {
-  findByProviderMessageId(providerMessageId: string): Promise<EmailDeliveryRecord | undefined>
 }
 
 // Any mailer works: `createReactMailer` or a wrapper around it.
