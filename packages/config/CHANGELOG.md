@@ -1,5 +1,11 @@
 # @underpin/config
 
+## 1.17.0
+
+### Minor Changes
+
+- The `docker-image.yml` workflow takes a `cache-url` input, the cache service for its layer cache. Avrea runners need `https://cache.avrea.com/`. Without it, their builds fall back to GitHub's slower cache. ([6f34c08](https://github.com/underpinhq/underpin/commit/6f34c08cf972d1dd4fb03832d1da490c89317d7b))
+
 ## 1.16.1
 
 ### Patch Changes
