@@ -35,7 +35,7 @@ const sectionHeaderVariants = variants({
       page: [
         "gap-x-6 lg:gap-x-12",
         "max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3",
-        "max-sm:[grid-template-areas:'back_back'_'title_actions'_'description_description']",
+        "max-sm:[grid-template-areas:'back_back'_'title_actions'_'description_description'_'tabs_tabs']",
       ],
       card: "gap-y-2 gap-x-6 max-sm:flex-col max-sm:items-stretch",
       // The title block keeps its content width in the wrap calculation, so the actions (a
@@ -61,7 +61,21 @@ const sectionHeaderVariants = variants({
         "lg:before:border-b lg:before:border-transparent lg:data-stuck:before:border-edge",
       ],
     },
+    // The tabs' hairline is the header's bottom edge, so the header keeps no bottom padding
+    // under them. Once pinned, its window-wide hairline lands on the same row and takes over,
+    // since the two translucent lines would stack into a darker one across the content column.
+    tabs: {
+      true: "",
+    },
   },
+
+  compoundVariants: [
+    {
+      sticky: true,
+      tabs: true,
+      className: "lg:mb-0 lg:pb-0 lg:data-stuck:[--tabs-edge:transparent]",
+    },
+  ],
 
   defaultVariants: {
     alignment: "left",
@@ -90,7 +104,7 @@ const SectionHeaderContext = createContext<{ size: SectionHeaderSize; wrap: bool
 })
 
 type SectionHeaderProps = Omit<useRender.ComponentProps<"div">, "title"> &
-  Omit<VariantProps<typeof sectionHeaderVariants>, "wrap"> & {
+  Omit<VariantProps<typeof sectionHeaderVariants>, "wrap" | "tabs"> & {
     /**
      * Keep the title block and the actions on one line instead of wrapping them.
      */
@@ -119,6 +133,12 @@ type SectionHeaderProps = Omit<useRender.ComponentProps<"div">, "title"> &
      * first child of the Shell's content. Under `lg` it scrolls away with the page as before.
      */
     sticky?: boolean
+    /**
+     * A row of tabs under the title and actions, across the header's full width: a
+     * `PagedDataTableTabs` that pins with a sticky header. Their underline is the header's
+     * bottom edge, and a pinned header draws its window-wide hairline on the same row.
+     */
+    tabs?: ReactNode
   }
 
 /**
@@ -204,6 +224,7 @@ function SectionHeader({
   back,
   leading,
   sticky = false,
+  tabs,
   children,
   render,
   ref: forwardedRef,
@@ -215,7 +236,16 @@ function SectionHeader({
     ref: forwardedRef ? [ref, forwardedRef] : ref,
     defaultTagName: "div",
     props: {
-      className: sectionHeaderVariants({ alignment, size, wrap, sticky, className }),
+      className: sectionHeaderVariants({
+        alignment,
+        size,
+        // The tabs take a line of their own, so the header wraps to reach it. The context
+        // still carries `wrap`, which keeps the actions from shrinking.
+        wrap: wrap || !!tabs,
+        sticky,
+        tabs: !!tabs,
+        className,
+      }),
       "data-stuck": stuck ? "" : undefined,
       children: (
         <>
@@ -235,6 +265,8 @@ function SectionHeader({
           {actions && <SectionHeaderActions>{actions}</SectionHeaderActions>}
 
           {children}
+
+          {tabs && <div className="mt-4 min-w-0 basis-full max-sm:[grid-area:tabs]">{tabs}</div>}
         </>
       ),
       ...props,

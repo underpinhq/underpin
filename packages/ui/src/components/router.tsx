@@ -10,7 +10,12 @@ import type {
 } from "../lib/data-table-search"
 import type { DataTableChangeOptions } from "../lib/data-table-types"
 import { parseHref } from "../lib/href"
-import { PagedDataTable, type PagedDataTableProps } from "./paged-data-table"
+import {
+  PagedDataTable,
+  type PagedDataTableProps,
+  PagedDataTableTabs,
+  type PagedDataTableTabsProps,
+} from "./paged-data-table"
 
 /**
  * The TanStack Router parts of the table system, kept apart so an app on another router never
@@ -78,4 +83,21 @@ export function RouterPagedDataTable<TData extends RowData, Value extends string
   return (
     <PagedDataTable renderRowLink={<RouterRowLink />} onSearchChange={onSearchChange} {...props} />
   )
+}
+
+export type RouterPagedDataTableTabsProps<Value extends string = string> = Omit<
+  PagedDataTableTabsProps<Value>,
+  "onSearchChange"
+>
+
+/**
+ * The view tabs of a `RouterPagedDataTable`, kept in the current route's search params, for a
+ * page that draws them in its `SectionHeader`. Set `tabs="header"` on the table.
+ */
+export function RouterPagedDataTableTabs<Value extends string = string>(
+  props: RouterPagedDataTableTabsProps<Value>,
+) {
+  const onSearchChange = useMergeSearch()
+
+  return <PagedDataTableTabs onSearchChange={onSearchChange} {...props} />
 }

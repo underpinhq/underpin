@@ -304,4 +304,90 @@ describe("PagedDataTable", () => {
     await click(getButton("Clear filters"))
     expect(onSearchChange.mock.calls[0]?.[0]).toMatchObject({ plan: undefined })
   })
+
+  test("leaves its tabs to the header but still reads the view for its messages", async () => {
+    await renderExample({
+      search: { status: "archived" },
+      query: createQuery({ data: { items: [], total: 0 } }),
+      views: VIEWS,
+      tabs: "header",
+    })
+
+    expect(document.querySelector("[role=tab]")).toBeNull()
+    expect(readMessage()).toContain("Nothing archived")
+  })
+})
+
+describe("usePagedDataTableView", () => {
+  async function createView(search: Record<string, unknown>) {
+    const { createDataTableSearch } = await import("../lib/data-table-search")
+    const { usePagedDataTableView } = await import("./paged-data-table")
+    const onSearchChange = mock(
+      (_search: Record<string, unknown>, _options: DataTableChangeOptions) => {},
+    )
+    const result = usePagedDataTableView<View>({
+      table: createDataTableSearch({ perPage: 25 }),
+      search,
+      onSearchChange,
+      views: VIEWS,
+    })
+
+    return { ...result, onSearchChange }
+  }
+
+  test("reads the view the param names, and whether it narrows the first", async () => {
+    const staff = await createView({ status: "staff" })
+    expect(staff.view?.value).toBe("staff")
+    expect(staff.narrows).toBe(true)
+
+    const archived = await createView({ status: "archived" })
+    expect(archived.narrows).toBe(false)
+  })
+
+  test("reads a missing or unknown view as the first, which never narrows", async () => {
+    const { view, narrows } = await createView({ status: "gone" })
+    expect(view?.value).toBe("all")
+    expect(narrows).toBe(false)
+  })
+
+  test("writes the first view as no param", async () => {
+    const { writeView } = await createView({ status: "staff" })
+    expect(writeView()).toEqual({ status: undefined })
+    expect(writeView("all")).toEqual({ status: undefined })
+    expect(writeView("archived")).toEqual({ status: "archived" })
+  })
+
+  test("changes the view as a history entry and goes back to page 1", async () => {
+    const { changeView, onSearchChange } = await createView({ page: 3 })
+
+    changeView("staff")
+    expect(onSearchChange.mock.calls[0]?.[0]).toMatchObject({ page: undefined, status: "staff" })
+    expect(onSearchChange.mock.calls[0]?.[1]).toEqual({ replace: false })
+  })
+})
+
+describe("PagedDataTableTabs", () => {
+  test("draws the views with their counts and changes the view back to page 1", async () => {
+    const { createDataTableSearch } = await import("../lib/data-table-search")
+    const { PagedDataTableTabs } = await import("./paged-data-table")
+    const onSearchChange = mock(
+      (_search: Record<string, unknown>, _options: DataTableChangeOptions) => {},
+    )
+
+    const view = await render(
+      <PagedDataTableTabs<View>
+        table={createDataTableSearch({ perPage: 25 })}
+        search={{ page: 2, status: "staff" }}
+        views={VIEWS}
+        format={value => `#${value}`}
+        onSearchChange={onSearchChange}
+      />,
+    )
+    mounted.push(view)
+
+    expect(getTab("Staff").getAttribute("aria-selected")).toBe("true")
+    expect(getTab("All").textContent).toBe("All#1204")
+    await click(getTab("Archived"))
+    expect(onSearchChange.mock.calls[0]?.[0]).toMatchObject({ page: undefined, status: "archived" })
+  })
 })
