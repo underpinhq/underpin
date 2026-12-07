@@ -1,5 +1,14 @@
 # @underpin/ui
 
+## 2.25.0
+
+### Minor Changes
+
+- `SectionHeader` takes `tabs`, a full-width row under the title and actions. A `sticky` header keeps the tabs pinned with the title, with its window-wide hairline under them once the page scrolls.
+
+  `PagedDataTable` takes `tabs="header"` to stop drawing its view tabs while it keeps reading the view for its empty and filtered messages. Draw them in the header with `PagedDataTableTabs` (or `RouterPagedDataTableTabs` from `@underpin/ui/router`), given the table's `table`, `search`, `onSearchChange` and `views`. `usePagedDataTableView` returns the chosen view and `changeView`, which writes a new one and goes back to page 1.
+- Rows in Menu, Select, Combobox and Autocomplete are 30px tall instead of 28px, so the labels have more room. Under a finger they stay 32px.
+
 ## 2.24.0
 
 ### Minor Changes
