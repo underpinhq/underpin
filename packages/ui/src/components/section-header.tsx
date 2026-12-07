@@ -1,9 +1,19 @@
 "use client"
 
 import { useRender } from "@base-ui/react/use-render"
-import { type ComponentProps, createContext, type ReactElement, type ReactNode, use } from "react"
+import {
+  type ComponentProps,
+  createContext,
+  type ReactElement,
+  type ReactNode,
+  use,
+  useEffect,
+  useRef,
+  useState,
+} from "react"
 import { descriptionClasses } from "../lib/classes"
 import { ChevronLeftIcon } from "../lib/icons"
+import { FROM_LG, useMediaQuery } from "../lib/media"
 import { cn, variants, type VariantProps } from "../lib/variants"
 import { Heading, type HeadingProps } from "./heading"
 import { InlineAction } from "./inline-action"
@@ -36,6 +46,20 @@ const sectionHeaderVariants = variants({
     wrap: {
       true: "flex-wrap",
       false: "flex-nowrap",
+    },
+    // Pinned to the top of the window from `lg`, where the Shell's rail shows and no phone bar
+    // sits above the page. The header bleeds into the Shell's content padding (`page-container`
+    // and `<main>`'s `py-5`), so its canvas covers the rows that scroll under it, and gives the
+    // padding back at rest so the page does not move. It pins 8px above the window's edge, so
+    // once stuck its top padding matches its bottom one (`pb-3`). Its canvas and hairline span
+    // the window, which the Shell clips at its sides and its rail covers on the left.
+    sticky: {
+      true: [
+        "lg:sticky lg:-top-2 lg:z-30",
+        "lg:-mx-6 lg:-mt-5 lg:-mb-3 lg:w-[calc(100%+--spacing(12))] lg:px-6 lg:pt-5 lg:pb-3",
+        "lg:before:absolute lg:before:inset-y-0 lg:before:left-1/2 lg:before:-z-1 lg:before:w-screen lg:before:-translate-x-1/2 lg:before:bg-canvas",
+        "lg:before:border-b lg:before:border-transparent lg:data-stuck:before:border-edge",
+      ],
     },
   },
 
@@ -88,7 +112,81 @@ type SectionHeaderProps = Omit<useRender.ComponentProps<"div">, "title"> &
      * Leading visual beside the title, e.g. an entity avatar.
      */
     leading?: ReactNode
+    /**
+     * Keep a `page` header in view while the page scrolls, from `lg` up, with a hairline under
+     * it once the page has scrolled. Focused fields scroll clear of it, and its height is on the
+     * document as `--page-header-height` for other parts that stick below it. Render it as the
+     * first child of the Shell's content. Under `lg` it scrolls away with the page as before.
+     */
+    sticky?: boolean
   }
+
+/**
+ * How far a pinned header sits from the window's top edge: its CSS `top`, negative when part of
+ * its padding scrolls away.
+ */
+function getStickyTop(element: HTMLElement) {
+  return Number.parseFloat(getComputedStyle(element).top) || 0
+}
+
+/**
+ * Whether a sticky header has stuck: the page has scrolled and the header has reached its pinned
+ * position. While it is pinned on a wide screen, its visible height also becomes the document's
+ * `scroll-padding-top`, so a field reached with Tab or an anchor lands below it, not under it,
+ * and the `--page-header-height` variable, so other parts can stick below it.
+ */
+function useStuck(enabled: boolean) {
+  const ref = useRef<HTMLElement>(null)
+  const [stuck, setStuck] = useState(false)
+  const wide = useMediaQuery(FROM_LG)
+
+  useEffect(() => {
+    const element = ref.current
+    if (!enabled || !wide || !element) return
+
+    function update() {
+      if (element) {
+        setStuck(window.scrollY > 0 && element.getBoundingClientRect().top <= getStickyTop(element))
+      }
+    }
+
+    update()
+    window.addEventListener("scroll", update, { passive: true })
+    window.addEventListener("resize", update, { passive: true })
+
+    return () => {
+      window.removeEventListener("scroll", update)
+      window.removeEventListener("resize", update)
+      setStuck(false)
+    }
+  }, [enabled, wide])
+
+  useEffect(() => {
+    const element = ref.current
+    if (!enabled || !wide || !element) return
+
+    const root = document.documentElement
+
+    function measure() {
+      if (!element) return
+      const height = `${element.offsetHeight + getStickyTop(element)}px`
+      root.style.scrollPaddingTop = height
+      root.style.setProperty("--page-header-height", height)
+    }
+
+    measure()
+    const resize = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure)
+    resize?.observe(element)
+
+    return () => {
+      resize?.disconnect()
+      root.style.scrollPaddingTop = ""
+      root.style.removeProperty("--page-header-height")
+    }
+  }, [enabled, wide])
+
+  return { ref, stuck: enabled && stuck }
+}
 
 /**
  * The one header for every surface in the app: pages, cards, list panels, dialogs and settings
@@ -105,15 +203,20 @@ function SectionHeader({
   actions,
   back,
   leading,
+  sticky = false,
   children,
   render,
+  ref: forwardedRef,
   ...props
 }: SectionHeaderProps) {
+  const { ref, stuck } = useStuck(sticky)
   const element = useRender({
     render,
+    ref: forwardedRef ? [ref, forwardedRef] : ref,
     defaultTagName: "div",
     props: {
-      className: sectionHeaderVariants({ alignment, size, wrap, className }),
+      className: sectionHeaderVariants({ alignment, size, wrap, sticky, className }),
+      "data-stuck": stuck ? "" : undefined,
       children: (
         <>
           {/* `||`: a `false` or `""` slot counts as missing. */}
