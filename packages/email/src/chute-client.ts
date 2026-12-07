@@ -253,14 +253,10 @@ export function createChuteClient(options: ChuteOptions): ChuteClient {
       const response = await request("DELETE", getContactPath(email))
       if (!response) throw new ChuteError("Chute did not answer.")
       // Chute answers 404 for an address it holds no contact for, which leaves nothing to delete.
-      if (response.status === 404) {
-        await response.body?.cancel()
-        return false
-      }
-      if (!response.ok) throw await toError(response)
+      if (!response.ok && response.status !== 404) throw await toError(response)
 
       await response.body?.cancel()
-      return true
+      return response.ok
     },
   }
 }
