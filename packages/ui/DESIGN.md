@@ -152,7 +152,7 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
 - Spacing sits on the 4px grid. Every list of figures aligns into columns, and every column of
   figures is tabular-nums.
 - Mobile is one column with 16px page padding, and a dialog becomes a bottom sheet. Touch
-  targets grow on a coarse pointer: list rows go from 28px to 32px in every menu, select and
+  targets grow on a coarse pointer: list rows go from 30px to 32px in every menu, select and
   combobox.
 - Keep the dashboard's anatomy: the stat strip with the value and "vs" line under it, dashed
   gridlines, revenue bars under the visitors line on two axes, breakdown rows with a bar behind
