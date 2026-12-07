@@ -1,5 +1,15 @@
 # @underpin/ui
 
+## 2.26.0
+
+### Minor Changes
+
+- New `OtpInput` (`@underpin/ui/otp-input`) for one-time codes: one slot per character over a single real input, so SMS and password-manager autofill, paste and screen readers work as in a text field. It takes `length` (default 6), `characters` (`"numeric"` or `"alphanumeric"`), `groups` (default two halves for six or more), `onComplete`, `submitOnComplete`, `isPending` and `size`, and drops spaces and dashes from a pasted code. `OtpField` is the form field for it, registered in `fieldComponents`. `formatOtp` from `@underpin/ui/otp` puts the dash back for a server that checks a backup code as issued.
+
+### Patch Changes
+
+- `CopyButton` with a `label` keeps its icon beside the label and centres the pair, so "Copy" no longer sits at the start of a space sized for "Copy failed", also in a stretched button.
+
 ## 2.25.0
 
 ### Minor Changes
