@@ -372,8 +372,11 @@ export function Shell({
 
   return (
     // `--shell-inset-start` is the rail's width wherever the rail shows, for parts fixed to the
-    // viewport that centre on the content column instead (`BulkActionBar`).
-    <div className="flex min-h-dvh max-lg:flex-col lg:[--shell-inset-start:calc(var(--spacing)*56)]">
+    // viewport that centre on the content column instead (`BulkActionBar`). The frame clips what
+    // runs past the window's sides, such as a sticky page header's hairline, which spans the
+    // window and passes under the rail. `clip` keeps the window as the scroller, so sticky parts
+    // still pin to it.
+    <div className="flex min-h-dvh max-lg:flex-col lg:overflow-x-clip lg:[--shell-inset-start:calc(var(--spacing)*56)]">
       {/* The rail comes before the content in the source, so the first Tab of a fresh page
           offers the way past it. `absolute` restates what `sr-only` sets, since the button's
           own `relative` would otherwise win and leave a 1px flex item in the row. */}
@@ -418,7 +421,8 @@ export function Shell({
         {headerEnd}
       </header>
 
-      <aside className="sticky top-0 hidden h-dvh w-(--shell-inset-start) shrink-0 flex-col border-r bg-canvas lg:flex">
+      {/* Above a sticky page header (`z-30`), whose canvas and hairline pass under it. */}
+      <aside className="sticky top-0 z-40 hidden h-dvh w-(--shell-inset-start) shrink-0 flex-col border-r bg-canvas lg:flex">
         {/* The part that steps when the reader enters or leaves an area (`getAreaRailTypes`):
             the switcher and the rows together, so it fills the rail down to the footer in both
             states and the two snapshots match in size. Left out, the switcher would vanish
@@ -437,7 +441,9 @@ export function Shell({
       </aside>
 
       {/* Top and bottom stay on the grid's 20px gap at every width, so the first and last
-          card sit as far from the viewport edge as they do from each other. */}
+          card sit as far from the viewport edge as they do from each other. A sticky page
+          header (`SectionHeader`) bleeds into this padding and the `page-container` inset;
+          change them together. */}
       <main id="main" className="page-container min-w-0 flex-1 py-5">
         {children}
       </main>
