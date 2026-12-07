@@ -66,6 +66,9 @@ export interface ChuteClient {
   getPreferencesUrl(email: string): Promise<string>
   // Signs the reader up to the given topics, after Chute's address checks.
   subscribe(input: ChuteSubscribeInput): Promise<ChuteSubscribeResult>
+  // Deletes the reader's contact with its consent and topic choices. Resolves `false` when Chute
+  // has no contact for the address. The emails sent to it stay in Chute's log.
+  deleteContact(email: string): Promise<boolean>
 }
 
 // A call that failed: a timeout, a network error, an answer Chute could not give, or a body
@@ -209,11 +212,15 @@ export function createChuteClient(options: ChuteOptions): ChuteClient {
     return (await response.json().catch(() => undefined)) as unknown
   }
 
-  async function call(method: string, email: string, path: string, body?: unknown) {
+  function getContactPath(email: string) {
     // A value such as `..` would move the URL to another route, still carrying the key.
     if (!email.includes("@")) throw new ChuteError("The reader's email is not an address.")
 
-    return send(method, `contacts/${encodeURIComponent(email)}/${path}`, body)
+    return `contacts/${encodeURIComponent(email)}`
+  }
+
+  async function call(method: string, email: string, path: string, body?: unknown) {
+    return send(method, `${getContactPath(email)}/${path}`, body)
   }
 
   return {
@@ -240,6 +247,20 @@ export function createChuteClient(options: ChuteOptions): ChuteClient {
 
     async subscribe(input) {
       return toSubscribeResult(await send("POST", "contacts/subscribe", toSubscribeBody(input)))
+    },
+
+    async deleteContact(email) {
+      const response = await request("DELETE", getContactPath(email))
+      if (!response) throw new ChuteError("Chute did not answer.")
+      // Chute answers 404 for an address it holds no contact for, which leaves nothing to delete.
+      if (response.status === 404) {
+        await response.body?.cancel()
+        return false
+      }
+      if (!response.ok) throw await toError(response)
+
+      await response.body?.cancel()
+      return true
     },
   }
 }

@@ -541,6 +541,7 @@ const link = await chute.getPreferencesUrl(user.email)
 - **`getPreferences(email)`** resolves whether the reader gets each topic's emails, keyed by topic key. A reader Chute has no contact for gets each topic's default, and the read creates no contact.
 - **`setPreference(email, topic, subscribed)`** turns one topic on or off and resolves every topic's choice after the change.
 - **`getPreferencesUrl(email)`** resolves the reader's link to Chute's preferences page. The link never expires, and the same reader always gets the same link.
+- **`deleteContact(email)`** deletes the reader's contact, with its consent and topic choices, such as when the reader deletes their account. It resolves `true` when Chute deleted a contact and `false` when Chute had none for the address. The emails sent to the reader stay in Chute's log.
 
 ### Signups
 
