@@ -104,6 +104,10 @@
       "types": "./src/lib/chart-curve.ts",
       "default": "./src/lib/chart-curve.ts"
     },
+    "./otp": {
+      "types": "./src/lib/otp.ts",
+      "default": "./src/lib/otp.ts"
+    },
     "./combobox-create": {
       "types": "./src/lib/combobox-create.ts",
       "default": "./src/lib/combobox-create.ts"
