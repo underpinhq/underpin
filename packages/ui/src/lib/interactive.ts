@@ -8,7 +8,7 @@ import { variants } from "./variants"
  * with `cn`. An `aria-disabled` control keeps the pointer for its reason's tooltip, so it shows
  * the not-allowed cursor and no hover fill or edge.
  *
- * Focus is not a variant: every focusable element gets the one focus ring from `styles.css`
+ * Focus is not a variant: every focusable element gets the one focus ring from `tokens.css`
  * (`:focus-visible`), so there is nothing to opt into here. An invalid control
  * (`aria-invalid`, set by a form field with an error) turns its border to the danger tone and
  * keeps it while focused, so the field the message belongs to reads at a glance.

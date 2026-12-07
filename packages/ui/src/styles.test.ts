@@ -8,7 +8,7 @@ import { readColorNames, readToken, THEMES, toSrgb, type Rgb } from "./lib/color
  * happy-dom, which paints nothing, so this reads the tokens straight from the stylesheet and
  * does the colour maths.
  */
-const STYLES = readFileSync(join(import.meta.dir, "styles.css"), "utf8")
+const STYLES = readFileSync(join(import.meta.dir, "tokens.css"), "utf8")
 // Every opaque surface body text sits on: the page, a card, a popup, a fill, a well, a field.
 const SURFACES = ["canvas", "surface", "overlay", "fill", "well", "field"]
 
@@ -61,7 +61,7 @@ function findFailures(texts: string[], surfaces: string[], minimum: number) {
   return failures
 }
 
-describe("styles.css", () => {
+describe("tokens.css", () => {
   test("the colour maths matches known WCAG ratios", () => {
     const white = toSrgb({ lightness: 1, chroma: 0, hue: 0, alpha: 1 })
     const black = toSrgb({ lightness: 0, chroma: 0, hue: 0, alpha: 1 })

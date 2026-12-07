@@ -15,9 +15,11 @@ const config: UserConfig = defineConfig({
   outExtensions: () => ({ js: ".js", dts: ".d.ts" }),
   // `@source "./"` in the stylesheet scans the folder it sits in, so it goes to the root of
   // `dist`, beside the built components whose classes a consumer's Tailwind must generate. The
-  // files it imports keep their paths beside it: `fonts.css` and the Inter files it points at.
+  // files it imports keep their paths beside it: `tokens.css`, which consumers may also import
+  // alone, `fonts.css` and the Inter files it points at.
   copy: [
     { from: "src/styles.css", to: "dist" },
+    { from: "src/tokens.css", to: "dist" },
     { from: "src/fonts.css", to: "dist" },
     { from: "src/fonts", to: "dist" },
   ],

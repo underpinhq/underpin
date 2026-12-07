@@ -7,7 +7,7 @@ import { readDesignTokens } from "../src/lib/design-tokens"
 // and `src/tokens.json`, every token for the Figma library. `tokens.test.ts` fails while either
 // file lags behind the stylesheet.
 const root = join(import.meta.dir, "..")
-const css = readFileSync(join(root, "src/styles.css"), "utf8")
+const css = readFileSync(join(root, "src/tokens.css"), "utf8")
 const tailwindTheme = readFileSync(Bun.resolveSync("tailwindcss/theme.css", root), "utf8")
 const tokens = readOpaqueTokens(css)
 
@@ -17,7 +17,7 @@ function formatTheme(theme: Theme) {
 }
 
 const source = [
-  "// Generated from styles.css by `bun run tokens`. Edit the stylesheet, then run it.",
+  "// Generated from tokens.css by `bun run tokens`. Edit the stylesheet, then run it.",
   "",
   "export const TOKENS = {",
   ...THEMES.flatMap(formatTheme),

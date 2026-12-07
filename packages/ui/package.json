@@ -32,6 +32,7 @@
   ],
   "exports": {
     "./styles.css": "./src/styles.css",
+    "./tokens.css": "./src/tokens.css",
     "./variants": {
       "types": "./src/lib/variants.ts",
       "default": "./src/lib/variants.ts"

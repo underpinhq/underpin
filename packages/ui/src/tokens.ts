@@ -1,4 +1,4 @@
-// Generated from styles.css by `bun run tokens`. Edit the stylesheet, then run it.
+// Generated from tokens.css by `bun run tokens`. Edit the stylesheet, then run it.
 
 export const TOKENS = {
   light: {

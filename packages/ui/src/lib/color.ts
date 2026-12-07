@@ -1,6 +1,6 @@
 /*
  * The stylesheet's colour tokens read as data, for the places that cannot run CSS: an email, an
- * Open Graph image, a JSON config. `styles.css` stays the only place a colour is written.
+ * Open Graph image, a JSON config. `tokens.css` stays the only place a colour is written.
  */
 
 export type Rgb = [number, number, number]
