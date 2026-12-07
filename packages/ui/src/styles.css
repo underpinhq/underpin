@@ -364,6 +364,7 @@
   --animate-slide-up-and-fade: slide-up-and-fade 0.5s var(--ease-out-expo);
   --animate-slide-down-and-fade: slide-down-and-fade 0.5s var(--ease-out-expo);
   --animate-wipe-in: wipe-in 0.5s var(--ease-out-expo);
+  --animate-caret-blink: caret-blink 1.2s ease-out infinite;
 
   @keyframes slide-up-and-fade {
     from {
@@ -393,6 +394,19 @@
     }
     to {
       transform: scaleX(1);
+    }
+  }
+
+  /* A drawn text caret: on for most of the beat, off briefly, as the platform's own blinks. */
+  @keyframes caret-blink {
+    0%,
+    70%,
+    100% {
+      opacity: 1;
+    }
+    20%,
+    50% {
+      opacity: 0;
     }
   }
 

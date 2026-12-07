@@ -25,6 +25,7 @@ import { DisabledReason } from "./disabled-reason"
 import { Input } from "./input"
 import { Label } from "./label"
 import { NumberInput } from "./number-input"
+import { OtpInput } from "./otp-input"
 import { RadioCard, RadioGroup } from "./radio-group"
 import {
   Select,
@@ -309,6 +310,35 @@ export function NumberField(props: NumberFieldProps) {
         onValueChange={value => field.handleChange(value)}
       />
     </Field>
+  )
+}
+
+type OtpFieldProps = FrameProps &
+  Omit<ComponentProps<typeof OtpInput>, "value" | "onValueChange" | "id" | "name" | "className">
+
+/**
+ * A `Field` around an `OtpInput` bound to a string field. The code is read-only in muted ink
+ * while the form submits, so `submitOnComplete` can send it the moment the last slot fills.
+ */
+export function OtpField(props: OtpFieldProps) {
+  const [frame, control] = splitFrame(props)
+  const field = useFieldContext<string>()
+  const form = useFormContext()
+
+  return (
+    <form.Subscribe selector={state => state.isSubmitting}>
+      {isSubmitting => (
+        <Field {...frame}>
+          <OtpInput
+            {...control}
+            value={field.state.value}
+            readOnly={control.readOnly === true || !!frame.disabledReason}
+            isPending={control.isPending === true || isSubmitting}
+            onValueChange={value => field.handleChange(value)}
+          />
+        </Field>
+      )}
+    </form.Subscribe>
   )
 }
 
@@ -843,6 +873,7 @@ export const fieldComponents = {
   TextField,
   TextareaField,
   NumberField,
+  OtpField,
   SelectField,
   DateField,
   SwitchField,

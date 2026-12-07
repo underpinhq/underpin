@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test"
+import { describe, expect, mock, test } from "bun:test"
 import { listAxeViolations, registerDom, render } from "../test-dom"
 
 registerDom()
@@ -384,6 +384,46 @@ describe("SaveChangesButton", () => {
 
     await act(async () => rendered.form?.setFieldValue("name", "Ada"))
     expect(isLocked(getSubmit())).toBe(true)
+
+    await view.unmount()
+  })
+})
+
+describe("OtpField", () => {
+  test("labels the code and submits the form once the last slot fills", async () => {
+    const { Form, useAppForm } = await loadForm()
+    const onSubmit = mock()
+
+    function CodeForm() {
+      const app = useAppForm({
+        defaultValues: { code: "" },
+        onSubmit: ({ value }) => onSubmit(value.code),
+      })
+
+      return (
+        <Form form={app}>
+          <app.AppField name="code">
+            {field => <field.OtpField label="Code" submitOnComplete />}
+          </app.AppField>
+        </Form>
+      )
+    }
+
+    const view = await render(<CodeForm />)
+    const label = document.querySelector("label")
+    const input = document.querySelector("input")
+    expect(label?.getAttribute("for")).toBe(input?.id ?? "")
+
+    const { act } = await import("react")
+    const event = new Event("paste", { bubbles: true, cancelable: true })
+    Object.assign(event, { clipboardData: { getData: () => "482913" } })
+    await act(async () => {
+      input?.dispatchEvent(event)
+      await new Promise(resolve => setTimeout(resolve, 20))
+    })
+
+    expect(onSubmit).toHaveBeenCalledWith("482913")
+    expect(await listAxeViolations()).toEqual([])
 
     await view.unmount()
   })

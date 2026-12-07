@@ -28,6 +28,7 @@ import { MediaAddTile, MediaTile } from "@underpin/ui/media-tile"
 import { Nav, NavLabel, NavLink, NavSeparator } from "@underpin/ui/nav"
 import { NavButtonSkeleton, NavIdentity } from "@underpin/ui/nav-button"
 import { NotFound } from "@underpin/ui/not-found"
+import { OtpInput } from "@underpin/ui/otp-input"
 import { Page } from "@underpin/ui/page"
 import { PerformanceCard } from "@underpin/ui/performance-card"
 import { Ping } from "@underpin/ui/ping"
@@ -116,6 +117,7 @@ export default function Home() {
       <FormSection title="Form section marker">
         <Input aria-label="Input" />
         <Input aria-label="Slug" prefix="Input prefix marker/" />
+        <OtpInput aria-label="Code" defaultValue="482" />
         <Textarea aria-label="Textarea" />
         <Switch aria-label="Switch" />
       </FormSection>
