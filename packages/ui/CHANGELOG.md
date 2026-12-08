@@ -1,5 +1,11 @@
 # @underpin/ui
 
+## 2.28.0
+
+### Minor Changes
+
+- `RelativeTime` takes `agoStyle="narrow"`, which cuts the unit to the fewest letters the language allows: "5m ago", "in 9h", "in 12d". The same style works in `formatAgo`, `formatDayAgo` and `formatDaysAway` from `@underpin/ui/day`.
+
 ## 2.27.0
 
 ### Minor Changes
