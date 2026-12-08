@@ -142,6 +142,45 @@ async function renderExample(props: ExampleProps = {}) {
   }
 }
 
+/** The example table with an ID column that starts hidden, before the actions. */
+async function renderWithHiddenColumn(props: ExampleProps = {}) {
+  const { createDataTableColumnHelper } = await import("../lib/data-table-state")
+  const { DataTable } = await import("./data-table")
+  const { TableCell } = await import("./table")
+  const helper = createDataTableColumnHelper<Site>()
+  const [name, visitors, plan, actions] = await getColumns()
+  const columns = helper.columns([
+    name,
+    visitors,
+    plan,
+    helper.accessor("id", {
+      header: "ID",
+      meta: { hidden: true },
+      cell: ({ getValue }) => <TableCell>{getValue()}</TableCell>,
+    }),
+    actions,
+  ])
+
+  const view = await render(
+    <DataTable
+      aria-label="Sites"
+      columns={columns}
+      data={SITES}
+      getRowId={site => site.id}
+      state={{ page: 1, perPage: 25 }}
+      onStateChange={() => {}}
+      toolbar={({ columnPicker }) => <div>{columnPicker}</div>}
+      {...props}
+    />,
+  )
+  mounted.push(view)
+  return view
+}
+
+function getHeads() {
+  return [...document.querySelectorAll("th")].map(head => head.textContent)
+}
+
 function getRows() {
   return [...document.querySelectorAll("tbody > tr")]
 }
@@ -448,6 +487,68 @@ describe("DataTable", () => {
         "Visitors",
         "Actions",
       ])
+    } finally {
+      Object.defineProperty(globalThis, "localStorage", { configurable: true, value: original })
+    }
+  })
+
+  test("starts a hidden column hidden, and keeps the reader showing it", async () => {
+    const store = new Map<string, string>()
+    const original = globalThis.localStorage
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: (key: string, value: string) => void store.set(key, value),
+      },
+    })
+
+    try {
+      const view = await renderWithHiddenColumn({ storageKey: "sites" })
+      expect(getHeads()).toEqual(["Site", "Visitors", "Plan", "Actions"])
+
+      await click(getButton("Columns"))
+      const items = [...document.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')]
+      expect(items.map(item => item.textContent)).toEqual(["Visitors", "Plan", "ID"])
+      await click(items[2] as HTMLElement)
+
+      expect(getHeads()).toEqual(["Site", "Visitors", "Plan", "ID", "Actions"])
+      expect(store.get("underpin:data-table:sites:columns")).toBe('{"id":true}')
+      await view.unmount()
+
+      // A second visit reads the choice back over the default.
+      await renderWithHiddenColumn({ storageKey: "sites" })
+      expect(getHeads()).toEqual(["Site", "Visitors", "Plan", "ID", "Actions"])
+    } finally {
+      Object.defineProperty(globalThis, "localStorage", { configurable: true, value: original })
+    }
+  })
+
+  test("starts a hidden column hidden on a table that saves nothing", async () => {
+    await renderWithHiddenColumn()
+    expect(getHeads()).toEqual(["Site", "Visitors", "Plan", "Actions"])
+
+    await click(getButton("Columns"))
+    const items = [...document.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')]
+    await click(items[2] as HTMLElement)
+    expect(getHeads()).toEqual(["Site", "Visitors", "Plan", "ID", "Actions"])
+  })
+
+  test("still hides a column saved as hidden, next to a hidden column", async () => {
+    const store = new Map([["underpin:data-table:sites:columns", '{"plan":false}']])
+    const original = globalThis.localStorage
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: (key: string, value: string) => void store.set(key, value),
+      },
+    })
+
+    try {
+      await renderWithHiddenColumn({ storageKey: "sites" })
+      // The plan stays hidden as saved, the ID by default, and the figures as they were.
+      expect(getHeads()).toEqual(["Site", "Visitors", "Actions"])
     } finally {
       Object.defineProperty(globalThis, "localStorage", { configurable: true, value: original })
     }
