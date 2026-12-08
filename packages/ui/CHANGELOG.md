@@ -1,5 +1,11 @@
 # @underpin/ui
 
+## 2.29.0
+
+### Minor Changes
+
+- A `DataTable` column can start hidden with `meta: { hidden: true }`, and the reader shows it from the Columns menu. With a `storageKey`, the table now saves every choice that differs from a column's default, shown columns included, so a column the reader turned on stays on after a reload. Choices saved by earlier versions still apply. `getDefaultColumnVisibility` and `getColumnVisibilityChoices` from `@underpin/ui/data-table-state` give the starting visibility and the choices to save, and `writeColumnVisibility` saves the choices it is given as they are.
+
 ## 2.28.0
 
 ### Minor Changes
