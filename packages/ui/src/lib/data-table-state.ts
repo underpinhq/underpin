@@ -1,4 +1,5 @@
 import {
+  type ColumnDef,
   type ColumnVisibilityState,
   columnVisibilityFeature,
   createColumnHelper,
@@ -39,6 +40,11 @@ export interface DataTableColumnMeta {
   skeleton?: boolean
   /** The column's name in the column picker, for a column whose header is not a string. */
   label?: string
+  /**
+   * Hidden until the reader shows it from the Columns menu: a column most readers skip, such
+   * as a link or an id. The reader's choice wins over it, and a `storageKey` keeps that choice.
+   */
+  hidden?: boolean
 }
 
 /** The react-table features every `DataTable` registers. */
@@ -126,25 +132,71 @@ function formatStorageKey(storageKey: string) {
   return `underpin:data-table:${storageKey}:columns`
 }
 
-/** The columns the reader hid on this table, saved in this browser. Empty when none are. */
+/**
+ * The visibility each column starts with: hidden for a column whose meta says `hidden`. Ids
+ * follow react-table's own rule: the `id`, else the accessor key with dots as underscores, else
+ * a string header.
+ */
+export function getDefaultColumnVisibility<TData extends RowData>(
+  columns: readonly ColumnDef<DataTableFeatures, TData, unknown>[],
+) {
+  const visibility: ColumnVisibilityState = {}
+
+  for (const column of columns) {
+    if ("columns" in column && column.columns) {
+      Object.assign(visibility, getDefaultColumnVisibility(column.columns))
+    }
+    if (!column.meta?.hidden) continue
+
+    const accessorKey =
+      "accessorKey" in column && typeof column.accessorKey === "string"
+        ? column.accessorKey.replaceAll(".", "_")
+        : undefined
+    const id = column.id ?? accessorKey ?? (typeof column.header === "string" ? column.header : "")
+    if (id) visibility[id] = false
+  }
+
+  return visibility
+}
+
+/**
+ * The reader's choices in `visibility`: the columns shown or hidden against their default. A
+ * column the reader left alone follows its default, so a later change to the default reaches it.
+ */
+export function getColumnVisibilityChoices(
+  visibility: ColumnVisibilityState,
+  defaults: ColumnVisibilityState,
+): ColumnVisibilityState {
+  return Object.fromEntries(
+    Object.entries(visibility).filter(([id, shown]) => shown !== (defaults[id] ?? true)),
+  )
+}
+
+/**
+ * The columns the reader showed or hid on this table, saved in this browser. Empty when the
+ * reader made no choice.
+ */
 export function readColumnVisibility(storageKey: string): ColumnVisibilityState {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(formatStorageKey(storageKey)) ?? "{}")
     if (typeof stored !== "object" || stored === null || Array.isArray(stored)) return {}
 
     return Object.fromEntries(
-      Object.entries(stored).filter((entry): entry is [string, boolean] => entry[1] === false),
+      Object.entries(stored).filter(
+        (entry): entry is [string, boolean] => typeof entry[1] === "boolean",
+      ),
     )
   } catch {
     return {}
   }
 }
 
-/** Saves the columns the reader hid. A browser that blocks storage keeps them for the visit. */
-export function writeColumnVisibility(storageKey: string, visibility: ColumnVisibilityState) {
-  const hidden = Object.fromEntries(Object.entries(visibility).filter(([, shown]) => !shown))
-
+/**
+ * Saves the reader's choices, as `getColumnVisibilityChoices` gives them. A browser that blocks
+ * storage keeps them for the visit.
+ */
+export function writeColumnVisibility(storageKey: string, choices: ColumnVisibilityState) {
   try {
-    localStorage.setItem(formatStorageKey(storageKey), JSON.stringify(hidden))
+    localStorage.setItem(formatStorageKey(storageKey), JSON.stringify(choices))
   } catch {}
 }

@@ -39,6 +39,8 @@ import {
   DEFAULT_PER_PAGE,
   formatRowSetKey,
   getPageCount,
+  getColumnVisibilityChoices,
+  getDefaultColumnVisibility,
   readColumnVisibility,
   writeColumnVisibility,
 } from "../lib/data-table-state"
@@ -188,7 +190,7 @@ export interface DataTableProps<TData extends RowData> extends Pick<
   enableRowSelection?: boolean | ((row: TData) => boolean)
   /** The bulk action bar's buttons for the selected rows, shown while any are selected. */
   bulkActions?: (rows: TData[], clear: () => void) => ReactNode
-  /** Saves the columns the reader hides, per table, in `localStorage`. */
+  /** Saves the columns the reader shows or hides, per table, in `localStorage`. */
   storageKey?: string
   /** The row above the table: a `TableToolbar`. */
   toolbar?: (context: DataTableToolbarContext) => ReactNode
@@ -450,7 +452,8 @@ export function DataTable<TData extends RowData>({
   const rangeRef = useRef(false)
 
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
-  const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({})
+  // Only the reader's choices: a column they left alone follows its default.
+  const [visibilityChoices, setVisibilityChoices] = useState<ColumnVisibilityState>({})
 
   const rowSetKey = formatRowSetKey(state)
   const [selectionKey, setSelectionKey] = useState(rowSetKey)
@@ -460,7 +463,7 @@ export function DataTable<TData extends RowData>({
   // outside React, and a server has none.
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect
-    if (storageKey) setColumnVisibility(readColumnVisibility(storageKey))
+    if (storageKey) setVisibilityChoices(readColumnVisibility(storageKey))
   }, [storageKey])
 
   const sorting: SortingState = state.sort ? [state.sort] : []
@@ -474,10 +477,14 @@ export function DataTable<TData extends RowData>({
     setState({ sort })
   }
 
+  const defaultVisibility = useMemo(() => getDefaultColumnVisibility(columns), [columns])
+  const columnVisibility = { ...defaultVisibility, ...visibilityChoices }
+
   function onColumnVisibilityChange(updater: Updater<ColumnVisibilityState>) {
     const next = functionalUpdate(updater, columnVisibility)
-    setColumnVisibility(next)
-    if (storageKey) writeColumnVisibility(storageKey, next)
+    const choices = getColumnVisibilityChoices(next, defaultVisibility)
+    setVisibilityChoices(choices)
+    if (storageKey) writeColumnVisibility(storageKey, choices)
   }
 
   // Keyed on whether rows select, not on the callback, which a caller often writes inline.

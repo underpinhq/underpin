@@ -3,6 +3,8 @@ import {
   changeDataTableState,
   clampPage,
   formatRowSetKey,
+  getColumnVisibilityChoices,
+  getDefaultColumnVisibility,
   getPageCount,
   readColumnVisibility,
   writeColumnVisibility,
@@ -73,6 +75,29 @@ describe("paging", () => {
   })
 })
 
+describe("column visibility defaults", () => {
+  test("starts a hidden column hidden, under the id react-table gives it", () => {
+    expect(
+      getDefaultColumnVisibility([
+        { accessorKey: "name" },
+        { accessorKey: "website", meta: { hidden: true } },
+        { accessorKey: "owner.email", meta: { hidden: true } },
+        { id: "notes", accessorKey: "body", meta: { hidden: true } },
+        { header: "Plan", meta: { hidden: true } },
+        { id: "group", columns: [{ id: "slug", meta: { hidden: true } }] },
+      ]),
+    ).toEqual({ website: false, owner_email: false, notes: false, Plan: false, slug: false })
+  })
+
+  test("keeps only the choices that differ from each column's default", () => {
+    const defaults = { website: false }
+    expect(
+      getColumnVisibilityChoices({ website: true, plan: false, visitors: true }, defaults),
+    ).toEqual({ website: true, plan: false })
+    expect(getColumnVisibilityChoices({ website: false, plan: true }, defaults)).toEqual({})
+  })
+})
+
 describe("column visibility storage", () => {
   test("saves the hidden columns of each table and reads them back", () => {
     const store = new Map<string, string>()
@@ -83,9 +108,14 @@ describe("column visibility storage", () => {
     } as Storage
 
     try {
-      writeColumnVisibility("sites", { plan: false, visitors: true })
-      expect(readColumnVisibility("sites")).toEqual({ plan: false })
+      writeColumnVisibility("sites", { plan: false, website: true })
+      expect(readColumnVisibility("sites")).toEqual({ plan: false, website: true })
       expect(readColumnVisibility("users")).toEqual({})
+
+      // A value saved with hidden columns only reads the same, and a value that is not a
+      // choice drops out.
+      store.set("underpin:data-table:sites:columns", '{"plan":false,"visitors":1}')
+      expect(readColumnVisibility("sites")).toEqual({ plan: false })
 
       // A value written by hand, or by another version, reads as nothing hidden.
       store.set("underpin:data-table:sites:columns", "[1,2]")
