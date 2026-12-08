@@ -57,6 +57,15 @@ describe("formatAgo", () => {
     expect(formatAgo(at(5 * MINUTE), options)).toBe("in 5 min.")
   })
 
+  test("cuts the unit to its fewest letters in the narrow style", () => {
+    const options = { locale: "en-US", now: NOW, style: "narrow" } as const
+
+    expect(formatAgo(at(-4 * SECOND), options)).toBe("now")
+    expect(formatAgo(at(-5 * MINUTE), options)).toBe("5m ago")
+    expect(formatAgo(at(9 * HOUR), options)).toBe("in 9h")
+    expect(formatAgo(at(12 * DAY), options)).toBe("in 12d")
+  })
+
   test("refuses a calendar day, which would read as UTC midnight", () => {
     expect(() => formatAgo("2026-09-20", { now: NOW })).toThrow(/calendar day/)
     expect(formatAgo("2026-09-20T16:58:00.000Z", { locale: "en-US", now: NOW })).toBe(

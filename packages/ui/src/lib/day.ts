@@ -39,9 +39,11 @@ export interface MomentFormatOptions {
 
 /**
  * How a unit is written: `"long"` spells it out ("3 hours ago"), `"short"` abbreviates it in
- * the language's own way ("3 hr. ago") for a line that shares its width with other text.
+ * the language's own way ("3 hr. ago") for a line that shares its width with other text, and
+ * `"narrow"` cuts it to the fewest letters the language allows ("3h ago", "in 12d") for a
+ * table column.
  */
-export type AgoStyle = "long" | "short"
+export type AgoStyle = "long" | "short" | "narrow"
 
 export interface AgoFormatOptions {
   /** A BCP 47 language tag; the reader's own when left out. */
@@ -106,8 +108,8 @@ function pickAgoUnit(elapsed: number): [number, Intl.RelativeTimeFormatUnit] {
 }
 
 /**
- * How far an instant is from now, in its largest unit: "3 hours ago", "in 2 days", or "3 hr.
- * ago" in the short style. Within ten seconds of now it is the language's own word for now.
+ * How far an instant is from now, in its largest unit: "3 hours ago", "in 2 days", "3 hr.
+ * ago" in the short style, or "3h ago" in the narrow one. Within ten seconds of now it is the language's own word for now.
  * It takes an instant (ISO 8601 with a time, or a `Date`); a calendar day goes through
  * `formatDayAgo`.
  */
