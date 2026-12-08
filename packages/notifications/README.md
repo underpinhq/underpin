@@ -122,17 +122,15 @@ export const notifications = createNotifications({
 
 `notify` calls it for each channel, before the preference check. When it returns `true`, the channel records a skip with the reason `undeliverable`, in every category, including the ones a user cannot turn off. The outcome is `skipped`, so a queued notification completes and its `onSent` never runs. A later `notify` with the same key resolves as `duplicate`, as after any skip. When it throws, the channel resolves `retry`. Emails sent outside `notify`, such as sign-in links, are not affected.
 
-After a spam complaint, `unsubscribeAll(userId, { channels })` turns off every category with `unsubscribable: true` on the given channels, or on every channel by default. It writes a disabled row for the scope that covers everything and for each scope the user already has a row for, so a scoped row the user turned on cannot outrank it. Call it from the `onUndeliverable` hook of `createSesFeedbackConsumer` in [`@underpin/email`](../email#bounces-and-complaints):
+After a spam complaint, `unsubscribeAll(userId, { channels })` turns off every category with `unsubscribable: true` on the given channels, or on every channel by default. It writes a disabled row for the scope that covers everything and for each scope the user already has a row for, so a scoped row the user turned on cannot outrank it. Call it from the code that learns about the complaint:
 
 ```ts
-onUndeliverable: async ({ email, kind }) => {
+async function handleComplaint(email: string) {
   // Not `mode: "insensitive"`: it compiles to an unescaped ILIKE, where `_` matches any character.
   const user = await db.user.findFirst({ where: { email: email.toLowerCase() } })
   if (!user) return
 
-  if (kind === "complaint") {
-    await notifications.unsubscribeAll(user.id, { channels: ["email"] })
-  }
+  await notifications.unsubscribeAll(user.id, { channels: ["email"] })
   // ...flag the user as undeliverable.
 }
 ```

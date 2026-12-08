@@ -199,12 +199,8 @@ model EmailDelivery {
   createdAt         DateTime            @default(now())
   updatedAt         DateTime            @updatedAt
   sentAt            DateTime?
-  bounceType        String?
-  bouncedAt         DateTime?
-  complainedAt      DateTime?
 
   @@index([status, createdAt])
-  @@index([providerMessageId])
 }
 ```
 
@@ -221,72 +217,8 @@ export const emailDelivery = createEmailDelivery({
 })
 ```
 
-The last three columns and indexes hold [bounces and complaints](#bounces-and-complaints). The store never imports `@prisma/client`: it takes any object with the model's `create`, `findUnique`, `findFirst`, `updateMany` and `deleteMany`, so each app's generated client fits. `create` resolves `undefined` on Prisma's unique violation (`P2002`), and `update` matches the expected `status` and `attempts` in its `where`, so of two racing workers only one wins. The `status` column may also be a `String`. Any other database works through your own `EmailDeliveryStore`: `create` must fail on a duplicate `dedupeKey`, `update` must apply only while the row still has the expected `status` and `attempts`, and `prune` must delete only the given statuses. The SES feedback consumer also needs `findByProviderMessageId`, which is optional for every other use.
+The store never imports `@prisma/client`: it takes any object with the model's `create`, `findUnique`, `updateMany` and `deleteMany`, so each app's generated client fits. `create` resolves `undefined` on Prisma's unique violation (`P2002`), and `update` matches the expected `status` and `attempts` in its `where`, so of two racing workers only one wins. The `status` column may also be a `String`. Any other database works through your own `EmailDeliveryStore`: `create` must fail on a duplicate `dedupeKey`, `update` must apply only while the row still has the expected `status` and `attempts`, and `prune` must delete only the given statuses.
 
-## Bounces and complaints
-
-SES reports an address that bounced or a reader who marked an email as spam. `createSesFeedbackConsumer` reads those events from an Amazon Simple Queue Service (SQS) queue, records them on the delivery row and calls `onUndeliverable`, so the app can flag the user:
-
-```ts
-import { createSesFeedbackConsumer } from "@underpin/email"
-import { createPrismaEmailDeliveryStore } from "@underpin/email/prisma"
-
-export const sesFeedback = createSesFeedbackConsumer({
-  queueUrl: env.SES_FEEDBACK_QUEUE_URL,
-  store: createPrismaEmailDeliveryStore(db.emailDelivery),
-  onUndeliverable: async ({ email, kind, reason }) => {
-    // An exact match on the stored lowercase address. Prisma's `mode: "insensitive"` compiles to
-    // an unescaped ILIKE, where `_` and `%` in an address match other addresses.
-    await db.user.updateMany({
-      where: { email: email.toLowerCase(), emailUndeliverableAt: null },
-      data: { emailUndeliverableAt: new Date(), emailUndeliverableReason: `${kind}:${reason}` },
-    })
-  },
-})
-
-// Every minute, from pg-boss, where the queue is configured:
-if (env.SES_FEEDBACK_QUEUE_URL) {
-  await boss.createQueue("ses-feedback")
-  await boss.schedule("ses-feedback", "* * * * *")
-  await boss.work("ses-feedback", () => sesFeedback.poll())
-}
-```
-
-| Event | `kind` |
-| --- | --- |
-| A `Permanent` bounce | `hard-bounce` |
-| A complaint | `complaint` |
-| A `Transient` or `Undetermined` bounce | No call. The row still records it. |
-
-`reason` is the bounce subtype, such as `NoEmail` or `OnAccountSuppressionList`, or the complaint's feedback type, such as `abuse`. Compare `email` with the user's address without regard to case: SES reports it as the receiving server wrote it.
-
-With a store, the consumer finds the row by `providerMessageId` and sets `bounceType` and `bouncedAt`, or `complainedAt`. The row keeps its `sent` status, so `isDelivered` and dedupe keys behave as before. An email sent outside the delivery table, such as a sign-in link, still reaches the hook, without `delivery`.
-
-`poll()` receives up to 10 messages at a time, and receives again while batches come back full, up to `maxBatches` (10). **The hook runs at least once per event, so keep it idempotent**:
-
-- **A failed hook** leaves the message on the queue. It comes back after `visibilityTimeoutSeconds` (300) and runs the hook again, since the row is recorded only after every hook call for the event succeeds. In an event with two recipients, a failure for the second runs the first one's hook again.
-- **A redelivered message** whose row already holds the event calls no hook. The hook still runs twice when the event has no row, when the process stops between the hook and the row update, or when the hook outlasts the visibility timeout.
-- **A message that is not a bounce or a complaint**, or not valid JSON, is logged with its SQS message ID and deleted, so it never blocks the queue.
-
-Logs carry the SQS message ID, the event type, and the name and `code` of a hook's error, never its message, which can quote an address. Each message body is an SES event, as raw message delivery sends it, or the same event inside an SNS envelope.
-
-### Queue setup
-
-1. The app's SES configuration set publishes events to an SNS topic.
-2. One SQS queue per app subscribes to the topic with raw message delivery and a filter policy on the message body, so it receives only that app's bounces and complaints:
-
-   ```json
-   { "eventType": ["Bounce", "Complaint"], "mail": { "tags": { "ses:configuration-set": ["example-transactional"] } } }
-   ```
-
-3. A dead-letter queue takes a message received 10 times without a delete. A hook that keeps failing stops there, after about 50 minutes with the default visibility timeout. Check the dead-letter queue when the hook breaks.
-4. The app's AWS user gets `sqs:ReceiveMessage`, `sqs:DeleteMessage`, `sqs:ChangeMessageVisibility` and `sqs:GetQueueAttributes` on the queue, and the app gets `SES_FEEDBACK_QUEUE_URL`.
-
-Keep account-level SES suppression on for bounces and complaints. SES then stops sending to those addresses itself, and reports each suppressed send as a `Permanent` bounce with the subtype `OnAccountSuppressionList`.
-
-### In the app
-
-Add `emailUndeliverableAt DateTime?` and `emailUndeliverableReason String?` to the user, and clear both when the user changes their address. While `emailUndeliverableAt` is set, show a banner that asks for a different address. The SES account suppression list keeps an address that bounced, so saving the same address again flags the user again within a minute. For a complaint, also turn off every optional notification with `notifications.unsubscribeAll` from [`@underpin/notifications`](../notifications#undeliverable-recipients), and skip the flagged users in `notify` with its `isUndeliverable` option. Account emails, such as sign-in links, still go out: SES drops the ones to suppressed addresses.
 
 ## React Email
 
@@ -595,6 +527,5 @@ Both other errors extend `ChuteError`. No message quotes Chute's own, which may 
 4. Give each template a static `emailType`, list the queued ones in `createEmailQueue`, call `emailQueue.work(boss)` at boot, and replace each direct send with `emailQueue.enqueue`.
 5. Send auth emails inline with `sendWithRetry`.
 6. Schedule `emailDelivery.prune()` daily.
-7. Poll the [bounce and complaint queue](#bounces-and-complaints) every minute.
 
 For emails a reader can turn off, add [`@underpin/notifications`](../notifications) on top.

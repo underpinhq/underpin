@@ -46,12 +46,6 @@ function createFakeDelegate() {
       return row ? { ...row } : null
     },
 
-    async findFirst({ where }) {
-      const row = rows.find(row => row.providerMessageId === where.providerMessageId)
-
-      return row ? { ...row } : null
-    },
-
     async updateMany({ where, data }) {
       const matches = rows.filter(
         row =>
@@ -133,23 +127,6 @@ describe("createPrismaEmailDeliveryStore", () => {
 
       expect(count).toBe(1)
       expect(fake.rows.map(row => row.dedupeKey)).toEqual(["b"])
-    })
-
-    it("finds a row by its SES message ID", async () => {
-      const store = createPrismaEmailDeliveryStore(fake.delegate)
-      const row = await store.create(pending)
-      await store.update(
-        row?.id ?? "",
-        { status: "pending", attempts: 0 },
-        {
-          providerMessageId: "ses-message-id",
-        },
-      )
-
-      const found = await store.findByProviderMessageId("ses-message-id")
-
-      expect(found?.id).toBe(row?.id ?? "")
-      expect(await store.findByProviderMessageId("other-id")).toBeUndefined()
     })
   })
 

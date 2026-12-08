@@ -1,8 +1,8 @@
 import type {
   EmailDeliveryCreate,
-  EmailDeliveryFeedbackStore,
   EmailDeliveryRecord,
   EmailDeliveryStatus,
+  EmailDeliveryStore,
   EmailDeliveryUpdate,
 } from "./delivery.js"
 
@@ -16,9 +16,6 @@ export interface PrismaEmailDeliveryRow extends Omit<EmailDeliveryRecord, "statu
 export interface PrismaEmailDeliveryDelegate {
   create(args: { data: EmailDeliveryCreate }): PromiseLike<PrismaEmailDeliveryRow>
   findUnique(args: { where: { dedupeKey: string } }): PromiseLike<PrismaEmailDeliveryRow | null>
-  findFirst(args: {
-    where: { providerMessageId: string }
-  }): PromiseLike<PrismaEmailDeliveryRow | null>
   updateMany(args: {
     where: { id: string; status: EmailDeliveryStatus; attempts: number }
     data: EmailDeliveryUpdate
@@ -51,7 +48,7 @@ function toRecord(row: PrismaEmailDeliveryRow): EmailDeliveryRecord {
 // workers racing for one row only one wins.
 export function createPrismaEmailDeliveryStore(
   delegate: PrismaEmailDeliveryDelegate,
-): EmailDeliveryFeedbackStore {
+): EmailDeliveryStore {
   return {
     async create(data) {
       try {
@@ -76,12 +73,6 @@ export function createPrismaEmailDeliveryStore(
       const { count } = await delegate.updateMany({ where: { id, ...expected }, data })
 
       return count === 1
-    },
-
-    async findByProviderMessageId(providerMessageId) {
-      const row = await delegate.findFirst({ where: { providerMessageId } })
-
-      return row ? toRecord(row) : undefined
     },
 
     async prune({ createdBefore, statuses }) {
