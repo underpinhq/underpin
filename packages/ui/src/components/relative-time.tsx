@@ -35,8 +35,10 @@ export interface RelativeTimeProps extends Omit<ComponentProps<"time">, "dateTim
   /** The clock's cycle in the built-in readings (`"h23"`, `"h12"`); the language's own by default. */
   hourCycle?: MomentFormatOptions["hourCycle"]
   /**
-   * How the built-in reading writes its unit: spelled out ("3 hours ago") by default, or
-   * `"short"` ("3 hr. ago") for a line that shares its width with other text.
+   * How the built-in reading writes its unit: `"long"` spells it out ("3 hours ago") and is
+   * the default, `"short"` abbreviates it ("3 hr. ago") for a line that shares its width with
+   * other text, and `"narrow"` cuts it to the fewest letters ("3h ago", "in 12d") for a table
+   * column.
    */
   agoStyle?: AgoStyle
 }

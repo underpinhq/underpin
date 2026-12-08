@@ -157,6 +157,18 @@ describe("RelativeTime", () => {
     await view.unmount()
   })
 
+  test("cuts the built-in reading to its fewest letters in the narrow style", async () => {
+    const { RelativeTime } = await import("./relative-time")
+
+    const view = await render(
+      <RelativeTime date={new Date(Date.now() + 9 * 3_600_000)} locale="en-US" agoStyle="narrow" />,
+    )
+
+    expect(getTime().textContent).toBe("in 9h")
+
+    await view.unmount()
+  })
+
   test("refuses a calendar day, which would read as UTC midnight", async () => {
     const { renderToString } = await import("react-dom/server")
     const { RelativeTime } = await import("./relative-time")
