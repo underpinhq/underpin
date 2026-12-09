@@ -188,7 +188,8 @@ a table where the frame has prose), and only as part of design work on that scre
 ## Recipes
 
 - **Shell**: every signed-in screen sits in `Shell` from `@underpin/ui/shell`. On a large screen
-  the 224px rail runs down the left edge: the switcher on top (`RailTop` holding a `NavButton`),
+  the 224px rail runs down the left edge: optionally the product's name first (`RailBrand`,
+  first in `top`), then the switcher (`RailTop` holding a `NavButton`),
   optionally a `RailSearch` under it (a button drawn as a borderless search field with its
   shortcut, which opens the `CommandMenu` from `@underpin/ui/command-menu`), then groups of `NavLink` rows, each group a `Nav`
   with an optional `NavLabel` and a `NavSeparator` between groups, then the user menu's trigger at the bottom (`RailBottom`). A
@@ -198,6 +199,15 @@ a table where the frame has prose), and only as part of design work on that scre
   navigation closes it (pass the router's URL as `navigationKey`). The
   content is the `page-container` (`max-w-7xl`, `px-4 md:px-6`), 20px from the top and bottom. A
   row's end holds a count ("Review queue 5") or a status dot, never a button.
+- **Brand row**: `RailBrand` names the product at the rail's top, a symbol in the rows' 20px
+  column and the name on the labels' line, or a wordmark alone (20px tall at most) on the icon
+  column. It links home through `render` or `href`, or stays static text without them. A linked
+  brand is a bare logo that fades under the pointer, never a filled row: a fill reads as a
+  control, and the switcher under it is the control. A brand that opens a menu is a switcher,
+  a `NavButton` in a `RailTop`. `end` holds a badge ("Beta", "Admin") or one small action beside
+  it, outside the link. It goes first in the Shell's `top`, so an area's rail, which leaves `top`
+  out, opens on its back row with no brand above it, and the phone drawer leaves it out as it
+  does the switcher.
 - **Area rail**: an area with its own nav (settings, an admin panel) passes an `AreaRail` as the
   Shell's `nav` and leaves `top` out, so the switcher leaves the rail. The rail opens with a back
   row: the area's name after a 24px muted chip holding a chevron, the whole row a link (`back`,
