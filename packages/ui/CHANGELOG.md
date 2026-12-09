@@ -1,5 +1,15 @@
 # @underpin/ui
 
+## 2.31.0
+
+### Minor Changes
+
+- `RailBrand` names the product at the top of the rail: a symbol and a name (`logo`, `name`), or a wordmark alone (`logo` only, 20px tall at most). It links through `render` (`<Link to="/" />`) or `href` as a bare logo that fades under the pointer, and without either it is static text. `end` holds a badge or one small action beside it, outside the link. Import it from `@underpin/ui/shell` and put it first in the `Shell`'s `top`, above the `RailTop`, so an area's rail, which leaves `top` out, opens on its back row with no brand above it.
+
+### Patch Changes
+
+- `RelativeTime` moves its reading only once a minute, in step with every other stamp on the page, so a render of the page around it no longer changes the text, and a stamp under a minute old reads "now".
+
 ## 2.30.0
 
 ### Minor Changes
