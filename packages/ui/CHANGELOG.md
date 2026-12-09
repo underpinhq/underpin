@@ -1,5 +1,13 @@
 # @underpin/ui
 
+## 2.30.0
+
+### Minor Changes
+
+- `CharacterCounter` (`@underpin/ui/character-counter`) shows how full a field is ("39 / 60"), counting as `maxLength` does. It turns to the warning tone from `warningAt` (90% of `limit` by default) and to the danger tone past the limit, without stopping the typing. Point the field's `aria-describedby` at its `id`. `TextField` and `TextareaField` in `@underpin/ui/form` take `counter={{ limit: 60 }}` and wire it up.
+- `CommandMenu` (`@underpin/ui/command-menu`) is the "Search or jump to…" dialog that `RailSearch` opens, built on Base UI's Autocomplete. It takes `groups` of rows, each a link (`href`, rendered through `renderLink`) or an action (`onSelect`), with an optional icon, hint and shortcut label, and filters them by label and `keywords` as the reader types. `results` adds rows the product finds for `query` (a server search), with `loading` while they arrive. The arrows move through the rows, Enter opens one, and `mod+k` opens the menu from anywhere (`shortcut` changes the key).
+- `Shortcut` in `@underpin/ui/shortcuts` takes `container`, the element the shortcut belongs to. A key typed inside an open dialog reaches only the shortcuts whose `container` sits in that dialog, so a control in a sheet (an action in its header) keeps its shortcut there. A shortcut without one stays quiet while a dialog has the focus.
+
 ## 2.29.0
 
 ### Minor Changes
