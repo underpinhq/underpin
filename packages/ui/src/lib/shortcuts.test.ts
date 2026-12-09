@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { registerDom } from "../test-dom"
+import { press as pressKey, registerDom, render } from "../test-dom"
 import {
   findShortcutRow,
   formatKeys,
@@ -259,5 +259,94 @@ describe("formatAriaKeys", () => {
   test("names keys the way the attribute spells them", () => {
     expect(formatAriaKeys("shift+esc", false)).toBe("Shift+Escape")
     expect(formatAriaKeys("alt+left", true)).toBe("Alt+ArrowLeft")
+  })
+})
+
+describe("useShortcuts inside a dialog", () => {
+  /** A dialog holding a button, a field and a listbox, and the page's own button outside it. */
+  function buildPage() {
+    const dialog = document.createElement("div")
+    dialog.setAttribute("role", "dialog")
+    dialog.innerHTML = [
+      "<div data-pager></div>",
+      "<button>Approve</button>",
+      '<input aria-label="Note">',
+      '<div role="listbox"><div role="option" tabindex="-1">Tag</div></div>',
+    ].join("")
+    const outside = document.createElement("button")
+    document.body.append(dialog, outside)
+
+    return {
+      container: dialog.querySelector("[data-pager]") as Element,
+      button: dialog.querySelector("button") as Element,
+      input: dialog.querySelector("input") as Element,
+      option: dialog.querySelector('[role="option"]') as Element,
+      outside,
+      remove: () => {
+        dialog.remove()
+        outside.remove()
+      },
+    }
+  }
+
+  test("a key typed in a dialog reaches only the shortcuts whose container sits in it", async () => {
+    const { createElement } = await import("react")
+    const { useShortcuts } = await import("./shortcuts")
+    const page = buildPage()
+    const fired: string[] = []
+
+    function Shortcuts() {
+      useShortcuts([
+        {
+          keys: "j",
+          label: "Next",
+          group: "Sheet",
+          container: page.container,
+          handler: () => fired.push("sheet"),
+        },
+        { keys: "j", label: "Next", group: "Page", handler: () => fired.push("page") },
+      ])
+      return null
+    }
+
+    const view = await render(createElement(Shortcuts))
+
+    await pressKey(page.button, "j")
+    expect(fired).toEqual(["sheet"])
+
+    await pressKey(page.outside, "j")
+    expect(fired).toEqual(["sheet", "sheet", "page"])
+
+    await view.unmount()
+    page.remove()
+  })
+
+  test("a field or a listbox in the dialog still keeps the key", async () => {
+    const { createElement } = await import("react")
+    const { useShortcuts } = await import("./shortcuts")
+    const page = buildPage()
+    const fired: string[] = []
+
+    function Shortcuts() {
+      useShortcuts([
+        {
+          keys: "j",
+          label: "Next",
+          group: "Sheet",
+          container: page.container,
+          handler: () => fired.push("sheet"),
+        },
+      ])
+      return null
+    }
+
+    const view = await render(createElement(Shortcuts))
+
+    await pressKey(page.input, "j")
+    await pressKey(page.option, "j")
+    expect(fired).toEqual([])
+
+    await view.unmount()
+    page.remove()
   })
 })
