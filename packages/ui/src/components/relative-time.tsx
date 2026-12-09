@@ -58,7 +58,24 @@ function Moment({ date, timeZone, locale, hourCycle }: MomentProps) {
 const MINUTE_MS = 60_000
 
 const clockListeners = new Set<() => void>()
-let clockTimer: ReturnType<typeof setInterval> | undefined
+let clockTimer: ReturnType<typeof setTimeout> | undefined
+let clockMinute: number | undefined
+
+function getCurrentMinute() {
+  return Math.floor(Date.now() / MINUTE_MS)
+}
+
+/** Wakes on the next minute boundary, so every stamp on the page moves in the same instant. */
+function scheduleTick() {
+  clockTimer = setTimeout(
+    () => {
+      clockMinute = getCurrentMinute()
+      for (const notify of clockListeners) notify()
+      scheduleTick()
+    },
+    MINUTE_MS - (Date.now() % MINUTE_MS),
+  )
+}
 
 /**
  * One timer for every stamp on the page, running while any is mounted: a page of a hundred
@@ -66,21 +83,38 @@ let clockTimer: ReturnType<typeof setInterval> | undefined
  */
 function subscribeClock(listener: () => void) {
   clockListeners.add(listener)
-  clockTimer ??= setInterval(() => {
-    for (const notify of clockListeners) notify()
-  }, MINUTE_MS)
+  if (clockTimer === undefined) {
+    clockMinute = getCurrentMinute()
+    scheduleTick()
+  }
 
   return () => {
     clockListeners.delete(listener)
     if (clockListeners.size || clockTimer === undefined) return
-    clearInterval(clockTimer)
+    clearTimeout(clockTimer)
     clockTimer = undefined
+    clockMinute = undefined
   }
 }
 
-/** The current minute, which is as often as a reading of how long ago needs to change. */
+/**
+ * The minute the clock last struck, which is as often as a reading of how long ago needs to
+ * change. It moves only when the clock ticks, so a render of the page around a stamp between
+ * two ticks reads the same minute as the one before it.
+ */
 function readClock(): number | undefined {
-  return Math.floor(Date.now() / MINUTE_MS)
+  return clockMinute ?? getCurrentMinute()
+}
+
+/**
+ * The moment a reading is made against: the clock's minute, or the instant itself when it lies
+ * within a minute of that, so a stamp under a minute old reads as now rather than as a count of
+ * seconds that would only move once a minute.
+ */
+function getReadingTime(date: Date | string, minute: number) {
+  const instant = new Date(date).getTime()
+  const clock = minute * MINUTE_MS
+  return new Date(Math.abs(instant - clock) < MINUTE_MS ? instant : clock)
 }
 
 /** No clock on the server, so a server render and the hydration after it agree. */
@@ -106,7 +140,7 @@ function Ago({ date, timeZone, locale, hourCycle, agoStyle }: AgoProps) {
     })
   }
 
-  return formatAgo(date, { locale, style: agoStyle })
+  return formatAgo(date, { locale, style: agoStyle, now: getReadingTime(date, minute) })
 }
 
 /**
