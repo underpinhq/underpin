@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
-import { type CommandMenuGroup, filterCommandGroups, isCommandMatch } from "./command-menu"
+import { type CommandMenuOptionGroup, filterCommandGroups, isCommandMatch } from "./command-menu"
 
-const GROUPS: CommandMenuGroup[] = [
+const GROUPS: CommandMenuOptionGroup[] = [
   {
     id: "navigate",
     label: "Navigate",
@@ -31,6 +31,13 @@ describe("isCommandMatch", () => {
       true,
     )
   })
+
+  test("matches the detail, also across label and detail", () => {
+    const item = { id: "site", label: "Highseat", detail: "highseat.com" }
+    expect(isCommandMatch(item, ".com")).toBe(true)
+    expect(isCommandMatch(item, "highseat com")).toBe(true)
+    expect(isCommandMatch(item, "slype")).toBe(false)
+  })
 })
 
 describe("filterCommandGroups", () => {
@@ -45,7 +52,7 @@ describe("filterCommandGroups", () => {
     const groups = filterCommandGroups(GROUPS, "categ")
     expect(groups).toEqual([
       { id: "navigate", label: "Navigate", items: [GROUPS[0]?.items[1]] },
-    ] as CommandMenuGroup[])
+    ] as CommandMenuOptionGroup[])
   })
 
   test("finds a row by a keyword", () => {

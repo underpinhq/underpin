@@ -23,7 +23,7 @@ const favicon = variants({
   slots: {
     root: "relative flex shrink-0 items-center justify-center",
     image: [
-      "absolute inset-0 m-auto rounded-sm object-contain outline outline-ink/10 -outline-offset-1",
+      "absolute inset-0 m-auto rounded-xs object-contain outline outline-ink/10 -outline-offset-1",
       "bg-[light-dark(transparent,var(--color-ink))]",
     ],
     letter:
@@ -34,13 +34,13 @@ const favicon = variants({
     size: {
       // 16px, bare: a breakdown row, a menu item, a field's prefix.
       sm: {
-        root: "size-4 rounded-sm",
+        root: "size-4 rounded-xs",
         image: "size-full",
         letter: "bg-fill text-2xs",
       },
       // 20px, bare: beside a heading or in a header bar.
       md: {
-        root: "size-5 rounded-sm",
+        root: "size-5 rounded-xs",
         image: "size-full",
         letter: "bg-fill text-2xs",
       },

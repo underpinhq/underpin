@@ -225,13 +225,22 @@ a table where the frame has prose), and only as part of design work on that scre
   `@underpin/ui/view-transition` for the types, from the two locations and a function naming
   each one's area; the first page never steps, and neither does the phone drawer, which
   closes as the page changes. One Shell per document: its rail's transition name is unique.
-- **Command menu**: `CommandMenu` is the dialog `RailSearch` and ⌘K open, 576px wide and pinned
-  near the top. A borderless search line (a spinner in place of the search glyph while results
-  load, the Esc cap at its end) sits over groups of 30px rows under muted headings, each row a
-  16px glyph, the label, then a muted hint or a shortcut. The first row stays highlighted as the
-  query changes, so Enter always opens something. A footer band names the arrows, Enter and
-  Esc; a touch screen has none. Rows that only the product can find (a server search) come
-  after the matches, and an empty list says "No results found." or "Searching…".
+- **Command menu**: `CommandMenu` is the dialog `RailSearch` and ⌘K open: a dropdown menu with a
+  search line, the "Command menu" component in Underpin UI. It is 440px wide, pinned near the
+  top, and wears a popup's surface (the float edge, the overlay fill, `shadow-popup`) with a
+  dialog's 14px corners. A 44px borderless search line (a spinner in place of the search glyph
+  while results load) sits over groups of 30px rows under muted headings, 4px apart. Each row is a
+  16px glyph (a 20px avatar or favicon overhangs its column evenly), the label, an optional
+  detail in muted ink at 70%, then a hint or a shortcut. A disabled row fades to half strength.
+  The first row stays highlighted as the query changes, so Enter opens something. A plain
+  footer strip names the arrows, Enter and Esc; a touch screen has none and gets an X on the
+  search line instead. Rows that only the product can find (a server search) come after the
+  matches, and an empty list says "No results for “query”" or "Searching…".
+  The Figma parts map to exported ones: "Command menu" is `CommandMenuDialog` with
+  `CommandMenuInput`, "Command menu group" is `CommandMenuGroup` with `CommandMenuGroupLabel`,
+  "Command menu row" is `CommandMenuItem` (its Leading and Trailing slots are `prefix` and
+  `suffix`), and "Command menu empty" and "Command menu footer" are `CommandMenuEmpty` and
+  `CommandMenuFooter`. `CommandMenu` composes them from data.
 - **Page header**: every route opens with one `SectionHeader` at `size="page"`, the "Page header"
   component in Underpin UI. Its parts map one to one: the Back link is the `back` slot (`BackLink`
   from `@underpin/ui/section-header`: 13px, muted, a 14px chevron, the same on every detail page,
