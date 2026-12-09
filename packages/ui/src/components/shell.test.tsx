@@ -440,3 +440,106 @@ describe("RailSearch", () => {
     await view.unmount()
   })
 })
+
+async function renderBrandShell(brand: ReactNode) {
+  const { Shell } = await import("./shell")
+
+  return (
+    <Shell top={brand} nav={<nav aria-label="Rows" />}>
+      <h1>Links</h1>
+    </Shell>
+  )
+}
+
+describe("RailBrand", () => {
+  test("renders a symbol and a name onto the link it is given", async () => {
+    const { RailBrand } = await import("./shell")
+    const view = await render(
+      await renderBrandShell(
+        <RailBrand
+          logo={<svg className="logo" />}
+          name="Acme"
+          // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- the row adds the name
+          render={<a href="#home" className="home-link" />}
+        />,
+      ),
+    )
+
+    const link = document.querySelector<HTMLAnchorElement>("aside a.home-link")
+    expect(link?.getAttribute("href")).toBe("#home")
+    expect(link?.textContent).toBe("Acme")
+    expect(link?.className).toContain("hover:opacity-80")
+    expect(link?.querySelector("span[aria-hidden] svg.logo")).not.toBeNull()
+
+    await view.unmount()
+  })
+
+  test("renders a plain link from `href` alone", async () => {
+    const { RailBrand } = await import("./shell")
+    const view = await render(
+      await renderBrandShell(<RailBrand logo={<svg />} name="Acme" href="#home" />),
+    )
+
+    expect(document.querySelector("aside a")?.getAttribute("href")).toBe("#home")
+
+    await view.unmount()
+  })
+
+  test("is static text with no link and no hover", async () => {
+    const { RailBrand } = await import("./shell")
+    const view = await render(await renderBrandShell(<RailBrand logo={<svg />} name="Acme" />))
+
+    expect(document.querySelector("aside a")).toBeNull()
+    const row = [...document.querySelectorAll("aside div")].find(
+      element => element.textContent === "Acme" && element.className.includes("h-8"),
+    )
+    expect(row?.className).not.toContain("hover:opacity-80")
+
+    await view.unmount()
+  })
+
+  test("leaves a wordmark unboxed and on the icon column", async () => {
+    const { RailBrand } = await import("./shell")
+    const view = await render(
+      await renderBrandShell(
+        <RailBrand logo={<svg role="img" aria-label="Acme" className="wordmark" />} href="#home" />,
+      ),
+    )
+
+    const link = document.querySelector("aside a")
+    expect(link?.querySelector(":scope > svg.wordmark")).not.toBeNull()
+    expect(link?.className).toContain("px-2")
+
+    await view.unmount()
+  })
+
+  test("puts `end` beside the link, outside it", async () => {
+    const { RailBrand } = await import("./shell")
+    const view = await render(
+      await renderBrandShell(
+        <RailBrand logo={<svg />} name="Acme" href="#home" end={<span>Beta</span>} />,
+      ),
+    )
+
+    const link = document.querySelector("aside a")
+    expect(link?.textContent).toBe("Acme")
+    expect(link?.parentElement?.textContent).toBe("AcmeBeta")
+
+    await view.unmount()
+  })
+
+  test("steps with the rail body and stays out of the phone drawer", async () => {
+    const { RailBrand } = await import("./shell")
+    const view = await render(
+      await renderBrandShell(<RailBrand logo={<svg />} name="Acme" href="#home" />),
+    )
+
+    const railLink = document.querySelector("aside a")
+    expect(railLink?.closest('[class*="view-transition-name"]')).not.toBeNull()
+
+    await openDrawer()
+    expect(() => findDrawerLink("Acme")).toThrow()
+
+    await view.unmount()
+  })
+})

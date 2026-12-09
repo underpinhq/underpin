@@ -55,6 +55,79 @@ function DrawerToggle({ open, ...props }: DrawerToggleProps) {
   )
 }
 
+export interface RailBrandProps extends Omit<ComponentProps<"a">, "children"> {
+  /**
+   * The product's mark. With `name`, a symbol that sits in the rows' 20px leading column, such
+   * as a logo tile. Without it, a wordmark that spells the name itself, which starts on the
+   * rows' icon column and gives the screen reader its name (`aria-label` or `<title>`). The row
+   * is 32px tall, so keep a wordmark at 20px or less (16px reads as the rows' text does).
+   */
+  logo: ReactNode
+
+  /** The product's name as text, after the symbol. Leave it out when `logo` is a wordmark. */
+  name?: ReactNode
+
+  /**
+   * The link the row renders, such as a router's: `<Link to="/" />`. The row's classes merge
+   * onto it. An `href` alone renders a plain `<a>`. With neither the row is static text.
+   */
+  render?: ReactElement<ComponentProps<"a">>
+
+  /**
+   * What sits at the row's end, outside the link: a badge ("Beta", "Admin"), an environment
+   * tag, or one small action. It never joins the link's accessible name.
+   */
+  end?: ReactNode
+}
+
+/**
+ * The product's name at the very top of the rail, as a symbol and a name or as a wordmark alone.
+ * Put it first in the Shell's `top`, above the `RailTop`: an area's rail leaves `top` out and
+ * opens on its back row instead, and the phone drawer leaves it out too. Linked by `render` or
+ * `href`, usually home, it is a bare logo that fades a little under the pointer, never a filled
+ * row: a fill reads as a control, and the switcher under it is the control. A brand that opens
+ * a menu is a switcher, a `NavButton` in a `RailTop`. With neither it is static text.
+ */
+export function RailBrand({ logo, name, render, end, className, ...props }: RailBrandProps) {
+  const linked = render !== undefined || props.href !== undefined
+
+  // A symbol sits in the 20px column 6px in, so the name starts 32px in, on the labels' line.
+  // A wordmark starts 8px in, on the rows' icon column.
+  const rowProps = {
+    ...props,
+    className: cn(
+      "flex h-8 min-w-0 items-center gap-1.5 rounded-md font-semibold text-control text-ink",
+      name === undefined ? "px-2" : "pr-2 pl-1.5",
+      linked && "transition-opacity duration-150 ease-out hover:opacity-80",
+      className,
+    ),
+  }
+
+  const content = (
+    <>
+      {name === undefined ? (
+        logo
+      ) : (
+        <span aria-hidden className="flex size-5 shrink-0 items-center justify-center">
+          {logo}
+        </span>
+      )}
+      {name !== undefined && <span className="truncate">{name}</span>}
+    </>
+  )
+
+  let row = <div {...(rowProps as ComponentProps<"div">)}>{content}</div>
+  if (render) row = cloneElement(render, mergeProps<"a">(rowProps, render.props), content)
+  else if (linked) row = <a {...rowProps}>{content}</a>
+
+  return (
+    <div className="flex items-center gap-1 px-3 pt-3">
+      {row}
+      {end && <div className="ml-auto flex shrink-0 items-center">{end}</div>}
+    </div>
+  )
+}
+
 /**
  * The rail's top row, which holds the product's switcher (a site, a workspace). Give it the
  * name a screen reader announces, such as `aria-label="Current workspace"`.
