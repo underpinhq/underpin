@@ -150,3 +150,18 @@ export async function listAxeViolations(root: Element = document.body) {
 
   return result.violations.map(violation => violation.id)
 }
+
+/**
+ * Types into a React-controlled input or textarea: the native value setter, then the event
+ * React listens for.
+ */
+export async function typeInto(element: HTMLInputElement | HTMLTextAreaElement, value: string) {
+  const { act } = await import("react")
+  const prototype = Object.getPrototypeOf(element) as object
+  const descriptor = Object.getOwnPropertyDescriptor(prototype, "value")
+
+  await act(async () => {
+    descriptor?.set?.call(element, value)
+    element.dispatchEvent(new Event("input", { bubbles: true }))
+  })
+}
