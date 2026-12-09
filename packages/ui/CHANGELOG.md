@@ -1,5 +1,17 @@
 # @underpin/ui
 
+## 2.32.0
+
+### Minor Changes
+
+- `CommandMenu` takes the Underpin UI design: a narrower popup with the Esc hint in its footer, and rows that take a `detail` (quieter text after the label, matched by the query) and `disabled`. The empty list names the query, and `labels.empty` may be a function of it.
+
+  Its parts are exported from `@underpin/ui/command-menu` to build a menu the data cannot describe: `CommandMenuDialog`, `CommandMenuInput`, `CommandMenuList`, `CommandMenuGroup`, `CommandMenuGroupLabel`, `CommandMenuCollection`, `CommandMenuItem` (with `prefix`, `detail` and `suffix`), `CommandMenuHint`, `CommandMenuShortcut`, `CommandMenuEmpty` and `CommandMenuFooter`.
+
+  `Favicon` rounds its 16px and 20px sizes at 4px instead of 6px.
+
+  Breaking: import the data types as `CommandMenuOption` (was `CommandMenuItem`) and `CommandMenuOptionGroup` (was `CommandMenuGroup`).
+
 ## 2.31.0
 
 ### Minor Changes
