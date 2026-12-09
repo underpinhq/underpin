@@ -18,6 +18,11 @@ async function render(element: ReactElement) {
   return renderTree(<TooltipProvider>{element}</TooltipProvider>)
 }
 
+interface PageProps {
+  /** How many edits the form beside the stamp has taken, each one a render of the page. */
+  edits: number
+}
+
 function getTime() {
   const time = document.querySelector("time")
   if (!time) throw new Error("No time element")
@@ -226,6 +231,7 @@ describe("RelativeTime", () => {
     const { RelativeTime } = await import("./relative-time")
 
     jest.useFakeTimers()
+    jest.setSystemTime(new Date("2026-09-20T15:00:00.000Z"))
     try {
       const view = await render(
         <RelativeTime date={new Date(Date.now() - 2 * 60_000)} locale="en-US" />,
@@ -236,6 +242,49 @@ describe("RelativeTime", () => {
         jest.advanceTimersByTime(5 * 60_000)
       })
       expect(getTime().textContent).toBe("7 minutes ago")
+
+      await view.unmount()
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  test("reads the same between two ticks of the clock, however often the page renders", async () => {
+    const { jest } = await import("bun:test")
+    const { act } = await import("react")
+    const { TooltipProvider } = await import("./tooltip")
+    const { RelativeTime } = await import("./relative-time")
+
+    function Page({ edits }: PageProps) {
+      return (
+        <TooltipProvider>
+          <RelativeTime date="2026-09-20T14:59:50.000Z" locale="en-US" data-edits={edits} />
+        </TooltipProvider>
+      )
+    }
+
+    jest.useFakeTimers()
+    jest.setSystemTime(new Date("2026-09-20T15:00:20.000Z"))
+    try {
+      const view = await renderTree(<Page edits={0} />)
+      expect(getTime().textContent).toBe("now")
+
+      // A form beside the stamp re-renders the page on every edit, seconds apart, up to 15:01:05.
+      for (const edits of [1, 2, 3]) {
+        jest.setSystemTime(new Date(Date.now() + 15_000))
+        await view.rerender(<Page edits={edits} />)
+        expect(getTime().textContent).toBe("now")
+      }
+
+      // The page has passed into the next minute, but only the clock's tick moves the reading.
+      await act(async () => {
+        jest.advanceTimersByTime(40_000)
+      })
+      expect(getTime().textContent).toBe("1 minute ago")
+
+      jest.setSystemTime(new Date(Date.now() + 30_000))
+      await view.rerender(<Page edits={4} />)
+      expect(getTime().textContent).toBe("1 minute ago")
 
       await view.unmount()
     } finally {
