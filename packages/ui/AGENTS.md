@@ -2,7 +2,7 @@
 
 This package is the only source of `@underpin/ui`, the component library on Base UI and Tailwind v4 that `apps/web` is built on and that other products, Revinel among them, install from npm. It was published as `@dirstack/ui` up to 1.15.0, from `~/Sites/dirstack/ui`, which takes no more changes. The public `underpinhq/underpin` monorepo is a hybrid. Its `packages/ui` is a copy of this folder, and the sync replaces only that folder, so an edit made there is lost at the next sync. Every other `@underpin` package (`@underpin/utils`, `@underpin/analytics`, `@underpin/config` and the rest) is developed in that repository directly, by pull request there. `apps/web` pins the package as `"workspace:*"` and reads its source, so a silent fall-back to the npm copy is impossible and the dashboard needs no build of it.
 
-Everything here ships to strangers, so the package stays standalone: no `@highseat/*` import, no import of itself by name, no `~` alias, no product logic. `oxlint.config.ts` rejects those imports in `src` and `scripts`. Its exports, component names and props are a public API: a rename or a removed prop is a major release with a line in [`MIGRATION.md`](MIGRATION.md).
+Everything here ships to strangers, so the package stays standalone: no `@highseat/*` import, no import of itself by name, no `~` alias, no product logic. `oxlint.config.ts` rejects those imports in `src` and `scripts`. Its exports, component names and props are a public API. Its only consumers are Piotr's own projects, so a rename or a removed prop still ships as a minor release, with a "Breaking:" line in its changeset, and each consumer switches right away.
 
 What a screen looks like and how design work happens in Figma: [`DESIGN.md`](DESIGN.md).
 

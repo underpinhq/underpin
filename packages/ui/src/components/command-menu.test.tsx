@@ -1,6 +1,6 @@
 import { describe, expect, mock, test } from "bun:test"
 import { type ComponentProps, useState } from "react"
-import type { CommandMenuGroup } from "../lib/command-menu"
+import type { CommandMenuOption, CommandMenuOptionGroup } from "../lib/command-menu"
 import { click, listAxeViolations, press, registerDom, render } from "../test-dom"
 import type { CommandMenuProps } from "./command-menu"
 
@@ -17,7 +17,7 @@ async function typeInto(input: HTMLInputElement, value: string) {
   })
 }
 
-const GROUPS: CommandMenuGroup[] = [
+const GROUPS: CommandMenuOptionGroup[] = [
   {
     id: "navigate",
     label: "Navigate",
@@ -113,14 +113,70 @@ describe("CommandMenu", () => {
 
     await typeInto(getInput(), "billing")
     expect(readRows()).toEqual([])
-    expect(document.querySelector('[role="dialog"]')?.textContent).toContain("No results found.")
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
+      "No results for “billing”",
+    )
+
+    await view.unmount()
+  })
+
+  test("shows a row's detail after its label and matches it", async () => {
+    const groups: CommandMenuOptionGroup[] = [
+      {
+        id: "sites",
+        label: "Sites",
+        items: [
+          { id: "highseat", label: "Highseat", detail: "highseat.com", href: "/highseat" },
+          { id: "slype", label: "Slype", detail: "slype.io", href: "/slype" },
+        ],
+      },
+    ]
+    const { view } = await renderMenu({ groups })
+
+    expect(readRows()).toEqual(["Highseathighseat.com", "Slypeslype.io"])
+    await typeInto(getInput(), "slype.io")
+    expect(readRows()).toEqual(["Slypeslype.io"])
+
+    await view.unmount()
+  })
+
+  test("fades a disabled row and never runs it", async () => {
+    const onSelect = mock(() => {})
+    const groups: CommandMenuOptionGroup[] = [
+      {
+        id: "actions",
+        items: [
+          { id: "export", label: "Export data", disabled: true, href: "/export", onSelect },
+          { id: "theme", label: "Toggle theme" },
+        ],
+      },
+    ]
+    const { view, changes } = await renderMenu({ groups })
+
+    const disabled = document.querySelector<HTMLElement>('[role="option"][data-disabled]')
+    expect(disabled?.textContent).toBe("Export data")
+    expect(disabled?.getAttribute("aria-disabled")).toBe("true")
+
+    const followed: boolean[] = []
+    function readClick(event: MouseEvent) {
+      followed.push(!event.defaultPrevented)
+    }
+    document.addEventListener("click", readClick)
+
+    await press(getInput(), "Enter")
+    await click(disabled as HTMLElement)
+    document.removeEventListener("click", readClick)
+
+    expect(followed).toEqual([false, false])
+    expect(onSelect).not.toHaveBeenCalled()
+    expect(changes).toEqual([])
 
     await view.unmount()
   })
 
   test("runs a row's action on Enter and closes", async () => {
     const onSelect = mock(() => {})
-    const groups: CommandMenuGroup[] = [
+    const groups: CommandMenuOptionGroup[] = [
       { id: "actions", items: [{ id: "theme", label: "Toggle theme", onSelect }] },
     ]
     const { view, changes } = await renderMenu({ groups })
@@ -180,7 +236,7 @@ describe("CommandMenu", () => {
 
     await view.unmount()
 
-    const results: CommandMenuGroup[] = [
+    const results: CommandMenuOptionGroup[] = [
       { id: "tools", label: "Tools", items: [{ id: "figma", label: "Figma", hint: "figma.com" }] },
     ]
     const loaded = await renderMenu({ query: "fig", results })
@@ -188,6 +244,76 @@ describe("CommandMenu", () => {
     expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain("Searching…")
 
     await loaded.view.unmount()
+  })
+
+  test("composes from its parts, with a row the data cannot describe", async () => {
+    const {
+      CommandMenuCollection,
+      CommandMenuDialog,
+      CommandMenuEmpty,
+      CommandMenuGroup,
+      CommandMenuGroupLabel,
+      CommandMenuInput,
+      CommandMenuItem,
+      CommandMenuList,
+    } = await import("./command-menu")
+    const picked: string[] = []
+    const changes: boolean[] = []
+    const groups: CommandMenuOptionGroup[] = [
+      { id: "people", label: "People", items: [{ id: "ada", label: "Ada Lovelace" }] },
+    ]
+
+    function Menu() {
+      const [open, setOpen] = useState(true)
+
+      return (
+        <CommandMenuDialog
+          open={open}
+          items={groups}
+          label="Find a person"
+          shortcut={false}
+          onOpenChange={next => {
+            changes.push(next)
+            setOpen(next)
+          }}
+        >
+          <CommandMenuInput aria-label="Search" />
+          <CommandMenuList>
+            {(group: CommandMenuOptionGroup) => (
+              <CommandMenuGroup key={group.id} items={group.items}>
+                <CommandMenuGroupLabel>{group.label}</CommandMenuGroupLabel>
+                <CommandMenuCollection>
+                  {(item: CommandMenuOption) => (
+                    <CommandMenuItem
+                      key={item.id}
+                      value={item}
+                      suffix={<span data-badge>Owner</span>}
+                      onClick={() => picked.push(item.id)}
+                    >
+                      {item.label}
+                    </CommandMenuItem>
+                  )}
+                </CommandMenuCollection>
+              </CommandMenuGroup>
+            )}
+          </CommandMenuList>
+          <CommandMenuEmpty>Nobody</CommandMenuEmpty>
+        </CommandMenuDialog>
+      )
+    }
+
+    const view = await render(<Menu />)
+    expect(document.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe(
+      "Find a person",
+    )
+    expect(readRows()).toEqual(["Ada LovelaceOwner"])
+    expect(document.querySelector("[data-badge]")).not.toBeNull()
+
+    await press(getInput(), "Enter")
+    expect(picked).toEqual(["ada"])
+    expect(changes).toEqual([false])
+
+    await view.unmount()
   })
 
   test("opens from mod+k and closes from its close button", async () => {
