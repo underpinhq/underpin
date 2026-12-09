@@ -23,6 +23,13 @@ export interface Shortcut {
 
   /** Fire while typing in inputs, textareas, selects and contenteditable. Default false. */
   enableOnFormTags?: boolean
+
+  /**
+   * The element the shortcut belongs to, for a control that can sit inside a dialog (a pager in
+   * a sheet's header). Keys typed inside an open dialog go to the dialog, so a page's shortcuts
+   * stay quiet, except those whose `container` sits in that same dialog.
+   */
+  container?: Element | null
 }
 
 export interface ShortcutGroup {
@@ -127,6 +134,9 @@ const KEY_OWNER_SELECTOR = '[role="dialog"],[role="menu"],[role="menubar"],[role
 const NAVIGATOR_SELECTOR = '[role="tablist"],[role="grid"],[role="radiogroup"]'
 const NAVIGATION_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"]
 
+/** An open modal, whose keys reach only the shortcuts mounted inside it. */
+const DIALOG_SELECTOR = '[role="dialog"]'
+
 /** A menu's rows of every kind: an item, a radio and a checkbox. */
 const MENU_ROW_SELECTOR = '[role="menuitem"],[role="menuitemradio"],[role="menuitemcheckbox"]'
 
@@ -167,10 +177,9 @@ function isMenuHint(owner: Element, target: Element, key: string) {
 
 /**
  * Whether a key typed over `target` belongs to the widget around it rather than to the page's
- * shortcuts. Anything typed inside an open modal belongs to that modal, the shortcuts the modal
- * registered itself included; that is the ceiling on one flat registry, and per-modal scopes
- * (react-hotkeys-hook's HotkeysProvider) are what lifts it. A menu or a listbox reads letters as
- * typeahead, so it keeps every key too, except the keys a menu prints: a row's badge picks that
+ * shortcuts. Anything typed inside an open modal belongs to that modal, and only a shortcut
+ * whose `container` sits in that modal still answers it (see `useShortcuts`). A menu or a
+ * listbox reads letters as typeahead, so it keeps every key too, except the keys a menu prints: a row's badge picks that
  * row (`findShortcutRow`), and a hint outside the rows stays the page's. Tabs, a grid and a
  * radio group only step with the arrow keys, Home and End: stepping through a card's tabs must
  * not also step the date range, but a letter typed after clicking a tab still reaches the page.
@@ -180,6 +189,16 @@ export function isWidgetKey(target: Element | null, key: string) {
   const owner = target.closest(KEY_OWNER_SELECTOR)
   if (owner) return !isMenuHint(owner, target, key)
   return NAVIGATION_KEYS.includes(key) && !!target.closest(NAVIGATOR_SELECTOR)
+}
+
+/**
+ * The dialog a key typed over `target` belongs to, when nothing narrower inside the dialog (a
+ * menu, a listbox) has claimed it, for the shortcuts that live in that dialog.
+ */
+function findOwningDialog(target: Element | null, key: string) {
+  if (NAVIGATION_KEYS.includes(key) && target?.closest(NAVIGATOR_SELECTOR)) return
+  const owner = target?.closest(KEY_OWNER_SELECTOR)
+  return owner?.matches(DIALOG_SELECTOR) ? owner : undefined
 }
 
 /** A text field with nothing typed in it yet, so a key pressed there is not part of a query. */
@@ -227,12 +246,15 @@ export function useShortcuts(shortcuts: Shortcut[]) {
       if (event.repeat) return
 
       const target = event.target instanceof Element ? event.target : null
-
-      if (isWidgetKey(target, event.key)) return
+      const widgetKey = isWidgetKey(target, event.key)
+      // Inside a dialog, only the shortcuts the dialog holds may answer the key.
+      const dialog = widgetKey ? findOwningDialog(target, event.key) : undefined
+      if (widgetKey && !dialog) return
 
       const typing = isFormTarget(target)
       const matched = activeRef.current.filter(
         shortcut =>
+          (!dialog || (!!shortcut.container && dialog.contains(shortcut.container))) &&
           toHotkey(shortcut.keys) === hotkeysEvent.hotkey &&
           (shortcut.enableOnFormTags === true || !typing),
       )
