@@ -17,6 +17,7 @@ import { descriptionClasses } from "../lib/classes"
 import { cn } from "../lib/variants"
 import { Button } from "./button"
 import { Callout, CalloutText } from "./callout"
+import { CharacterCounter, type CharacterCounterProps } from "./character-counter"
 import { Checkbox } from "./checkbox"
 import type { DatePickerProps } from "./date-picker"
 import { DatePickerTrigger } from "./date-picker-trigger"
@@ -123,6 +124,12 @@ export interface FieldProps {
    */
   disabledReason?: string
   /**
+   * Counts the characters of a text field against a limit, "39 / 60", at the end of the line
+   * under the control, which reads it with its description. It never stops the typing: a
+   * validator decides whether a value past the limit saves.
+   */
+  counter?: Omit<CharacterCounterProps, "id" | "value">
+  /**
    * The control: an element the field's id and aria attributes are merged onto, or a function
    * handed them to put on the element that should carry them.
    */
@@ -145,12 +152,14 @@ export function Field({
   valueClassName,
   trailing,
   disabledReason,
+  counter,
   children,
 }: FieldProps) {
   const field = useFieldContext()
   const id = useId()
   const descriptionId = `${id}-description`
   const messageId = `${id}-message`
+  const counterId = `${id}-counter`
   // Only a touched field shows its error, so one a switch has just revealed starts clean; a
   // submit touches every field, which is when the whole form's errors appear.
   const message = fieldError(field.state.meta)
@@ -160,7 +169,11 @@ export function Field({
   const controlProps: FieldControlProps = {
     id,
     name: field.name,
-    "aria-describedby": formatIdList(showsDescription && descriptionId, message && messageId),
+    "aria-describedby": formatIdList(
+      showsDescription && descriptionId,
+      message && messageId,
+      !!counter && counterId,
+    ),
     "aria-invalid": message ? true : undefined,
     "aria-required": isRequired ? true : undefined,
     onBlur: field.handleBlur,
@@ -171,7 +184,16 @@ export function Field({
       children(controlProps)
     ) : (
       <DisabledReason reason={disabledReason}>
-        {cloneElement(children, mergeProps(controlProps, children.props))}
+        {cloneElement(
+          children,
+          mergeProps(controlProps, children.props, {
+            // The caller's own ids join the field's rather than replace them.
+            "aria-describedby": formatIdList(
+              controlProps["aria-describedby"],
+              children.props["aria-describedby"],
+            ),
+          }),
+        )}
       </DisabledReason>
     )
 
@@ -189,6 +211,15 @@ export function Field({
     )
   }
   const messageNode = <FieldMessage id={messageId} message={message} />
+  const value: unknown = field.state.value
+  const counterNode = counter && (
+    <CharacterCounter
+      id={counterId}
+      value={typeof value === "string" ? value : ""}
+      {...counter}
+      className={cn("ml-auto", counter.className)}
+    />
+  )
 
   if (layout === "rows") {
     return (
@@ -200,10 +231,28 @@ export function Field({
         valueClassName={valueClassName}
       >
         {control}
-        {messageNode}
+        {counterNode ? (
+          <div className="flex items-start gap-3">
+            {messageNode}
+            {counterNode}
+          </div>
+        ) : (
+          messageNode
+        )}
       </DetailRow>
     )
   }
+
+  const notes = (
+    <>
+      {showsDescription && (
+        <p id={descriptionId} className={descriptionClasses}>
+          {description}
+        </p>
+      )}
+      {messageNode}
+    </>
+  )
 
   return (
     <div
@@ -214,20 +263,26 @@ export function Field({
     >
       {labelNode}
       {control}
-      {showsDescription && (
-        <p id={descriptionId} className={descriptionClasses}>
-          {description}
-        </p>
+      {/* The counter ends the line under the control, beside the description or the error. */}
+      {counterNode ? (
+        <div className="flex items-start gap-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5 empty:hidden">{notes}</div>
+          {counterNode}
+        </div>
+      ) : (
+        notes
       )}
-      {messageNode}
     </div>
   )
 }
 
-type FrameProps = Omit<FieldProps, "children">
+type FrameProps = Omit<FieldProps, "children" | "counter">
+
+/** The frame of a field that holds free text, the one kind a character counter fits. */
+type TextFrameProps = FrameProps & Pick<FieldProps, "counter">
 
 /** Splits a field component's props into the `Field` frame's and the control's. */
-function splitFrame<T extends FrameProps>({
+function splitFrame<T extends TextFrameProps>({
   label,
   description,
   isRequired,
@@ -237,6 +292,7 @@ function splitFrame<T extends FrameProps>({
   valueClassName,
   trailing,
   disabledReason,
+  counter,
   ...control
 }: T) {
   const frame = {
@@ -249,11 +305,12 @@ function splitFrame<T extends FrameProps>({
     valueClassName,
     trailing,
     disabledReason,
+    counter,
   }
   return [frame, control] as const
 }
 
-type TextFieldProps = FrameProps &
+type TextFieldProps = TextFrameProps &
   Omit<ComponentProps<typeof Input>, "value" | "onChange" | "id" | "name" | "className">
 
 /** A `Field` around an `Input` bound to a string field. */
@@ -273,7 +330,7 @@ export function TextField(props: TextFieldProps) {
   )
 }
 
-type TextareaFieldProps = FrameProps &
+type TextareaFieldProps = TextFrameProps &
   Omit<ComponentProps<typeof Textarea>, "value" | "onChange" | "id" | "name" | "className">
 
 /** A `Field` around a `Textarea` bound to a string field. */

@@ -284,6 +284,10 @@ a table where the frame has prose), and only as part of design work on that scre
   and focus, always on touch. A single cover image is a `CoverImageField`
   (`@underpin/ui/cover-image-field`) at the 1.91:1 social card ratio, inside a `Field` that draws
   its label and hint. Uploading stays in the product.
+- **Character counter**: a field with a length to keep to (a meta title, a description) ends the
+  line under it with "39 / 60" in 12px tabular figures, muted, turning to the warning ink at 90%
+  of the limit and the danger ink past it. Typing past the limit is allowed; the form's
+  validation decides whether it saves. `counter` on `TextField` and `TextareaField` draws it.
 - **Card footers** are a fixed band: hairline above, one `text-xs/5` line, the Details link at
   the start and any note at the end. In loading, error and empty states the band keeps its
   height (the Details link is laid out but invisible).

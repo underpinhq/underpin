@@ -1,5 +1,7 @@
 import { describe, expect, mock, test } from "bun:test"
-import { listAxeViolations, registerDom, render } from "../test-dom"
+import type { ComponentProps } from "react"
+import { listAxeViolations, readDescription, registerDom, render, typeInto } from "../test-dom"
+import type { NumberField } from "./form"
 
 registerDom()
 
@@ -426,5 +428,93 @@ describe("OtpField", () => {
     expect(await listAxeViolations()).toEqual([])
 
     await view.unmount()
+  })
+
+  test.each(["stack", "rows"] as const)(
+    "a text field in %s counts its characters beside its description",
+    async layout => {
+      const { Form, useAppForm } = await loadForm()
+
+      function Seo() {
+        const form = useAppForm({ defaultValues: { title: "Figma", description: "" } })
+
+        return (
+          <Form form={form}>
+            <form.AppField name="title">
+              {field => (
+                <field.TextField
+                  label="Meta title"
+                  description="Shown in search results."
+                  layout={layout}
+                  counter={{ limit: 10 }}
+                />
+              )}
+            </form.AppField>
+            <form.AppField name="description">
+              {field => <field.TextareaField label="Meta description" counter={{ limit: 160 }} />}
+            </form.AppField>
+          </Form>
+        )
+      }
+
+      const view = await render(<Seo />)
+
+      const input = document.querySelector("input") as HTMLInputElement
+      expect(readDescription(input)).toBe("Shown in search results. 5 / 105 of 10 characters")
+      expect(readDescription(document.querySelector("textarea") as Element)).toBe(
+        "0 / 1600 of 160 characters",
+      )
+      expect(await listAxeViolations()).toEqual([])
+
+      await typeInto(input, "Figma alternatives")
+      const statuses = [...document.querySelectorAll("output")]
+      expect(statuses[0]?.textContent).toBe("8 characters over the limit")
+      expect(statuses[0]?.parentElement?.getAttribute("data-tone")).toBe("danger")
+      expect(input.value).toBe("Figma alternatives")
+
+      await view.unmount()
+    },
+  )
+
+  test("a field keeps the caller's own aria-describedby beside its own ids", async () => {
+    const { Form, useAppForm } = await loadForm()
+
+    function Seo() {
+      const form = useAppForm({ defaultValues: { title: "Figma" } })
+
+      return (
+        <Form form={form}>
+          <p id="hint">Keep it short.</p>
+          <form.AppField name="title">
+            {field => (
+              <field.TextField
+                label="Meta title"
+                description="Shown in search results."
+                aria-describedby="hint"
+                counter={{ limit: 60 }}
+              />
+            )}
+          </form.AppField>
+        </Form>
+      )
+    }
+
+    const view = await render(<Seo />)
+
+    expect(readDescription(document.querySelector("input") as Element)).toBe(
+      "Shown in search results. 5 / 605 of 60 characters Keep it short.",
+    )
+
+    await view.unmount()
+  })
+
+  test("takes a counter on a free-text field only", () => {
+    const props: ComponentProps<typeof NumberField> = {
+      label: "Seats",
+      // @ts-expect-error `counter` is not a prop of NumberField.
+      counter: { limit: 3 },
+    }
+
+    expect(props.label).toBe("Seats")
   })
 })
