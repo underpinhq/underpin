@@ -190,7 +190,7 @@ a table where the frame has prose), and only as part of design work on that scre
 - **Shell**: every signed-in screen sits in `Shell` from `@underpin/ui/shell`. On a large screen
   the 224px rail runs down the left edge: the switcher on top (`RailTop` holding a `NavButton`),
   optionally a `RailSearch` under it (a button drawn as a borderless search field with its
-  shortcut, which opens the command menu), then groups of `NavLink` rows, each group a `Nav`
+  shortcut, which opens the `CommandMenu` from `@underpin/ui/command-menu`), then groups of `NavLink` rows, each group a `Nav`
   with an optional `NavLabel` and a `NavSeparator` between groups, then the user menu's trigger at the bottom (`RailBottom`). A
   notice sits between the rows and the user row, and only the rows scroll. Under `lg` the rail
   becomes a 48px bar: the drawer toggle, the switcher, then one optional reading at the end (a
@@ -215,6 +215,13 @@ a table where the frame has prose), and only as part of design work on that scre
   `@underpin/ui/view-transition` for the types, from the two locations and a function naming
   each one's area; the first page never steps, and neither does the phone drawer, which
   closes as the page changes. One Shell per document: its rail's transition name is unique.
+- **Command menu**: `CommandMenu` is the dialog `RailSearch` and ⌘K open, 576px wide and pinned
+  near the top. A borderless search line (a spinner in place of the search glyph while results
+  load, the Esc cap at its end) sits over groups of 30px rows under muted headings, each row a
+  16px glyph, the label, then a muted hint or a shortcut. The first row stays highlighted as the
+  query changes, so Enter always opens something. A footer band names the arrows, Enter and
+  Esc; a touch screen has none. Rows that only the product can find (a server search) come
+  after the matches, and an empty list says "No results found." or "Searching…".
 - **Page header**: every route opens with one `SectionHeader` at `size="page"`, the "Page header"
   component in Underpin UI. Its parts map one to one: the Back link is the `back` slot (`BackLink`
   from `@underpin/ui/section-header`: 13px, muted, a 14px chevron, the same on every detail page,
