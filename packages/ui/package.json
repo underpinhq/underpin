@@ -1,6 +1,6 @@
 {
   "name": "@underpin/ui",
-  "version": "2.37.0",
+  "version": "2.38.0",
   "description": "React components on Base UI and Tailwind CSS v4: controls, overlays, forms, charts and the design tokens they share.",
   "keywords": [
     "base-ui",
