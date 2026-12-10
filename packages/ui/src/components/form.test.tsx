@@ -357,14 +357,16 @@ function isLocked(button: HTMLButtonElement) {
 
 describe("SaveChangesButton", () => {
   test("stays locked with its reason until a field differs from the saved value", async () => {
-    const { act } = await import("react")
+    const { act, useEffect } = await import("react")
     const { readDescription } = await import("../test-dom")
     const { Form, useAppForm } = await loadForm()
     const rendered: { form?: { setFieldValue: (field: "name", value: string) => void } } = {}
 
     function Profile() {
       const form = useAppForm({ defaultValues: { name: "Ada" } })
-      rendered.form = form
+      useEffect(() => {
+        rendered.form = form
+      })
 
       return (
         <Form form={form}>
