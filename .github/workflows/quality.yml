@@ -54,6 +54,10 @@ on:
         description: Paths to restore before the commands and save after them, one per line, such as `.turbo`. Empty caches nothing.
         type: string
         default: ""
+      fetch-depth:
+        description: Commits to fetch, such as `0` for the whole history that `bun test --changed` needs to reach the base branch. `1` fetches only the commit under test.
+        type: number
+        default: 1
       runs-on:
         description: Runner label, such as `ubicloud-standard-2`.
         type: string
@@ -88,6 +92,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: ${{ inputs.fetch-depth }}
           persist-credentials: false
 
       # The cache would only save the Bun binary, which downloads in about the time its

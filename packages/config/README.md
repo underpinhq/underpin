@@ -500,6 +500,7 @@ Both workflows need `contents: read` and nothing else: the Actions cache uses th
 | `env` | none | `NAME=value` lines for every command. Plain values only: inputs are never masked |
 | `postgres-image` | none | Runs Postgres beside the job and sets `DATABASE_URL=postgresql://ci:ci@127.0.0.1:5432/ci` |
 | `cache-path` | none | Paths restored and saved around the commands, such as `.turbo` |
+| `fetch-depth` | `1` | Commits to fetch. `0` fetches the whole history, which `bun test --changed` needs to compare with the base branch |
 | `runs-on`, `timeout-minutes` | `ubuntu-latest`, `15` | The runner and its limit |
 
 `docker-image.yml`:
