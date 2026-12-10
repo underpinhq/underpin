@@ -25,7 +25,7 @@ To underpin something is to support it from below. These packages sit under ever
 
 ## Contributing
 
-`packages/ui` is developed in a private monorepo and synced here one way, so a change to it made here is overwritten by the next sync. Issues about it are welcome. Every other package is developed in this repository.
+Every package is developed in this repository.
 
 ```bash
 bun install
