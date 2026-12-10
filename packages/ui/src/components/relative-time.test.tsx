@@ -210,6 +210,22 @@ describe("RelativeTime", () => {
     await view.unmount()
   })
 
+  test('reads the calendar day with `reading="date"`, on the server in UTC', async () => {
+    const { renderToString } = await import("react-dom/server")
+    const { RelativeTime } = await import("./relative-time")
+    const lateEvening = "2026-12-03T23:30:00.000Z"
+
+    const html = renderToString(<RelativeTime date={lateEvening} reading="date" />)
+    expect(html).toContain("Dec 3, 2026")
+
+    const view = await render(
+      <RelativeTime date={lateEvening} reading="date" locale="en-US" timeZone="Europe/Warsaw" />,
+    )
+    expect(getTime().textContent).toBe("Dec 4, 2026")
+    expect(getTime().getAttribute("datetime")).toBe(lateEvening)
+    await view.unmount()
+  })
+
   test("reads the clock in the cycle it is given", async () => {
     const { RelativeTime } = await import("./relative-time")
 

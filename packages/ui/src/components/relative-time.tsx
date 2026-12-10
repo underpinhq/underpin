@@ -9,6 +9,7 @@ import {
   type ZonedStamp,
 } from "../lib/day"
 import { assertInstant } from "../lib/instant"
+import { dateFormat } from "../lib/intl"
 import { Badge } from "./badge"
 import { Tooltip } from "./tooltip"
 
@@ -41,6 +42,12 @@ export interface RelativeTimeProps extends Omit<ComponentProps<"time">, "dateTim
    * column.
    */
   agoStyle?: AgoStyle
+  /**
+   * What the built-in short reading says: `"ago"` (the default) reads how long ago ("3 hours
+   * ago"), `"date"` the calendar day ("Dec 3, 2026") for a fixed fact such as when a record was
+   * created, which stays exact as it ages. Both keep the full moment on hover.
+   */
+  reading?: "ago" | "date"
 }
 
 interface MomentProps extends Pick<
@@ -49,6 +56,29 @@ interface MomentProps extends Pick<
 > {}
 
 interface AgoProps extends MomentProps, Pick<RelativeTimeProps, "agoStyle"> {}
+
+/** Never changes after the first browser render, so it needs no listener. */
+function noSubscribe() {
+  return () => {}
+}
+
+/**
+ * The calendar day, in the reader's language on the reader's clock once the page runs in the
+ * browser. A server render, and the hydration that must agree with it, print it on `timeZone`
+ * (UTC by default) and in `locale` (US English by default), as `Ago` does.
+ */
+function CalendarDay({ date, timeZone, locale }: MomentProps) {
+  const isBrowser = useSyncExternalStore(
+    noSubscribe,
+    () => true,
+    () => false,
+  )
+
+  return dateFormat(isBrowser ? locale : (locale ?? "en-US"), {
+    dateStyle: "medium",
+    timeZone: isBrowser ? timeZone : (timeZone ?? "UTC"),
+  }).format(new Date(date))
+}
 
 /** The full moment, formatted as the tooltip opens rather than on every render of the page. */
 function Moment({ date, timeZone, locale, hourCycle }: MomentProps) {
@@ -157,21 +187,25 @@ export function RelativeTime({
   locale,
   hourCycle,
   agoStyle,
+  reading: shortReading = "ago",
   children,
   ...props
 }: RelativeTimeProps) {
   assertInstant(date)
   const time = (
     <time dateTime={new Date(date).toISOString()} {...props}>
-      {children ?? (
-        <Ago
-          date={date}
-          timeZone={timeZone}
-          locale={locale}
-          hourCycle={hourCycle}
-          agoStyle={agoStyle}
-        />
-      )}
+      {children ??
+        (shortReading === "date" ? (
+          <CalendarDay date={date} timeZone={timeZone} locale={locale} />
+        ) : (
+          <Ago
+            date={date}
+            timeZone={timeZone}
+            locale={locale}
+            hourCycle={hourCycle}
+            agoStyle={agoStyle}
+          />
+        ))}
     </time>
   )
   const reading = tooltip ?? (
