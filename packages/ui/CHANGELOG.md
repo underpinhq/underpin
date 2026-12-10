@@ -1,5 +1,12 @@
 # @underpin/ui
 
+## 2.35.0
+
+### Minor Changes
+
+- `CommandMenu` gets more room: 560px wide, a 48px search line, 32px rows and an 8px list inset, so the glyphs, headings and footer hints line up on one 20px inset and the query starts where the row labels do.
+- `text-copy` sets 13px type on an 18px line instead of 20px, in step with the rest of the type scale, so descriptions, callouts, toasts and textareas sit a little tighter. `Favicon` takes `size="xl"`: a 40px tile the icon fills, for places where someone judges the icon itself, such as an upload field.
+
 ## 2.34.0
 
 ### Minor Changes
