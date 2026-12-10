@@ -212,3 +212,32 @@
     transition: none;
   }
 }
+
+/*
+ * `AvatarGroup`: each avatar overlaps the one before it, and each but the last has a notch cut
+ * where the next one sits, so the gap shows the page through it on any background.
+ *
+ * Each avatar loses a circle the size of its neighbour, centred on the neighbour, as a mask. The
+ * notches move to the other side in a right-to-left layout.
+ */
+@layer components {
+  [data-slot="avatar-group"] {
+    --avatar-cutout-x: calc(150% - var(--avatar-overlap));
+
+    &:dir(rtl) {
+      --avatar-cutout-x: calc(-50% + var(--avatar-overlap));
+    }
+  }
+
+  [data-slot="avatar-group-item"] + [data-slot="avatar-group-item"] {
+    margin-inline-start: calc(-1 * var(--avatar-overlap));
+  }
+
+  [data-slot="avatar-group"] > [data-slot="avatar-group-item"]:not(:last-child) {
+    mask-image: radial-gradient(
+      ellipse 50% 50% at var(--avatar-cutout-x) 50%,
+      transparent 100%,
+      var(--color-ink) calc(100% + 0.5px)
+    );
+  }
+}

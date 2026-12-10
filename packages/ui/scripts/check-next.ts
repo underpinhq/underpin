@@ -48,7 +48,7 @@ const MARKERS = [
   "Zoned marker",
   'role="switch"',
   'aria-label="Favicon marker"',
-  'aria-label="Favicon stack marker"',
+  'aria-label="Avatar group marker"',
   "Search preview marker",
   "Media tile marker",
   "Media add tile marker",

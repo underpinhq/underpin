@@ -292,17 +292,24 @@ a table where the frame has prose), and only as part of design work on that scre
   numeric columns are tabular-nums at fixed widths. The bar rests on `fill-subtle`. On a row that
   filters on click, hover deepens it to `fill`, and a press keeps it there. No taller rows in
   Details dialogs, reports or lists.
-- **Favicons** come from `Favicon` (`@underpin/ui/favicon`): bare at 16px in a row or menu
-  item, bare at 20px beside a heading, and on a 28px `fill` tile in a table's identity cell or
-  a settings row, on a light plate in dark mode. Where someone judges the icon itself (an upload
-  field, a review of a changed icon), `xl` draws it over a whole 40px tile with the 10px corners
-  of the library's other 40px tiles. The product passes the image's URL. The first
-  letter of the site's name stands in while the icon loads. When it fails, the product's own
-  glyph takes its place, or the letter stays.
-  A site's own avatar beside its name in a switcher or a card is `EntityAvatar`.
-  A row of sites behind a summary ("used by") is a `FaviconStack`
-  (`@underpin/ui/favicon-stack`): up to four overlapping favicons, each ringed in the surface
-  colour, then "+N" for the rest.
+- **Avatars** come from `Avatar` (`@underpin/ui/avatar`), on one scale for every avatar and
+  favicon: `xs` 16px, `sm` 20, `md` 24, `lg` 28, `xl` 32, `2xl` 40 and `3xl` 48. A size comes
+  from `size`, never from a `className`. A person is a circle, except an avatar that stands alone
+  as a header control, which takes the shape and corners of the buttons beside it. A site, workspace, tool or brand is
+  a rounded square (`shape="square"`), its corners growing with the box, with a hairline edge so a
+  white logo keeps its shape. Initials stand in for a missing image, one letter up to 20px and two
+  from 24px. A logo drawn on transparency takes `inset`, so it keeps clear of the edge. A row of
+  people or things behind a summary ("used by", a team) is an `AvatarGroup`: up to four
+  overlapping circles, each notched where the next one overlaps it, then "+N" for the rest. A
+  group never stacks squares: a site's favicon shows in a circle there.
+- **Favicons** come from `Favicon` (`@underpin/ui/favicon`), whose sizes take the avatar scale's
+  names: bare at 16px (`xs`) in a row or menu item, bare at 20px (`sm`) beside a heading, and on a
+  28px `fill` tile (`lg`) in a table's identity cell or a settings row, on a light plate in dark
+  mode. Where someone judges the icon itself (an upload field, a review of a changed icon), `2xl`
+  draws it over a whole 40px tile with the 10px corners of the library's other 40px tiles. The
+  product passes the image's URL. The first letter of the site's name stands in while the icon
+  loads. When it fails, the product's own glyph takes its place, or the letter stays. A site's
+  own avatar beside its name in a switcher or a card is a square `Avatar`.
 - **Search previews**: a page with its own meta fields (a category, a tag, a post, a tool) shows
   them as a search result with `SearchPreview` (`@underpin/ui/search-preview`), the last card of
   the form: the site, the URL as a breadcrumb, the title cut after one line and the description

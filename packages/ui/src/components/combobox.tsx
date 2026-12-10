@@ -180,7 +180,7 @@ function createChangeDetails(event: Event): ComboboxPrimitive.Root.ChangeEventDe
  *     <ComboboxEmpty>{isFetching ? null : "No tools match."}</ComboboxEmpty>
  *     <ComboboxList>
  *       {(tool: Tool) => (
- *         <ComboboxItem key={tool.id} value={tool} prefix={<Favicon src={tool.faviconUrl} name={tool.name} size="sm" />}>
+ *         <ComboboxItem key={tool.id} value={tool} prefix={<Favicon src={tool.faviconUrl} name={tool.name} size="xs" />}>
  *           {tool.name}
  *         </ComboboxItem>
  *       )}

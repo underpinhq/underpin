@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from "react"
 import { cn, type VariantProps } from "../lib/variants"
+import { Avatar, type AvatarShape } from "./avatar"
 import { Button } from "./button"
-import { EntityAvatar } from "./entity-avatar"
 import { navItem } from "./nav"
 import { Skeleton } from "./skeleton"
 
@@ -43,29 +43,44 @@ type NavButtonProps = NavButtonShellProps & {
   /** The row's text, and the name its avatar takes initials from. */
   label: string
   avatar?: string
+
+  /** `circle` for an account, `square` for a site or workspace switcher. Defaults to `circle`. */
+  avatarShape?: AvatarShape
 }
 
 /**
  * Compact nav trigger: a 20px avatar, one line of text and whatever `suffix` the caller
  * passes (usually a chevron). Secondary text belongs in the menu it opens.
  */
-function NavButton({ avatar, label, ...props }: Omit<NavButtonProps, "leading" | "children">) {
+function NavButton({
+  avatar,
+  avatarShape,
+  label,
+  ...props
+}: Omit<NavButtonProps, "leading" | "children">) {
   return (
-    <NavButtonShell leading={<EntityAvatar size="sm" src={avatar} name={label} />} {...props}>
+    <NavButtonShell
+      leading={<Avatar size="sm" shape={avatarShape} src={avatar} name={label} />}
+      {...props}
+    >
       {label}
     </NavButtonShell>
   )
 }
 
-function NavButtonSkeleton({
-  variant,
-  ...props
-}: Omit<NavButtonShellProps, "leading" | "children">) {
+type NavButtonSkeletonProps = Omit<NavButtonShellProps, "leading" | "children"> &
+  Pick<NavButtonProps, "avatarShape">
+
+function NavButtonSkeleton({ variant, avatarShape = "circle", ...props }: NavButtonSkeletonProps) {
   return (
     <NavButtonShell
       disabled
       variant={variant}
-      leading={<Skeleton className="size-5 rounded-sm" />}
+      leading={
+        <Skeleton
+          className={cn("size-5", avatarShape === "circle" ? "rounded-full" : "rounded-sm")}
+        />
+      }
       {...props}
     >
       <Skeleton className="w-28">&nbsp;</Skeleton>

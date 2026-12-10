@@ -1,6 +1,7 @@
 "use client"
 
 import { type ComponentProps, type ReactNode, useState } from "react"
+import { labelImage } from "../lib/aria"
 import { variants, type VariantProps } from "../lib/variants"
 
 type FaviconStatus = "loaded" | "failed"
@@ -15,11 +16,12 @@ function formatFaviconLetter(name: string) {
   return letter.toUpperCase()
 }
 
-// `sm`, `md` and `lg` draw the icon at 16px or 20px, the sizes favicons ship at, and `xl` draws
-// it over its whole 40px tile, for a place where someone judges the icon itself. The image's edge is an
-// inset outline, so it shows only around an icon that loaded and never shrinks the box. In dark
-// mode the image sits on a plate in the ink's near white, because many icons are black on
-// nothing and would vanish on a dark fill.
+// The sizes are named after the avatar scale's step for the same box. `xs`, `sm` and `lg` draw the
+// icon at 16px or 20px, the sizes favicons ship at, and `2xl` draws it over its whole 40px tile,
+// for a place where someone judges the icon itself. The image's edge is an inset outline, so it
+// shows only around an icon that loaded and never shrinks the box. In dark mode the image sits on
+// a plate in the ink's near white, because many icons are black on nothing and would vanish on a
+// dark fill.
 const favicon = variants({
   slots: {
     root: "relative flex shrink-0 items-center justify-center",
@@ -34,13 +36,13 @@ const favicon = variants({
   variants: {
     size: {
       // 16px, bare: a breakdown row, a menu item, a field's prefix.
-      sm: {
+      xs: {
         root: "size-4 rounded-xs",
         image: "size-full",
         letter: "bg-fill text-2xs",
       },
       // 20px, bare: beside a heading or in a header bar.
-      md: {
+      sm: {
         root: "size-5 rounded-xs",
         image: "size-full",
         letter: "bg-fill text-2xs",
@@ -52,42 +54,23 @@ const favicon = variants({
         letter: "text-xs",
       },
       // 40px tile the image fills, clipped to its corners: an upload field, a review of the icon.
-      xl: {
+      "2xl": {
         root: "size-10 rounded-lg bg-fill",
         image: "size-full rounded-[inherit] object-cover",
         letter: "text-sm",
       },
-    },
-    /**
-     * Draw the image over the whole box, clipped to its corners, for a logo made to fill its
-     * square (an uploaded ad or product logo) rather than a 16px favicon. Changes only `lg`,
-     * where the image otherwise sits small in the middle of its tile; `xl` always fills.
-     */
-    fill: {
-      true: {},
     },
     loaded: {
       false: { image: "opacity-0" },
     },
   },
 
-  compoundVariants: [
-    {
-      size: "lg",
-      fill: true,
-      class: { image: "size-full rounded-[inherit] object-cover" },
-    },
-  ],
-
   defaultVariants: {
-    size: "sm",
+    size: "xs",
   },
 })
 
-const IMAGE_SIZES = { sm: 16, md: 20, lg: 16, xl: 40 } as const
-
-/** The pixels of an `lg` image that fills its tile. */
-const FILLED_IMAGE_SIZE = 28
+const IMAGE_SIZES = { xs: 16, sm: 20, lg: 16, "2xl": 40 } as const
 
 type FaviconProps = Omit<ComponentProps<"span">, "children"> &
   VariantProps<typeof favicon> & {
@@ -125,7 +108,6 @@ export function Favicon({
   fallback,
   label,
   size,
-  fill,
   className,
   ...props
 }: FaviconProps) {
@@ -136,9 +118,8 @@ export function Favicon({
   const isLoaded = current === "loaded"
   const isFailed = !src || current === "failed"
 
-  const styles = favicon({ size, fill, loaded: isLoaded })
-  const named = label ? ({ role: "img", "aria-label": label } as const) : { "aria-hidden": true }
-  const pixels = fill && size === "lg" ? FILLED_IMAGE_SIZE : IMAGE_SIZES[size ?? "sm"]
+  const styles = favicon({ size, loaded: isLoaded })
+  const pixels = IMAGE_SIZES[size ?? "xs"]
   const initial = formatFaviconLetter(name)
   const letter = initial ? <span className={styles.letter()}>{initial}</span> : null
 
@@ -151,7 +132,7 @@ export function Favicon({
   }
 
   return (
-    <span className={styles.root({ className })} {...named} {...props}>
+    <span className={styles.root({ className })} {...labelImage(label)} {...props}>
       {isFailed ? (fallback ?? letter) : !isLoaded && letter}
 
       {src && !isFailed && (
