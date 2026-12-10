@@ -31,9 +31,11 @@ const detailRowVariants = variants({
         value: "min-w-0 text-sm",
       },
       compact: {
+        // The label keeps its width and a long value (an email, a domain) cuts off with an
+        // ellipsis at the row's end, instead of pushing past the card's edge.
         root: "flex items-baseline justify-between gap-4 py-2 first:pt-0 last:pb-0",
-        label: "text-ink-muted",
-        value: "tabular-nums",
+        label: "shrink-0 text-ink-muted",
+        value: "min-w-0 truncate tabular-nums",
       },
     },
   },
