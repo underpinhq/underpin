@@ -4,27 +4,39 @@ The source monorepo of the `@underpin` npm packages. Bun workspaces and Turborep
 
 ## Where each package is developed
 
-This repository is a hybrid:
+Every package is developed here, by pull request, and so are the root files (this file, `package.json`, `bun.lock`, the workflows, the configs).
 
-- **`packages/ui` (`@underpin/ui`) is developed in Highseat**, in its `packages/ui`. Highseat's `sync-ui.yml` copies it here on every change, with `underpin sync-public` and `packagesOnly`. Each sync replaces `packages/ui` and nothing else.
-- **Every other package is developed here.** The root files (this file, `package.json`, `bun.lock`, the workflows, the configs) are this repository's own source too.
+`packages/ui` (`@underpin/ui`) was developed in Highseat up to 2.38.0 and synced here. It moved with its git history: `git log --follow` and `git blame` on a UI file reach the Highseat commits. Its rules for components, tokens, building and changeset notes are in `packages/ui/AGENTS.md`, and its design rules in `packages/ui/DESIGN.md`.
 
-Rules:
+Highseat, Wend and the other products install `@underpin/ui` from npm, so a UI change reaches them through a release and a version bump in each product.
 
-- **Never edit `packages/ui` here.** The next sync overwrites the change. Make it in Highseat. That covers its `package.json`, its `CHANGELOG.md` and its version: Highseat versions the UI with its own changesets, so `.changeset/config.json` here ignores `@underpin/ui`.
-- **Lint and format skip `packages/ui`.** Highseat lints and formats it. Type checks, tests and the build here do cover it, so a sync that breaks this repository shows up in CI on `main`.
-- **A sync pushes straight to `main`** and may update `bun.lock` when a UI dependency changes. A pull request that also changes `bun.lock` rebases after a sync.
-- **The UI source moves here later**, once its daily churn drops. Until then, keep these rules.
+## Trying an unreleased UI build in a product
+
+A product tries a UI change before it is released by linking this repository's built package.
+
+1. At the repository root, run `bun install`.
+2. In `packages/ui`, run `bun run build` once, so `dist/package.json` exists.
+3. In `packages/ui/dist`, run `bun link` once. It registers the built folder as `@underpin/ui`.
+4. In `packages/ui`, keep `bun run dev` running. It rebuilds `dist` on every change and rewrites `dist/package.json`, which the watch build deletes on its own.
+5. In the product, run `bun link @underpin/ui`, then restart its dev server.
+
+A Vite product needs `resolve.dedupe` for React and the package's other runtime peers, or the linked build loads a second React and fails with "Cannot read properties of null (reading 'useRef')". Highseat's `apps/web/vite.config.ts` is the example.
+
+To stop, run `bun unlink` in `packages/ui/dist`, then `bun install` in the product to go back to the npm release.
 
 ## Checks
 
 ```bash
 bun run lint:check
+bun run lint:checks
+bun run lint:knip
 bun run format:check
 bun run check-types
 bun run test
 bun run build
 ```
+
+`lint:check` runs oxlint twice: over the whole repository, then type-aware over `packages/ui`, which has stricter rules than the other packages. `lint:checks` runs the `@underpin/checks` checks in `underpin.config.ts`, and `lint:knip` runs Knip on `packages/ui`.
 
 `bun run test` runs `bun test --parallel` from the root, across every package. It spreads the test files over one worker process per CPU, and each file gets a fresh global scope, which the happy-dom suites in `packages/ui` need. `--parallel` implies `--isolate`.
 
@@ -34,7 +46,7 @@ Releases use Changesets. Pushing to `main` never publishes a package that has no
 
 1. **A PR that changes what a package ships carries a changeset.** Run `bunx changeset`, pick the package and the bump, and write the entry for the people who use the package. It lands in that package's `CHANGELOG.md` and in its GitHub Release.
 2. **Pick the bump by its effect on existing users.** A fix is a patch. A new export, option or command is a minor. A removed or renamed export, a changed signature or return value, or any change that makes a working setup fail is a major.
-3. **A change that ships nothing needs no changeset.** That covers tests, READMEs and the root configs and workflows. CI runs `bunx changeset status --since=origin/main`.
+3. **A change that ships nothing needs no changeset.** That covers tests, READMEs and the root configs and workflows. CI runs `bunx changeset status --since=origin/main`, which counts any file in a package's folder as a change to that package, so a test or script change there carries an empty changeset (`bunx changeset add --empty`).
 4. **`release.yml` versions and publishes.** While changesets are pending, its `version` job opens or updates the "Version Packages" PR. Merging that PR bumps the versions on `main`. Its `release` job then runs `underpin publish`, which publishes every version listed in `underpin.release.json` that is not on npm yet, and creates one GitHub Release per package version, tagged `<name>@<version>`.
 
 Rules:

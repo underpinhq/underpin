@@ -8,7 +8,7 @@
 
 /*
  * Inter 4 with the opsz axis: text from ~20px up takes the Display cut on its own. The files are
- * cut from Google Fonts' source by `scripts/fonts.py` at the repo root, which keeps the
+ * cut from Google Fonts' source by `scripts/fonts.py` in this package, which keeps the
  * alternates the theme turns on below.
  */
 @import "./fonts.css";

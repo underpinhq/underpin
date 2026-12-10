@@ -7,7 +7,7 @@
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": ["@underpin/ui"],
+  "ignore": [],
   "privatePackages": { "version": false, "tag": false },
   "bumpVersionsWithWorkspaceProtocolOnly": true
 }

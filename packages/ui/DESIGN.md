@@ -14,7 +14,7 @@ Figma, team "Piotr Kulpinski's team" (Professional plan):
   board sits on the Boards page. Only components that exist in this package belong here.
 - **Highseat · App** (folder Highseat, `qpyQM1TLZSe5HuoHR8Kxz8`): every Highseat screen, one
   numbered page per product area (`15 · Auth` to `99 · Proposals`). The components only
-  `apps/web` has sit on its own `Components · …` pages. It uses the library and has no
+  Highseat's `apps/web` has sit on its own `Components · …` pages. It uses the library and has no
   variables or styles of its own.
 - **Highseat · Brand** (folder Highseat, `z6UT7EovtJ21S0DdrO9ya3`): the logo and brand assets.
 - **Highseat · Icons** (folder Highseat, `D0pHKy5Dw65KSlRZ4iZyPo`): the published icon library,
@@ -526,7 +526,7 @@ description naming its code part.
 
 Hugeicons at stroke 1.75 in their 24px grid: 16px in rows and menus, 14px inside buttons. The
 stroke scales with the icon, so a Figma icon draws about 1.17px at 16px and 1.02px at 14px.
-`bun .docs/design/hugesvg.mjs Settings02Icon Add01Icon` (from the repo root) prints the SVGs for
+`bun .docs/design/hugesvg.mjs Settings02Icon Add01Icon` (from the Highseat repo root) prints the SVGs for
 a design file. Code imports them from `@highseat/icons`, and the Highseat · Icons library
 (`D0pHKy5Dw65KSlRZ4iZyPo`) holds one `Icon / <Name>` component per export: `Icon / Funnel` is
 `FunnelIcon`. A new glyph goes into both together.
