@@ -1,3 +1,4 @@
+import { clamp, preciseRound } from "@underpin/utils"
 import type { ComponentProps } from "react"
 import { ApproximatelyEqualIcon, ArrowDownIcon, ArrowUpIcon } from "../lib/icons"
 import { numberFormat } from "../lib/intl"
@@ -28,18 +29,6 @@ export interface TrendProps extends Omit<ComponentProps<"span">, "children"> {
    * table column of blanks reads as "no comparison" as much as "no change".
    */
   hideZero?: boolean
-}
-
-/**
- * The change rounded to `precision` decimals of a percent, which is what the glyph is chosen
- * from. The magnitude is rounded and the sign restored, so a half rounds away from zero either
- * way, as `Intl.NumberFormat` rounds the figure beside it: -0.5% reads "1%" pointing down.
- */
-function roundChange(change: number, precision: number) {
-  const factor = 10 ** (precision + 2)
-  const rounded =
-    (Math.sign(change) * Math.round((Math.abs(change) + Number.EPSILON) * factor)) / factor
-  return rounded === 0 ? 0 : rounded
 }
 
 /**
@@ -87,8 +76,11 @@ export function Trend({
 
   // Whole decimals of a percent only; a negative or fractional precision would make the
   // number formatter throw.
-  const digits = Number.isFinite(precision) ? Math.min(Math.max(Math.trunc(precision), 0), 20) : 0
-  const rounded = roundChange(change, digits)
+  const digits = Number.isFinite(precision) ? clamp(Math.trunc(precision), 0, 20) : 0
+  // Rounded to `digits` decimals of a percent, which is what the glyph is chosen from. A half
+  // rounds away from zero either way, as `Intl.NumberFormat` rounds the figure beside it:
+  // -0.5% reads "1%" pointing down.
+  const rounded = preciseRound(change, digits + 2)
   if (hideZero && rounded === 0) return null
 
   const good = invert ? rounded < 0 : rounded > 0

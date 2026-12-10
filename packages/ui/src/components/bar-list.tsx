@@ -1,3 +1,4 @@
+import { clamp } from "@underpin/utils"
 import type { ComponentProps, CSSProperties, ReactNode } from "react"
 import { ArrowUpRightIcon } from "../lib/icons"
 import { cn } from "../lib/variants"
@@ -137,7 +138,7 @@ function BarListRow({
   // high end guards a `share` override above 1, or a `max` computed from a filtered subset
   // while `value` comes from the full set. The bar is absolutely positioned, so it would
   // run past the row's right edge and under the value column.
-  const share = Math.min(Math.max(shareOverride ?? (max > 0 ? value / max : 0), 0), 1)
+  const share = clamp(shareOverride ?? (max > 0 ? value / max : 0), 0, 1)
 
   return (
     <tr

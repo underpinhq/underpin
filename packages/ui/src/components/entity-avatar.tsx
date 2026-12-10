@@ -1,25 +1,7 @@
+import { getInitials } from "@underpin/utils"
 import type { ComponentProps, ReactNode } from "react"
 import { variants, type VariantProps } from "../lib/variants"
 import { Avatar, AvatarFallback, AvatarImage } from "./avatar"
-
-/**
- * The initials standing in for a missing image: a name of two characters or less as it is,
- * otherwise the first letter of each of its first two words. Counted by code point, so an emoji
- * stays whole.
- */
-function formatInitials(name: string) {
-  const value = name.trim()
-
-  if (Array.from(value).length <= 2) {
-    return Array.from(value.toUpperCase())
-  }
-
-  return value
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map(word => Array.from(word)[0]?.toUpperCase() ?? "")
-}
 
 /**
  * The second initial shows only once the fallback is 2.5em wide, measured in its own font size.
@@ -27,7 +9,7 @@ function formatInitials(name: string) {
  * and the rule follows the avatar's rendered width, including a size set through `className`.
  */
 function Initials({ name }: { name: string }) {
-  const [first, second] = formatInitials(name)
+  const [first, second] = Array.from(getInitials(name, 2))
 
   return (
     <>

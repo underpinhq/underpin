@@ -9,6 +9,7 @@ import {
   rowSortingFeature,
   tableFeatures,
 } from "@tanstack/react-table"
+import { clamp, getPageCount as countPages } from "@underpin/utils"
 import type { TableColumnPriority } from "../components/table"
 import type { DataTableSort, DataTableState } from "./data-table-types"
 
@@ -103,7 +104,7 @@ export function changeDataTableState(
 
 /** How many pages `total` rows fill. An empty table still has its one page. */
 export function getPageCount(total: number, perPage: number) {
-  return Math.max(1, Math.ceil(total / perPage))
+  return Math.max(1, countPages(total, perPage))
 }
 
 /**
@@ -111,7 +112,7 @@ export function getPageCount(total: number, perPage: number) {
  * page for one past the end (a stale link, rows deleted since).
  */
 export function clampPage(page: number, pageCount: number) {
-  return Math.min(Math.max(1, Math.floor(page)), pageCount)
+  return clamp(Math.floor(page), 1, pageCount)
 }
 
 /**

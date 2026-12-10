@@ -1,5 +1,6 @@
 "use client"
 
+import { MINUTE_MS } from "@underpin/utils"
 import { type ComponentProps, type ReactNode, useSyncExternalStore } from "react"
 import {
   type AgoStyle,
@@ -84,8 +85,6 @@ function CalendarDay({ date, timeZone, locale }: MomentProps) {
 function Moment({ date, timeZone, locale, hourCycle }: MomentProps) {
   return formatMoment(date, { timeZone, locale, hourCycle })
 }
-
-const MINUTE_MS = 60_000
 
 const clockListeners = new Set<() => void>()
 let clockTimer: ReturnType<typeof setTimeout> | undefined

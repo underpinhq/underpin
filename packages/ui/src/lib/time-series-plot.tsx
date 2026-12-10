@@ -18,6 +18,7 @@ import { scaleBand } from "@tanstack/charts/scales/band"
 import { scaleLinear } from "@tanstack/charts/scales/linear"
 import { tooltip } from "@tanstack/charts/tooltip"
 import { portal } from "@tanstack/charts/tooltip/portal"
+import { DAY_MS } from "@underpin/utils"
 import { curveLinear, curveMonotoneX } from "d3-shape"
 import {
   type ComponentProps,
@@ -116,8 +117,6 @@ const TICK_CHARACTER_WIDTH = 0.6
 
 /** Notes listed in one tooltip before the rest are summed up. */
 const TOOLTIP_NOTES = 2
-
-const DAY_MS = 86_400_000
 
 /**
  * How far a bucket's bars reach either side of its time, given the band the renderer sizes

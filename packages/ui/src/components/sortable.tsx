@@ -26,6 +26,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
+import { clamp } from "@underpin/utils"
 import {
   createContext,
   type KeyboardEvent,
@@ -104,7 +105,7 @@ function keepInList({ transform, draggingNodeRect, containerNodeRect }: Paramete
   if (!draggingNodeRect || !containerNodeRect) return { ...transform, x: 0 }
   const top = containerNodeRect.top - draggingNodeRect.top
   const bottom = containerNodeRect.bottom - draggingNodeRect.bottom
-  return { ...transform, x: 0, y: Math.min(Math.max(transform.y, top), bottom) }
+  return { ...transform, x: 0, y: clamp(transform.y, top, bottom) }
 }
 
 /**
