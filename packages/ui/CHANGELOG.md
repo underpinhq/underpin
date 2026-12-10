@@ -1,5 +1,11 @@
 # @underpin/ui
 
+## 2.37.0
+
+### Minor Changes
+
+- `DetailLayout` (`@underpin/ui/detail-layout`) lays out a record's detail page: the main column on the left and a 360px side column on the right from `lg` up. The side column takes `status` (first on a phone, above the main column), `aside` for the other cards and `asideFooter` for the record's ID, Created and Updated as a plain `FactList`. With `sticky`, the side column stays below a sticky page header while it fits the window.
+
 ## 2.36.0
 
 ### Minor Changes
