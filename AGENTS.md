@@ -10,6 +10,20 @@ Every package is developed here, by pull request, and so are the root files (thi
 
 Highseat, Wend and the other products install `@underpin/ui` from npm, so a UI change reaches them through a release and a version bump in each product.
 
+## Trying an unreleased UI build in a product
+
+A product tries a UI change before it is released by linking this repository's built package.
+
+1. At the repository root, run `bun install`.
+2. In `packages/ui`, run `bun run build` once, so `dist/package.json` exists.
+3. In `packages/ui/dist`, run `bun link` once. It registers the built folder as `@underpin/ui`.
+4. In `packages/ui`, keep `bun run dev` running. It rebuilds `dist` on every change and rewrites `dist/package.json`, which the watch build deletes on its own.
+5. In the product, run `bun link @underpin/ui`, then restart its dev server.
+
+A Vite product needs `resolve.dedupe` for React and the package's other runtime peers, or the linked build loads a second React and fails with "Cannot read properties of null (reading 'useRef')". Highseat's `apps/web/vite.config.ts` is the example.
+
+To stop, run `bun unlink` in `packages/ui/dist`, then `bun install` in the product to go back to the npm release.
+
 ## Checks
 
 ```bash
