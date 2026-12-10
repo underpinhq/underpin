@@ -33,7 +33,7 @@ on:
       bun-canary-version:
         description: Exact Bun canary on npm, installed as `bun-canary` next to the stable Bun when a command names `bun-canary`, such as `bun-canary lint`. Empty installs none.
         type: string
-        default: 1.4.5-canary.20261209.1
+        default: 1.4.5-canary.20261210.1
       node-version:
         description: Node.js version to install next to Bun. Empty installs none.
         type: string
