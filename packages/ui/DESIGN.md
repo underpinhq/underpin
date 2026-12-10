@@ -340,8 +340,8 @@ a table where the frame has prose), and only as part of design work on that scre
   the action. ⌘Enter confirms. The card itself stays neutral: only the buttons are red.
 - **Detail pages** put the record's main lists on the left and a 360px side column on the
   right, from `lg` up. The side column is a stack of `FactsCard`s (`@underpin/ui/facts-card`):
-  compact label and value rows, a missing value as a dash, and a machine value in `CopyFact`
-  (mono, with copy). The record's ID, Created and Updated close the side column, under its
+  compact label and value rows, a missing value as a dash, a long value cut off with an
+  ellipsis, and a machine value in `CopyFact` (mono, with copy). The record's ID, Created and Updated close the side column, under its
   last card, as a `FactList` with `variant="plain"`: plain rows with no card around them, inset
   to line up with the cards' content. The ID is a `CopyFact`, Created reads as a date
   (`RelativeTime` with `reading="date"`) and Updated as how long ago (`RelativeTime`), both

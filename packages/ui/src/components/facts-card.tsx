@@ -74,7 +74,7 @@ export function FactList({ facts, variant = "card", className, ...rest }: FactLi
  */
 export function CopyFact({ value, tooltip }: CopyFactProps) {
   return (
-    <span className="inline-flex min-w-0 items-center gap-0.5">
+    <span className="inline-flex max-w-full min-w-0 items-center gap-0.5">
       <span className="truncate font-mono">{value}</span>
       <CopyButton
         value={value}

@@ -64,6 +64,24 @@ describe("FactsCard", () => {
     await view.unmount()
   })
 
+  test("a long value truncates and its label keeps its width", async () => {
+    const { FactsCard } = await import("./facts-card")
+
+    const view = await render(
+      <FactsCard
+        title="Advertiser"
+        facts={[["Email", "very.long.email.address.for.testing.overflow@subdomain.example.com"]]}
+      />,
+    )
+
+    const row = document.querySelector("dl > div")
+    expect(row?.querySelector("dt")?.className).toContain("shrink-0")
+    expect(row?.querySelector("dd")?.className).toContain("min-w-0")
+    expect(row?.querySelector("dd")?.className).toContain("truncate")
+
+    await view.unmount()
+  })
+
   test("two facts may share a label", async () => {
     const { FactsCard } = await import("./facts-card")
     const errors: unknown[] = []
