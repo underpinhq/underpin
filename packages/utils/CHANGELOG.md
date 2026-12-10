@@ -1,5 +1,11 @@
 # @underpin/utils
 
+## 3.8.2
+
+### Patch Changes
+
+- `getInitials` counts by code point, so an emoji or another character outside the Basic Multilingual Plane stays whole instead of splitting into half a surrogate pair. It also splits words on any whitespace, not only single spaces. ([de5fc14](https://github.com/underpinhq/underpin/commit/de5fc145c397e1d131a78218e3065494efd615ed))
+
 ## 3.8.1
 
 ### Patch Changes
