@@ -1,5 +1,27 @@
 # @underpin/ui
 
+## 2.36.0
+
+### Minor Changes
+
+- `Avatar` (`@underpin/ui/avatar`) is now a finished component: `name`, `src`, `size`, `shape`, `outline`, `inset`, `label` and `fallback`. One size scale serves every avatar: `xs` 16px, `sm` 20, `md` 24 (the default), `lg` 28, `xl` 32, `2xl` 40 and `3xl` 48. `shape` is `circle` (the default) for a person and `square` for a site, workspace, tool or brand, with corners that grow with the box. `outline` draws a hairline edge, on by default for squares only. `inset` pads a logo drawn on transparency. While an image loads, the initials wait 600ms before they show, so a quick photo never flashes them.
+
+  `AvatarGroup` (`@underpin/ui/avatar`) overlaps its avatars, cuts a notch the shape of the next one so the gap shows on any background, and ends in "+N" past `max` (4 by default) or `total`. Its `size` reaches every `Avatar` inside it, and every avatar in a group is a circle, a site's favicon included.
+
+  `NavButton` takes `avatarShape`, `circle` by default. `NavButtonSkeleton` takes it too.
+
+  Breaking: `EntityAvatar` is removed. Use `<Avatar shape="square" inset>` with a size from the scale: its `sm` is `sm`, `md` (36px) is `xl` or `2xl`, `lg` (56px) is `3xl`, and `flush` is the default now. A size set through `className` becomes `size`.
+
+  Breaking: the raw `Avatar`, `AvatarImage` and `AvatarFallback` parts are removed. Pass `src` and `name` to `Avatar` instead.
+
+  Breaking: `FaviconStack` is removed. Use `<AvatarGroup>` holding an `Avatar` per site, which shows each favicon in a circle.
+
+  Breaking: `Favicon` sizes take the avatar scale's names: `sm` (16px) is `xs`, `md` (20px) is `sm`, `lg` stays `lg` and `xl` (40px) is `2xl`. `fill` is removed: use `<Avatar shape="square">` for a logo that fills its square. A `NavButton` in a site or workspace switcher passes `avatarShape="square"` to keep its square avatar.
+
+### Patch Changes
+
+- `@underpin/ui` now depends on `@underpin/utils` for its time constants and small number, array and string helpers instead of keeping its own copies. Nothing it exports changes.
+
 ## 2.35.0
 
 ### Minor Changes
