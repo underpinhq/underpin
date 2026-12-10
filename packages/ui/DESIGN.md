@@ -207,7 +207,8 @@ a table where the frame has prose), and only as part of design work on that scre
   a `NavButton` in a `RailTop`. `end` holds a badge ("Beta", "Admin") or one small action beside
   it, outside the link. It goes first in the Shell's `top`, so an area's rail, which leaves `top`
   out, opens on its back row with no brand above it, and the phone drawer leaves it out as it
-  does the switcher.
+  does the switcher. It sits 12px below the rail's top edge, and a hairline straight under it
+  (no switcher or search between them) sits 12px below it too.
 - **Area rail**: an area with its own nav (settings, an admin panel) passes an `AreaRail` as the
   Shell's `nav` and leaves `top` out, so the switcher leaves the rail. The rail opens with a back
   row: the area's name after a 24px muted chip holding a chevron, the whole row a link (`back`,

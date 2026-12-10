@@ -120,8 +120,10 @@ export function RailBrand({ logo, name, render, end, className, ...props }: Rail
   if (render) row = cloneElement(render, mergeProps<"a">(rowProps, render.props), content)
   else if (linked) row = <a {...rowProps}>{content}</a>
 
+  // 12px above the row. When a hairline comes straight after it, as when a rail has no switcher
+  // or search under the brand, 12px part them too.
   return (
-    <div className="flex items-center gap-1 px-3 pt-3">
+    <div className="flex items-center gap-1 px-3 pt-3 [&+hr]:mt-3">
       {row}
       {end && <div className="ml-auto flex shrink-0 items-center">{end}</div>}
     </div>
