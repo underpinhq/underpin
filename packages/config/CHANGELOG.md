@@ -1,5 +1,22 @@
 # @underpin/config
 
+## 2.0.0
+
+### Major Changes
+
+- `quality.yml` can run commands on a pinned Bun canary, and its default commands now lint with the canary's `bun lint` and test with `bun test --parallel`. ([350941c](https://github.com/underpinhq/underpin/commit/350941cedab5a489cadf273ca2b7e66146ac5091))
+
+  A command that starts with `bun-canary` runs on the canary set by the new `bun-canary-version` input (default `1.4.5-canary.20261209.1`). The workflow installs it from npm, checks the tarball against npm's hash, and installs it only when a command names `bun-canary`. The install and every other command stay on your stable Bun.
+
+  This is a major release because the defaults changed. A caller that keeps the default `commands` now runs `bun-canary lint --no-script --max-warnings=0 .` instead of `bunx oxlint --deny-warnings .`, and `bun test --parallel` instead of `bun run test`. `bun lint` reads the same `oxlint.config.ts` but also runs some React Compiler rules, so it can report warnings oxlint did not. To keep the old checks, pass them in `commands`. A caller that passes its own `commands` sees no change.
+
+  With a type-aware config, the pinned canary's `bun lint` is slow at exactly 4 threads, so on a 4-vCPU runner pass `--threads=2`.
+
+### Minor Changes
+
+- `docker-image.yml` no longer writes the layer cache from a pull request. A pull request still reads the default branch's layers and its own, but skips the export, which took 85–93 s of a 126–135 s build in Highseat and Revinel. A push to the default branch writes the cache as before. Set the new `pull-request-cache` input to `write` to keep writing `<cache-scope>-pr` from pull requests. ([14ef9b9](https://github.com/underpinhq/underpin/commit/14ef9b932e8c8a0027755d94010c3735209a05c6))
+- `quality.yml` takes a `fetch-depth` input, passed to the checkout. Set it to `0` to fetch the whole history, so a command such as `bun test --changed=origin/main` can compare the pull request with its base branch. The default stays `1`. ([9757d87](https://github.com/underpinhq/underpin/commit/9757d87ec50c2071d6f41e41aaf2eba99436bc2a))
+
 ## 1.17.0
 
 ### Minor Changes

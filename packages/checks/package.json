@@ -1,6 +1,6 @@
 {
   "name": "@underpin/checks",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Repository checks for Bun monorepos: comments, Intl, colours, hosts, radii, get/find names and runtime imports",
   "keywords": [
     "bun",

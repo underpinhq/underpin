@@ -1,5 +1,11 @@
 # @underpin/checks
 
+## 0.2.2
+
+### Patch Changes
+
+- The `names` check runs about a third faster. Projects that read the same file now share one parsed copy of it, when their compiler options parse it the same way, and the parser skips JSDoc that cannot change a type, as `tsc` does. On Highseat it took 8.5–10.0 s instead of 12.2–14.1 s locally, and on Slype 3.8 s instead of 5.8 s, with the same verdict for every function. ([f3f531e](https://github.com/underpinhq/underpin/commit/f3f531ef9f91f2ce568e0ae94a5945d27fb2e56a))
+
 ## 0.2.1
 
 ### Patch Changes
