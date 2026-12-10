@@ -9,10 +9,11 @@ const INSTANT = "2026-09-20T14:58:20.000Z"
 /** Mounts the element under the tooltip provider, which holds the one shared tooltip popup. */
 async function render(element: ReactElement) {
   const { TooltipProvider } = await import("./tooltip")
-  return renderTree(<TooltipProvider>{element}</TooltipProvider>)
+  // No hover delay, so a test reads the open tooltip without waiting it out.
+  return renderTree(<TooltipProvider delay={0}>{element}</TooltipProvider>)
 }
 
-/** Moves the pointer onto the element, then waits out the tooltip's delay. */
+/** Moves the pointer onto the element, then lets the tooltip open. */
 async function hover(element: Element) {
   const { act } = await import("react")
 
@@ -20,7 +21,7 @@ async function hover(element: Element) {
     for (const type of ["pointerenter", "mouseenter", "pointermove", "mousemove"]) {
       element.dispatchEvent(new MouseEvent(type, { bubbles: type.endsWith("move") }))
     }
-    await new Promise(resolve => setTimeout(resolve, 700))
+    await new Promise(resolve => setTimeout(resolve, 0))
   })
 }
 
