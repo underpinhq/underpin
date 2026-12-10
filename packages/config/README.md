@@ -464,7 +464,7 @@ Run `underpin <command> --help` for details. Run `underpin publish --dry-run` to
 Two reusable workflows run a Bun repository's pull request checks, so each repository keeps only its own commands and Dockerfiles.
 
 - `quality.yml` checks out the repository, installs Bun (and Node.js when asked) and the dependencies, then runs each line of `commands` with `bash`. Every command runs even after one fails, the job fails when any did, and the run's summary page lists each command's result. A command is one line: a trailing `\` does not join it to the next. Put a longer command in a `package.json` script.
-- `docker-image.yml` builds a Dockerfile without pushing the image. Its layers go to the GitHub Actions cache: a pull request reads the default branch's scope and its own `<scope>-pr`, and writes only `<scope>-pr`, so it never writes a layer the deploy reads. A push to the default branch reads and writes only `<scope>`. A check that must run against the image's own install, such as `underpin-checks imports` from `@underpin/checks`, stays in the Dockerfile as a `RUN` step, where it fails this build.
+- `docker-image.yml` builds a Dockerfile without pushing the image. Its layers go to the GitHub Actions cache: a pull request reads the default branch's scope and its own `<scope>-pr`, and writes nothing unless `pull-request-cache` is `write`, which writes only `<scope>-pr`. So a pull request never writes a layer the deploy reads. A push to the default branch reads and writes only `<scope>`. Exporting the layers a change rebuilt took 85–93 s of a 126–135 s build in two monorepos, which is why a pull request skips it by default. A check that must run against the image's own install, such as `underpin-checks imports` from `@underpin/checks`, stays in the Dockerfile as a `RUN` step, where it fails this build.
 
 ### Pinning and permissions
 
@@ -508,6 +508,7 @@ Both workflows need `contents: read` and nothing else: the Actions cache uses th
 | `platforms` | the runner's own | Such as `linux/amd64` |
 | `build-args` | none | `NAME=value` lines. Plain values only |
 | `cache-mode` | `max` | `max` also caches the build stages, `min` only the final image's layers |
+| `pull-request-cache` | `read` | `write` lets a pull request write its layers to `<scope>-pr`, so its next run reuses them, at the cost of the export on every run |
 | `runs-on`, `timeout-minutes` | `ubuntu-latest`, `15` | The runner and its limit |
 
 ### Callers

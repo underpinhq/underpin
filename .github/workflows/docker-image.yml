@@ -5,10 +5,13 @@
 #
 # Nothing runs the image, so the build writes none: only its layers go to the GitHub Actions
 # cache. A pull request reads the layers of the default branch (`cache-scope`), then its own
-# (`<cache-scope>-pr`), and writes only `<cache-scope>-pr`. So it never writes a layer the deploy
-# reads, even on a runner whose cache does not separate branches. A push to the default branch
-# reads and writes only `cache-scope`, so no pull request layer reaches it. Give the deploy's own
-# build the same `cache-scope`, so a pull request starts from the layers of the last deploy.
+# (`<cache-scope>-pr`). It writes none by default: exporting the layers a change rebuilt took
+# 85-93 s of a 126-135 s build in Highseat and Revinel, more than a rebuild of those layers
+# costs the next run. With `pull-request-cache: write` it writes only `<cache-scope>-pr`, so it
+# never writes a layer the deploy reads, even on a runner whose cache does not separate
+# branches. A push to the default branch reads and writes only `cache-scope`, so no pull request
+# layer reaches it. Give the deploy's own build the same `cache-scope`, so a pull request starts
+# from the layers of the last deploy.
 #
 # The calling job needs `contents: read`. The cache uses the runner's own token, so it needs no
 # other permission.
@@ -45,6 +48,10 @@ on:
         description: "`max` also caches the build stages, `min` only the final image's layers."
         type: string
         default: max
+      pull-request-cache:
+        description: "`read` lets a pull request read the cache without writing to it. `write` also writes its layers to `<cache-scope>-pr`, which costs the export on every run but lets its next run reuse them."
+        type: string
+        default: read
       cache-url:
         description: Cache service for the `type=gha` layer cache, such as `https://cache.avrea.com/` on Avrea runners. Empty uses the runner's GitHub Actions cache.
         type: string
@@ -79,20 +86,30 @@ jobs:
         id: scope
         env:
           SCOPE: ${{ inputs.cache-scope }}
+          CACHE_MODE: ${{ inputs.cache-mode }}
           CACHE_URL: ${{ inputs.cache-url }}
+          PULL_REQUEST_CACHE: ${{ inputs.pull-request-cache }}
           DEFAULT_REF: refs/heads/${{ github.event.repository.default_branch }}
         run: |
+          case "$PULL_REQUEST_CACHE" in
+            read | write) ;;
+            *) echo "::error::pull-request-cache must be read or write, not: $PULL_REQUEST_CACHE"; exit 1 ;;
+          esac
           gha=type=gha${CACHE_URL:+,url_v2=$CACHE_URL}
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = "$DEFAULT_REF" ]; then
             {
-              echo "write=$gha,scope=$SCOPE"
+              echo "write=$gha,scope=$SCOPE,mode=$CACHE_MODE"
               echo "read<<EOF"
               echo "$gha,scope=$SCOPE"
               echo "EOF"
             } >> "$GITHUB_OUTPUT"
           else
+            if [ "$PULL_REQUEST_CACHE" = write ]; then
+              echo "write=$gha,scope=$SCOPE-pr,mode=$CACHE_MODE" >> "$GITHUB_OUTPUT"
+            else
+              echo "write=" >> "$GITHUB_OUTPUT"
+            fi
             {
-              echo "write=$gha,scope=$SCOPE-pr"
               echo "read<<EOF"
               echo "$gha,scope=$SCOPE"
               echo "$gha,scope=$SCOPE-pr"
@@ -110,4 +127,4 @@ jobs:
           build-args: ${{ inputs.build-args }}
           outputs: type=cacheonly
           cache-from: ${{ steps.scope.outputs.read }}
-          cache-to: ${{ steps.scope.outputs.write }},mode=${{ inputs.cache-mode }}
+          cache-to: ${{ steps.scope.outputs.write }}
