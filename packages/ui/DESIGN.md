@@ -350,10 +350,14 @@ a table where the frame has prose), and only as part of design work on that scre
   is set. It is an `alertdialog` that opens on Cancel and closes only through Cancel, Escape or
   the action. ⌘Enter confirms. The card itself stays neutral: only the buttons are red.
 - **Detail pages** put the record's main lists on the left and a 360px side column on the
-  right, from `lg` up. The side column is a stack of `FactsCard`s (`@underpin/ui/facts-card`):
+  right, from `lg` up, through `DetailLayout` (`@underpin/ui/detail-layout`). Its `status` slot
+  holds the record's state card, which leads the side column and comes first on a phone. The
+  other cards go in `aside` and follow the main column on a phone. With `sticky`, the side
+  column stays below the page header while it fits the window. The side column is a stack of
+  `FactsCard`s (`@underpin/ui/facts-card`):
   compact label and value rows, a missing value as a dash, a long value cut off with an
-  ellipsis, and a machine value in `CopyFact` (mono, with copy). The record's ID, Created and Updated close the side column, under its
-  last card, as a `FactList` with `variant="plain"`: plain rows with no card around them, inset
+  ellipsis, and a machine value in `CopyFact` (mono, with copy). The record's ID, Created and Updated close the side column, in
+  the `asideFooter` slot under its last card, as a `FactList` with `variant="plain"`: plain rows with no card around them, inset
   to line up with the cards' content. The ID is a `CopyFact`, Created reads as a date
   (`RelativeTime` with `reading="date"`) and Updated as how long ago (`RelativeTime`), both
   with the full moment on hover. A product with its own clocks puts its own stamps in those
