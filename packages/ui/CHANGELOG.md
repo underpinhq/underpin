@@ -1,5 +1,15 @@
 # @underpin/ui
 
+## 2.33.0
+
+### Minor Changes
+
+- `FactList` is exported from `@underpin/ui/facts-card`, the label and value rows a `FactsCard` holds. With `variant="plain"` it draws them with no card around them, for a record's ID, Created and Updated under a detail page's side column. `CopyFact` truncates a long value inside it.
+
+  `RelativeTime` takes `reading="date"`, which prints the calendar day ("Dec 3, 2026") in place of how long ago, with the full moment still on hover. A server render prints it in UTC.
+
+  `FactsCard` no longer takes `record`, `time` or `renderTime`, and `FactsCardRecord` is gone. Write those rows as a plain `FactList` under the side column instead.
+
 ## 2.32.0
 
 ### Minor Changes
