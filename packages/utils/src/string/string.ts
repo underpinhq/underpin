@@ -115,23 +115,23 @@ export function slugify(input: string, { decamelize = false }: SlugifyOptions = 
 }
 
 /**
- * Gets the uppercase initials of each word in a string.
+ * Gets the uppercase initials of each word in a string. Counts by code point, so an emoji or
+ * another character outside the Basic Multilingual Plane stays whole.
  * @param value - The string to get the initials from.
  * @param limit - The maximum number of initials to return. 0 means no limit.
  * @returns The initials from the string.
  */
 export function getInitials(value?: string | null, limit = 0): string {
   const trimmed = (value ?? "").trim()
+  const characters = Array.from(trimmed)
 
   // Two characters or fewer are treated as initials already.
   const initials =
-    trimmed.length <= 2
-      ? trimmed.toUpperCase()
-      : compact(trimmed.split(" "))
-          .map(word => word.charAt(0).toUpperCase())
-          .join("")
+    characters.length <= 2
+      ? characters.map(character => character.toUpperCase())
+      : compact(trimmed.split(/\s+/)).map(word => Array.from(word)[0]?.toUpperCase() ?? "")
 
-  return limit > 0 ? initials.slice(0, limit) : initials
+  return (limit > 0 ? initials.slice(0, limit) : initials).join("")
 }
 
 /** Options for {@link joinAsSentence}. */

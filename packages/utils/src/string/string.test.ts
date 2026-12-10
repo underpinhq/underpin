@@ -202,6 +202,16 @@ describe("getInitials", () => {
   it("should return the initials of two names with limit greater than the number of initials", () => {
     expect(getInitials("John Doe", 5)).toEqual("JD")
   })
+
+  it("should keep an emoji whole", () => {
+    expect(getInitials("🦊 Fox")).toEqual("🦊F")
+    expect(getInitials("🦊🐻")).toEqual("🦊🐻")
+    expect(getInitials("🦊🐻 Den", 1)).toEqual("🦊")
+  })
+
+  it("should split words on any whitespace", () => {
+    expect(getInitials("John\tAdam\n Doe")).toEqual("JAD")
+  })
 })
 
 describe("joinAsSentence", () => {
