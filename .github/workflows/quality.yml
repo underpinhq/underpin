@@ -18,10 +18,10 @@ on:
         type: string
         default: |
           bun run check-types
-          bunx oxlint --deny-warnings .
+          bun-canary lint --no-script --max-warnings=0 .
           bunx oxfmt --check .
           bunx knip
-          bun run test
+          bun test --parallel
       bun-version:
         description: Bun version. Empty reads `packageManager` from package.json.
         type: string
@@ -30,6 +30,10 @@ on:
         description: File that holds the Bun version, such as `.bun-version`. Read only when `bun-version` is empty.
         type: string
         default: ""
+      bun-canary-version:
+        description: Exact Bun canary on npm, installed as `bun-canary` next to the stable Bun when a command names `bun-canary`, such as `bun-canary lint`. Empty installs none.
+        type: string
+        default: 1.4.5-canary.20261209.1
       node-version:
         description: Node.js version to install next to Bun. Empty installs none.
         type: string
@@ -94,6 +98,39 @@ jobs:
           bun-version: ${{ inputs.bun-version }}
           bun-version-file: ${{ inputs.bun-version-file }}
           no-cache: true
+
+      # Only the commands that name `bun-canary` run on the canary, such as `bun lint`, which no
+      # stable Bun has yet. The install and every other command stay on the stable Bun. npm
+      # keeps each canary at its exact version, and the step checks the tarball against the
+      # hash npm publishes for it.
+      - name: Setup Bun canary
+        if: inputs.bun-canary-version != '' && contains(inputs.commands, 'bun-canary')
+        env:
+          VERSION: ${{ inputs.bun-canary-version }}
+        run: |
+          case "$(uname -sm)" in
+            "Linux x86_64") package=bun-linux-x64 ;;
+            "Linux aarch64") package=bun-linux-aarch64 ;;
+            *) echo "::error::No Bun canary package for $(uname -sm)"; exit 1 ;;
+          esac
+          dir="$RUNNER_TEMP/bun-canary"
+          mkdir -p "$dir"
+          # shellcheck disable=SC2016 # the single quotes hold JavaScript, not shell
+          bun -e '
+            const [name, version, file] = process.argv.slice(1)
+            const response = await fetch(`https://registry.npmjs.org/@oven/${name}/${version}`)
+            if (!response.ok) throw new Error(`npm has no @oven/${name}@${version}: ${response.status}`)
+            const { dist } = await response.json()
+            const tarball = await (await fetch(dist.tarball)).arrayBuffer()
+            const hash = new Bun.CryptoHasher("sha512").update(tarball).digest("base64")
+            if (`sha512-${hash}` !== dist.integrity) throw new Error("The tarball does not match its npm hash")
+            await Bun.write(file, tarball)
+          ' "$package" "$VERSION" "$dir/bun.tgz"
+          tar -xzf "$dir/bun.tgz" -C "$dir" package/bin/bun
+          mv "$dir/package/bin/bun" "$dir/bun-canary"
+          rm -rf "$dir/package" "$dir/bun.tgz"
+          echo "$dir" >> "$GITHUB_PATH"
+          "$dir/bun-canary" --revision
 
       - name: Setup Node.js
         if: inputs.node-version != ''

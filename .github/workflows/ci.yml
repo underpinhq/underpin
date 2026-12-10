@@ -23,8 +23,10 @@ jobs:
     with:
       # `packages/ui` builds and checks its exports with Node.
       node-version: "24"
+      # The canary's `bun lint` reads `oxlint.config.ts` and finds what `bun run lint:check` finds.
+      # The script stays on oxlint for machines without the canary.
       commands: |
-        bun run lint:check
+        bun-canary lint --no-script --max-warnings=0 .
         bun run format:check
         bun run check-types
         bun run test
@@ -41,6 +43,7 @@ jobs:
         GREETING=hello
       commands: |
         test "$GREETING" = hello
+        bun-canary --revision | grep -q canary
         mkdir -p .fixture-cache && date > .fixture-cache/stamp
         bun -e 'const [row] = await Bun.sql`select 1 as ok`; if (row.ok !== 1) process.exit(1)'
 
