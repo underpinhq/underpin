@@ -1,5 +1,16 @@
 # @underpin/ui
 
+## 2.38.0
+
+### Minor Changes
+
+- `Field` and the text fields that take `counter` can put the character counter at the end of the label's line: pass `counter={{ limit: 60, placement: "label" }}`. `placement` defaults to `"below"`, the end of the line under the control, and the `rows` layout always uses it. The new `FieldCounterProps` and `FieldCounterPlacement` types describe the prop.
+
+### Patch Changes
+
+- `CommandMenuHint` lays out its content as a centred row, so a small `Badge` passed as an option's `hint` no longer makes its row taller. A plain text hint looks the same.
+- `RailBrand` keeps a 12px gap above a hairline that comes straight after it, matching the 12px above the brand. Before, a rail with no switcher or search under the brand drew the hairline flush against it. A rail with a `RailTop` or `RailSearch` under the brand looks the same.
+
 ## 2.37.0
 
 ### Minor Changes
