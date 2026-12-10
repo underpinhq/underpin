@@ -1,0 +1,209 @@
+{
+  "name": "@underpin/ui",
+  "version": "2.38.0",
+  "description": "React components on Base UI and Tailwind CSS v4: controls, overlays, forms, charts and the design tokens they share.",
+  "keywords": [
+    "base-ui",
+    "components",
+    "design-system",
+    "react",
+    "tailwind",
+    "ui"
+  ],
+  "homepage": "https://github.com/underpinhq/underpin/tree/main/packages/ui#readme",
+  "bugs": "https://github.com/underpinhq/underpin/issues",
+  "license": "MIT",
+  "author": {
+    "name": "Piotr Kulpinski",
+    "email": "piotr@kulpinski.pl",
+    "url": "https://kulpinski.pl"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/underpinhq/underpin.git",
+    "directory": "packages/ui"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    "./styles.css": "./src/styles.css",
+    "./tokens.css": "./src/tokens.css",
+    "./variants": {
+      "types": "./src/lib/variants.ts",
+      "default": "./src/lib/variants.ts"
+    },
+    "./classes": {
+      "types": "./src/lib/classes.ts",
+      "default": "./src/lib/classes.ts"
+    },
+    "./interactive": {
+      "types": "./src/lib/interactive.ts",
+      "default": "./src/lib/interactive.ts"
+    },
+    "./slot": {
+      "types": "./src/lib/slot.ts",
+      "default": "./src/lib/slot.ts"
+    },
+    "./tone": {
+      "types": "./src/lib/tone.ts",
+      "default": "./src/lib/tone.ts"
+    },
+    "./animation": {
+      "types": "./src/lib/animation.ts",
+      "default": "./src/lib/animation.ts"
+    },
+    "./icon": {
+      "types": "./src/lib/icon.tsx",
+      "default": "./src/lib/icon.tsx"
+    },
+    "./icons": {
+      "types": "./src/lib/icons.tsx",
+      "default": "./src/lib/icons.tsx"
+    },
+    "./day": {
+      "types": "./src/lib/day.ts",
+      "default": "./src/lib/day.ts"
+    },
+    "./shortcuts": {
+      "types": "./src/lib/shortcuts.ts",
+      "default": "./src/lib/shortcuts.ts"
+    },
+    "./media": {
+      "types": "./src/lib/media.ts",
+      "default": "./src/lib/media.ts"
+    },
+    "./view-transition": {
+      "types": "./src/lib/view-transition.ts",
+      "default": "./src/lib/view-transition.ts"
+    },
+    "./load-more": {
+      "types": "./src/lib/load-more.ts",
+      "default": "./src/lib/load-more.ts"
+    },
+    "./data-table-state": {
+      "types": "./src/lib/data-table-state.ts",
+      "default": "./src/lib/data-table-state.ts"
+    },
+    "./table-columns": {
+      "types": "./src/lib/table-columns.ts",
+      "default": "./src/lib/table-columns.ts"
+    },
+    "./data-table-search": {
+      "types": "./src/lib/data-table-search.ts",
+      "default": "./src/lib/data-table-search.ts"
+    },
+    "./time-series": {
+      "types": "./src/lib/time-series.ts",
+      "default": "./src/lib/time-series.ts"
+    },
+    "./chart-curve": {
+      "types": "./src/lib/chart-curve.ts",
+      "default": "./src/lib/chart-curve.ts"
+    },
+    "./otp": {
+      "types": "./src/lib/otp.ts",
+      "default": "./src/lib/otp.ts"
+    },
+    "./combobox-create": {
+      "types": "./src/lib/combobox-create.ts",
+      "default": "./src/lib/combobox-create.ts"
+    },
+    "./tokens": {
+      "types": "./src/tokens.ts",
+      "default": "./src/tokens.ts"
+    },
+    "./*": {
+      "types": "./src/components/*.tsx",
+      "default": "./src/components/*.tsx"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "directory": "dist"
+  },
+  "scripts": {
+    "build": "tsdown && underpin prepare-package",
+    "check-exports": "node scripts/check-exports.ts",
+    "check-next": "node scripts/check-next.ts",
+    "check-types": "tsc --noEmit",
+    "tokens": "bun scripts/tokens.ts",
+    "figma:sync": "bun scripts/figma-sync.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist-mono": "^5.3.0",
+    "@hugeicons/core-free-icons": "^4.4.0",
+    "@hugeicons/react": "^1.1.10",
+    "@tanstack/charts": "^1.5.0",
+    "@underpin/utils": "^3.8.2",
+    "cn": "^0.5.2",
+    "d3-shape": "^3.2.1",
+    "react-day-picker": "^10.0.2",
+    "react-hotkeys-hook": "^5.4.0",
+    "sonner": "^2.0.8",
+    "tailwind-variants": "^4.1.0"
+  },
+  "devDependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
+    "@happy-dom/global-registrator": "^21.0.4",
+    "@tanstack/react-form": "^1.33.6",
+    "@tanstack/react-router": "^1.170.46",
+    "@tanstack/react-table": "^9.3.1",
+    "@types/bun": "^1.4.5",
+    "@types/d3-shape": "3",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@underpin/config": "2.0.0",
+    "axe-core": "^4.14.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsdown": "^0.23.8",
+    "typescript": "^7.0.2",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@dnd-kit/core": ">=6",
+    "@dnd-kit/sortable": ">=10",
+    "@dnd-kit/utilities": ">=3",
+    "@tanstack/react-form": ">=1",
+    "@tanstack/react-router": ">=1",
+    "@tanstack/react-table": ">=9",
+    "react": ">=19",
+    "react-dom": ">=19",
+    "tailwindcss": ">=4",
+    "tailwindcss-animate": ">=1",
+    "zod": ">=4"
+  },
+  "peerDependenciesMeta": {
+    "@dnd-kit/core": {
+      "optional": true
+    },
+    "@dnd-kit/sortable": {
+      "optional": true
+    },
+    "@dnd-kit/utilities": {
+      "optional": true
+    },
+    "@tanstack/react-form": {
+      "optional": true
+    },
+    "@tanstack/react-router": {
+      "optional": true
+    },
+    "@tanstack/react-table": {
+      "optional": true
+    },
+    "zod": {
+      "optional": true
+    }
+  },
+  "_sideEffects": "The stylesheet is a real side effect: `false` let a bundler tree-shake away a consumer's `import \"@underpin/ui/styles.css\"` and ship an unstyled app."
+}
