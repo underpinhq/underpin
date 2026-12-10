@@ -8,7 +8,7 @@
   "scripts": {
     "build": "turbo run build",
     "check-types": "turbo run check-types",
-    "test": "bun test --isolate",
+    "test": "bun test --parallel",
     "lint": "oxlint --fix .",
     "lint:check": "oxlint --deny-warnings .",
     "format": "oxfmt --write .",
