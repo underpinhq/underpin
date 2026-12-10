@@ -294,7 +294,9 @@ a table where the frame has prose), and only as part of design work on that scre
   Details dialogs, reports or lists.
 - **Favicons** come from `Favicon` (`@underpin/ui/favicon`): bare at 16px in a row or menu
   item, bare at 20px beside a heading, and on a 28px `fill` tile in a table's identity cell or
-  a settings row, on a light plate in dark mode. The product passes the image's URL. The first
+  a settings row, on a light plate in dark mode. Where someone judges the icon itself (an upload
+  field, a review of a changed icon), `xl` draws it over a whole 40px tile with the 10px corners
+  of the library's other 40px tiles. The product passes the image's URL. The first
   letter of the site's name stands in while the icon loads. When it fails, the product's own
   glyph takes its place, or the letter stays.
   A site's own avatar beside its name in a switcher or a card is `EntityAvatar`.

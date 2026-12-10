@@ -164,6 +164,7 @@ describe("Favicon", () => {
       ["sm", "size-4", 16],
       ["md", "size-5", 20],
       ["lg", "size-7", 16],
+      ["xl", "size-10", 40],
     ] as const
 
     for (const [size, box, pixels] of sizes) {
@@ -195,6 +196,21 @@ describe("Favicon", () => {
 
     expect(findImage()?.className).toContain("size-4")
     expect(findImage()?.getAttribute("width")).toBe("16")
+
+    await view.unmount()
+  })
+
+  test("fills an xl tile with the image, clipped to its corners", async () => {
+    holdImagesLoading()
+    const { Favicon } = await import("./favicon")
+
+    const view = await render(<Favicon size="xl" src="https://icons.test/logo.png" name="Acme" />)
+
+    const image = findImage()
+    expect(image?.className).toContain("size-full")
+    expect(image?.className).toContain("rounded-[inherit]")
+    expect(image?.className).not.toContain("rounded-xs")
+    expect(document.querySelector("span")?.className).toContain("rounded-lg")
 
     await view.unmount()
   })

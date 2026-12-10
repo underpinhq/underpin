@@ -15,7 +15,8 @@ function formatFaviconLetter(name: string) {
   return letter.toUpperCase()
 }
 
-// Every size draws the icon at 16px or 20px, the sizes favicons ship at. The image's edge is an
+// `sm`, `md` and `lg` draw the icon at 16px or 20px, the sizes favicons ship at, and `xl` draws
+// it over its whole 40px tile, for a place where someone judges the icon itself. The image's edge is an
 // inset outline, so it shows only around an icon that loaded and never shrinks the box. In dark
 // mode the image sits on a plate in the ink's near white, because many icons are black on
 // nothing and would vanish on a dark fill.
@@ -50,11 +51,17 @@ const favicon = variants({
         image: "size-4",
         letter: "text-xs",
       },
+      // 40px tile the image fills, clipped to its corners: an upload field, a review of the icon.
+      xl: {
+        root: "size-10 rounded-lg bg-fill",
+        image: "size-full rounded-[inherit] object-cover",
+        letter: "text-sm",
+      },
     },
     /**
      * Draw the image over the whole box, clipped to its corners, for a logo made to fill its
      * square (an uploaded ad or product logo) rather than a 16px favicon. Changes only `lg`,
-     * where the image otherwise sits small in the middle of its tile.
+     * where the image otherwise sits small in the middle of its tile; `xl` always fills.
      */
     fill: {
       true: {},
@@ -77,7 +84,7 @@ const favicon = variants({
   },
 })
 
-const IMAGE_SIZES = { sm: 16, md: 20, lg: 16 } as const
+const IMAGE_SIZES = { sm: 16, md: 20, lg: 16, xl: 40 } as const
 
 /** The pixels of an `lg` image that fills its tile. */
 const FILLED_IMAGE_SIZE = 28
