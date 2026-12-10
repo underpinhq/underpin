@@ -184,7 +184,12 @@ describe("quality.yml", () => {
 
 describe("docker-image.yml", () => {
   describe("Pick cache scope", () => {
-    const env = { SCOPE: "api", DEFAULT_REF: "refs/heads/main" }
+    const env = {
+      SCOPE: "api",
+      CACHE_MODE: "max",
+      PULL_REQUEST_CACHE: "read",
+      DEFAULT_REF: "refs/heads/main",
+    }
 
     it("should read and write only the default branch's scope on a push to it", async () => {
       const result = await runStep("docker-image.yml", "Pick cache scope", {
@@ -193,10 +198,12 @@ describe("docker-image.yml", () => {
         GITHUB_REF: "refs/heads/main",
       })
 
-      expect(result.output).toBe("write=type=gha,scope=api\nread<<EOF\ntype=gha,scope=api\nEOF\n")
+      expect(result.output).toBe(
+        "write=type=gha,scope=api,mode=max\nread<<EOF\ntype=gha,scope=api\nEOF\n",
+      )
     })
 
-    it("should write a pull request only to the -pr scope", async () => {
+    it("should let a pull request read the cache without writing to it", async () => {
       const result = await runStep("docker-image.yml", "Pick cache scope", {
         ...env,
         GITHUB_EVENT_NAME: "pull_request",
@@ -204,21 +211,47 @@ describe("docker-image.yml", () => {
       })
 
       expect(result.output).toBe(
-        "write=type=gha,scope=api-pr\nread<<EOF\ntype=gha,scope=api\ntype=gha,scope=api-pr\nEOF\n",
+        "write=\nread<<EOF\ntype=gha,scope=api\ntype=gha,scope=api-pr\nEOF\n",
       )
+    })
+
+    it("should write a pull request only to the -pr scope when asked", async () => {
+      const result = await runStep("docker-image.yml", "Pick cache scope", {
+        ...env,
+        PULL_REQUEST_CACHE: "write",
+        GITHUB_EVENT_NAME: "pull_request",
+        GITHUB_REF: "refs/pull/1/merge",
+      })
+
+      expect(result.output).toBe(
+        "write=type=gha,scope=api-pr,mode=max\nread<<EOF\ntype=gha,scope=api\ntype=gha,scope=api-pr\nEOF\n",
+      )
+    })
+
+    it("should fail on a pull-request-cache that is not read or write", async () => {
+      const result = await runStep("docker-image.yml", "Pick cache scope", {
+        ...env,
+        PULL_REQUEST_CACHE: "yes",
+        GITHUB_EVENT_NAME: "pull_request",
+        GITHUB_REF: "refs/pull/1/merge",
+      })
+
+      expect(result.exitCode).toBe(1)
+      expect(result.output).toBe("")
     })
 
     it("should name the cache service on every entry when cache-url is set", async () => {
       const result = await runStep("docker-image.yml", "Pick cache scope", {
         ...env,
         CACHE_URL: "https://cache.avrea.com/",
+        PULL_REQUEST_CACHE: "write",
         GITHUB_EVENT_NAME: "pull_request",
         GITHUB_REF: "refs/pull/1/merge",
       })
       const gha = "type=gha,url_v2=https://cache.avrea.com/"
 
       expect(result.output).toBe(
-        `write=${gha},scope=api-pr\nread<<EOF\n${gha},scope=api\n${gha},scope=api-pr\nEOF\n`,
+        `write=${gha},scope=api-pr,mode=max\nread<<EOF\n${gha},scope=api\n${gha},scope=api-pr\nEOF\n`,
       )
     })
   })
