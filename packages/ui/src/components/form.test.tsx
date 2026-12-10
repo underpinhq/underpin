@@ -478,6 +478,60 @@ describe("OtpField", () => {
     },
   )
 
+  test.each([
+    ["stack", true],
+    ["rows", false],
+  ] as const)(
+    "a %s field with placement label draws the counter on the label line: %s",
+    async (layout, onLabelLine) => {
+      const { Form, useAppForm } = await loadForm()
+
+      function Checkout() {
+        const form = useAppForm({ defaultValues: { tagline: "Figma" } })
+
+        return (
+          <Form form={form}>
+            <form.AppField name="tagline">
+              {field => (
+                <field.TextField
+                  label="Tagline"
+                  description="Shown under the name."
+                  layout={layout}
+                  trailing={<span id="trailing">Optional</span>}
+                  counter={{ limit: 10, placement: "label" }}
+                />
+              )}
+            </form.AppField>
+          </Form>
+        )
+      }
+
+      const view = await render(<Checkout />)
+
+      const input = document.querySelector("input") as HTMLInputElement
+      const label = document.querySelector("label") as HTMLLabelElement
+      const counter = document.querySelector("[data-tone]") as HTMLElement
+      const trailing = document.getElementById("trailing") as HTMLElement
+      expect(document.querySelectorAll("[data-tone]")).toHaveLength(1)
+      expect(label.parentElement?.contains(counter)).toBe(onLabelLine)
+      // On the label line the counter comes before `trailing`, and nothing counts under the control.
+      expect(!!(counter.compareDocumentPosition(trailing) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(
+        onLabelLine,
+      )
+      expect(!!(input.compareDocumentPosition(counter) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(
+        !onLabelLine,
+      )
+      expect(readDescription(input)).toBe("Shown under the name. 5 / 105 of 10 characters")
+      expect(await listAxeViolations()).toEqual([])
+
+      await typeInto(input, "Figma alternatives")
+      expect(document.querySelector("output")?.textContent).toBe("8 characters over the limit")
+      expect(counter.getAttribute("data-tone")).toBe("danger")
+
+      await view.unmount()
+    },
+  )
+
   test("a field keeps the caller's own aria-describedby beside its own ids", async () => {
     const { Form, useAppForm } = await loadForm()
 

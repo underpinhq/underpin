@@ -325,6 +325,8 @@ a table where the frame has prose), and only as part of design work on that scre
   line under it with "39 / 60" in 12px tabular figures, muted, turning to the warning ink at 90%
   of the limit and the danger ink past it. Typing past the limit is allowed; the form's
   validation decides whether it saves. `counter` on `TextField` and `TextareaField` draws it.
+  With `placement: "label"` a `stack` field puts it at the end of the label's line instead (the
+  Figma `Field`'s `Trailing` slot), so the hint under the control keeps the full width.
 - **Card footers** are a fixed band: hairline above, one `text-xs/5` line, the Details link at
   the start and any note at the end. In loading, error and empty states the band keeps its
   height (the Details link is laid out but invisible).
