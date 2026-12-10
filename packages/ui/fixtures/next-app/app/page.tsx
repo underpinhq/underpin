@@ -1,4 +1,5 @@
 import { AuthCard } from "@underpin/ui/auth-card"
+import { Avatar, AvatarGroup } from "@underpin/ui/avatar"
 import { Badge } from "@underpin/ui/badge"
 import { BarList } from "@underpin/ui/bar-list"
 import { BreakdownCard } from "@underpin/ui/breakdown-card"
@@ -12,11 +13,9 @@ import { CoverImageField } from "@underpin/ui/cover-image-field"
 import { DangerZoneCard } from "@underpin/ui/danger-zone-card"
 import { DetailRow } from "@underpin/ui/detail-row"
 import { EmptyState } from "@underpin/ui/empty-state"
-import { EntityAvatar } from "@underpin/ui/entity-avatar"
 import { ErrorState } from "@underpin/ui/error-state"
 import { FactList, FactsCard } from "@underpin/ui/facts-card"
 import { Favicon } from "@underpin/ui/favicon"
-import { FaviconStack } from "@underpin/ui/favicon-stack"
 import { FormSection } from "@underpin/ui/form-section"
 import { FormattedNumber } from "@underpin/ui/formatted-number"
 import { Heading } from "@underpin/ui/heading"
@@ -106,10 +105,13 @@ export default function Home() {
       </DangerZoneCard>
       <FactsCard title="Facts marker" facts={[["Plan", "Pro"]]} />
       <FactList variant="plain" facts={[["Plain facts marker", "Pro"]]} />
-      <EntityAvatar name="Server Render" />
+      <Avatar name="Server Render" />
+      <AvatarGroup label="Avatar group marker">
+        <Avatar name="Ada Lovelace" />
+        <Avatar name="Grace Hopper" />
+      </AvatarGroup>
       <Favicon src="/favicon.ico" name="example.com" size="lg" label="Favicon marker" />
       <Favicon src={LOADED_ICON} name="example.com" />
-      <FaviconStack items={[{ name: "example.com" }]} total={3} label="Favicon stack marker" />
       <SearchPreview site="Example" url="https://example.com/a" title="Search preview marker" />
       <MediaTile src={LOADED_ICON} caption="Media tile marker" cover provider="YouTube" />
       <MediaAddTile label="Media add tile marker" />

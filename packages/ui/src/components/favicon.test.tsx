@@ -161,10 +161,10 @@ describe("Favicon", () => {
     const { Favicon } = await import("./favicon")
 
     const sizes = [
-      ["sm", "size-4", 16],
-      ["md", "size-5", 20],
+      ["xs", "size-4", 16],
+      ["sm", "size-5", 20],
       ["lg", "size-7", 16],
-      ["xl", "size-10", 40],
+      ["2xl", "size-10", 40],
     ] as const
 
     for (const [size, box, pixels] of sizes) {
@@ -179,32 +179,11 @@ describe("Favicon", () => {
     }
   })
 
-  test("fills an lg tile with the image when asked", async () => {
+  test("fills a 2xl tile with the image, clipped to its corners", async () => {
     holdImagesLoading()
     const { Favicon } = await import("./favicon")
 
-    const view = await render(
-      <Favicon size="lg" fill src="https://icons.test/logo.png" name="Acme" />,
-    )
-
-    const image = findImage()
-    expect(image?.className).toContain("size-full")
-    expect(image?.className).toContain("object-cover")
-    expect(image?.getAttribute("width")).toBe("28")
-
-    await view.rerender(<Favicon size="lg" src="https://icons.test/logo.png" name="Acme" />)
-
-    expect(findImage()?.className).toContain("size-4")
-    expect(findImage()?.getAttribute("width")).toBe("16")
-
-    await view.unmount()
-  })
-
-  test("fills an xl tile with the image, clipped to its corners", async () => {
-    holdImagesLoading()
-    const { Favicon } = await import("./favicon")
-
-    const view = await render(<Favicon size="xl" src="https://icons.test/logo.png" name="Acme" />)
+    const view = await render(<Favicon size="2xl" src="https://icons.test/logo.png" name="Acme" />)
 
     const image = findImage()
     expect(image?.className).toContain("size-full")

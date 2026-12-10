@@ -32,7 +32,7 @@ describe("@underpin/ui exports", () => {
     const { SectionHeader } = await import("./components/section-header")
     const { EmptyState } = await import("./components/empty-state")
     const { Callout } = await import("./components/callout")
-    const { EntityAvatar } = await import("./components/entity-avatar")
+    const { Avatar, AvatarGroup } = await import("./components/avatar")
     const { Toaster } = await import("./components/toaster")
 
     const components = [
@@ -42,7 +42,8 @@ describe("@underpin/ui exports", () => {
       SectionHeader,
       EmptyState,
       Callout,
-      EntityAvatar,
+      Avatar,
+      AvatarGroup,
       Toaster,
     ]
 

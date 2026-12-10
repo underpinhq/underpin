@@ -74,7 +74,7 @@ export function SearchPreview({
   return (
     <div className={styles.root({ className })} {...props}>
       <div className={styles.site()}>
-        <Favicon src={favicon} name={site} size="md" />
+        <Favicon src={favicon} name={site} size="sm" />
 
         <div className={styles.siteText()}>
           <span className={styles.siteName()}>{site}</span>
