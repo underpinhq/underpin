@@ -36,12 +36,14 @@ jobs:
     with:
       postgres-image: postgres:17-alpine
       cache-path: .fixture-cache
+      fetch-depth: 0
       env: |
         # A comment line is skipped.
         GREETING=hello
       commands: |
         test "$GREETING" = hello
         bun-canary --revision | grep -q canary
+        test "$(git rev-list --count HEAD)" -gt 1
         mkdir -p .fixture-cache && date > .fixture-cache/stamp
         bun -e 'const [row] = await Bun.sql`select 1 as ok`; if (row.ok !== 1) process.exit(1)'
 
