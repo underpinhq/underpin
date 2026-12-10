@@ -37,57 +37,29 @@ describe("FactsCard", () => {
     await view.unmount()
   })
 
-  test("closes with the record's ID, with copy, and its stamps", async () => {
-    const { FactsCard } = await import("./facts-card")
+  test("a plain `FactList` lists a record's rows with no card, the ID truncating with copy", async () => {
+    const { CopyFact, FactList } = await import("./facts-card")
 
     const view = await render(
-      <FactsCard
-        title="Details"
-        facts={[["Plan", "Pro"]]}
-        record={{
-          id: "usr_123",
-          createdAt: "2026-01-02T03:04:05.000Z",
-          updatedAt: new Date("2026-03-04T05:06:07.000Z"),
-          updatedLabel: "Changed",
-        }}
-        time={{ locale: "en-US", timeZone: "UTC" }}
-      />,
-    )
-
-    expect(document.querySelectorAll("dl")).toHaveLength(2)
-    const rows = readRows()
-    expect(rows.map(([label]) => label)).toEqual(["Plan", "ID", "Created", "Changed"])
-    expect(rows[1]?.[1]).toBe("usr_123")
-    expect(rows[2]?.[1]).toContain("ago")
-    const times = [...document.querySelectorAll("time")].map(time => time.getAttribute("datetime"))
-    expect(times).toEqual(["2026-01-02T03:04:05.000Z", "2026-03-04T05:06:07.000Z"])
-    expect(document.querySelector(".font-mono")?.textContent).toBe("usr_123")
-    expect(document.querySelector("button")).not.toBeNull()
-    expect(await listAxeViolations()).toEqual([])
-
-    await view.unmount()
-  })
-
-  test("renders the stamps through `renderTime` when given", async () => {
-    const { FactsCard } = await import("./facts-card")
-
-    const view = await render(
-      <FactsCard
-        title="Details"
-        record={{
-          id: "usr_123",
-          createdAt: "2026-01-02T03:04:05.000Z",
-          updatedAt: "2026-03-04T05:06:07.000Z",
-        }}
-        renderTime={date => <span>{date.toISOString().slice(0, 10)}</span>}
+      <FactList
+        variant="plain"
+        facts={[
+          ["ID", <CopyFact key="id" value="ad_123" />],
+          ["Submitted", "Dec 3, 2026"],
+          ["Updated", null],
+        ]}
       />,
     )
 
     expect(readRows()).toEqual([
-      ["ID", "usr_123"],
-      ["Created", "2026-01-02"],
-      ["Updated", "2026-03-04"],
+      ["ID", "ad_123"],
+      ["Submitted", "Dec 3, 2026"],
+      ["Updated", "–"],
     ])
+    expect(document.querySelector("dl")?.dataset.variant).toBe("plain")
+    expect(document.querySelector(".font-mono")?.classList.contains("truncate")).toBe(true)
+    expect(document.querySelector("button")).not.toBeNull()
+    expect(await listAxeViolations()).toEqual([])
 
     await view.unmount()
   })

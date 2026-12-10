@@ -14,7 +14,7 @@ import { DetailRow } from "@underpin/ui/detail-row"
 import { EmptyState } from "@underpin/ui/empty-state"
 import { EntityAvatar } from "@underpin/ui/entity-avatar"
 import { ErrorState } from "@underpin/ui/error-state"
-import { FactsCard } from "@underpin/ui/facts-card"
+import { FactList, FactsCard } from "@underpin/ui/facts-card"
 import { Favicon } from "@underpin/ui/favicon"
 import { FaviconStack } from "@underpin/ui/favicon-stack"
 import { FormSection } from "@underpin/ui/form-section"
@@ -105,6 +105,7 @@ export default function Home() {
         <p>Danger row</p>
       </DangerZoneCard>
       <FactsCard title="Facts marker" facts={[["Plan", "Pro"]]} />
+      <FactList variant="plain" facts={[["Plain facts marker", "Pro"]]} />
       <EntityAvatar name="Server Render" />
       <Favicon src="/favicon.ico" name="example.com" size="lg" label="Favicon marker" />
       <Favicon src={LOADED_ICON} name="example.com" />

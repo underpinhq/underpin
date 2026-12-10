@@ -341,8 +341,12 @@ a table where the frame has prose), and only as part of design work on that scre
 - **Detail pages** put the record's main lists on the left and a 360px side column on the
   right, from `lg` up. The side column is a stack of `FactsCard`s (`@underpin/ui/facts-card`):
   compact label and value rows, a missing value as a dash, and a machine value in `CopyFact`
-  (mono, with copy). Pass `record` to close the card with the ID, Created and Updated, the
-  two stamps through `RelativeTime`.
+  (mono, with copy). The record's ID, Created and Updated close the side column, under its
+  last card, as a `FactList` with `variant="plain"`: plain rows with no card around them, inset
+  to line up with the cards' content. The ID is a `CopyFact`, Created reads as a date
+  (`RelativeTime` with `reading="date"`) and Updated as how long ago (`RelativeTime`), both
+  with the full moment on hover. A product with its own clocks puts its own stamps in those
+  rows.
 - **Timestamps** that must stay short on the page use `RelativeTime` from
   `@underpin/ui/relative-time`: the short reading in a `<time>`, the exact moment on hover. The
   hover is one line with the full date, or how long ago above one row per clock (a mono badge
