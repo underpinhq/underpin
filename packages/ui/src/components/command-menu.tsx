@@ -383,11 +383,17 @@ function CommandMenuItem({
   )
 }
 
-/** Muted text at a row's end, such as a type or a count. */
+/**
+ * Muted text at a row's end, such as a type or a count. A flex row, so a small node in it (a
+ * badge) centres on the row instead of sitting on the text's baseline and growing the row.
+ */
 function CommandMenuHint({ className, ...props }: CommandMenuHintProps) {
   return (
     <span
-      className={cn("shrink-0 truncate pl-4 text-ink-muted tabular-nums", className)}
+      className={cn(
+        "flex shrink-0 items-center gap-1 truncate pl-4 text-ink-muted tabular-nums",
+        className,
+      )}
       {...props}
     />
   )
