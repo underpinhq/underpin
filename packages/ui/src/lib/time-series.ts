@@ -1,3 +1,4 @@
+import { sumBy } from "@underpin/utils"
 /**
  * The arithmetic behind `TimeSeriesChart`: its point and note shapes, round grid lines, evenly
  * spaced date ticks, and notes folded onto the buckets that hold them. Pure, so it is tested
@@ -88,7 +89,7 @@ export function countPartialStart(data: Pick<TimeSeriesPoint, "partial">[]): num
 
 /** The sum of one series over the range, for the legend; a point without the key counts as zero. */
 export function seriesTotal(data: TimeSeriesPoint[], key: string): number {
-  return data.reduce((sum, point) => sum + (point.values?.[key] ?? 0), 0)
+  return sumBy(data, point => point.values?.[key] ?? 0)
 }
 
 /** Plainest tick steps, tried first: one of these times a power of ten. */

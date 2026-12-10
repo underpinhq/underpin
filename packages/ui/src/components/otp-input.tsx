@@ -1,5 +1,6 @@
 "use client"
 
+import { sum } from "@underpin/utils"
 import {
   type ChangeEvent,
   type ClipboardEvent,
@@ -308,7 +309,7 @@ function OtpInput({
       />
       <div aria-hidden className={classes.slots()}>
         {runs.map((count, groupIndex) => {
-          const first = runs.slice(0, groupIndex).reduce((sum, run) => sum + run, 0)
+          const first = sum(runs.slice(0, groupIndex))
 
           return [
             groupIndex > 0 && <span key={`separator-${first}`} className={classes.separator()} />,

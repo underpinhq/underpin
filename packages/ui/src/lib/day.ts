@@ -1,3 +1,4 @@
+import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "@underpin/utils"
 import { isDevelopment } from "./env"
 import { assertInstant, DAY_KEY } from "./instant"
 import { dateFormat, numberFormat, relativeFormat } from "./intl"
@@ -72,11 +73,6 @@ export interface ZonedStamp {
   /** The time on that clock: "04:58:20 PM", or "16:58:20" on a 24-hour clock. */
   clock: string
 }
-
-const SECOND_MS = 1000
-const MINUTE_MS = 60 * SECOND_MS
-const HOUR_MS = 60 * MINUTE_MS
-const DAY_MS = 24 * HOUR_MS
 
 /** Closer to now than this reads as now, since "0 seconds ago" reads as a glitch. */
 const NOW_MS = 10 * SECOND_MS

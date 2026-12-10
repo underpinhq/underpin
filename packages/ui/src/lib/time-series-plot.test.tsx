@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, test } from "bun:test"
+import { HOUR_MS } from "@underpin/utils"
 import { registerDom, render } from "../test-dom"
 import type { TimeSeriesChartProps } from "./time-series-plot"
 
 registerDom()
 
-const HOUR_MS = 3_600_000
 const MIDNIGHT = new Date("2026-12-06T00:00:00Z")
 
 /** The chart's props, with every reading formatted plainly: a tick reads as its UTC hour. */

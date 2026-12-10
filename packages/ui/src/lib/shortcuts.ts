@@ -1,5 +1,6 @@
 "use client"
 
+import { ucFirst, uniq } from "@underpin/utils"
 import { useEffect, useRef, useSyncExternalStore } from "react"
 import { useHotkeys } from "react-hotkeys-hook"
 
@@ -238,7 +239,7 @@ export function useShortcuts(shortcuts: Shortcut[]) {
     activeRef.current = active
   })
 
-  const hotkeys = [...new Set(active.map(shortcut => toHotkey(shortcut.keys)))].join(",")
+  const hotkeys = uniq(active.map(shortcut => toHotkey(shortcut.keys))).join(",")
 
   useHotkeys(
     hotkeys,
@@ -408,17 +409,13 @@ function parseKeys(keys: string): ParsedKeys {
   return { modifiers, key }
 }
 
-function formatKeyName(key: string) {
-  return `${key.charAt(0).toUpperCase()}${key.slice(1)}`
-}
-
 /** A key string as badge parts: the modifiers in Apple order, then the key. Platform injectable for tests. */
 export function formatKeys(keys: string, mac = readIsMac()): string[] {
   const { modifiers, key } = parseKeys(keys)
 
   return [
     ...modifiers.map(modifier => MODIFIERS[modifier]?.[mac ? 0 : 1] ?? modifier),
-    KEY_LABELS[key] ?? formatKeyName(key),
+    KEY_LABELS[key] ?? ucFirst(key),
   ]
 }
 
@@ -431,7 +428,7 @@ export function formatSpokenKeys(keys: string, mac = readIsMac()) {
 
   return [
     ...modifiers.map(modifier => SPOKEN_MODIFIERS[modifier]?.[mac ? 0 : 1] ?? modifier),
-    SPOKEN_KEYS[key] ?? formatKeyName(key),
+    SPOKEN_KEYS[key] ?? ucFirst(key),
   ].join(" ")
 }
 
@@ -445,6 +442,6 @@ export function formatAriaKeys(keys: string, mac = readIsMac()) {
 
   return [
     ...modifiers.map(modifier => ARIA_MODIFIERS[modifier]?.[mac ? 0 : 1] ?? modifier),
-    ARIA_KEYS[key] ?? formatKeyName(key),
+    ARIA_KEYS[key] ?? ucFirst(key),
   ].join("+")
 }

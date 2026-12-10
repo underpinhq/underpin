@@ -1,3 +1,4 @@
+import { uniq } from "@underpin/utils"
 /*
  * The stylesheet's colour tokens read as data, for the places that cannot run CSS: an email, an
  * Open Graph image, a JSON config. `tokens.css` stays the only place a colour is written.
@@ -167,7 +168,7 @@ export function readColorNames(css: string) {
   const names = [...stripComments(css).matchAll(/--((?:color-[a-z0-9-]+)|(?:gray-\d+)):/g)].map(
     match => match[1] ?? "",
   )
-  return [...new Set(names)]
+  return uniq(names)
 }
 
 /**
