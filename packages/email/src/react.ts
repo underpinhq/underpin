@@ -1,5 +1,7 @@
+// `react-email` re-exports `render` from this package. Its root also loads its components and
+// CLI, which took about 190 ms per import against 20 ms for `@react-email/render` alone.
+import { render } from "@react-email/render"
 import type { ReactElement } from "react"
-import { render } from "react-email"
 import {
   createMailer,
   getSentResult,
