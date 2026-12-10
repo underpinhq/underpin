@@ -464,6 +464,8 @@ Run `underpin <command> --help` for details. Run `underpin publish --dry-run` to
 Two reusable workflows run a Bun repository's pull request checks, so each repository keeps only its own commands and Dockerfiles.
 
 - `quality.yml` checks out the repository, installs Bun (and Node.js when asked) and the dependencies, then runs each line of `commands` with `bash`. Every command runs even after one fails, the job fails when any did, and the run's summary page lists each command's result. A command is one line: a trailing `\` does not join it to the next. Put a longer command in a `package.json` script.
+
+  A command that starts with `bun-canary` runs on a pinned Bun canary, installed next to the stable Bun that runs the install and every other command. The canary has `bun lint`, which runs your `oxlint.config.ts` faster than oxlint. Run it as `bun-canary lint --no-script --max-warnings=0 .`: `--no-script` skips a `lint` script in `package.json`, and `--max-warnings=0` fails on a warning, as `oxlint --deny-warnings` does. Compare its findings with oxlint's once before you switch: it also runs some React Compiler rules that oxlint does not. With a type-aware config, the pinned canary is slow at exactly 4 threads: on a 4-vCPU runner, pass `--threads=2`. `bun test --parallel` needs no canary.
 - `docker-image.yml` builds a Dockerfile without pushing the image. Its layers go to the GitHub Actions cache: a pull request reads the default branch's scope and its own `<scope>-pr`, and writes nothing unless `pull-request-cache` is `write`, which writes only `<scope>-pr`. So a pull request never writes a layer the deploy reads. A push to the default branch reads and writes only `<scope>`. Exporting the layers a change rebuilt took 85–93 s of a 126–135 s build in two monorepos, which is why a pull request skips it by default. A check that must run against the image's own install, such as `underpin-checks imports` from `@underpin/checks`, stays in the Dockerfile as a `RUN` step, where it fails this build.
 
 ### Pinning and permissions
@@ -490,8 +492,9 @@ Both workflows need `contents: read` and nothing else: the Actions cache uses th
 
 | Input | Default | Use |
 | --- | --- | --- |
-| `commands` | type check, oxlint, oxfmt, Knip, tests | One command per line. A blank line or a `#` line is skipped |
+| `commands` | type check, `bun-canary lint`, oxfmt, Knip, `bun test --parallel` | One command per line. A blank line or a `#` line is skipped |
 | `bun-version`, `bun-version-file` | `packageManager` in `package.json` | The Bun version. The file is read only when `bun-version` is empty |
+| `bun-canary-version` | `1.4.5-canary.20261209.1` | An exact Bun canary from npm, installed as `bun-canary` when a command names it. Empty installs none |
 | `node-version` | none | Installs Node.js next to Bun |
 | `install-command` | `bun install --frozen-lockfile` | Retried three times |
 | `env` | none | `NAME=value` lines for every command. Plain values only: inputs are never masked |
@@ -534,7 +537,7 @@ jobs:
       timeout-minutes: 10
       commands: |
         bun run check-types
-        bunx oxlint --deny-warnings .
+        bun-canary lint --no-script --max-warnings=0 .
         bunx oxfmt --check .
         bun run lint:checks
         bun run lint:sql
@@ -591,13 +594,13 @@ jobs:
       timeout-minutes: 10
       commands: |
         bun run check-types
-        bunx oxlint --deny-warnings .
+        bun-canary lint --no-script --max-warnings=0 .
         bunx oxfmt --check .
         bun run lint:checks
         bun run lint:components
         bun run lint:knip
         bun run --cwd apps/edge bundle
-        bun run test
+        bun test --parallel
 ```
 
 Each repository keeps its own scripts, so a check the shared tools do not cover stays a line of its own. `lint:checks` above is a script that runs `underpin-checks all`, with `@underpin/checks` in `devDependencies`. Call a tool through `bun run` or a package it installs. A bare `bunx <name>` of a tool the repository does not install downloads the npm package with that exact name, which may not be the tool's.

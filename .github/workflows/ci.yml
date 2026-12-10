@@ -41,6 +41,7 @@ jobs:
         GREETING=hello
       commands: |
         test "$GREETING" = hello
+        bun-canary --revision | grep -q canary
         mkdir -p .fixture-cache && date > .fixture-cache/stamp
         bun -e 'const [row] = await Bun.sql`select 1 as ok`; if (row.ok !== 1) process.exit(1)'
 
