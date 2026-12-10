@@ -1,5 +1,11 @@
 # @underpin/email
 
+## 0.17.1
+
+### Patch Changes
+
+- `@underpin/email/react` imports `render` from `@react-email/render` instead of the `react-email` root, which also loads its components and CLI. Importing `@underpin/email/react` now takes about 18 ms instead of 190 ms, which every test file that loads it pays under `bun test --isolate` or `--parallel`. `@react-email/render` is now a dependency, so nothing changes in your install. ([705265b](https://github.com/underpinhq/underpin/commit/705265b0fb568a453d1f7138d65d3f1d1dca2617))
+
 ## 0.17.0
 
 ### Minor Changes
