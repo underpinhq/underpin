@@ -238,7 +238,7 @@ function CommandMenuDialog({
         aria-label={label}
         // A popup's surface rather than a dialog's: the menu is a dropdown with a search line. The
         // `sm:` prefix leaves the phone's sheet, which opens under `sm`, with its own.
-        className="flex flex-col overflow-hidden sm:max-w-110 sm:border-edge-float sm:bg-overlay sm:shadow-popup"
+        className="flex flex-col overflow-hidden sm:max-w-140 sm:border-edge-float sm:bg-overlay sm:shadow-popup"
       >
         <CommandMenuContext value={{ close: () => onOpenChange(false), renderLink }}>
           <AutocompletePrimitive.Root
@@ -271,7 +271,7 @@ function CommandMenuInput({
   ...props
 }: CommandMenuInputProps) {
   return (
-    <div className="flex shrink-0 items-center gap-2 border-b px-3 text-ink-muted">
+    <div className="flex shrink-0 items-center gap-2.5 border-b px-5 text-ink-muted">
       {loading ? (
         <LoadingIcon aria-hidden className="size-4 shrink-0 animate-spin" />
       ) : (
@@ -281,7 +281,7 @@ function CommandMenuInput({
         // No focus ring, as in `ComboboxSearch`: the focus stays here while the menu is open and
         // the keys move the highlight from here, so a ring would mark nothing.
         className={cn(
-          "h-11 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted",
+          "h-12 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted",
           className,
         )}
         {...props}
@@ -302,7 +302,7 @@ function CommandMenuList({ className, ...props }: AutocompletePrimitive.List.Pro
   return (
     <AutocompletePrimitive.List
       className={cn(
-        "flex max-h-[min(24rem,60dvh)] scroll-py-1 flex-col gap-1 overflow-y-auto overscroll-contain p-1 empty:p-0",
+        "flex max-h-[min(24rem,60dvh)] scroll-py-2 flex-col gap-1 overflow-y-auto overscroll-contain p-2 empty:p-0",
         className,
       )}
       {...props}
@@ -319,7 +319,7 @@ function CommandMenuGroup(props: AutocompletePrimitive.Group.Props) {
 function CommandMenuGroupLabel({ className, ...props }: AutocompletePrimitive.GroupLabel.Props) {
   return (
     <AutocompletePrimitive.GroupLabel
-      className={cn(popupGroupLabelClasses, className)}
+      className={cn(popupGroupLabelClasses, "px-3 pt-2.5 pb-1.5", className)}
       {...props}
     />
   )
@@ -331,7 +331,7 @@ function CommandMenuCollection(props: AutocompletePrimitive.Collection.Props) {
 }
 
 /**
- * One row, 30px: the `prefix` glyph, the label (`children`), a quieter `detail`, then the
+ * One row, 32px: the `prefix` glyph, the label (`children`), a quieter `detail`, then the
  * `suffix`. A row with an `href` is a link through the menu's `renderLink`; any row closes the
  * menu once picked, after its own `onClick`. `disabled` fades it, and Enter there does nothing.
  */
@@ -357,7 +357,7 @@ function CommandMenuItem({
       // The arrows move through the rows, so Tab leaves the search line instead of walking them.
       tabIndex={-1}
       // Merged outside `variants`, which cannot take Base UI's state-function `className`.
-      className={cn(popupItemClasses, "w-full scroll-my-1 gap-2 px-2", className)}
+      className={cn(popupItemClasses, "w-full scroll-my-2 gap-2.5 px-3 py-2", className)}
       // Enter clicks the highlighted row, so a link opens through the router's own handler.
       onClick={event => {
         onClick?.(event)
@@ -371,7 +371,7 @@ function CommandMenuItem({
           {prefix}
         </span>
       )}
-      <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
+      <span className="flex min-w-0 flex-1 items-baseline gap-2">
         <span className="min-w-0 truncate">{children}</span>
         {/* The detail gives way first: it shrinks a hundred times faster than the label. */}
         {detail != null && (
@@ -402,7 +402,7 @@ function CommandMenuShortcut({ keys }: CommandMenuShortcutProps) {
 function CommandMenuEmpty({ className, ...props }: AutocompletePrimitive.Empty.Props) {
   return (
     <AutocompletePrimitive.Empty
-      className={cn(popupEmptyClasses, "px-4 py-5 text-center", className)}
+      className={cn(popupEmptyClasses, "px-4 py-8 text-center", className)}
       {...props}
     />
   )
@@ -413,7 +413,10 @@ function CommandMenuFooter({ labels: labelsProp, className, ...props }: CommandM
   const labels = { ...COMMAND_MENU_LABELS, ...labelsProp }
 
   return (
-    <ComboboxFooter className={cn("pointer-coarse:hidden", className)} {...props}>
+    <ComboboxFooter
+      className={cn("gap-x-4 px-5 py-2.5 pointer-coarse:hidden", className)}
+      {...props}
+    >
       <ComboboxKeyHint keys={["↑", "↓"]}>{labels.navigate}</ComboboxKeyHint>
       <ComboboxKeyHint keys="↵">{labels.open}</ComboboxKeyHint>
       <ComboboxKeyHint keys="Esc" className="ml-auto">

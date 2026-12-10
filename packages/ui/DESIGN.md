@@ -226,10 +226,12 @@ a table where the frame has prose), and only as part of design work on that scre
   each one's area; the first page never steps, and neither does the phone drawer, which
   closes as the page changes. One Shell per document: its rail's transition name is unique.
 - **Command menu**: `CommandMenu` is the dialog `RailSearch` and ⌘K open: a dropdown menu with a
-  search line, the "Command menu" component in Underpin UI. It is 440px wide, pinned near the
+  search line, the "Command menu" component in Underpin UI. It is 560px wide, pinned near the
   top, and wears a popup's surface (the float edge, the overlay fill, `shadow-popup`) with a
-  dialog's 14px corners. A 44px borderless search line (a spinner in place of the search glyph
-  while results load) sits over groups of 30px rows under muted headings, 4px apart. Each row is a
+  dialog's 14px corners. A 48px borderless search line (a spinner in place of the search glyph
+  while results load) sits over groups of 32px rows under muted headings, 4px apart. The search
+  glyph, the row glyphs, the headings and the footer hints share one 20px inset, and the query
+  starts where the row labels do. Each row is a
   16px glyph (a 20px avatar or favicon overhangs its column evenly), the label, an optional
   detail in muted ink at 70%, then a hint or a shortcut. A disabled row fades to half strength.
   The first row stays highlighted as the query changes, so Enter opens something. A plain
