@@ -246,6 +246,38 @@ describe("CommandMenu", () => {
     await loaded.view.unmount()
   })
 
+  test("says the search failed in the empty line's place, and hides the results", async () => {
+    const results: CommandMenuOptionGroup[] = [
+      { id: "tools", label: "Tools", items: [{ id: "figma", label: "Figma" }] },
+    ]
+    const failed = await renderMenu({ groups: [], query: "next", results, error: true })
+
+    const status = document.querySelector('[role="status"]')
+    expect(readRows()).toEqual([])
+    expect(status?.textContent).toStartWith("Search failed. Try again.")
+    expect(status?.getAttribute("aria-live")).toBe("polite")
+    await failed.view.unmount()
+
+    const custom = await renderMenu({
+      groups: [],
+      query: "next",
+      error: "Sign in again to search.",
+      labels: { error: "Unused" },
+    })
+    expect(document.querySelector('[role="status"]')?.textContent).toStartWith(
+      "Sign in again to search.",
+    )
+    await custom.view.unmount()
+
+    const retrying = await renderMenu({ groups: [], query: "next", error: true, loading: true })
+    expect(document.querySelector('[role="status"]')?.textContent).toStartWith("Searching…")
+    await retrying.view.unmount()
+
+    const matched = await renderMenu({ query: "categories", error: true })
+    expect(readRows()).toEqual(["Go to categories"])
+    await matched.view.unmount()
+  })
+
   test("composes from its parts, with a row the data cannot describe", async () => {
     const {
       CommandMenuCollection,

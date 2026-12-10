@@ -34,12 +34,21 @@ export interface CommandMenuLabels {
   empty: string | ((query: string) => string)
   /** Shown while `loading` and nothing has arrived yet. */
   loading: string
+  /** Shown when `error` is `true`: the search behind `results` failed. */
+  error: string
   close: string
   /** The footer's hints. */
   navigate: string
   open: string
   /** The section the opening shortcut is listed under in the shortcuts dialog. */
   shortcutGroup: string
+}
+
+/** What the empty line reads from. */
+interface EmptyLineState {
+  query: string
+  loading: boolean
+  error: boolean | string
 }
 
 interface CommandMenuContextValue {
@@ -122,6 +131,12 @@ export interface CommandMenuProps {
   /** While `results` load: a spinner leads the search line, and an empty list says so. */
   loading?: boolean
   /**
+   * The search behind `results` failed, such as a server error or an ended session. `true` says
+   * `labels.error`, a string says itself. It hides `results` and takes the empty line's place,
+   * so a failed search never reads as "No results". `loading` still wins while a retry runs.
+   */
+  error?: boolean | string
+  /**
    * The key that opens the menu from anywhere on the page, `mod+k` by default. Pass the same
    * key to `RailSearch`'s `keys`, or `false` for a page that opens the menu some other way.
    */
@@ -137,6 +152,7 @@ const COMMAND_MENU_LABELS: CommandMenuLabels = {
   search: "Search",
   empty: query => (query.trim() ? `No results for “${query.trim()}”` : "No results found."),
   loading: "Searching…",
+  error: "Search failed. Try again.",
   close: "Close",
   navigate: "Navigate",
   open: "Open",
@@ -156,9 +172,11 @@ function isChord(keys: string) {
     .some(part => CHORD_MODIFIERS.includes(part.trim()))
 }
 
-/** The empty list's line, from a fixed label or one that takes the query. */
-function formatEmpty(empty: CommandMenuLabels["empty"], query: string) {
-  return typeof empty === "function" ? empty(query) : empty
+/** The empty list's line: the loading label, the error, or the empty label for the query. */
+function formatEmpty(labels: CommandMenuLabels, { query, loading, error }: EmptyLineState) {
+  if (loading) return labels.loading
+  if (error) return error === true ? labels.error : error
+  return typeof labels.empty === "function" ? labels.empty(query) : labels.empty
 }
 
 function useCommandMenu() {
@@ -409,8 +427,8 @@ function CommandMenuFooter({ labels: labelsProp, className, ...props }: CommandM
  * The "Search or jump to…" menu `RailSearch` opens, composed from data: groups of rows, each a
  * place to go (`href`) or an action (`onSelect`). The query filters `groups` by label, detail and
  * keywords. `results` come from the product for the query (a server search), with `loading`
- * while they arrive. `mod+k` opens it from anywhere on the page. For rows data cannot describe,
- * compose `CommandMenuDialog` and its parts instead.
+ * while they arrive and `error` when the search fails. `mod+k` opens it from anywhere on the
+ * page. For rows data cannot describe, compose `CommandMenuDialog` and its parts instead.
  */
 function CommandMenu({
   open,
@@ -420,6 +438,7 @@ function CommandMenu({
   query: queryProp,
   onQueryChange,
   loading = false,
+  error = false,
   shortcut,
   renderLink,
   labels: labelsProp,
@@ -427,7 +446,9 @@ function CommandMenu({
   const labels = { ...COMMAND_MENU_LABELS, ...labelsProp }
   const [ownQuery, setOwnQuery] = useState("")
   const query = queryProp ?? ownQuery
-  const visible = [...filterCommandGroups(groups, query), ...results].filter(
+  // A failed search's results belong to an earlier query, so they leave with the error.
+  const found = error ? [] : results
+  const visible = [...filterCommandGroups(groups, query), ...found].filter(
     group => group.items.length > 0,
   )
 
@@ -484,9 +505,7 @@ function CommandMenu({
         )}
       </CommandMenuList>
 
-      <CommandMenuEmpty>
-        {loading ? labels.loading : formatEmpty(labels.empty, query)}
-      </CommandMenuEmpty>
+      <CommandMenuEmpty>{formatEmpty(labels, { query, loading, error })}</CommandMenuEmpty>
       <CommandMenuFooter labels={labels} />
     </CommandMenuDialog>
   )
