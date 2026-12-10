@@ -23,10 +23,8 @@ jobs:
     with:
       # `packages/ui` builds and checks its exports with Node.
       node-version: "24"
-      # The canary's `bun lint` reads `oxlint.config.ts` and finds what `bun run lint:check` finds.
-      # The script stays on oxlint for machines without the canary.
       commands: |
-        bun-canary lint --no-script --max-warnings=0 .
+        bun run lint:check
         bun run format:check
         bun run check-types
         bun run test
