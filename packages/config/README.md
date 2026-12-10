@@ -17,29 +17,22 @@ Renamed from `@dirstack/kodeks`, whose last version is 1.11.0. `@underpin/config
 bun add -d @underpin/config oxlint
 ```
 
-Create a `.oxlintrc.json` file in your project root:
+Create an `oxlint.config.ts` file in your project root and extend the preset for your framework: `@underpin/config/oxlint` for any TypeScript project, `@underpin/config/oxlint-next` for Next.js, or `@underpin/config/oxlint-tanstack` for TanStack Start.
 
-```json
-{
-  "extends": ["./node_modules/@underpin/config/configs/oxlint-base.json"]
-}
+```ts
+import baseConfig from "@underpin/config/oxlint-tanstack"
+import { defineConfig } from "oxlint"
+
+export default defineConfig({
+  extends: [baseConfig],
+  // `ignorePatterns` is not inherited through `extends`, so repeat it here.
+  ignorePatterns: ["**/*.gen.ts", "**/.generated/**"],
+})
 ```
 
-For Next.js projects, use the Next.js preset:
+Every preset loads the `underpin` plugin, which adds the rules oxlint has no native rule for. Your own `jsPlugins` and `overrides` add to it, so the rules stay on until you turn one off by name.
 
-```json
-{
-  "extends": ["./node_modules/@underpin/config/configs/oxlint-next.json"]
-}
-```
-
-For TanStack projects, use the TanStack preset:
-
-```json
-{
-  "extends": ["./node_modules/@underpin/config/configs/oxlint-tanstack.json"]
-}
-```
+- `underpin/no-hugeicons-root` reports an import from the root of `@hugeicons/core-free-icons`. The root re-exports about 12,000 glyph modules, and a dev server cannot tree-shake it, so one root import makes every page load download and parse all of them. Import each glyph from its own module instead: `import Add01Icon from "@hugeicons/core-free-icons/Add01Icon"`.
 
 ### oxfmt
 

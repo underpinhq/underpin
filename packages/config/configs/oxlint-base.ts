@@ -1,7 +1,14 @@
+import { fileURLToPath } from "node:url"
 import { defineConfig } from "oxlint"
+
+// The `underpin` plugin sits next to this file: TypeScript in the source, JavaScript in the
+// published build. An absolute path loads it from any project that extends this config.
+const extension = import.meta.url.endsWith(".ts") ? "ts" : "js"
+const underpinPlugin = fileURLToPath(new URL(`./oxlint-plugin.${extension}`, import.meta.url))
 
 export default defineConfig({
   plugins: ["react", "typescript", "jsx-a11y", "import", "oxc"],
+  jsPlugins: [underpinPlugin],
 
   // Generated and vendored code is exempt from style rules.
   ignorePatterns: ["**/*.gen.ts", "**/.generated/**"],
@@ -33,6 +40,9 @@ export default defineConfig({
     "import/no-namespace": "error",
     // Use `~/*` path aliases; never relative imports.
     "no-restricted-imports": ["error", { patterns: ["./**", "../**"] }],
+    // Import each Hugeicons glyph from its own module. The package root re-exports every glyph,
+    // which a dev server cannot tree-shake.
+    "underpin/no-hugeicons-root": "error",
 
     // Inherited project overrides.
     "react-hooks/exhaustive-deps": "off",
