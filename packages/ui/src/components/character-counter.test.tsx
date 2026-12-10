@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test"
+import { afterEach, describe, expect, jest, test } from "bun:test"
 import { useState } from "react"
 import { listAxeViolations, readDescription, registerDom, render, typeInto } from "../test-dom"
 
@@ -17,9 +17,12 @@ function readCounter() {
   }
 }
 
+/** Moves the fake clock past the pause, so the counter's timer fires at once. */
 async function pause() {
   const { act } = await import("react")
-  await act(() => new Promise(resolve => setTimeout(resolve, PAUSE)))
+  await act(async () => {
+    jest.advanceTimersByTime(PAUSE)
+  })
 }
 
 async function renderField(initial: string, limit = 10) {
@@ -46,6 +49,11 @@ async function renderField(initial: string, limit = 10) {
 }
 
 describe("CharacterCounter", () => {
+  // The tests that wait out the pause run on fake timers, which they start themselves.
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
   test("counts the value against the limit and describes the field", async () => {
     const { view, input } = await renderField("Figma", 60)
 
@@ -65,6 +73,7 @@ describe("CharacterCounter", () => {
   })
 
   test("stays silent below the warning count and on the first render", async () => {
+    jest.useFakeTimers()
     const { view, input } = await renderField("abc")
 
     await typeInto(input, "abcd")
@@ -83,6 +92,7 @@ describe("CharacterCounter", () => {
   })
 
   test("announces a change of tone at once, and a count only once the typing pauses", async () => {
+    jest.useFakeTimers()
     const { view, input } = await renderField("abcdefgh")
 
     await typeInto(input, "abcdefghi")
