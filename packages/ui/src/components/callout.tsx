@@ -26,7 +26,7 @@ const calloutVariants = variants({
 
 /** The icon carries the tone on its own, so the words beside it stay in the page's ink. */
 const calloutIconVariants = variants({
-  base: "mt-0.5 size-4 shrink-0 self-start",
+  base: "mt-px size-4 shrink-0 self-start",
 
   variants: {
     tone: {
