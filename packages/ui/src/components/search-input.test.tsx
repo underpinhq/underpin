@@ -29,7 +29,7 @@ describe("SearchInput", () => {
 
 describe("SearchInput with debounce", () => {
   async function renderSearch(initial = "") {
-    const { act, useState } = await import("react")
+    const { act, useEffect, useState } = await import("react")
     const { SearchInput } = await import("./search-input")
     const calls: string[] = []
     // The route's side of the value, which Back changes without the field.
@@ -37,7 +37,9 @@ describe("SearchInput with debounce", () => {
 
     function Search() {
       const [value, setValue] = useState(initial)
-      outside.setValue = setValue
+      useEffect(() => {
+        outside.setValue = setValue
+      })
       return (
         <SearchInput
           value={value}

@@ -6,19 +6,22 @@ registerDom()
 
 describe("useDataTableRoute", () => {
   test("reads and writes a table whose params are renamed, with no type argument", async () => {
-    const { act } = await import("react")
+    const { act, useEffect } = await import("react")
     const { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } =
       await import("@tanstack/react-router")
     const { createDataTableSearch } = await import("../lib/data-table-search")
     const { useDataTableRoute } = await import("./router")
 
     const table = createDataTableSearch({ keys: { query: "search" } })
-    let props: ReturnType<typeof useDataTableRoute> | undefined
+    const rendered: { props?: ReturnType<typeof useDataTableRoute> } = {}
 
     function List() {
       const search = listRoute.useSearch()
       // The call type checks only when the hook infers the renamed keys on its own.
-      props = useDataTableRoute(table, search)
+      const props = useDataTableRoute(table, search)
+      useEffect(() => {
+        rendered.props = props
+      })
       return null
     }
 
@@ -36,10 +39,13 @@ describe("useDataTableRoute", () => {
 
     const view = await render(<RouterProvider router={router} />)
     await act(() => router.load())
-    expect(props?.state.search).toBe("acme")
+    expect(rendered.props?.state.search).toBe("acme")
 
     await act(async () =>
-      props?.onStateChange({ ...props.state, search: "beta" }, { replace: false }),
+      rendered.props?.onStateChange(
+        { ...rendered.props.state, search: "beta" },
+        { replace: false },
+      ),
     )
     expect(router.state.location.search).toEqual({ search: "beta" })
     expect(router.history.length).toBe(1)

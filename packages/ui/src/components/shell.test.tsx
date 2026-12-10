@@ -502,7 +502,7 @@ describe("RailBrand", () => {
     const { RailBrand } = await import("./shell")
     const view = await render(
       await renderBrandShell(
-        <RailBrand logo={<svg role="img" aria-label="Acme" className="wordmark" />} href="#home" />,
+        <RailBrand logo={<svg aria-label="Acme" className="wordmark" />} href="#home" />,
       ),
     )
 
