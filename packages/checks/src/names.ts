@@ -77,6 +77,47 @@ function mayReturnNothing(checker: ts.TypeChecker, declaration: ts.SignatureDecl
 }
 
 /**
+ * Shares parsed files between the projects. Most projects in a monorepo read the same
+ * declaration files and workspace sources, and each used to parse and bind its own copy:
+ * on Highseat, 19,000 parses for 14,600 distinct files. A file is shared only between
+ * projects whose options parse and bind it the same way, by the key the TypeScript language
+ * service uses to share files between the projects open in an editor.
+ */
+function createSourceCache() {
+  const registry = ts.createDocumentRegistry()
+  const sources = new Map<string, ts.SourceFile | undefined>()
+
+  function createHost(options: ts.CompilerOptions) {
+    const host = ts.createCompilerHost(options, true)
+    const settings = registry.getKeyForCompilationSettings(options)
+    const getSourceFile = host.getSourceFile.bind(host)
+
+    // Skips the JSDoc that cannot change a type, as `tsc` does.
+    host.jsDocParsingMode = ts.JSDocParsingMode.ParseForTypeErrors
+    host.getSourceFile = (fileName, version, onError, shouldCreate) => {
+      const { languageVersion, impliedNodeFormat } =
+        typeof version === "object"
+          ? version
+          : { languageVersion: version, impliedNodeFormat: undefined }
+      const key = `${settings}|${languageVersion}|${impliedNodeFormat}|${fileName}`
+
+      if (!shouldCreate && sources.has(key)) {
+        return sources.get(key)
+      }
+
+      const source = getSourceFile(fileName, version, onError, shouldCreate)
+      sources.set(key, source)
+
+      return source
+    }
+
+    return host
+  }
+
+  return { createHost }
+}
+
+/**
  * Reads every project the globs match and reports each misnamed lookup. A file shared by
  * several projects is checked once, with the first project that includes it.
  */
@@ -88,12 +129,14 @@ export function checkNames(root: string, options: NamesCheckOptions): CheckResul
   ])
   const seen = new Set<string>()
   const findings: Finding[] = []
+  const cache = createSourceCache()
 
   for (const project of projects) {
     const configPath = join(root, project)
     const config = ts.readConfigFile(configPath, path => ts.sys.readFile(path))
     const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, dirname(configPath))
-    const program = ts.createProgram(parsed.fileNames, { ...parsed.options, noEmit: true })
+    const options = { ...parsed.options, noEmit: true }
+    const program = ts.createProgram(parsed.fileNames, options, cache.createHost(options))
     const checker = program.getTypeChecker()
 
     for (const source of program.getSourceFiles()) {
