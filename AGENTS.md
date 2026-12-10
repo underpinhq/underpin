@@ -26,7 +26,7 @@ bun run test
 bun run build
 ```
 
-`bun run test` runs `bun test --isolate` from the root, across every package. `--isolate` gives each test file a fresh global scope, which the happy-dom suites in `packages/ui` need.
+`bun run test` runs `bun test --parallel` from the root, across every package. It spreads the test files over one worker process per CPU, and each file gets a fresh global scope, which the happy-dom suites in `packages/ui` need. `--parallel` implies `--isolate`.
 
 ## Releasing
 
