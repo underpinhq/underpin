@@ -1,5 +1,15 @@
 # @underpin/ui
 
+## 2.34.0
+
+### Minor Changes
+
+- `CommandMenu` takes `error` for a search behind `results` that failed. `true` shows `labels.error` ("Search failed. Try again." by default) and a string shows itself, in the empty line's place, so a failed search no longer reads as "No results". While `error` is set, `results` are hidden, and `loading` still shows "Searching…" during a retry.
+
+### Patch Changes
+
+- A long value in a `FactsCard` row, such as an email or a domain, now cuts off with an ellipsis instead of running past the card's edge. The label keeps its width, and a `CopyFact` keeps its copy button in view.
+
 ## 2.33.0
 
 ### Minor Changes
