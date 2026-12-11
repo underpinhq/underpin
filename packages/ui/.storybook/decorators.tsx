@@ -6,6 +6,7 @@ import {
   RouterProvider,
 } from "@tanstack/react-router"
 import { createContext, type ReactNode, use, useState } from "react"
+import { definePreviewAddon } from "storybook/internal/csf"
 
 type DecoratorArgs = Parameters<Decorator>
 type RenderStory = () => ReactNode
@@ -38,11 +39,26 @@ function StoryRouter({ story, path }: { story: RenderStory; path: string }) {
   )
 }
 
+interface RouterParameters {
+  router?: {
+    /** The URL the router starts at, with its search params: "/sites?page=2". */
+    path?: string
+  }
+}
+
+/**
+ * Types the `router` parameter on every story. The preview lists it with its addons, the way
+ * Storybook's addon guide registers a local addon for CSF 4.
+ */
+export function routerParameters() {
+  return definePreviewAddon<{ parameters: RouterParameters }>({})
+}
+
 /**
  * For a component that needs TanStack Router: a router link, or state kept in the URL's search
  * params. A story sets the starting URL with `parameters: { router: { path: "/sites?page=2" } }`.
  */
 export function withRouter(Story: DecoratorArgs[0], { parameters }: DecoratorArgs[1]) {
-  const path: string = parameters.router?.path ?? "/"
-  return <StoryRouter story={Story} path={path} />
+  const { router }: RouterParameters = parameters
+  return <StoryRouter story={Story} path={router?.path ?? "/"} />
 }

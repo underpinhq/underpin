@@ -5,6 +5,9 @@ import { numberFormat } from "../src/lib/intl"
  * reads the clock, a random number or the network.
  */
 
+/** The day every story runs on, set by the preview's `beforeEach`: a Tuesday at noon UTC. */
+export const FIXED_DATE = new Date("2026-03-03T12:00:00Z")
+
 export interface Site {
   id: string
   name: string
