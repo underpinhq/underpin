@@ -181,6 +181,54 @@ jobs:
       - name: Build Storybook
         run: bunx turbo run build-storybook --filter=@underpin/ui
 
+  # Runs every `@underpin/ui` story as a test in headless Chromium: it renders, its `play`
+  # function passes, and axe finds no accessibility violation.
+  storybook-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # The browser build follows the installed Playwright version, so that version keys the cache.
+      - name: Read the Playwright version
+        id: playwright
+        working-directory: packages/ui
+        run: echo "version=$(bunx playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the Playwright browsers
+        id: browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Chromium
+        if: steps.browsers.outputs.cache-hit != 'true'
+        working-directory: packages/ui
+        run: bunx playwright install --with-deps --only-shell chromium
+
+      # A cached browser still needs the system libraries, which the runner image does not keep.
+      - name: Install Chromium's system libraries
+        if: steps.browsers.outputs.cache-hit == 'true'
+        working-directory: packages/ui
+        run: bunx playwright install-deps chromium
+
+      - name: Test the stories
+        working-directory: packages/ui
+        run: bun run test-storybook
+
   changeset:
     # The "Version Packages" pull request consumes the changesets, so it has none to check.
     if: github.event_name == 'pull_request' && github.head_ref != 'changeset-release/main'
