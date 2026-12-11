@@ -31,6 +31,8 @@ const meta = preview.meta({
 export const Default = meta.story({
   play: async ({ args, userEvent }) => {
     await expectOpen("alertdialog", "Delete this share link?")
+    // It closes only through Cancel, Escape or the action, so the header has no close button.
+    await expect(screen.queryByRole("button", { name: "Close" })).toBeNull()
     await userEvent.click(screen.getByRole("button", { name: "Delete share link" }))
     await expect(args.onConfirm).toHaveBeenCalledOnce()
   },

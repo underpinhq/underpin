@@ -255,6 +255,7 @@ export function ConfirmDialog({
         // Cancel loses nothing, so an alert dialog starts there.
         initialFocus={confirmText ? inputRef : cancelRef}
         dismissible={false}
+        hideClose
         onKeyDown={confirmOnModEnter}
       >
         {/* A form, so Enter in the typed field confirms. A locked button drops its own click, and
