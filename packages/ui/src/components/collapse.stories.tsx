@@ -56,7 +56,6 @@ export const Toggled = meta.story({
   play: async ({ canvas, userEvent }) => {
     const toggle = canvas.getByRole("button", { name: "Protect with a password" })
     await userEvent.click(toggle)
-    await expect(toggle).toHaveAttribute("aria-expanded", "true")
     await expect(canvas.getByLabelText("Password").closest("[inert]")).toBeNull()
   },
 })

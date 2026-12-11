@@ -33,8 +33,15 @@ export const WithAction = meta.story({
   },
 })
 
-/** The block at the scale of a short list. */
-export const Small = meta.story({ args: { size: "sm" } })
+/** `sm` is the block at the scale of a short list. */
+export const Sizes = meta.story({
+  render: args => (
+    <div className="flex flex-col divide-y">
+      <EmptyState {...args} size="md" />
+      <EmptyState {...args} size="sm" />
+    </div>
+  ),
+})
 
 /** One muted line inside a form section. */
 export const Inline = meta.story({

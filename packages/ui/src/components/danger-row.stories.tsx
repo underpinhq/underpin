@@ -1,4 +1,5 @@
-import { expect, fn, screen, waitFor } from "storybook/test"
+import { expect, fn, screen } from "storybook/test"
+import { expectOpen } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { Card } from "./card"
 import { DangerRow } from "./danger-row"
@@ -28,8 +29,7 @@ const meta = preview.meta({
 export const Default = meta.story({
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Delete site…" }))
-    const dialog = await screen.findByRole("alertdialog", { name: "Delete Northwind?" })
-    await waitFor(() => expect(dialog).toBeVisible())
+    await expectOpen("alertdialog", "Delete Northwind?")
     await expect(args.onOpenChange).toHaveBeenCalledWith(true)
   },
 })
@@ -38,8 +38,7 @@ export const Default = meta.story({
 export const TypedConfirmation = meta.story({
   args: { open: true, confirm: { text: "northwind.io" } },
   play: async () => {
-    const dialog = await screen.findByRole("alertdialog", { name: "Delete Northwind?" })
-    await waitFor(() => expect(dialog).toBeVisible())
+    await expectOpen("alertdialog", "Delete Northwind?")
     await expect(screen.getByRole("button", { name: "Delete site" })).toHaveAttribute(
       "aria-disabled",
       "true",

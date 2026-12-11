@@ -1,5 +1,6 @@
-import { expect, fn, screen, waitFor } from "storybook/test"
+import { expect, fn, screen } from "storybook/test"
 import { SITES } from "../../.storybook/fixtures"
+import { expectOpen } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { Button } from "./button"
 import { ConfirmDialog, ConfirmItemDialog } from "./confirm-dialog"
@@ -27,16 +28,9 @@ const meta = preview.meta({
   },
 })
 
-/** Waits for the confirmation named `name` to finish its entry animation. */
-async function expectOpen(name: string) {
-  const dialog = await screen.findByRole("alertdialog", { name })
-  await waitFor(() => expect(dialog).toBeVisible())
-  return dialog
-}
-
 export const Default = meta.story({
   play: async ({ args, userEvent }) => {
-    await expectOpen("Delete this share link?")
+    await expectOpen("alertdialog", "Delete this share link?")
     // Cancel loses nothing, so the dialog starts there.
     await expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus()
     await userEvent.click(screen.getByRole("button", { name: "Delete share link" }))
@@ -53,7 +47,7 @@ export const TypedConfirmation = meta.story({
     confirm: { text: "northwind.io" },
   },
   play: async ({ args, userEvent }) => {
-    await expectOpen("Delete Northwind?")
+    await expectOpen("alertdialog", "Delete Northwind?")
     function action() {
       return screen.getByRole("button", { name: "Delete site" })
     }
@@ -76,7 +70,7 @@ export const Neutral = meta.story({
     tone: "neutral",
   },
   play: async () => {
-    await expectOpen("Archive Northwind?")
+    await expectOpen("alertdialog", "Archive Northwind?")
   },
 })
 
@@ -95,7 +89,7 @@ export const WithFields = meta.story({
     ),
   },
   play: async () => {
-    await expectOpen("Reject this payout?")
+    await expectOpen("alertdialog", "Reject this payout?")
     await expect(screen.getByRole("button", { name: "Reject payout" })).toHaveAccessibleDescription(
       "Give a reason first.",
     )
@@ -105,8 +99,10 @@ export const WithFields = meta.story({
 /** The action is running: the dialog cannot be dismissed until it settles. */
 export const Pending = meta.story({
   args: { isPending: true },
-  play: async () => {
-    await expectOpen("Delete this share link?")
+  play: async ({ args, userEvent }) => {
+    await expectOpen("alertdialog", "Delete this share link?")
+    await userEvent.keyboard("{Escape}")
+    await expect(args.onOpenChange).not.toHaveBeenCalled()
     await expect(screen.getByRole("button", { name: "Delete share link" })).toHaveAttribute(
       "aria-busy",
       "true",
@@ -126,7 +122,7 @@ export const WithTrigger = meta.story({
   },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Delete share link" }))
-    await expectOpen("Delete this share link?")
+    await expectOpen("alertdialog", "Delete this share link?")
   },
 })
 
@@ -144,7 +140,7 @@ export const ForItem = meta.story({
     />
   ),
   play: async () => {
-    await expectOpen("Delete Northwind?")
+    await expectOpen("alertdialog", "Delete Northwind?")
     await expect(screen.getByLabelText("Type northwind.io to confirm")).toHaveValue("")
   },
 })

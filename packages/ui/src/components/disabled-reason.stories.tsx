@@ -48,4 +48,13 @@ export const NoReason = meta.story({
   },
 })
 
-export const Below = meta.story({ args: { side: "bottom" } })
+/** The reason under the control rather than over it. */
+export const Below = meta.story({
+  args: { side: "bottom" },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Delete site" }))
+    await waitFor(() =>
+      expect(screen.getAllByText(REASON).find(element => !element.hidden)).toBeVisible(),
+    )
+  },
+})

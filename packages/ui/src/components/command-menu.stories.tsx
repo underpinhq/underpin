@@ -1,5 +1,6 @@
 import { expect, fn, screen, waitFor } from "storybook/test"
 import { SITES } from "../../.storybook/fixtures"
+import { expectOpen } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import type { CommandMenuOptionGroup } from "../lib/command-menu"
 import { PlusIcon, SettingsIcon } from "../lib/icons"
@@ -93,16 +94,10 @@ const meta = preview.meta({
   },
 })
 
-/** Waits for the menu to finish opening and returns its search line. */
-async function expectOpen() {
-  const dialog = await screen.findByRole("dialog", { name: "Search or jump to…" })
-  await waitFor(() => expect(dialog).toBeVisible())
-  return screen.getByRole("combobox", { name: "Search" })
-}
-
 export const Default = meta.story({
   play: async ({ args, userEvent }) => {
-    const search = await expectOpen()
+    await expectOpen("dialog", "Search or jump to…")
+    const search = screen.getByRole("combobox", { name: "Search" })
     await userEvent.type(search, "pref")
     await expect(args.onQueryChange).toHaveBeenLastCalledWith("pref")
     await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(1))
@@ -114,7 +109,7 @@ export const Default = meta.story({
 export const WithResults = meta.story({
   args: { query: "", results: RESULTS },
   play: async () => {
-    await expectOpen()
+    await expectOpen("dialog", "Search or jump to…")
     await expect(screen.getByRole("option", { name: /Northwind/ })).toBeInTheDocument()
   },
 })
@@ -123,7 +118,7 @@ export const WithResults = meta.story({
 export const Loading = meta.story({
   args: { query: "north", loading: true },
   play: async () => {
-    await expectOpen()
+    await expectOpen("dialog", "Search or jump to…")
     await expect(await screen.findByText("Searching…")).toBeInTheDocument()
   },
 })
@@ -131,7 +126,7 @@ export const Loading = meta.story({
 export const Empty = meta.story({
   args: { query: "invoices" },
   play: async () => {
-    await expectOpen()
+    await expectOpen("dialog", "Search or jump to…")
     await expect(await screen.findByText("No results for “invoices”")).toBeInTheDocument()
   },
 })
@@ -141,7 +136,7 @@ export const ErrorState = meta.story({
   name: "Error",
   args: { query: "north", results: RESULTS, error: true },
   play: async () => {
-    await expectOpen()
+    await expectOpen("dialog", "Search or jump to…")
     await expect(await screen.findByText("Search failed. Try again.")).toBeInTheDocument()
   },
 })

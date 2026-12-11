@@ -1,5 +1,6 @@
 import { type ComponentProps, useState } from "react"
-import { expect, fn, screen, waitFor } from "storybook/test"
+import { expect, fn, screen } from "storybook/test"
+import { expectOpen } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { DeleteIcon, PlusIcon, SettingsIcon } from "../lib/icons"
 import { Button } from "./button"
@@ -52,19 +53,15 @@ const meta = preview.meta({
   },
 })
 
-/** Waits for the menu named `name` to finish its entry animation, which starts transparent. */
-async function expectOpen(name: string) {
-  const menu = await screen.findByRole("menu", { name })
-  await waitFor(() => expect(menu).toBeVisible())
-  return menu
-}
+/** The Rename row's action, which the shortcut story checks. */
+const onRename = fn()
 
 function SiteMenu(args: ComponentProps<typeof Menu>) {
   return (
     <Menu {...args}>
       <MenuTrigger render={<Button variant="secondary" />}>Site</MenuTrigger>
       <MenuContent label="Site actions">
-        <MenuItem>
+        <MenuItem onClick={onRename}>
           Rename
           <MenuShortcut>R</MenuShortcut>
         </MenuItem>
@@ -87,7 +84,7 @@ function SiteMenu(args: ComponentProps<typeof Menu>) {
 export const Default = meta.story({
   render: args => <SiteMenu {...args} />,
   play: async () => {
-    await expectOpen("Site actions")
+    await expectOpen("menu", "Site actions")
     await expect(screen.getByRole("menuitem", { name: "Transfer…" })).toHaveAttribute(
       "aria-disabled",
       "true",
@@ -99,9 +96,9 @@ export const Default = meta.story({
 export const ShortcutKey = meta.story({
   render: args => <SiteMenu {...args} />,
   play: async ({ args, userEvent }) => {
-    await expectOpen("Site actions")
-    // The key printed beside a row picks that row, which closes the menu.
+    await expectOpen("menu", "Site actions")
     await userEvent.keyboard("r")
+    await expect(onRename).toHaveBeenCalledOnce()
     await expect(args.onOpenChange).toHaveBeenCalledWith(false, expect.anything())
   },
 })
@@ -145,7 +142,7 @@ export const Choices = meta.story({
     )
   },
   play: async ({ userEvent }) => {
-    await expectOpen("View options")
+    await expectOpen("menu", "View options")
     const bounce = screen.getByRole("menuitemcheckbox", { name: "Bounce rate" })
     await userEvent.click(bounce)
     await expect(bounce).toHaveAttribute("aria-checked", "true")
@@ -184,7 +181,7 @@ export const Segmented = meta.story({
     )
   },
   play: async () => {
-    await expectOpen("Date range")
+    await expectOpen("menu", "Date range")
     await expect(screen.getByRole("menuitemradio", { name: "Day" })).toHaveAttribute(
       "aria-checked",
       "true",
@@ -192,9 +189,8 @@ export const Segmented = meta.story({
   },
 })
 
-/** The "…" menu of a list row. Its trigger opens it, so this one story takes a click. */
+/** The "…" menu of a list row. It owns its open state, so the story clicks its trigger. */
 export const Actions = meta.story({
-  args: { defaultOpen: undefined },
   render: () => (
     <ActionsMenu label="Actions for northwind.io">
       <MenuItem>Open dashboard</MenuItem>
@@ -205,13 +201,12 @@ export const Actions = meta.story({
   ),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Actions for northwind.io" }))
-    await expectOpen("Actions for northwind.io")
+    await expectOpen("menu", "Actions for northwind.io")
   },
 })
 
 /** The page header’s variant: a secondary button as tall as the actions beside it. */
 export const PageActions = meta.story({
-  args: { defaultOpen: undefined },
   render: () => (
     <div className="flex gap-2">
       <Button>Share</Button>

@@ -99,7 +99,6 @@ export const WithMark = meta.story({
   },
 })
 
-/** The card while it loads. */
 export const Loading = meta.story({ render: () => <AuthCardSkeleton /> })
 
 /** The whole signed-out page, with the logo in a band across the top. */

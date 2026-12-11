@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react"
 import { expect, fn, screen, waitFor } from "storybook/test"
+import { expectOpen } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { Button } from "./button"
 import { Input } from "./input"
@@ -19,13 +20,6 @@ const meta = preview.meta({
     docs: { story: { inline: false, iframeHeight: "320px" } },
   },
 })
-
-/** Waits for the popover named `name` to finish its entry animation, which starts transparent. */
-async function expectOpen(name: string) {
-  const popover = await screen.findByRole("dialog", { name })
-  await waitFor(() => expect(popover).toBeVisible())
-  return popover
-}
 
 function RenamePopover(args: ComponentProps<typeof Popover>) {
   return (
@@ -49,7 +43,7 @@ function RenamePopover(args: ComponentProps<typeof Popover>) {
 export const Default = meta.story({
   render: args => <RenamePopover {...args} />,
   play: async () => {
-    await expectOpen("Rename site")
+    await expectOpen("dialog", "Rename site")
   },
 })
 
@@ -57,7 +51,7 @@ export const Default = meta.story({
 export const Dismissed = meta.story({
   render: args => <RenamePopover {...args} />,
   play: async ({ args, userEvent }) => {
-    await expectOpen("Rename site")
+    await expectOpen("dialog", "Rename site")
     await userEvent.keyboard("{Escape}")
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Rename site" })).toBeNull())
     await expect(args.onOpenChange).toHaveBeenCalledWith(false, expect.anything())
@@ -75,7 +69,7 @@ export const AlignEnd = meta.story({
     </Popover>
   ),
   play: async () => {
-    await expectOpen("Filters")
+    await expectOpen("dialog", "Filters")
   },
 })
 
@@ -90,6 +84,7 @@ export const SideRight = meta.story({
     </Popover>
   ),
   play: async () => {
-    await expectOpen("Details")
+    const popover = await expectOpen("dialog", "Details")
+    await expect(popover).toHaveAttribute("data-side", "right")
   },
 })

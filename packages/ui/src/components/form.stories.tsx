@@ -1,6 +1,7 @@
 import { createFormHook } from "@tanstack/react-form"
-import { expect, screen, waitFor } from "storybook/test"
+import { expect, fn, screen, waitFor } from "storybook/test"
 import preview from "../../.storybook/preview"
+import { dayToDate } from "../lib/day"
 import { dateFormat } from "../lib/intl"
 import { Badge } from "./badge"
 import { Card } from "./card"
@@ -40,9 +41,7 @@ const PLANS = { free: "Free", pro: "Pro", team: "Team" }
 
 /** Names a "YYYY-MM-DD" day in one fixed locale, as the app's own formatter would. */
 function formatDay(day: string) {
-  return dateFormat("en-US", { dateStyle: "medium", timeZone: "UTC" }).format(
-    new Date(`${day}T00:00:00Z`),
-  )
+  return dateFormat("en-US", { dateStyle: "medium" }).format(dayToDate(day))
 }
 
 /** Waits out the submit's validation and returns the error read with the field `name`. */
@@ -173,7 +172,7 @@ function SiteSettingsForm() {
     defaultValues: {
       name: "Northwind",
       domain: "northwind.io",
-      retention: 24 as number | null,
+      retention: 24,
       notes: "",
       launch: "2026-03-10",
     },
@@ -331,9 +330,15 @@ export const Choices = meta.story({
   },
 })
 
+/** What the code form sends, which the story checks. */
+const onCodeSubmit = fn()
+
 /** The code from a sign-in email, which submits itself once the last slot fills. */
 function CodeForm() {
-  const form = useAppForm({ defaultValues: { code: "" } })
+  const form = useAppForm({
+    defaultValues: { code: "" },
+    onSubmit: ({ value }) => onCodeSubmit(value.code),
+  })
 
   return (
     <Form form={form} className="flex w-80 flex-col gap-4">
@@ -350,7 +355,13 @@ function CodeForm() {
   )
 }
 
-export const Code = meta.story({ render: () => <CodeForm /> })
+export const Code = meta.story({
+  render: () => <CodeForm />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByLabelText("Sign-in code"), "482913")
+    await waitFor(() => expect(onCodeSubmit).toHaveBeenCalledWith("482913"))
+  },
+})
 
 /** Any control in the field’s frame: the field merges its id and aria links onto the element. */
 function CustomFieldForm() {

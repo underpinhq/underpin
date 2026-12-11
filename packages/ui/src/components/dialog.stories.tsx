@@ -1,4 +1,5 @@
 import { expect, fn, screen, waitFor } from "storybook/test"
+import { expectOpen } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { SidebarIcon } from "../lib/icons"
 import { Button } from "./button"
@@ -43,12 +44,6 @@ const meta = preview.meta({
   },
 })
 
-/** Waits for the dialog named `name` to finish its entry animation, which starts transparent. */
-async function expectOpen(name: string) {
-  const dialog = await screen.findByRole("dialog", { name })
-  await waitFor(() => expect(dialog).toBeVisible())
-}
-
 function SiteFields() {
   return (
     <div className="flex flex-col gap-4">
@@ -82,8 +77,8 @@ export const Default = meta.story({
   ),
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Edit site" }))
-    await expectOpen("Edit site")
-    await expect(args.onOpenChange).toHaveBeenCalled()
+    await expectOpen("dialog", "Edit site")
+    await expect(args.onOpenChange).toHaveBeenCalledWith(true, expect.anything())
   },
 })
 
@@ -109,7 +104,7 @@ export const BorderedHeader = meta.story({
   ),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Show changes" }))
-    await expectOpen("What changed")
+    await expectOpen("dialog", "What changed")
   },
 })
 
@@ -136,7 +131,7 @@ export const Confirmation = meta.story({
   ),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Delete site" }))
-    await expectOpen("Delete Northwind?")
+    await expectOpen("dialog", "Delete Northwind?")
     await expect(screen.queryByRole("button", { name: "Close" })).toBeNull()
   },
 })
@@ -160,7 +155,7 @@ export const SidePanel = meta.story({
   ),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Open details" }))
-    await expectOpen("Northwind")
+    await expectOpen("dialog", "Northwind")
   },
 })
 
@@ -194,7 +189,7 @@ export const Centered = meta.story({
     </Dialog>
   ),
   play: async () => {
-    await expectOpen("Invite a teammate")
+    await expectOpen("dialog", "Invite a teammate")
   },
 })
 
@@ -233,13 +228,13 @@ export const Nested = meta.story({
     </Dialog>
   ),
   play: async () => {
-    await expectOpen("Delete Northwind?")
+    const nested = await expectOpen("dialog", "Delete Northwind?")
+    await expect(nested).toHaveAttribute("data-nested")
   },
 })
 
 /** The phone’s navigation drawer, sliding in from the left edge over a scrim. */
 export const NavigationDrawer = meta.story({
-  args: { onOpenChange: undefined },
   render: () => (
     <SideDrawer
       defaultOpen
