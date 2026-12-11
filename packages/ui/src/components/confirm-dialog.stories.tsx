@@ -28,11 +28,15 @@ const meta = preview.meta({
   },
 })
 
+/** A confirmation closes only through Cancel, Escape or the action, so its header has no X. */
+async function expectNoHeaderClose() {
+  await expect(screen.queryByRole("button", { name: "Close" })).toBeNull()
+}
+
 export const Default = meta.story({
   play: async ({ args, userEvent }) => {
     await expectOpen("alertdialog", "Delete this share link?")
-    // It closes only through Cancel, Escape or the action, so the header has no close button.
-    await expect(screen.queryByRole("button", { name: "Close" })).toBeNull()
+    await expectNoHeaderClose()
     await userEvent.click(screen.getByRole("button", { name: "Delete share link" }))
     await expect(args.onConfirm).toHaveBeenCalledOnce()
   },
@@ -48,6 +52,7 @@ export const TypedConfirmation = meta.story({
   },
   play: async ({ args, userEvent }) => {
     await expectOpen("alertdialog", "Delete Northwind?")
+    await expectNoHeaderClose()
     function action() {
       return screen.getByRole("button", { name: "Delete site" })
     }
@@ -126,6 +131,7 @@ export const WithTrigger = meta.story({
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Delete share link" }))
     await expectOpen("alertdialog", "Delete this share link?")
+    await expectNoHeaderClose()
   },
 })
 
@@ -150,6 +156,7 @@ export const ForItem = meta.type<{ args: { item: Site | null } }>().story({
   ),
   play: async () => {
     await expectOpen("alertdialog", "Delete Northwind?")
+    await expectNoHeaderClose()
     await expect(screen.getByLabelText(`Type ${NORTHWIND.domain} to confirm`)).toHaveValue("")
   },
 })
