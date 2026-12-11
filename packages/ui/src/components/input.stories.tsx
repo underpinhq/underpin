@@ -8,7 +8,13 @@ const meta = preview.meta({
   component: Input,
   args: { placeholder: "Acme", "aria-label": "Site name" },
   // A field fills its container, so each story gives it the width of a form column.
-  decorators: [Story => <div className="w-72">{Story()}</div>],
+  decorators: [
+    Story => (
+      <div className="w-72">
+        <Story />
+      </div>
+    ),
+  ],
 })
 
 export const Default = meta.story({

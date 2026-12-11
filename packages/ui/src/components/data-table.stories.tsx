@@ -72,14 +72,14 @@ function sortSites(sites: Site[], sort: DataTableSort | undefined) {
 }
 
 /**
- * Owns the table's state as a product's route does, and searches, sorts and pages the fixture
- * rows by it as a server would.
+ * Owns the table's state as a product's route does, and searches, sorts and pages the rows in
+ * `data` by it as a server would.
  */
-function SitesTable({ state: initialState = {}, ...props }: DataTableProps<Site>) {
+function SitesTable({ state: initialState = {}, data, ...props }: DataTableProps<Site>) {
   const [state, setState] = useState<DataTableState>(initialState)
   const query = state.search?.toLowerCase() ?? ""
   const matches = sortSites(
-    SITES.filter(site => site.name.toLowerCase().includes(query)),
+    data.filter(site => site.name.toLowerCase().includes(query)),
     state.sort,
   )
   const start = ((state.page ?? 1) - 1) * (state.perPage ?? matches.length)
@@ -88,7 +88,7 @@ function SitesTable({ state: initialState = {}, ...props }: DataTableProps<Site>
   return (
     <DataTable
       {...props}
-      data={props.data.length > 0 ? rows : props.data}
+      data={rows}
       state={state}
       onStateChange={setState}
       pagination={
@@ -102,7 +102,7 @@ function SitesTable({ state: initialState = {}, ...props }: DataTableProps<Site>
 
 /**
  * Each story renders through `SitesTable`, so sorting, search and paging respond as they do in a
- * product. A story with no rows passes `data: []`.
+ * product.
  */
 const meta = preview.meta({
   component: DataTable<Site>,
@@ -159,7 +159,6 @@ export const Selection = meta.story({
 
 export const WithToolbar = meta.story({
   args: {
-    storageKey: "storybook-sites",
     toolbar: ({ state, setState, columnPicker }) => (
       <TableToolbar
         search={
@@ -182,6 +181,12 @@ export const RowLinks = meta.story({
   args: {
     getRowHref: site => `/sites/${site.id}`,
     renderRowLink: <RouterRowLink />,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("link", { name: "Acme" })).toHaveAttribute(
+      "href",
+      "/sites/site_1",
+    )
   },
 })
 

@@ -3,8 +3,7 @@ import preview from "../../.storybook/preview"
 import { ChartTooltipContent } from "./chart"
 
 /**
- * The tooltip body a chart hands its resolved rows to. The chart itself is `TimeSeriesChart`,
- * with stories of its own; these show the body alone, as it reads over any chart.
+ * The tooltip body a chart hands its resolved rows to, shown alone, as it reads over any chart.
  */
 const meta = preview.meta({
   component: ChartTooltipContent,

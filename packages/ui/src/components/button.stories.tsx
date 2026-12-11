@@ -8,10 +8,31 @@ const meta = preview.meta({
   args: { children: "Save changes", onClick: fn() },
 })
 
-export const Primary = meta.story({
+export const Default = meta.story({
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Save changes" }))
     await expect(args.onClick).toHaveBeenCalledOnce()
+  },
+})
+
+/**
+ * Proves the preview loaded the package's stylesheet: a primary button's fill is the ink token,
+ * read at runtime from an element painted with that token.
+ */
+export const CssCheck = meta.story({
+  play: async ({ canvas, canvasElement }) => {
+    await expect(
+      getComputedStyle(document.documentElement).getPropertyValue("--color-ink"),
+    ).not.toBe("")
+
+    const probe = document.createElement("div")
+    probe.style.backgroundColor = "var(--color-ink)"
+    canvasElement.append(probe)
+    const ink = getComputedStyle(probe).backgroundColor
+    probe.remove()
+
+    const button = canvas.getByRole("button", { name: "Save changes" })
+    await expect(getComputedStyle(button).backgroundColor).toBe(ink)
   },
 })
 
