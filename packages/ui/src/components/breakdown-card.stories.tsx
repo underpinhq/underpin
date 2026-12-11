@@ -45,6 +45,14 @@ const VIEWS = [
   { value: "pages", label: "Pages" },
 ] as const
 
+/** Views enough to overflow a phone-width tab row. */
+const MANY_VIEWS = [
+  { value: "sources", label: "Sources" },
+  { value: "pages", label: "Pages" },
+  { value: "countries", label: "Countries" },
+  { value: "devices", label: "Devices" },
+] as const
+
 interface TabbedCardProps extends BreakdownCardProps {
   views?: readonly { value: string; label: string }[]
   /** Adds a last tab that acts on its own, as one that opens a menu of further views does. */
@@ -119,13 +127,6 @@ export const WithTabs = meta.story({
     await expect(canvas.getByRole("tabpanel", { name: "Pages" })).toHaveTextContent("/pricing")
   },
 })
-
-const MANY_VIEWS = [
-  { value: "sources", label: "Sources" },
-  { value: "pages", label: "Pages" },
-  { value: "countries", label: "Countries" },
-  { value: "devices", label: "Devices" },
-] as const
 
 /**
  * A tab after the views that acts on its own, through `BreakdownCardTab`, which ties it to the

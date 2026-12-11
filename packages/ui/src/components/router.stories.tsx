@@ -65,7 +65,7 @@ type SitesTableProps = RouterPagedDataTableProps<Site, View>
 /**
  * A route's table: reads the URL the story's router holds, and pages the fixed sites by it as a
  * server would, so a click on the pager changes the URL and the rows together. The `query` arg
- * sets the query's state; a query still pending or failed answers no rows.
+ * sets the query's state, and a query still pending or failed answers no rows.
  */
 function SitesTable({ query, ...props }: SitesTableProps) {
   const search = useSearch({ strict: false })
