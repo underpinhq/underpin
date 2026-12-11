@@ -5,7 +5,7 @@ import preview from "../../.storybook/preview"
 import { CalendarIcon, ChevronsUpDownIcon, FileIcon, PlusIcon, SettingsIcon } from "../lib/icons"
 import { Badge } from "./badge"
 import { Button } from "./button"
-import { Card, CardHeader, CardPanel } from "./card"
+import { Card, CardHeader } from "./card"
 import { Nav, NavLabel, NavLink } from "./nav"
 import { NavButton } from "./nav-button"
 import { Page } from "./page"
@@ -56,9 +56,7 @@ const PAGE = (
     />
     {SITES.map(site => (
       <Card key={site.id}>
-        <CardPanel>
-          <CardHeader title={site.name} description={`${formatNumber(site.visitors)} visitors`} />
-        </CardPanel>
+        <CardHeader title={site.name} description={`${formatNumber(site.visitors)} visitors`} />
       </Card>
     ))}
   </Page>

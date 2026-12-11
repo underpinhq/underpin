@@ -329,8 +329,15 @@ a table where the frame has prose), and only as part of design work on that scre
   In `stack` it sits in the Figma `Field`'s `Trailing` slot, on the baseline of the label's first
   line, so the hint under the control keeps the full width. In `rows` it ends the line under the
   control. There is no option to move it.
-- **Card hairlines** belong to the card's parts. `CardPanel` draws the line above it (none on
-  the first), `CardFooter` draws its own, and `FormSection` draws the lines between its header,
+- **Card inset**: a `Card` sets one side inset, `--card-inset` (16px, then 20px from `md`), and
+  its parts pad themselves with it, so header, body and footer text share one left edge.
+  `CardHeader` sits directly in the `Card` and pads itself: the card's inset on every side at
+  `size="card"`, and 14px top and bottom at `size="panel"`, with a 52px minimum height so a
+  header with no actions is as tall as one holding a `sm` control. Never wrap it in a
+  `CardPanel` or give it `px-*` or `py-*`. A block that sets its own inset uses
+  `px-(--card-inset)` to stay on the same edge.
+- **Card hairlines** belong to the card's parts. `CardPanel` and `CardHeader` draw the line
+  above them (none on the first), `CardFooter` draws its own, and `FormSection` draws the lines between its header,
   rows and footer. Never add `divide-y` or a border to a `Card` or a part to separate them: the
   line is drawn twice. A block with no panel of its own, such as a flush `DataTable` under a
   `CardHeader`, goes in `<CardPanel size="none">`, which draws the line above it. A run of

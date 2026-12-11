@@ -2,7 +2,7 @@ import { SITES, formatNumber } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { PlusIcon } from "../lib/icons"
 import { Button } from "./button"
-import { Card, CardHeader, CardPanel } from "./card"
+import { Card, CardHeader } from "./card"
 import { Page } from "./page"
 import { SectionHeader } from "./section-header"
 
@@ -19,12 +19,7 @@ const meta = preview.meta({
         />
         {SITES.slice(0, 3).map(site => (
           <Card key={site.id}>
-            <CardPanel>
-              <CardHeader
-                title={site.name}
-                description={`${formatNumber(site.visitors)} visitors`}
-              />
-            </CardPanel>
+            <CardHeader title={site.name} description={`${formatNumber(site.visitors)} visitors`} />
           </Card>
         ))}
       </>
@@ -43,14 +38,10 @@ export const Narrow = meta.story({
       <>
         <SectionHeader title="Settings" description="The name and address of this site." />
         <Card>
-          <CardPanel>
-            <CardHeader title="Site name" description="Shown in the dashboard and in reports." />
-          </CardPanel>
+          <CardHeader title="Site name" description="Shown in the dashboard and in reports." />
         </Card>
         <Card>
-          <CardPanel>
-            <CardHeader title="Domain" description="The address the script reports from." />
-          </CardPanel>
+          <CardHeader title="Domain" description="The address the script reports from." />
         </Card>
       </>
     ),

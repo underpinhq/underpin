@@ -23,6 +23,9 @@ export const cardPressClasses =
 
 const cardClasses = cn(
   cardSurfaceClasses,
+  // The inset every part pads its sides with, so header, body and footer text share one left
+  // edge: 16px, then 20px from `md`.
+  "[--card-inset:--spacing(4)] md:[--card-inset:--spacing(5)]",
   "relative flex flex-col transition-[box-shadow,translate] duration-150 ease-out-expo hover:[&[href]]:z-10 hover:[&[href]]:shadow-card-hover active:[&[href]]:translate-y-px active:[&[href]]:duration-75",
 )
 
@@ -33,7 +36,7 @@ const cardPanelVariants = variants({
     size: {
       /** No padding of its own, for a panel that sets an inset per side. */
       none: "",
-      md: "p-4 md:p-5",
+      md: "p-(--card-inset)",
       lg: "p-6 md:p-8",
     },
   },
@@ -43,12 +46,36 @@ const cardPanelVariants = variants({
   },
 })
 
+const cardHeaderVariants = variants({
+  base: "border-t first:border-t-0",
+
+  variants: {
+    size: {
+      card: "p-(--card-inset)",
+      // 52px at least, with the content centred, so a header with no actions is as tall as one
+      // holding a `sm` control.
+      panel: "min-h-13 px-(--card-inset) py-3.5",
+    },
+  },
+
+  defaultVariants: {
+    size: "card",
+  },
+})
+
+export type CardHeaderProps = Omit<ComponentProps<typeof SectionHeader>, "size"> &
+  VariantProps<typeof cardHeaderVariants>
+
 /**
- * The card heading: `SectionHeader` preset to the card scale (an `h4` title, tight spacing). Pass
- * `size="panel"` for the smaller dashboard-panel scale.
+ * The card heading: `SectionHeader` preset to the card scale (an `h4` title, tight spacing),
+ * padded to the card's inset. Set it directly in the `Card`, not in a `CardPanel`, whose padding
+ * would double its own. Like a panel, it draws the hairline above it unless it comes first. Pass
+ * `size="panel"` for the smaller dashboard-panel scale, which keeps a 52px minimum height.
  */
-function CardHeader(props: ComponentProps<typeof SectionHeader>) {
-  return <SectionHeader size="card" {...props} />
+function CardHeader({ size = "card", className, ...props }: CardHeaderProps) {
+  return (
+    <SectionHeader size={size} className={cardHeaderVariants({ size, className })} {...props} />
+  )
 }
 
 export type CardProps = useRender.ComponentProps<"div">
@@ -78,7 +105,7 @@ function CardFooter({ className, render, ...props }: useRender.ComponentProps<"d
     defaultTagName: "div",
     props: {
       className: cn(
-        "flex flex-wrap items-center justify-end gap-2 border-t bg-canvas p-4 md:px-5",
+        "flex flex-wrap items-center justify-end gap-2 border-t bg-canvas px-(--card-inset) py-4",
         "text-control",
         className,
       ),

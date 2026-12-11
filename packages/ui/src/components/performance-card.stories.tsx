@@ -10,7 +10,7 @@ import {
 import preview from "../../.storybook/preview"
 import { ChevronDownIcon } from "../lib/icons"
 import { Button } from "./button"
-import { CardHeader, CardPanel } from "./card"
+import { CardHeader } from "./card"
 import { EmptyState } from "./empty-state"
 import { ErrorState } from "./error-state"
 import { PerformanceCard, type PerformanceSeries } from "./performance-card"
@@ -76,17 +76,15 @@ const SERIES: PerformanceSeries[] = [
 
 /** The card's title, and a range control the page would own. */
 const HEADER = (
-  <CardPanel size="none" className="px-4 pt-4 pb-3 md:px-5">
-    <CardHeader
-      size="panel"
-      title="Performance"
-      actions={
-        <Button variant="secondary" size="sm" suffix={<ChevronDownIcon />}>
-          Last 30 days
-        </Button>
-      }
-    />
-  </CardPanel>
+  <CardHeader
+    size="panel"
+    title="Performance"
+    actions={
+      <Button variant="secondary" size="sm" suffix={<ChevronDownIcon />}>
+        Last 30 days
+      </Button>
+    }
+  />
 )
 
 /** The card spans a dashboard's full content width. */
