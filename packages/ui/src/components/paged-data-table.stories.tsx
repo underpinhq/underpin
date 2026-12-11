@@ -6,6 +6,7 @@ import { formatNumber, SITES, type Site } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { createDataTableSearch } from "../lib/data-table-search"
 import { createDataTableColumnHelper, type DataTableSort } from "../lib/data-table-state"
+import type { DataTableChangeOptions } from "../lib/data-table-types"
 import { PlusCircleIcon } from "../lib/icons"
 import { Button } from "./button"
 import { DataTableRowLink } from "./data-table"
@@ -19,6 +20,7 @@ import {
 } from "./paged-data-table"
 import { RouterPagedDataTable } from "./router"
 import { SearchInput } from "./search-input"
+import { SectionHeader } from "./section-header"
 import { TableCell, TableIdentityCell, TableNumberCell } from "./table"
 import { TableToolbar } from "./table-toolbar"
 
@@ -129,16 +131,38 @@ function SitesPagedTable({
   const [search, setSearch] = useState(initialSearch)
   const answered = query.data === undefined && !query.isPending && !query.error
 
-  return (
+  function changeSearch(next: Record<string, unknown>, options: DataTableChangeOptions) {
+    onSearchChange(next, options)
+    setSearch(current => ({ ...current, ...next }))
+  }
+
+  const table = (
     <PagedDataTable
       {...props}
       search={search}
       query={answered ? { ...query, data: querySites(search) } : query}
-      onSearchChange={(next, options) => {
-        onSearchChange(next, options)
-        setSearch(current => ({ ...current, ...next }))
-      }}
+      onSearchChange={changeSearch}
     />
+  )
+
+  if (props.tabs !== "header" || !props.views) return table
+
+  return (
+    <div className="flex flex-col gap-4">
+      <SectionHeader
+        title="Sites"
+        tabs={
+          <PagedDataTableTabs
+            table={props.table}
+            search={search}
+            views={props.views}
+            format={props.format}
+            onSearchChange={changeSearch}
+          />
+        }
+      />
+      {table}
+    </div>
   )
 }
 
@@ -199,6 +223,35 @@ export const Views = meta.story({
   },
 })
 
+/**
+ * The view tabs in the page's `SectionHeader` through `PagedDataTableTabs`, so they pin with the
+ * title. The table still reads the view for its empty and filtered messages.
+ */
+export const HeaderTabs = meta.story({
+  args: { views: VIEWS, tabs: "header" },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("tab", { name: /Churned/ }))
+    await expect(await canvas.findByText("No churned sites")).toBeInTheDocument()
+  },
+})
+
+/** Selected rows of the current page, with the bulk action bar. */
+export const Selection = meta.story({
+  args: {
+    enableRowSelection: true,
+    bulkActions: () => (
+      <Button variant="ghost" size="sm">
+        Archive
+      </Button>
+    ),
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Select Acme" }))
+    const clear = canvas.getByRole("button", { name: "Clear selection" })
+    await waitFor(() => expect(clear).toBeVisible())
+  },
+})
+
 /** A first load: five skeleton rows. */
 export const Loading = meta.story({ args: { query: { ...IDLE, isPending: true } } })
 
@@ -225,6 +278,23 @@ export const ErrorState = meta.story({
   args: { query: { ...IDLE, error: new Error("The request failed") } },
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Try again" }))
+    await expect(args.query.refetch).toHaveBeenCalledOnce()
+  },
+})
+
+/** A failed page with the table's own words for the message and the retry. */
+export const CustomError = ErrorState.extend({
+  name: "Custom error",
+  args: {
+    error: {
+      title: "The sites did not load",
+      description: "The analytics API did not answer. Your data is safe.",
+      retryLabel: "Load again",
+    },
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await expect(canvas.getByRole("alert")).toHaveTextContent("The sites did not load")
+    await userEvent.click(canvas.getByRole("button", { name: "Load again" }))
     await expect(args.query.refetch).toHaveBeenCalledOnce()
   },
 })

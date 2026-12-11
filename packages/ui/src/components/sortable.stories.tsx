@@ -66,9 +66,10 @@ const meta = preview.meta({
     layout: "list",
     noun: "step",
     activator: "handle",
+    // `Steps` replaces both: it names each item by the current order and renders the items.
     describe: () => undefined,
-    onMove: fn(),
     children: null,
+    onMove: fn(),
   },
   render: args => <Steps {...args} />,
 })

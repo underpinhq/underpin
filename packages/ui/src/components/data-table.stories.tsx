@@ -222,21 +222,6 @@ export const ErrorState = meta.story({
   },
 })
 
-/** Rows that load as the table's end scrolls into view, while the next batch loads. */
-export const Infinite = meta.story({
-  args: {
-    data: SITES.slice(0, 5),
-    pagination: { type: "infinite", hasMore: true, isLoadingMore: true, onLoadMore: fn() },
-  },
-})
-
-/** Every batch is in. */
-export const InfiniteEnd = Infinite.extend({
-  args: {
-    pagination: { type: "infinite", hasMore: false, isLoadingMore: false, onLoadMore: fn() },
-  },
-})
-
 /** The same rows with no column names, for a list of records. */
 export const List = meta.story({ args: { layout: "list" } })
 

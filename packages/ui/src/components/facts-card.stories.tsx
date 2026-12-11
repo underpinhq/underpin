@@ -80,14 +80,12 @@ export const Empty = meta.story({ args: { facts: [], description: "No facts reco
  * card around it.
  */
 export const PlainList = meta.story({
-  render: () => (
-    <FactList
-      variant="plain"
-      facts={[
-        ["ID", <CopyFact key="ID" value="site_2" />],
-        ["Created", <RelativeTime key="Created" date="2026-01-14T09:30:00Z" />],
-        ["Updated", <RelativeTime key="Updated" date="2026-03-02T16:05:00Z" />],
-      ]}
-    />
-  ),
+  args: {
+    facts: [
+      ["ID", <CopyFact key="ID" value="site_2" />],
+      ["Created", <RelativeTime key="Created" date="2026-01-14T09:30:00Z" />],
+      ["Updated", <RelativeTime key="Updated" date="2026-03-02T16:05:00Z" />],
+    ],
+  },
+  render: ({ facts }) => <FactList variant="plain" facts={facts} />,
 })

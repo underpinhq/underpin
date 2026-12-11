@@ -29,8 +29,9 @@ export default defineConfig({
     hosts: {
       paths: ["packages/ui/src"],
       exclude: ["**/*-OFL.txt", ...TESTS],
-      // The reserved example domain never reaches a third party, so a story may show its URL.
-      allow: [String.raw`https://(www\.)?example\.com/`],
+      // The `.test` top-level domain is reserved and never resolves, so a URL on it is data that
+      // loads nothing.
+      allow: [String.raw`https://[a-z0-9.-]+\.test/`],
     },
     names: { projects: ["packages/ui/tsconfig.json"] },
   },

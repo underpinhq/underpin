@@ -18,6 +18,7 @@ import {
   TableCell,
   TableCheckboxCell,
   type TableColumn,
+  TableColumnScope,
   TableCountryCell,
   TableDateCell,
   TableGroupHeader,
@@ -82,8 +83,17 @@ const meta = preview.meta({
     TableCell,
     TableIdentityCell,
     TableNumberCell,
+    TableDateCell,
+    TableBadgeCell,
+    TableTagsCell,
+    TableSparklineCell,
+    TableMeterCell,
+    TableCountryCell,
+    TableMonoCell,
+    TablePersonCell,
     TableCheckboxCell,
     TableActionsCell,
+    TableColumnScope,
     TableGroupHeader,
     TableSkeletonRow,
     TableMessage,
@@ -155,6 +165,8 @@ const CELL_COLUMNS: TableColumn[] = [
 
 const TRAFFIC = [12, 18, 14, 22, 19, 27, 31, 26, 34, 38]
 
+const USAGE = [8_240, 9_480, 1_200]
+
 /** Every cell type, one column each, on rows that open a record. */
 export const CellTypes = meta.story({
   args: { columns: CELL_COLUMNS },
@@ -194,9 +206,9 @@ export const CellTypes = meta.story({
             />
             <TableSparklineCell data={TRAFFIC.map(value => value * (index + 1))} />
             <TableMeterCell
-              value={[8_240, 9_480, 1_200][index] ?? 0}
+              value={USAGE[index] ?? 0}
               max={10_000}
-              label={`${formatNumber([8_240, 9_480, 1_200][index] ?? 0)} of 10,000`}
+              label={`${formatNumber(USAGE[index] ?? 0)} / 10k`}
             />
             <TableCountryCell flag={<span aria-hidden>🇵🇱</span>} name="Poland" />
             <TableMonoCell value={`sk_live_${site.id}`} copy />
@@ -249,6 +261,38 @@ export const Meters = meta.story({
       </TableBody>
     </Table>
   ),
+})
+
+/**
+ * Cells rendered by code that knows nothing of their column take its `align` and `priority`
+ * from a `TableColumnScope`, as a `DataTable` column's `cell` does. Here the visitors and plan
+ * cells set neither, and the scope ends-aligns the figure and hides the plan below 672px.
+ */
+export const ColumnScope = meta.story({
+  render: args => (
+    <Table {...args}>
+      <SiteHeader />
+      <TableBody>
+        {SITES.slice(0, 3).map(site => (
+          <TableRow key={site.id}>
+            <TableIdentityCell title={site.name} detail={site.domain} />
+            <TableColumnScope align="end">
+              <TableNumberCell>{formatNumber(site.visitors)}</TableNumberCell>
+            </TableColumnScope>
+            <TableColumnScope priority="medium">
+              <TableCell>{site.plan}</TableCell>
+            </TableColumnScope>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("cell", { name: "Team" })).toHaveAttribute(
+      "data-priority",
+      "medium",
+    )
+  },
 })
 
 /** A sortable column is a button with the arrow of its order. The story holds the order. */

@@ -124,3 +124,18 @@ export const Empty = meta.story({
     ),
   },
 })
+
+export const ErrorState = meta.story({
+  name: "Error",
+  args: {
+    data: [],
+    message: (
+      <TableMessage
+        kind="error"
+        title="The sites did not load"
+        description="Check your connection and try again."
+        onRetry={fn()}
+      />
+    ),
+  },
+})

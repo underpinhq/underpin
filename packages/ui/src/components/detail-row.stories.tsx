@@ -6,7 +6,8 @@ import { Input } from "./input"
 import { Label } from "./label"
 
 /**
- * Rows sit in a `divide-y` parent that draws the hairlines between them, inside a card. A
+ * The story's args go to the first row, and the rows after it share only its density. Rows sit
+ * in a `divide-y` parent that draws the hairlines between them, inside a card. A
  * `comfortable` or `compact` row is a `dt` and a `dd`, so its parent is a `dl`.
  */
 const meta = preview.meta({
@@ -17,10 +18,10 @@ const meta = preview.meta({
     <Card className="max-w-160 px-5">
       <dl className="divide-y">
         <DetailRow {...args} />
-        <DetailRow {...args} label="Plan">
+        <DetailRow density={args.density} label="Plan">
           <Badge tone="brand">Pro</Badge>
         </DetailRow>
-        <DetailRow {...args} label="Owner">
+        <DetailRow density={args.density} label="Owner">
           Ada Lovelace
         </DetailRow>
       </dl>
@@ -45,10 +46,10 @@ export const Compact = meta.story({
     <Card className="w-72 p-4 text-xs">
       <dl className="divide-y">
         <DetailRow {...args} />
-        <DetailRow {...args} label="Created">
+        <DetailRow density={args.density} label="Created">
           3 Mar 2026
         </DetailRow>
-        <DetailRow {...args} label="Visitors">
+        <DetailRow density={args.density} label="Visitors">
           92,874
         </DetailRow>
       </dl>
@@ -72,7 +73,7 @@ export const Form = meta.story({
       <div className="divide-y">
         <DetailRow {...args} />
         <DetailRow
-          {...args}
+          density={args.density}
           label={<Label htmlFor="detail-row-domain">Domain</Label>}
           description="Visits from other domains are dropped."
           below={
