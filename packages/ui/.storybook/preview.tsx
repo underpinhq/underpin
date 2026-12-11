@@ -53,8 +53,8 @@ export default definePreview({
       test: "error",
       // WCAG 2.x A and AA only, so axe's best-practice and experimental rules stay out.
       options: { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
-      // Contrast is a design decision that Piotr reviews by eye, so the story tests leave
-      // `color-contrast` out and enforce every other rule.
+      // Contrast is left as designed, so the story tests leave `color-contrast` out and enforce
+      // every other rule.
       config: { rules: [{ id: "color-contrast", enabled: false }] },
       // Base UI's focus guards: empty spans around an open popup, focusable and hidden from a
       // screen reader on purpose, that hand the focus on as Tab reaches them. axe reads them as
