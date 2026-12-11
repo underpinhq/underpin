@@ -362,8 +362,10 @@ describe("Combobox with multiple values", () => {
     const view = await render(<TagPicker initial={[REACT]} readOnly onChange={onChange} />)
 
     const remove = document.querySelector<HTMLElement>('[aria-label="Remove React"]')
-    expect(remove?.closest("[data-chip]")?.getAttribute("aria-readonly")).toBe("true")
-    expect(remove?.className).toContain("group-aria-readonly/chip:hidden")
+    expect(getInput().readOnly).toBe(true)
+    expect(remove?.closest("[data-chip]")?.hasAttribute("aria-readonly")).toBe(false)
+    expect(remove?.getAttribute("aria-disabled")).toBe("true")
+    expect(remove?.className).toContain("aria-disabled:hidden")
 
     getInput().focus()
     await press(getInput(), "Backspace")
@@ -409,6 +411,8 @@ describe("Combobox with multiple values", () => {
     expect(getInput().disabled).toBe(true)
 
     const remove = document.querySelector<HTMLElement>('[aria-label="Remove React"]')
+    expect(remove?.getAttribute("aria-disabled")).toBe("true")
+    expect(remove?.closest("[data-chip]")?.className).toContain("has-aria-disabled:pe-1.5")
     if (remove) await click(remove)
     await press(getInput(), "Backspace")
 

@@ -46,7 +46,7 @@ const meta = preview.meta({
   // A section is a card's body, at the width of a settings page.
   decorators: [
     Story => (
-      <Card className="w-160">
+      <Card className="w-160 max-w-[calc(100vw-2rem)]">
         <Story />
       </Card>
     ),

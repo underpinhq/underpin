@@ -1,6 +1,7 @@
 "use client"
 
 import { type ComponentProps, type ReactNode, useImperativeHandle, useRef } from "react"
+import { inputAction } from "../lib/input-action"
 import { cn } from "../lib/variants"
 import { CopyButton } from "./copy-button"
 import { Input } from "./input"
@@ -20,8 +21,7 @@ interface CopyInputProps extends Omit<ComponentProps<typeof Input>, "value" | "r
 }
 
 /**
- * Read-only input with a copy-to-clipboard button pinned to its right edge, 2px in on every
- * side: the 28px button in the 32px field, its `sm` corners concentric with the field's `md`.
+ * Read-only input with a copy button at the end, inset 2px at every field size.
  * Props go to the input itself so `ref`, `aria-label` and font classes land on the field. When
  * the browser refuses the copy, the field's text is selected for a copy by hand.
  */
@@ -39,6 +39,7 @@ export function CopyInput({
   ...props
 }: CopyInputProps) {
   const shown = display ?? value
+  const action = inputAction[props.size ?? "md"]
   const inputRef = useRef<HTMLInputElement>(null)
   useImperativeHandle(ref, () => inputRef.current as HTMLInputElement)
 
@@ -48,7 +49,7 @@ export function CopyInput({
         ref={inputRef}
         readOnly
         value={shown}
-        className={cn("pr-10", className)}
+        className={cn(action.padding, className)}
         onFocus={event => {
           event.currentTarget.select()
           onFocus?.(event)
@@ -74,7 +75,8 @@ export function CopyInput({
         tooltip={copyLabel}
         copiedLabel={copiedLabel}
         failedLabel={failedLabel}
-        className="absolute top-1/2 right-0.5 -translate-y-1/2 rounded"
+        size={action.size}
+        className={action.className}
         onCopy={onCopied}
         onCopyError={() => {
           inputRef.current?.focus()

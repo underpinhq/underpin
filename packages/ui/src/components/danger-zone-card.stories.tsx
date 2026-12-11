@@ -12,7 +12,7 @@ const meta = preview.type<{ args: { onReset: () => void; onDelete: () => void } 
   parameters: { controls: { exclude: ["children"] } },
   decorators: [
     Story => (
-      <div className="w-160">
+      <div className="w-160 max-w-[calc(100vw-2rem)]">
         <Story />
       </div>
     ),

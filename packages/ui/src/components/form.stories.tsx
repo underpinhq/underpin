@@ -78,7 +78,7 @@ function SignUpForm({ serverError }: SignUpFormProps) {
   })
 
   return (
-    <Form form={form} className="flex w-96 flex-col gap-5">
+    <Form form={form} className="flex w-96 max-w-[calc(100vw-2rem)] flex-col gap-5">
       <form.AppForm>
         <form.FormError />
       </form.AppForm>
@@ -186,7 +186,7 @@ function SiteSettingsForm() {
   })
 
   return (
-    <Card className="w-180">
+    <Card className="w-180 max-w-[calc(100vw-2rem)]">
       <FormSection
         render={<Form form={form} />}
         title="General"
@@ -283,7 +283,7 @@ function ProfileForm({ isPending }: ProfileFormProps) {
   })
 
   return (
-    <Form form={form} className="flex w-96 flex-col gap-5">
+    <Form form={form} className="flex w-96 max-w-[calc(100vw-2rem)] flex-col gap-5">
       <form.AppField name="headline">
         {field => <field.TextField label="Headline" counter={{ limit: 60 }} />}
       </form.AppField>
@@ -325,7 +325,7 @@ function NotificationsForm() {
   })
 
   return (
-    <Form form={form} className="flex w-120 flex-col gap-6">
+    <Form form={form} className="flex w-120 max-w-[calc(100vw-2rem)] flex-col gap-6">
       <form.AppField name="digest">
         {field => (
           <field.SwitchField label="Email digest" description="A summary of every site you own.">
@@ -425,7 +425,7 @@ function CustomFieldForm() {
   const form = useAppForm({ defaultValues: { slug: "northwind" } })
 
   return (
-    <Form form={form} className="w-96">
+    <Form form={form} className="w-96 max-w-[calc(100vw-2rem)]">
       <form.AppField name="slug">
         {field => (
           <field.Field label="Public URL" description="Where the shared dashboard lives.">

@@ -1,6 +1,7 @@
 import { mergeProps } from "@base-ui/react"
 import { useRender } from "@base-ui/react/use-render"
 import { Children, isValidElement, type ReactNode } from "react"
+import { buttonIconSizes } from "../lib/button-icon"
 import { LoadingIcon } from "../lib/icons"
 import { interactiveVariants } from "../lib/interactive"
 import { slot } from "../lib/slot"
@@ -139,11 +140,19 @@ const buttonVariants = variants({
   },
 })
 
-// A 14px icon, drawn 2px closer to the edge than the text is.
-const buttonAffixClasses = "shrink-0 first:-ml-0.5 last:-mr-0.5 [svg]:size-3.5"
-// Nothing but an icon: a square of the button's height, the icon centred in it.
+// A labelled button draws its icon 2px closer to the outer edge. A square centres it.
 const buttonSquareClasses = "px-0 aspect-square"
-const buttonSquareAffixClasses = "shrink-0 [svg]:size-3.5"
+
+function affixClasses(element: ReactNode, size: keyof typeof buttonIconSizes, square: boolean) {
+  const props = isValidElement<{ size?: unknown; width?: unknown; height?: unknown }>(element)
+    ? element.props
+    : undefined
+  return cn(
+    "shrink-0",
+    !square && "first:-ms-0.5 last:-me-0.5",
+    props?.size == null && props?.width == null && props?.height == null && buttonIconSizes[size],
+  )
+}
 
 /**
  * Hidden while a button with no leading icon is pending, so only the spinner reads as content. A
@@ -175,7 +184,7 @@ function Button({
   suffix,
   variant,
   tone,
-  size,
+  size = "md",
   interactive = true,
   bordered,
   ...rest
@@ -183,7 +192,7 @@ function Button({
   // `toArray` drops `false` and `null`, so a label hidden with `{wide && "Label"}` leaves an
   // icon-only button, square and with nothing beside its icon.
   const square = Children.toArray(children).length === 0
-  const affixClasses = square ? buttonSquareAffixClasses : buttonAffixClasses
+  const leading = prefix && isPending ? <LoadingIcon className="animate-spin" /> : prefix
   const props = mergeProps<"button">(
     {
       disabled: disabled || isPending,
@@ -201,12 +210,10 @@ function Button({
           {/* Absolute, so it takes no room, and first, so the affixes keep their `first:` and
               `last:` insets while it spins: after the suffix, it would become the last child. */}
           {!prefix && !!isPending && (
-            <LoadingIcon className="absolute size-[1.25em] animate-spin" />
+            <LoadingIcon className={cn("absolute animate-spin", buttonIconSizes[size])} />
           )}
 
-          {slot(prefix && isPending ? <LoadingIcon className="animate-spin" /> : prefix, {
-            className: affixClasses,
-          })}
+          {slot(leading, { className: affixClasses(leading, size, square) })}
 
           {/* The label keeps its own width, so the button's `justify-*` places it with its
               icon: centred by default, also in a stretched button, and at the start for a
@@ -221,7 +228,9 @@ function Button({
               ),
             })}
 
-          {slot(suffix, { className: cn(affixClasses, buttonPendingClasses) })}
+          {slot(suffix, {
+            className: cn(affixClasses(suffix, size, square), buttonPendingClasses),
+          })}
         </>
       ),
     },

@@ -4,6 +4,23 @@ import { click, press, registerDom, render } from "../test-dom"
 registerDom()
 
 describe("SearchInput", () => {
+  test("locked searches have no clear action, even while debounced", async () => {
+    const { SearchInput } = await import("./search-input")
+    const props = { value: "pricing", "aria-label": "Search pages", onValueChange: () => {} }
+    const view = await render(<SearchInput {...props} disabled />)
+    function button() {
+      return document.querySelector('[aria-label="Clear search"]')
+    }
+
+    expect(button()).toBeNull()
+    await view.rerender(<SearchInput {...props} readOnly debounce={50} />)
+    expect(button()).toBeNull()
+    await view.rerender(<SearchInput {...props} debounce={50} />)
+    expect(button()).not.toBeNull()
+    expect(document.querySelector("input")?.value).toBe("pricing")
+    await view.unmount()
+  })
+
   test("clearing the field puts focus back in it", async () => {
     const { act, useState } = await import("react")
     const { SearchInput } = await import("./search-input")

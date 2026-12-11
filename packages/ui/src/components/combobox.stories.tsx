@@ -158,6 +158,44 @@ export const Invalid = meta.story({
   render: args => renderField(args, { "aria-invalid": true }),
 })
 
+/** Read-only and disabled fields keep the selected sites without a remove button. */
+export const LockedChips = meta.story({
+  render: args => (
+    <div className="flex flex-col gap-2">
+      {(["readOnly", "disabled"] as const).map(state => (
+        <Combobox
+          key={state}
+          multiple
+          items={args.items}
+          defaultValue={SITES.slice(0, 4)}
+          itemToStringLabel={getSiteName}
+          isItemEqualToValue={isSameSite}
+          disabled={state === "disabled"}
+          readOnly={state === "readOnly"}
+        >
+          <ComboboxChips>
+            <ComboboxValue>
+              {(sites: Site[]) =>
+                sites.map(site => <ComboboxChip key={site.id}>{site.name}</ComboboxChip>)
+              }
+            </ComboboxValue>
+            <ComboboxChipsInput
+              aria-label={state === "disabled" ? "Disabled sites" : "Read-only sites"}
+            />
+          </ComboboxChips>
+        </Combobox>
+      ))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("combobox", { name: "Disabled sites" })).toBeDisabled()
+    await expect(canvas.getByRole("combobox", { name: "Read-only sites" })).toHaveAttribute(
+      "readonly",
+    )
+    await expect(canvas.queryByRole("button", { name: /^Remove / })).toBeNull()
+  },
+})
+
 /** The field at each size, alone and holding chips. */
 export const Sizes = meta.story({
   render: args => (
@@ -189,6 +227,16 @@ export const Sizes = meta.story({
       ))}
     </div>
   ),
+  play: async ({ canvas, userEvent }) => {
+    const field = canvas.getByRole("combobox", { name: "Sites, md" })
+    await userEvent.click(field)
+    await userEvent.keyboard("{Escape}{ArrowLeft}")
+    await expect(document.activeElement).toHaveTextContent(/^Northwind$/)
+    await userEvent.keyboard("{ArrowLeft}")
+    await expect(document.activeElement).toHaveTextContent(/^Acme$/)
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}")
+    await expect(field).toHaveFocus()
+  },
 })
 
 /** A searchable select: the trigger shows the value and the search sits in the popup. */

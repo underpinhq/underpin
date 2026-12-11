@@ -24,7 +24,7 @@ const meta = preview.meta({
   // A row sits in a settings card, at the width of a settings page.
   decorators: [
     Story => (
-      <Card className="w-160 px-5">
+      <Card className="w-160 max-w-[calc(100vw-2rem)] px-5">
         <Story />
       </Card>
     ),

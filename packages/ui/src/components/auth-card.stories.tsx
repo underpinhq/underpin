@@ -42,7 +42,7 @@ const meta = preview.meta({
       parameters.layout === "fullscreen" ? (
         <Story />
       ) : (
-        <div className="flex w-120 justify-center">
+        <div className="flex w-120 max-w-[calc(100vw-2rem)] justify-center">
           <Story />
         </div>
       ),

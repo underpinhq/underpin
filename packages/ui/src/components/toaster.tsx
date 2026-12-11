@@ -31,7 +31,7 @@ export function Toaster({ className, ...props }: ComponentProps<typeof Sonner>) 
            */
           toast: cn(
             "flex w-full items-start gap-2.5 px-3.5 py-3 font-medium",
-            "text-control",
+            "text-copy wrap-anywhere",
             popupSurfaceClasses,
             "[&[data-expanded=false][data-front=false]>*]:opacity-0",
             className,

@@ -14,7 +14,7 @@ const meta = preview.meta({
   // A block state fills a card, so each story sits in one.
   decorators: [
     Story => (
-      <Card className="w-120">
+      <Card className="w-120 max-w-[calc(100vw-2rem)]">
         <Story />
       </Card>
     ),

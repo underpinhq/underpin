@@ -43,9 +43,9 @@ describe("ButtonGroup", () => {
     if (!group) throw new Error("No group rendered")
 
     const afterFirst = ["Reasoned", "Middle", "Last"]
-    expect(getLabels(getStyled(group, "rounded-l-none"))).toEqual(afterFirst)
-    expect(getLabels(getStyled(group, "border-l-0"))).toEqual(afterFirst)
-    expect(getLabels(getStyled(group, "rounded-r-none"))).toEqual(["First", "Reasoned", "Middle"])
+    expect(getLabels(getStyled(group, "rounded-s-none"))).toEqual(afterFirst)
+    expect(getLabels(getStyled(group, "border-s-0"))).toEqual(afterFirst)
+    expect(getLabels(getStyled(group, "rounded-e-none"))).toEqual(["First", "Reasoned", "Middle"])
 
     await view.unmount()
   })

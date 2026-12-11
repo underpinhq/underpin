@@ -116,7 +116,9 @@ export const WithResults = meta.story({
   args: { query: "", results: RESULTS },
   play: async () => {
     await expectOpen("dialog", "Search or jump to…")
-    await expect(screen.getByRole("option", { name: /Northwind/ })).toBeInTheDocument()
+    const result = screen.getByRole("option", { name: /Northwind/ })
+    await expect(result.offsetHeight).toBe(32)
+    await expect(screen.getByRole("option", { name: /^Go to sites/ }).offsetHeight).toBe(32)
   },
 })
 

@@ -297,9 +297,13 @@ export const ColumnScope = meta.story({
 
 /** A sortable column is a button with the arrow of its order. The story holds the order. */
 function SortedTable(args: Parameters<typeof Table>[0]) {
-  const [desc, setDesc] = useState(true)
+  const [sort, setSort] = useState<"none" | "descending" | "ascending">("none")
   const sites = SITES.slice(0, 5).toSorted((left, right) =>
-    desc ? right.visitors - left.visitors : left.visitors - right.visitors,
+    sort === "none"
+      ? 0
+      : sort === "descending"
+        ? right.visitors - left.visitors
+        : left.visitors - right.visitors,
   )
 
   return (
@@ -308,8 +312,8 @@ function SortedTable(args: Parameters<typeof Table>[0]) {
         <TableHead>Site</TableHead>
         <TableHead
           align="end"
-          sort={desc ? "descending" : "ascending"}
-          onSort={() => setDesc(!desc)}
+          sort={sort}
+          onSort={() => setSort(sort === "descending" ? "ascending" : "descending")}
         >
           Visitors
         </TableHead>
@@ -328,9 +332,19 @@ export const Sorted = meta.story({
   render: args => <SortedTable {...args} />,
   play: async ({ canvas, userEvent }) => {
     const head = canvas.getByRole("columnheader", { name: "Visitors" })
+    const trigger = canvas.getByRole("button", { name: "Visitors" })
+    const label = canvas.getByText("Visitors")
+    const start = label.getBoundingClientRect().left
+    await expect(trigger.offsetHeight).toBe(36)
+    await expect(head).toHaveAttribute("aria-sort", "none")
+    trigger.focus()
+    await expect(trigger.querySelector("svg")).toBeVisible()
+    await userEvent.click(trigger)
     await expect(head).toHaveAttribute("aria-sort", "descending")
+    await expect(label.getBoundingClientRect().left).toBe(start)
     await userEvent.click(canvas.getByRole("button", { name: "Visitors" }))
     await expect(head).toHaveAttribute("aria-sort", "ascending")
+    await expect(label.getBoundingClientRect().left).toBe(start)
   },
 })
 
@@ -471,5 +485,41 @@ export const ErrorState = meta.story({
     await expect(canvas.getByRole("alert")).toHaveTextContent("The sites did not load")
     await userEvent.click(canvas.getByRole("button", { name: "Try again" }))
     await expect(onRetry).toHaveBeenCalledOnce()
+  },
+})
+
+/** When the plan disappears, the name, its placeholder and the page count still line up. */
+export const HiddenFirstColumn = meta.story({
+  args: {
+    columns: [{ width: "6rem", priority: "medium" }, { width: "1fr" }],
+    footer: <Pagination page={1} pageCount={1} perPage={10} total={2} onPageChange={fn()} />,
+  },
+  render: args => (
+    <div className="max-w-96">
+      <Table {...args}>
+        <TableHeader>
+          <TableHead priority="medium">Plan</TableHead>
+          <TableHead>Site</TableHead>
+        </TableHeader>
+        <TableBody>
+          <TableRow>
+            <TableCell priority="medium">Pro</TableCell>
+            <TableCell>Acme</TableCell>
+          </TableRow>
+          <TableSkeletonRow />
+        </TableBody>
+      </Table>
+    </div>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const footer = canvasElement.querySelector("p")
+    const skeleton = canvasElement.querySelector("tr[aria-hidden] > :last-child")
+    if (!skeleton || !footer) throw new Error("Missing skeleton or page count")
+    const header = canvas.getByRole("columnheader", { name: "Site" })
+    const cell = canvas.getByRole("cell", { name: "Acme" })
+    const inset = footer.getBoundingClientRect().left - header.getBoundingClientRect().left
+    for (const part of [header, cell, skeleton]) {
+      await expect(getComputedStyle(part).paddingInlineStart).toBe(`${inset}px`)
+    }
   },
 })

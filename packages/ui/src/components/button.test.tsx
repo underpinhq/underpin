@@ -52,7 +52,7 @@ describe("Button", () => {
 
     const button = document.querySelector("button")
     expect(button?.lastElementChild?.tagName).toBe("KBD")
-    expect(button?.lastElementChild?.className).toContain("last:-mr-0.5")
+    expect(button?.lastElementChild?.className).toContain("last:-me-0.5")
     expect(button?.querySelector(".animate-spin")).not.toBeNull()
 
     await view.unmount()
@@ -70,7 +70,7 @@ describe("Button", () => {
     const button = document.querySelector("button")
     const first = button?.firstElementChild
     expect(first?.getAttribute("class")).toContain("animate-spin")
-    expect(first?.getAttribute("class")).toContain("first:-ml-0.5")
+    expect(first?.getAttribute("class")).toContain("first:-ms-0.5")
     expect(button?.lastElementChild?.tagName).toBe("KBD")
     expect(button?.querySelectorAll(".animate-spin").length).toBe(1)
 

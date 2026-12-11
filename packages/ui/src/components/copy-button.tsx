@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react"
+import { buttonIconSizes } from "../lib/button-icon"
 import { CancelIcon, CheckIcon, CopyIcon } from "../lib/icons"
 import { cn } from "../lib/variants"
 import { Button } from "./button"
@@ -124,6 +125,7 @@ interface CopyButtonProps extends Omit<
  */
 export function CopyButton({
   value,
+  size = "sm",
   label,
   copiedLabel = "Copied",
   failedLabel = "Copy failed",
@@ -136,10 +138,11 @@ export function CopyButton({
   const clipboard = useClipboard({ timeout: 2000 })
   const outcomes = { copied: copiedLabel, failed: failedLabel }
   const outcome = clipboard.status === "idle" ? undefined : outcomes[clipboard.status]
+  const iconSize = buttonIconSizes[size]
   const icons = {
-    idle: <CopyIcon className="size-3.5" />,
-    copied: <CheckIcon className="size-3.5 text-success-ink" />,
-    failed: <CancelIcon className="size-3.5 text-danger-ink" />,
+    idle: <CopyIcon className={iconSize} />,
+    copied: <CheckIcon className={cn(iconSize, "text-success-ink")} />,
+    failed: <CancelIcon className={cn(iconSize, "text-danger-ink")} />,
   }
 
   return (
@@ -148,7 +151,7 @@ export function CopyButton({
         <Button
           type="button"
           variant="secondary"
-          size="sm"
+          size={size}
           aria-label={label ? undefined : "Copy to clipboard"}
           prefix={!label && <IconSwap value={clipboard.status} marks={icons} />}
           onClick={() => {

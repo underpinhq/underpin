@@ -17,9 +17,10 @@ const meta = preview.meta({
     onPageChange: fn(),
     onPerPageChange: fn(),
   },
+  parameters: { layout: "padded" },
   decorators: [
     Story => (
-      <div className="w-180 max-w-full overflow-clip rounded-lg border bg-surface">
+      <div className="mx-auto w-full max-w-180 overflow-clip rounded-lg border bg-surface">
         <Story />
       </div>
     ),
@@ -33,6 +34,25 @@ export const Default = meta.story({
     )
     await userEvent.click(canvas.getByRole("button", { name: "Next page" }))
     await expect(args.onPageChange).toHaveBeenCalledWith(3)
+  },
+})
+
+/** The arrows follow the reading direction, including the pair shown on a phone. */
+export const RightToLeft = meta.story({
+  decorators: [
+    Story => (
+      <div dir="rtl">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    const next = canvas.getByRole("button", { name: "Next page" })
+    const previous = canvas.getByRole("button", { name: "Previous page" })
+    await expect(next.getBoundingClientRect().left).toBeLessThan(
+      previous.getBoundingClientRect().left,
+    )
+    await expect(next.getBoundingClientRect().left).toBeGreaterThanOrEqual(0)
   },
 })
 
@@ -77,6 +97,13 @@ export const Loading = meta.story({
 export const Phone = meta.story({
   args: { perPageOptions: [10, 25, 50] },
   globals: { viewport: { value: "mobile1", isRotated: false } },
+  play: async ({ canvas, canvasElement }) => {
+    const next = canvas.getByRole("button", { name: "Next page" })
+    await expect(next.getBoundingClientRect().right).toBeLessThanOrEqual(
+      canvasElement.getBoundingClientRect().right,
+    )
+    await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth)
+  },
 })
 
 /** `PaginationInfinite` takes its own props, so its stories are typed by them. */

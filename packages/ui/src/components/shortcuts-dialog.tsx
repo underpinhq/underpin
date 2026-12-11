@@ -82,11 +82,13 @@ export function ShortcutsDialog({ open, onOpenChange }: ShortcutsDialogProps) {
                 {group.shortcuts.map(shortcut => (
                   <div
                     key={`${shortcut.keys} ${shortcut.label}`}
-                    className="flex items-center justify-between gap-6 py-1.5 text-sm"
+                    className="flex items-start justify-between gap-4 py-1.5 text-sm sm:gap-6"
                   >
-                    <span className="min-w-0 truncate text-ink-secondary">{shortcut.label}</span>
+                    <span className="min-w-0 wrap-anywhere text-ink-secondary">
+                      {shortcut.label}
+                    </span>
 
-                    <ShortcutKeys keys={shortcut.keys} />
+                    <ShortcutKeys keys={shortcut.keys} className="my-0" />
                   </div>
                 ))}
               </div>

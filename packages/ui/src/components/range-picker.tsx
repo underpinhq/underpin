@@ -1,5 +1,6 @@
 "use client"
 
+import { useDirection } from "@base-ui/react/direction-provider"
 import { Fragment, type ReactNode, type Ref } from "react"
 import { chevronTurnClasses } from "../lib/classes"
 import { CalendarIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "../lib/icons"
@@ -51,9 +52,9 @@ export interface RangePickerProps<T extends string | number> {
   presets: RangePickerPreset<T>[][]
   /** Runs on every click of a row, the picked one included, so a row can reopen its own panel. */
   onChange: (value: T) => void
-  /** The step back, on `←`. Without it, the control has no arrow buttons. */
+  /** The step back, on `←` in a left-to-right layout. Without it, the control has no arrow buttons. */
   previous?: RangePickerStep
-  /** The step forward, on `→`. */
+  /** The step forward, on `→` in a left-to-right layout. */
   next?: RangePickerStep
   /** The menu's accessible name, and the section its shortcuts list under. */
   menuLabel?: string
@@ -79,7 +80,7 @@ export interface RangePickerProps<T extends string | number> {
  * A stats page's date range: a menu of preset ranges with optional steps to the previous and
  * next range. It sits in the toolbar under the page header at the default `md` size, or in a card
  * header at `sm`, and the range it picks lives in the URL. Both arrows sit after the label, on
- * the control's fixed right edge: the label changes width on every step, and an arrow before it
+ * the control's fixed inline end: the label changes width on every step, and an arrow before it
  * would drift out from under a cursor clicking repeatedly. An arrow at a bound is greyed out rather than hidden.
  */
 export function RangePicker<T extends string | number>({
@@ -97,6 +98,8 @@ export function RangePicker<T extends string | number>({
   ref,
   className,
 }: RangePickerProps<T>) {
+  const rtl = useDirection() === "rtl"
+
   function stepBy(step: RangePickerStep) {
     if (!step.disabledReason) step.onStep()
   }
@@ -115,9 +118,11 @@ export function RangePicker<T extends string | number>({
           : [],
       ),
       ...(previous
-        ? [{ keys: "left", label: previous.label, handler: () => stepBy(previous) }]
+        ? [{ keys: rtl ? "right" : "left", label: previous.label, handler: () => stepBy(previous) }]
         : []),
-      ...(next ? [{ keys: "right", label: next.label, handler: () => stepBy(next) }] : []),
+      ...(next
+        ? [{ keys: rtl ? "left" : "right", label: next.label, handler: () => stepBy(next) }]
+        : []),
       ...shortcuts,
     ].map(shortcut => ({ ...shortcut, group: menuLabel })),
   )
@@ -128,7 +133,7 @@ export function RangePicker<T extends string | number>({
       <Button
         variant="secondary"
         size={size}
-        prefix={<Icon />}
+        prefix={<Icon className="rtl:rotate-180" />}
         aria-label={step.label}
         disabled={!!step.disabledReason}
         onClick={() => stepBy(step)}
@@ -146,7 +151,7 @@ export function RangePicker<T extends string | number>({
         tooltip={
           <>
             {step.target}
-            <span className="opacity-60">{direction === "previous" ? "←" : "→"}</span>
+            <span className="opacity-60">{(direction === "previous") !== rtl ? "←" : "→"}</span>
           </>
         }
       >

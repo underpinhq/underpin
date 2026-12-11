@@ -9,7 +9,7 @@ const meta = preview.meta({
   // The page's card fills its column, so each story gives it one.
   decorators: [
     Story => (
-      <div className="w-120">
+      <div className="w-120 max-w-[calc(100vw-2rem)]">
         <Story />
       </div>
     ),

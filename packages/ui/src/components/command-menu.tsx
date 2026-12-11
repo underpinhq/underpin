@@ -357,7 +357,7 @@ function CommandMenuItem({
       // The arrows move through the rows, so Tab leaves the search line instead of walking them.
       tabIndex={-1}
       // Merged outside `variants`, which cannot take Base UI's state-function `className`.
-      className={cn(popupItemClasses, "w-full scroll-my-2 gap-2.5 px-3 py-2", className)}
+      className={cn(popupItemClasses, "min-h-8 w-full scroll-my-2 gap-2.5 px-3 py-1.5", className)}
       // Enter clicks the highlighted row, so a link opens through the router's own handler.
       onClick={event => {
         onClick?.(event)
@@ -375,7 +375,7 @@ function CommandMenuItem({
         <span className="min-w-0 truncate">{children}</span>
         {/* The detail gives way first: it shrinks a hundred times faster than the label. */}
         {detail != null && (
-          <span className="min-w-0 shrink-100 truncate text-ink-muted opacity-70">{detail}</span>
+          <span className="min-w-0 shrink-100 truncate text-ink-muted">{detail}</span>
         )}
       </span>
       {suffix}
