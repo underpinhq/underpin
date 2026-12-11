@@ -2,7 +2,7 @@ import { mergeProps } from "@base-ui/react"
 import { useRender } from "@base-ui/react/use-render"
 import type { ReactNode } from "react"
 import { slot } from "../lib/slot"
-import { variants, type VariantProps } from "../lib/variants"
+import { cn, variants, type VariantProps } from "../lib/variants"
 import { Ping } from "./ping"
 
 /**
@@ -12,9 +12,8 @@ import { Ping } from "./ping"
  * a "New". A badge rendered as a link or a button answers the pointer.
  */
 const badgeVariants = variants({
-  // Every badge has a 1px border, clear unless the variant draws an edge, so soft, outline and
-  // solid badges of one size stand the same height: 16, 20 and 24px, the step's own line plus
-  // the border, and 1px of padding above and below from md up. Counts take tabular figures.
+  // A transparent border reserves the same 1px as an outline, so all three variants
+  // measure 18, 20 and 24px. Counts take tabular figures.
   base: "inline-flex items-center rounded-sm border border-transparent font-display font-medium whitespace-nowrap tabular-nums",
 
   variants: {
@@ -31,9 +30,9 @@ const badgeVariants = variants({
       solid: "",
     },
     size: {
-      sm: "px-1 gap-1 text-2xs",
-      md: "px-1.5 py-px gap-1.5 text-xs",
-      lg: "px-2 py-px gap-2 text-sm rounded-md",
+      sm: "gap-0.75 px-1.25 py-px text-2xs",
+      md: "gap-0.75 px-1.5 py-px text-xs",
+      lg: "gap-1 rounded-md px-2 py-0.5 text-copy",
     },
   },
 
@@ -124,7 +123,9 @@ const badgeVariants = variants({
   },
 })
 
-const badgeAffixClasses = "shrink-0 size-[1.1em]"
+// Move only the outer edge of each icon 2px into the padding to allow for the
+// empty space in its view box. A prefix and suffix can appear together.
+const iconSizes = { sm: "size-3", md: "size-3.5", lg: "size-4" }
 
 type BadgeLead =
   | {
@@ -160,22 +161,27 @@ function Badge({
   render,
   tone,
   variant,
-  size,
+  size = "md",
   prefix,
   suffix,
   dot,
   pulse,
   ...rest
 }: BadgeProps) {
+  const iconSize = iconSizes[size]
   const lead = dot ? (
-    <Ping
-      tone={tone ?? "neutral"}
-      size="sm"
-      animate={pulse}
-      className={variant === "solid" ? "text-current" : undefined}
-    />
+    // Reserve the glow even when it is off. The dot needs a 4px gap at every size,
+    // including alongside a suffix that keeps the smaller icon gap.
+    <span className={cn("grid size-3 shrink-0 place-items-center", size !== "lg" && "me-px")}>
+      <Ping
+        tone={tone ?? "neutral"}
+        size="sm"
+        animate={pulse}
+        className={variant === "solid" ? "text-current" : undefined}
+      />
+    </span>
   ) : (
-    slot(prefix, { className: badgeAffixClasses })
+    slot(prefix, { className: cn("-ms-0.5 shrink-0", iconSize) })
   )
 
   const props = mergeProps<"span">(
@@ -185,7 +191,7 @@ function Badge({
         <>
           {lead}
           {children}
-          {slot(suffix, { className: badgeAffixClasses })}
+          {slot(suffix, { className: cn("-me-0.5 shrink-0", iconSize) })}
         </>
       ),
     },

@@ -386,6 +386,11 @@ a table where the frame has prose), and only as part of design work on that scre
   naming the zone, the date, the time). It formats both readings itself through
   `@underpin/ui/day` unless the caller passes its own. `ZonedTime` is the version with every
   clock: how long ago to the second, then UTC, the page's own zone and the reader's.
+- `Badge` sizes `sm`, `md` and `lg` are 18, 20 and 24px tall. Their labels use `text-2xs`,
+  `text-xs` and `text-copy` with 5, 6 and 8px of padding inside the 1px border. A prefix or
+  suffix icon is 12, 14 or 16px wide. Leave 3, 3 or 4px between it and the label and reduce
+  the padding on its side by 2px. A dot always sits in a 12px box with a 4px gap to the label,
+  so turning the pulse on leaves the label in place.
 - **A record's status** (Published, Scheduled, Draft, Failed) is an outline `Badge` with `dot`:
   a 6px dot in the badge's tone before the label, at every badge size. A status that is live
   right now adds `pulse`. `Badge`'s `dot` is a boolean because the badge already carries a tone,
