@@ -10,10 +10,7 @@ interface ListedTool {
   annotations?: object
 }
 
-/**
- * Sends one JSON-RPC call to an endpoint as a client of `version` sends it, and answers the
- * JSON-RPC message, off the wire. A 2026-07-28 call names its version and client in `_meta`.
- */
+/** One JSON-RPC call as a client of `version` sends it, and the message it answers. */
 export async function callMcp<Session>(
   endpoint: McpEndpoint<Session>,
   session: Session,
@@ -100,9 +97,4 @@ export function expectAnnotationsStated(tools: ListedTool[]): void {
       assert.equal(typeof (annotations as never)[hint], "boolean", `${name} states no ${hint}`)
     }
   }
-}
-
-/** Fails unless every tool's name matches `pattern`, such as the verbs the API accepts. */
-export function expectToolNames(tools: ListedTool[], pattern: RegExp): void {
-  for (const { name } of tools) assert.match(name, pattern)
 }

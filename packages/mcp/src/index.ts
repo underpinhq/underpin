@@ -2,7 +2,6 @@ import {
   type CallToolResult,
   createMcpHandler,
   fromJsonSchema,
-  type jsonSchemaValidator,
   McpServer,
 } from "@modelcontextprotocol/server"
 
@@ -21,7 +20,6 @@ export interface McpTool {
   description?: string
   inputSchema: Record<string, unknown>
   annotations: ToolAnnotations
-  /** Runs one call. `signal` is the client's own cancel of it. */
   call: (args: Record<string, unknown>, signal: AbortSignal) => Promise<CallToolResult>
 }
 
@@ -31,25 +29,13 @@ export interface McpEndpointOptions<Session> {
   tools: (session: Session) => McpTool[] | Promise<McpTool[]>
   /** Runs on each server before its tools are registered, as a call tracker needs. */
   onServer?: (server: McpServer, session: Session) => void | Promise<void>
-  /** Hears an error the SDK caught, which never reaches the client. */
   onError?: (error: Error) => void
 }
 
 /** Answers one MCP request for a caller whose credential was checked. */
 export type McpEndpoint<Session> = (request: Request, session: Session) => Promise<Response>
 
-/**
- * Accepts every input. The route behind a tool validates its arguments and answers its own
- * error codes, so a tool passes its input through instead of failing a second, other check.
- */
-export const passThrough: jsonSchemaValidator = {
-  getValidator: () => input => ({ valid: true, data: input as never, errorMessage: undefined }),
-}
-
-/**
- * A failure as a tool's answer: the code first, one line per issue, the existing row's id on a
- * conflict, and the seconds to wait from a `Retry-After` header.
- */
+/** A failure as a tool's answer: the code, one line per issue, the row's id, when to retry. */
 export function formatToolError(
   code: string,
   message: string,
@@ -72,18 +58,17 @@ export function refuse(message: string, init: ResponseInit = {}): Response {
   return Response.json(body, { status: 401, ...init })
 }
 
-/**
- * One stateless handler for the 2026-07-28 protocol and older clients alike. Each request gets a
- * server of its own, with its caller's instructions and tools, so a caller never lists a tool it
- * may not call. A request body is capped at 64 KiB.
- */
+/** One stateless handler for every protocol version, with a server per request and caller. */
 export function createMcpEndpoint<Session>(
   options: McpEndpointOptions<Session>,
 ): McpEndpoint<Session> {
   const { info, instructions, tools, onServer, onError } = options
 
-  // The SDK hands the factory the `authInfo` given to `fetch` on both protocol paths, and
-  // nothing else of ours, so it carries the session.
+  // The route validates every argument, so a tool skips a second check of its input.
+  const passThrough = {
+    getValidator: () => (data: unknown) => ({ valid: true, data, errorMessage: undefined }),
+  } as never
+  // The factory gets the `authInfo` given to `fetch` on both protocol paths, so it carries the session.
   const handler = createMcpHandler(
     async ({ authInfo }) => {
       const session = authInfo?.extra?.session as Session

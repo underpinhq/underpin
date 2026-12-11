@@ -60,7 +60,7 @@ A call refuses an argument its route does not take, because the route would drop
 
 - `measureToolsList(endpoint, session)`: the tool count and bytes of `tools/list` on each protocol version.
 - `callMcp(endpoint, session, { version, method, params })`: one JSON-RPC call, answered off the wire.
-- `expectExposureComplete(document, exposure)`, `expectDescriptionsWithin(tools, 4096)`, `expectAnnotationsStated(tools)` and `expectToolNames(tools, pattern)`.
+- `expectExposureComplete(document, exposure)`, `expectDescriptionsWithin(tools, 4096)` and `expectAnnotationsStated(tools)`.
 
 ## Rules for a server's tools
 

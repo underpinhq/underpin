@@ -4,7 +4,6 @@ import {
   expectAnnotationsStated,
   expectDescriptionsWithin,
   expectExposureComplete,
-  expectToolNames,
 } from "~/testing"
 
 const document = {
@@ -61,12 +60,5 @@ describe("expectAnnotationsStated", () => {
     expect(() => expectAnnotationsStated([{ name: "a", annotations: partial }])).toThrow(
       "a states no openWorldHint",
     )
-  })
-})
-
-describe("expectToolNames", () => {
-  it("fails on a name the pattern does not match", () => {
-    expect(() => expectToolNames([{ name: "getA" }], /^(get|list)/)).not.toThrow()
-    expect(() => expectToolNames([{ name: "fetchA" }], /^(get|list)/)).toThrow()
   })
 })

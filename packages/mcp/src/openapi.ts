@@ -2,38 +2,27 @@ import type { CallToolResult } from "@modelcontextprotocol/server"
 import type { OpenAPI } from "@orpc/openapi"
 import { formatToolError, type McpTool, type ToolAnnotations } from "./index"
 
-/**
- * Whether an operation is a tool of its own, one `report` of the report tool, one half of a
- * `save` tool, which joins a create and an update of one entity, or hidden with its reason.
- */
+/** A tool, one `report` of the report tool, half of a `save` tool, or hidden with a reason. */
 export type ToolExposure = "tool" | { report: string } | { save: string } | { hidden: string }
 
 export interface OpenApiToolsOptions {
   document: OpenAPI.Document
-  /** Every operation of the document by `operationId`. An operation left out is no tool. */
   exposure: Record<string, ToolExposure>
-  /** The tool that joins the report routes under one `report` argument, its parameters described once. */
+  /** The tool that joins the report routes under one `report` argument. */
   reports?: { name: string; title: string; description: string; parameters: Record<string, object> }
   /** Parameters the instructions describe once, which every tool lists by schema alone. */
   sharedParameters?: string[]
   /** Text cut from every operation's description, such as how to page a list. */
   descriptionCuts?: (string | RegExp)[]
-  /** Sends one request to the API, such as the app's own `fetch` in process. */
   fetchApi: (request: Request) => Promise<Response>
-  /** Where the API's paths start, such as `https://api.example.com/v1`. */
   baseUrl: string
-  /** The caller's bearer token, passed on to the API unchanged. */
   token: string
-  /** Lists only the tools that read, for a credential that cannot write. */
   readOnly?: boolean
-  /** Gives each `POST` an `Idempotency-Key` built from the call. */
   idempotency?: {
-    /** A keyed hash of the call, as the API's claim stores it. */
     hash: (method: string, target: string, body: string) => string
     /** Releases a replayed answer whose row is gone, so the create runs again. */
     onReplay: (key: string, answer: string) => Promise<void>
   }
-  /** How long one call may run before it is stopped. */
   deadlineMs?: number
 }
 
@@ -48,7 +37,6 @@ export interface ToolRoute {
   row?: { route: ToolRoute; param: string }
 }
 
-/** An MCP tool with the route a call takes, picked by its arguments. */
 export interface OpenApiTool extends McpTool {
   findRoute: (args: Record<string, unknown>) => ToolRoute | undefined
 }
@@ -80,7 +68,6 @@ const WRITE: ToolAnnotations = { ...READ, readOnlyHint: false, destructiveHint: 
 const REPLAY_NOTICE =
   "An identical call in the last 24 hours wrote this row, so this call wrote nothing."
 
-/** Every operation in the document, as its path, method and definition. */
 export function listOperations(document: OpenAPI.Document): Operation[] {
   return Object.entries(document.paths ?? {}).flatMap(([path, item]) =>
     Object.entries(item ?? {}).flatMap(([method, operation]) =>
@@ -91,10 +78,7 @@ export function listOperations(document: OpenAPI.Document): Operation[] {
   )
 }
 
-/**
- * The path and query a call sends: each path parameter put into the template, each query
- * parameter appended, a list once per entry. An argument the route does not take is dropped.
- */
+/** The path and query a call sends, a list once per entry, other arguments dropped. */
 export function formatToolPath(route: ToolRoute, args: Record<string, unknown>): string {
   const query = new URLSearchParams()
   for (const name of route.queryParams) {
@@ -137,7 +121,6 @@ function getRoute(entry: Operation): ToolRoute {
   }
 }
 
-/** The body fields route `a` takes and route `b` does not. */
 function bodyOnly(a: ToolRoute, b: ToolRoute) {
   return a.bodyParams.filter(param => !b.bodyParams.includes(param))
 }
@@ -150,7 +133,6 @@ function badRequest(message: string) {
   return formatToolError("BAD_REQUEST", message)
 }
 
-/** A field list as a sentence writes it: `name`, `type`. */
 function formatFields(names: string[]) {
   return names.map(name => `\`${name}\``).join(", ")
 }
@@ -166,17 +148,14 @@ function parseJson(text: string): Record<string, Record<string, unknown> | undef
 }
 
 /**
- * The tools an OpenAPI document's exposed operations make. A tool keeps its operation's
- * `operationId`, summary, description and input, the schemas the route validates against, so
- * the tool and the API cannot drift. A call is a request to the route with the caller's own
- * token, so the API's access rules, limits and error codes apply as they do over HTTP.
+ * The tools of an OpenAPI document. A tool keeps its operation's id, text and input schema, and a
+ * call is a request to the route with the caller's token, so the API's rules apply as over HTTP.
  */
 export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] {
   const { document, exposure, reports, sharedParameters = [], descriptionCuts = [] } = options
   const reportRoutes = new Map<string, ToolRoute>()
   const saves = new Map<string, Operation[]>()
 
-  /** A tool's input: the path and query parameters, a shared one without its description, and the body's fields. */
   function getInput(entry: Operation): Schema {
     const parameters = getParameters(entry, "path", "query")
     const body = getBody(entry)
@@ -194,24 +173,13 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
     tool: Omit<OpenApiTool, "call" | "inputSchema">,
     { properties, required }: Schema,
   ): OpenApiTool {
-    const inputSchema = {
-      type: "object",
-      properties,
-      ...(required.length > 0 && { required }),
-      additionalProperties: false,
-    }
-    return {
-      ...tool,
-      inputSchema,
-      call: (args, signal) => callTool(tool, args, signal),
-    }
+    const listed = required.length > 0 ? { required } : {}
+    const inputSchema = { type: "object", properties, ...listed, additionalProperties: false }
+    return { ...tool, inputSchema, call: (args, signal) => callTool(tool, args, signal) }
   }
 
-  /**
-   * The tool that creates a row, or updates the one a call names. Its input is one flat object,
-   * because Claude's API refuses a union at the top of a tool's input, so `required` keeps what
-   * both routes require, and the description states the rest.
-   */
+  // A save's input is one flat object, as Claude's API refuses a top-level union, so `required`
+  // keeps what both routes require, and the description states the rest.
   function createSaveTool(name: string, operations: Operation[]) {
     const create = operations.find(entry => entry.method === "post")
     const update = operations.find(entry => entry.method === "patch")
@@ -311,10 +279,7 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
   const all = [...tools, ...[...saves].map(([name, entries]) => createSaveTool(name, entries))]
   return options.readOnly ? all.filter(tool => tool.annotations.readOnlyHint) : all
 
-  /**
-   * Runs one call as a request to its route. The deadline is the request's signal, so an API
-   * that ties its database reads to it cancels them, and frees whatever slot the call held.
-   */
+  // The deadline is the request's signal, so the API can cancel the call's database reads.
   async function callTool(
     tool: Omit<OpenApiTool, "call" | "inputSchema">,
     args: Record<string, unknown>,
@@ -343,9 +308,7 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
     const fields = Object.fromEntries(route.bodyParams.map(name => [name, args[name]]))
     const body = route.bodyParams.length > 0 ? JSON.stringify(fields, sortKeys) : undefined
     const headers = { authorization: `Bearer ${token}`, accept: "application/json" }
-    // No MCP client sends a key that survives a retry, and a model repeating a call sends a new
-    // JSON-RPC id, so a `POST`'s key is the call itself. A repeated `PATCH` or `DELETE` writes
-    // nothing more, so it needs none.
+    // No MCP client sends a key that survives a retry, so a `POST`'s key is the call itself.
     const key =
       idempotency && route.method === "POST"
         ? `mcp:${idempotency.hash(route.method, url.pathname + url.search, body ?? "")}`
@@ -365,10 +328,7 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
       return { response, text: await response.text() }
     }
 
-    /**
-     * Whether the row a replayed create answers is gone. Only a 404 says so: a replay that stands
-     * for a deleted row misleads once, and a retry that writes twice cannot be taken back.
-     */
+    // Only a 404 counts as gone: a stale replay misleads once, a double write cannot be undone.
     async function isRowDeleted(text: string) {
       const id = parseJson(text)?.data?.id
       if (!route?.row || typeof id !== "string") return false
