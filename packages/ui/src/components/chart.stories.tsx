@@ -85,7 +85,6 @@ export const ManySeries = meta.story({
 /** A long series name wraps between words, never mid-word, so the panel keeps its width. */
 export const LongLabels = meta.story({
   args: {
-    title: "Tue, Mar 3",
     className: "max-w-56",
     items: [
       {
@@ -100,7 +99,7 @@ export const LongLabels = meta.story({
 
 export const WithoutTitle = meta.story({ args: { title: undefined } })
 
-export const Everything = meta.story({
+export const AllParts = meta.story({
   args: {
     ...ComparedPeriod.input.args,
     ...WithDetails.input.args,

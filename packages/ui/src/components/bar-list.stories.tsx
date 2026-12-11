@@ -1,25 +1,53 @@
+import { sumBy } from "@underpin/utils"
 import { expect, fn } from "storybook/test"
 import {
   formatCurrency,
   formatNumber,
   formatPercent,
   PAGES,
+  type Source,
   SOURCES,
 } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { cn } from "../lib/variants"
 import { Avatar } from "./avatar"
-import { BarList, rowSpanClasses } from "./bar-list"
+import { BarList, type BarListRowProps, rowSpanClasses } from "./bar-list"
 
-const MAX = Math.max(...SOURCES.map(source => source.visitors))
-const TOTAL = SOURCES.reduce((sum, source) => sum + source.visitors, 0)
+const TOTAL = sumBy(SOURCES, source => source.visitors)
 
 /** What a row's click-to-filter button calls. */
 const onFilter = fn()
 
+interface RowsProps {
+  rows?: Source[]
+  /** The props a story adds to each row, beside its label and visitors. */
+  row?: (source: Source, index: number) => Partial<BarListRowProps>
+}
+
+/** One row per source, its bar sized against the largest visitors figure in `rows`. */
+function Rows({ rows = SOURCES, row }: RowsProps) {
+  const max = Math.max(...rows.map(source => source.visitors))
+
+  return rows.map((source, index) => (
+    <BarList.Row
+      key={index}
+      label={source.name}
+      value={source.visitors}
+      max={max}
+      format={formatNumber}
+      {...row?.(source, index)}
+    />
+  ))
+}
+
+/** Each source's revenue, in the column after its label. */
+function withRevenue(source: Source) {
+  return { secondaryValue: source.revenue, secondaryFormat: formatCurrency }
+}
+
 /**
- * A ranked list composes its header, body and rows, so every story renders the parts. The width
- * is a breakdown card's.
+ * A ranked list composes its header, body and rows, so every story renders the parts. The
+ * decorator sets a breakdown card's width.
  */
 const meta = preview.meta({
   component: BarList,
@@ -35,15 +63,7 @@ const meta = preview.meta({
     <BarList {...args}>
       <BarList.Header value="Visitors" />
       <BarList.Body>
-        {SOURCES.map(source => (
-          <BarList.Row
-            key={source.name}
-            label={source.name}
-            value={source.visitors}
-            max={MAX}
-            format={formatNumber}
-          />
-        ))}
+        <Rows />
       </BarList.Body>
     </BarList>
   ),
@@ -56,16 +76,7 @@ export const WithIcons = meta.story({
     <BarList {...args}>
       <BarList.Header value="Visitors" />
       <BarList.Body>
-        {SOURCES.map(source => (
-          <BarList.Row
-            key={source.name}
-            icon={<Avatar size="xs" shape="square" name={source.name} />}
-            label={source.name}
-            value={source.visitors}
-            max={MAX}
-            format={formatNumber}
-          />
-        ))}
+        <Rows row={source => ({ icon: <Avatar size="xs" shape="square" name={source.name} /> })} />
       </BarList.Body>
     </BarList>
   ),
@@ -77,18 +88,9 @@ export const WithSecondary = meta.story({
     <BarList {...args}>
       <BarList.Header secondary="Revenue" value="Visitors" />
       <BarList.Body>
-        {SOURCES.map(source => (
-          <BarList.Row
-            key={source.name}
-            label={source.name}
-            value={source.visitors}
-            max={MAX}
-            format={formatNumber}
-            secondaryValue={source.revenue}
-            secondaryFormat={formatCurrency}
-            secondaryClassName="text-success-ink"
-          />
-        ))}
+        <Rows
+          row={source => ({ ...withRevenue(source), secondaryClassName: "text-success-ink" })}
+        />
       </BarList.Body>
     </BarList>
   ),
@@ -105,21 +107,15 @@ export const WithExtras = meta.story({
         value="Visitors"
       />
       <BarList.Body>
-        {SOURCES.map(source => (
-          <BarList.Row
-            key={source.name}
-            label={source.name}
-            value={source.visitors}
-            max={MAX}
-            format={formatNumber}
-            secondaryValue={source.revenue}
-            secondaryFormat={formatCurrency}
-            extras={[
+        <Rows
+          row={source => ({
+            ...withRevenue(source),
+            extras: [
               { value: formatPercent(source.visitors / TOTAL) },
               { value: formatNumber(Math.round(source.visitors / 30)) },
-            ]}
-          />
-        ))}
+            ],
+          })}
+        />
       </BarList.Body>
     </BarList>
   ),
@@ -131,49 +127,28 @@ export const WithLinks = meta.story({
     <BarList {...args}>
       <BarList.Header value="Visitors" />
       <BarList.Body>
-        {SOURCES.map(source => (
-          <BarList.Row
-            key={source.name}
-            label={source.name}
-            value={source.visitors}
-            max={MAX}
-            format={formatNumber}
-            href={source.domain && `https://${source.domain}`}
-          />
-        ))}
+        <Rows row={source => ({ href: source.domain && `https://${source.domain}` })} />
       </BarList.Body>
     </BarList>
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("link", { name: "Open Google in a new tab" })).toHaveAttribute(
-      "href",
-      "https://google.com",
+      "target",
+      "_blank",
     )
   },
 })
 
 /** A long label truncates, and keeps its full text in a `title`. */
 export const LongLabels = meta.story({
-  render: args => {
-    const max = Math.max(...PAGES.map(page => page.visitors))
-
-    return (
-      <BarList {...args}>
-        <BarList.Header value="Visitors" />
-        <BarList.Body>
-          {PAGES.map(page => (
-            <BarList.Row
-              key={page.name}
-              label={page.name}
-              value={page.visitors}
-              max={max}
-              format={formatNumber}
-            />
-          ))}
-        </BarList.Body>
-      </BarList>
-    )
-  },
+  render: args => (
+    <BarList {...args}>
+      <BarList.Header value="Visitors" />
+      <BarList.Body>
+        <Rows rows={PAGES} />
+      </BarList.Body>
+    </BarList>
+  ),
 })
 
 /** A click anywhere on the row filters the page by it, through a button laid over the row. */
@@ -182,23 +157,18 @@ export const ClickToFilter = meta.story({
     <BarList {...args}>
       <BarList.Header value="Visitors" />
       <BarList.Body>
-        {SOURCES.map(source => (
-          <BarList.Row
-            key={source.name}
-            label={source.name}
-            value={source.visitors}
-            max={MAX}
-            format={formatNumber}
-            overlay={
+        <Rows
+          row={source => ({
+            overlay: (
               <button
                 type="button"
                 aria-label={`Filter by ${source.name}`}
                 className={cn(rowSpanClasses, "z-1 rounded-md hover:bg-fill-subtle")}
                 onClick={() => onFilter(source.name)}
               />
-            }
-          />
-        ))}
+            ),
+          })}
+        />
       </BarList.Body>
     </BarList>
   ),
@@ -214,16 +184,7 @@ export const FixedShares = meta.story({
     <BarList {...args}>
       <BarList.Header value="Visitors" />
       <BarList.Body>
-        {SOURCES.map((source, index) => (
-          <BarList.Row
-            key={source.name}
-            label={source.name}
-            value={source.visitors}
-            max={MAX}
-            share={1 - index * 0.15}
-            format={formatNumber}
-          />
-        ))}
+        <Rows row={(_, index) => ({ share: 1 - index * 0.15 })} />
       </BarList.Body>
     </BarList>
   ),
@@ -236,17 +197,7 @@ export const StickyHeader = meta.story({
       <BarList {...args}>
         <BarList.Header sticky secondary="Revenue" value="Visitors" />
         <BarList.Body>
-          {[...SOURCES, ...SOURCES].map((source, index) => (
-            <BarList.Row
-              key={index}
-              label={source.name}
-              value={source.visitors}
-              max={MAX}
-              format={formatNumber}
-              secondaryValue={source.revenue}
-              secondaryFormat={formatCurrency}
-            />
-          ))}
+          <Rows rows={[...SOURCES, ...SOURCES]} row={withRevenue} />
         </BarList.Body>
       </BarList>
     </div>

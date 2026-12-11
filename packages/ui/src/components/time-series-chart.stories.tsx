@@ -1,13 +1,11 @@
 import { expect, fn, waitFor } from "storybook/test"
 import {
+  DAILY_CHART_FORMATS,
   DAILY_SOURCES,
+  DAILY_VISITORS,
   DAILY_VISITS,
-  formatCompact,
   formatCurrency,
-  formatLongDate,
   formatNumber,
-  formatShortDate,
-  nextDay,
   VISIT_NOTES,
 } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
@@ -15,6 +13,11 @@ import { TimeSeriesChart, TimeSeriesChartSkeleton } from "./time-series-chart"
 
 /** The daily visits alone, with no compared period, sales or refunds. */
 const VISITS = DAILY_VISITS.map(({ date, value, partial }) => ({ date, value, partial }))
+
+/** A rate in whole percent points, as the bounce rate reads. */
+function formatRate(value: number) {
+  return `${formatNumber(value)}%`
+}
 
 /**
  * Every story draws the same 30 days up to the preview's fixed date, so the axis and the
@@ -27,11 +30,7 @@ const meta = preview.meta({
     data: VISITS,
     label: "Visitors",
     "aria-label": "Visitors over the last 30 days",
-    formatTick: formatCompact,
-    formatValue: formatNumber,
-    formatDate: formatShortDate,
-    formatTooltipDate: formatLongDate,
-    bucketEnd: nextDay,
+    ...DAILY_CHART_FORMATS,
   },
   parameters: { layout: "padded" },
 })
@@ -51,12 +50,7 @@ export const Default = meta.story({
 
 export const ComparedPeriod = meta.story({
   args: {
-    data: DAILY_VISITS.map(({ date, value, previous, partial }) => ({
-      date,
-      value,
-      previous,
-      partial,
-    })),
+    data: DAILY_VISITORS,
   },
 })
 
@@ -119,7 +113,7 @@ export const MultiSeries = meta.story({
   },
 })
 
-/** A rate does not add up across days, so the legend names the lines without totals. */
+/** For a metric that does not add up across days, the legend names the lines alone. */
 export const MultiSeriesWithoutTotals = MultiSeries.extend({ args: { seriesTotals: false } })
 
 export const WithNotes = meta.story({ args: { notes: VISIT_NOTES } })
@@ -135,8 +129,8 @@ export const FixedDomain = meta.story({
     label: "Bounce rate",
     "aria-label": "Bounce rate over the last 30 days",
     domain: [0, 100],
-    formatTick: value => `${formatNumber(value)}%`,
-    formatValue: value => `${formatNumber(value)}%`,
+    formatTick: formatRate,
+    formatValue: formatRate,
   },
 })
 

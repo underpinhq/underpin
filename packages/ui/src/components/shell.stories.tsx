@@ -1,5 +1,5 @@
-import type { ComponentProps } from "react"
 import { expect, fn, screen, waitFor, within } from "storybook/test"
+import { StoryLink } from "../../.storybook/decorators"
 import { formatNumber, SITES } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { CalendarIcon, ChevronsUpDownIcon, FileIcon, PlusIcon, SettingsIcon } from "../lib/icons"
@@ -64,11 +64,6 @@ const PAGE = (
   </Page>
 )
 
-/** A plain link, for the `render` slot that takes a link element. */
-function HashLink(props: ComponentProps<"a">) {
-  return <a {...props} />
-}
-
 /** The shell is a whole window, so every story fills the frame. */
 const meta = preview.meta({
   component: Shell,
@@ -124,7 +119,7 @@ export const Area = meta.story({
   args: {
     top: undefined,
     nav: (
-      <AreaRail label="Settings" back={<HashLink href="#home" />}>
+      <AreaRail label="Settings" back={<StoryLink href="#home" />}>
         <AreaRailGroup aria-label="Site settings" label="Site">
           <NavLink href="#general" active>
             General

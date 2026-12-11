@@ -47,7 +47,7 @@ export function formatPercent(value: number) {
 }
 
 /** A compact figure for a chart's value axis: "1.2K". */
-export function formatCompact(value: number) {
+function formatCompact(value: number) {
   return numberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value)
 }
 
@@ -61,17 +61,17 @@ export function formatCurrency(value: number) {
 }
 
 /** A chart's date tick: "Mar 3". Read in UTC, so it never shifts with the machine's time zone. */
-export function formatShortDate(date: Date) {
+function formatShortDate(date: Date) {
   return dateFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(date)
 }
 
 /** A chart tooltip's heading: "Tuesday, March 3, 2026". */
-export function formatLongDate(date: Date) {
+function formatLongDate(date: Date) {
   return dateFormat("en-US", { dateStyle: "full", timeZone: "UTC" }).format(date)
 }
 
 /** The day after `date`, the exclusive end of a daily bucket. */
-export function nextDay(date: Date) {
+function nextDay(date: Date) {
   return new Date(date.getTime() + DAY_MS)
 }
 
@@ -105,6 +105,20 @@ export const DAILY_SOURCES: TimeSeriesPoint[] = DAILY_VISITS.map((point, index) 
   }
 })
 
+/** The visitors line of `DAILY_VISITS` beside the month before, with no sales or refunds. */
+export const DAILY_VISITORS: TimeSeriesPoint[] = DAILY_VISITS.map(
+  ({ date, value, previous, partial }) => ({ date, value, previous, partial }),
+)
+
+/** How every daily chart reads its axes and tooltip, in one fixed locale and in UTC. */
+export const DAILY_CHART_FORMATS = {
+  formatTick: formatCompact,
+  formatValue: formatNumber,
+  formatDate: formatShortDate,
+  formatTooltipDate: formatLongDate,
+  bucketEnd: nextDay,
+}
+
 /** Notes pinned to days of `DAILY_VISITS`. */
 export const VISIT_NOTES: TimeSeriesNote[] = [
   { date: new Date("2026-02-10T00:00:00Z"), text: "Launch post went out", author: "Piotr" },
@@ -112,7 +126,7 @@ export const VISIT_NOTES: TimeSeriesNote[] = [
   { date: new Date("2026-02-24T00:00:00Z"), text: "Newsletter sent", author: "Ana" },
 ]
 
-/** The traffic sources of one site, largest first, as a breakdown card ranks them. */
+/** A ranked row of a breakdown: its name, its visitors and its revenue in whole dollars. */
 export interface Source {
   name: string
   domain?: string
@@ -120,6 +134,7 @@ export interface Source {
   revenue: number
 }
 
+/** The traffic sources of one site, largest first, as a breakdown card ranks them. */
 export const SOURCES: Source[] = [
   { name: "Google", domain: "google.com", visitors: 18_420, revenue: 4_912 },
   { name: "Direct", visitors: 9_311, revenue: 3_204 },

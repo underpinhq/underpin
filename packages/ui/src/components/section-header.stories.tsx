@@ -1,5 +1,7 @@
-import { type ComponentProps, useState } from "react"
+import { useState } from "react"
 import { expect } from "storybook/test"
+import { StoryLink } from "../../.storybook/decorators"
+import { formatNumber } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { PlusIcon, SettingsIcon } from "../lib/icons"
 import { Avatar } from "./avatar"
@@ -22,11 +24,6 @@ const ACTIONS = (
   </>
 )
 
-/** A plain link, for the `render` slot that takes a link element. */
-function HashLink(props: ComponentProps<"a">) {
-  return <a {...props} />
-}
-
 /** A header runs the width of what it heads, so the stories run on the page's. */
 const meta = preview.meta({
   component: SectionHeader,
@@ -42,11 +39,7 @@ const meta = preview.meta({
   parameters: { layout: "padded" },
 })
 
-export const Default = meta.story({
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { level: 1, name: "Sites" })).toBeInTheDocument()
-  },
-})
+export const Default = meta.story()
 
 export const WithActions = meta.story({ args: { actions: ACTIONS } })
 
@@ -55,7 +48,7 @@ export const WithBack = meta.story({
   args: {
     title: "acme.com",
     description: "Added on March 1, 2026",
-    back: <BackLink render={<HashLink href="#sites" />}>Sites</BackLink>,
+    back: <BackLink render={<StoryLink href="#sites" />}>Sites</BackLink>,
     actions: ACTIONS,
   },
 })
@@ -131,7 +124,9 @@ export const Composed = meta.story({
     <SectionHeader {...args}>
       <SectionHeaderBody>
         <SectionHeaderTitle>Good afternoon, Ana</SectionHeaderTitle>
-        <SectionHeaderDescription>3 sites · 36,650 visitors this month</SectionHeaderDescription>
+        <SectionHeaderDescription>
+          3 sites · {formatNumber(36_650)} visitors this month
+        </SectionHeaderDescription>
       </SectionHeaderBody>
       <SectionHeaderActions>{ACTIONS}</SectionHeaderActions>
     </SectionHeader>

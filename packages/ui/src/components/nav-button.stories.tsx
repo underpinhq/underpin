@@ -3,7 +3,7 @@ import preview from "../../.storybook/preview"
 import { ChevronsUpDownIcon, SettingsIcon } from "../lib/icons"
 import { NavButton, NavButtonShell, NavButtonSkeleton, NavIdentity } from "./nav-button"
 
-/** A rail's width, on the canvas a rail sits on. */
+/** The decorator sets a rail's width, on the canvas a rail sits on. */
 const meta = preview.meta({
   component: NavButton,
   subcomponents: { NavButtonShell, NavButtonSkeleton, NavIdentity },

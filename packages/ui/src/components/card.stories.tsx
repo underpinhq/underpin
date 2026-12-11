@@ -1,15 +1,13 @@
-import type { ComponentProps } from "react"
 import { fn } from "storybook/test"
+import { StoryLink } from "../../.storybook/decorators"
 import preview from "../../.storybook/preview"
 import { Button } from "./button"
 import { Card, CardFooter, CardHeader, CardPanel } from "./card"
 
-/** A plain link, for the `render` slot that takes a link element. */
-function HashLink(props: ComponentProps<"a">) {
-  return <a {...props} />
-}
-
-/** A card holds its parts, so the stories compose them. The width is a settings column's. */
+/**
+ * A card holds its parts, so the stories compose them. The decorator sets a settings column's
+ * width.
+ */
 const meta = preview.meta({
   component: Card,
   subcomponents: { CardHeader, CardPanel, CardFooter },
@@ -97,4 +95,4 @@ export const HeaderActions = meta.story({
 })
 
 /** A card that links somewhere lifts under the pointer. */
-export const Linked = meta.story({ args: { render: <HashLink href="#site" /> } })
+export const Linked = meta.story({ args: { render: <StoryLink href="#site" /> } })

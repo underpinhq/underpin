@@ -1,12 +1,11 @@
+import { sumBy } from "@underpin/utils"
 import { expect, fn, waitFor } from "storybook/test"
 import {
+  DAILY_CHART_FORMATS,
+  DAILY_VISITORS,
   DAILY_VISITS,
-  formatCompact,
   formatCurrency,
-  formatLongDate,
   formatNumber,
-  formatShortDate,
-  nextDay,
 } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { ChevronDownIcon } from "../lib/icons"
@@ -17,25 +16,6 @@ import { ErrorState } from "./error-state"
 import { PerformanceCard, type PerformanceSeries } from "./performance-card"
 import { Trend } from "./trend"
 
-/** The readings every chart of the card shares. */
-const CHART = {
-  formatTick: formatCompact,
-  formatValue: formatNumber,
-  formatDate: formatShortDate,
-  formatTooltipDate: formatLongDate,
-  bucketEnd: nextDay,
-}
-
-function sum(values: number[]) {
-  return values.reduce((total, value) => total + value, 0)
-}
-
-const VISITORS = DAILY_VISITS.map(({ date, value, previous, partial }) => ({
-  date,
-  value,
-  previous,
-  partial,
-}))
 const REVENUE = DAILY_VISITS.map(({ date, bar, partial }) => ({
   date,
   value: 0,
@@ -52,31 +32,31 @@ const SERIES: PerformanceSeries[] = [
   {
     id: "visitors",
     label: "Visitors",
-    value: sum(VISITORS.map(point => point.value)),
+    value: sumBy(DAILY_VISITORS, point => point.value),
     format: formatNumber,
     hint: "vs. last month",
     trend: <Trend change={0.12} locale="en-US" />,
-    chart: { ...CHART, data: VISITORS, label: "Visitors" },
+    chart: { ...DAILY_CHART_FORMATS, data: DAILY_VISITORS, label: "Visitors" },
   },
   {
     id: "pageviews",
     label: "Pageviews",
-    value: sum(PAGEVIEWS.map(point => point.value)),
+    value: sumBy(PAGEVIEWS, point => point.value),
     format: formatNumber,
     hint: "vs. last month",
     trend: <Trend change={0.04} locale="en-US" />,
-    chart: { ...CHART, data: PAGEVIEWS, label: "Pageviews" },
+    chart: { ...DAILY_CHART_FORMATS, data: PAGEVIEWS, label: "Pageviews" },
   },
   {
     id: "revenue",
     label: "Revenue",
-    value: sum(REVENUE.map(point => point.bar ?? 0)),
+    value: sumBy(REVENUE, point => point.bar ?? 0),
     format: formatCurrency,
     hint: "vs. last month",
     tooltip: "Sales after refunds, in US dollars.",
     trend: <Trend change={-0.06} locale="en-US" />,
     chart: {
-      ...CHART,
+      ...DAILY_CHART_FORMATS,
       data: REVENUE,
       label: "Revenue",
       shape: "bar",

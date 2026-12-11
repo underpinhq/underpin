@@ -5,7 +5,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { createContext, type ReactNode, use, useState } from "react"
+import { type ComponentProps, createContext, type ReactNode, use, useState } from "react"
 import { definePreviewAddon } from "storybook/internal/csf"
 
 type DecoratorArgs = Parameters<Decorator>
@@ -58,4 +58,12 @@ export function routerParameters() {
 export function withRouter(Story: DecoratorArgs[0], { parameters }: DecoratorArgs[1]) {
   const { router }: RouterParameters = parameters
   return <StoryRouter story={Story} path={router?.path ?? "/"} />
+}
+
+/**
+ * A plain link for a component's `render` slot. A bare `<a />` there fails the lint rule that
+ * every link has a label, since its text comes from the component that renders it.
+ */
+export function StoryLink(props: ComponentProps<"a">) {
+  return <a {...props} />
 }

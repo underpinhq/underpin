@@ -1,4 +1,4 @@
-import { DAILY_VISITS } from "../../.storybook/fixtures"
+import { DAILY_VISITS, formatNumber } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { Sparkline } from "./sparkline"
 
@@ -37,7 +37,7 @@ export const InRow = meta.story({
     <div className="flex w-80 items-center justify-between gap-4 text-sm">
       <span className="font-medium">acme.com</span>
       <Sparkline {...args} />
-      <span className="text-ink-muted tabular-nums">184,210</span>
+      <span className="text-ink-muted tabular-nums">{formatNumber(184_210)}</span>
     </div>
   ),
 })

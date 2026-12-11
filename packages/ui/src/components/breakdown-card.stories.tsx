@@ -1,5 +1,6 @@
-import { type ComponentProps, useState } from "react"
+import { useState } from "react"
 import { expect, fn } from "storybook/test"
+import { StoryLink } from "../../.storybook/decorators"
 import { formatNumber, PAGES, type Source, SOURCES } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { ArrowUpRightIcon, MoreIcon } from "../lib/icons"
@@ -69,12 +70,7 @@ function TabbedCard(props: BreakdownCardProps) {
   )
 }
 
-/** A plain link, for the `render` slot that takes a link element. */
-function HashLink(props: ComponentProps<"a">) {
-  return <a {...props} />
-}
-
-/** The width of a dashboard's half-width column. */
+/** The decorator sets the width of a dashboard's half-width column. */
 const meta = preview.meta({
   component: BreakdownCard,
   subcomponents: { BreakdownCardTabs, BreakdownCardTab },
@@ -109,7 +105,7 @@ export const WithTabs = meta.story({
 export const WithFooter = meta.story({
   args: {
     footer: (
-      <InlineAction render={<HashLink href="#sources" />} className="gap-1">
+      <InlineAction render={<StoryLink href="#sources" />} className="gap-1">
         Details
         <ArrowUpRightIcon />
       </InlineAction>

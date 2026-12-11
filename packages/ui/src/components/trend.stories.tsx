@@ -2,7 +2,7 @@ import { formatNumber } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { Trend } from "./trend"
 
-/** The figures read in English, whatever the machine's language. */
+/** The `locale` arg reads the figures in English, whatever the machine's language. */
 const meta = preview.meta({
   component: Trend,
   args: { change: 0.06, locale: "en-US" },
@@ -29,7 +29,7 @@ export const CustomFormat = meta.story({
 })
 
 /** Sized by the text around it, so it fits a stat's label row and a heading alike. */
-export const Sizes = meta.story({
+export const InText = meta.story({
   render: args => (
     <div className="flex flex-col gap-2">
       <span className="text-xs">

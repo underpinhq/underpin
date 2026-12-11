@@ -3,7 +3,7 @@ import preview from "../../.storybook/preview"
 import { CalendarIcon, FileIcon, MailIcon, SearchIcon, SettingsIcon } from "../lib/icons"
 import { Nav, NavLabel, NavLink, NavSeparator } from "./nav"
 
-/** A rail's width, on the canvas a rail sits on. */
+/** The decorator sets a rail's width, on the canvas a rail sits on. */
 const meta = preview.meta({
   component: Nav,
   subcomponents: { NavLink, NavLabel, NavSeparator },
