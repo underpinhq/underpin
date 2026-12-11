@@ -5,6 +5,11 @@
       "dependsOn": ["^build"],
       "outputs": ["dist/**"]
     },
+    // Storybook bundles the built workspace packages a story imports.
+    "build-storybook": {
+      "dependsOn": ["^build"],
+      "outputs": ["storybook-static/**"]
+    },
     // A package type-checks against the built declarations of the workspace packages it uses.
     "check-types": {
       "dependsOn": ["^build"]

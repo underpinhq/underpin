@@ -1,9 +1,12 @@
 import { defineKnipConfig } from "./packages/config/configs/knip.ts"
 
 export default defineKnipConfig({
-  // A stylesheet's `@import` counts as a use of the package it names.
+  // A stylesheet's `@import` and `@plugin` count as a use of the package they name.
   compilers: {
-    css: (text: string) => [...text.matchAll(/(?<=@)import[^;]+/g)].join("\n"),
+    css: (text: string) =>
+      [...text.matchAll(/@(?:import|plugin)\s+([^;]+)/g)]
+        .map(([, source]) => `import ${source}`)
+        .join("\n"),
   },
   workspaces: {
     "packages/ui": {

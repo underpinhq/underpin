@@ -133,7 +133,9 @@
     "check-next": "node scripts/check-next.ts",
     "check-types": "tsc --noEmit",
     "tokens": "bun scripts/tokens.ts",
-    "figma:sync": "bun scripts/figma-sync.ts"
+    "figma:sync": "bun scripts/figma-sync.ts",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
   },
   "dependencies": {
     "@fontsource-variable/geist-mono": "^5.3.0",
@@ -154,6 +156,10 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@happy-dom/global-registrator": "^21.0.4",
+    "@storybook/addon-docs": "^11.0.4",
+    "@storybook/addon-themes": "^11.0.4",
+    "@storybook/react-vite": "^11.0.4",
+    "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-router": "^1.170.46",
     "@tanstack/react-table": "^9.3.1",
@@ -164,9 +170,14 @@
     "@underpin/config": "2.0.0",
     "axe-core": "^4.14.1",
     "react": "^19.3.1",
+    "react-docgen": "^8.0.2",
     "react-dom": "^19.3.1",
+    "storybook": "^11.0.4",
+    "tailwindcss": "^4.3.5",
+    "tailwindcss-animate": "^1.0.7",
     "tsdown": "^0.23.8",
     "typescript": "^7.0.2",
+    "vite": "^8.4.2",
     "zod": "^4.6.7"
   },
   "peerDependencies": {

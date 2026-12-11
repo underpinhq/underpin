@@ -10,3 +10,7 @@ coverage
 
 # Written by packages/analytics-react/scripts/generate.ts
 packages/analytics-react/src/generated
+
+# Written by Storybook in packages/ui
+storybook-static
+*storybook.log
