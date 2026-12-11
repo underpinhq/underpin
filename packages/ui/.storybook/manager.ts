@@ -1,4 +1,5 @@
 import { addons } from "storybook/manager-api"
+import { registerThemePanel } from "./theme-panel/manager"
 
 /** `data-table` to `DataTable`: the sidebar names each component as code imports it. */
 function toPascalCase(name: string) {
@@ -11,3 +12,5 @@ addons.setConfig({
       item.type === "story" || item.type === "docs" ? item.name : toPascalCase(item.name),
   },
 })
+
+registerThemePanel()
