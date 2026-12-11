@@ -196,7 +196,14 @@ export const StickyHeader = meta.story({
       <BarList {...args}>
         <BarList.Header sticky secondary="Revenue" value="Visitors" />
         <BarList.Body>
-          <Rows rows={[...SOURCES, ...SOURCES]} row={withRevenue} />
+          {/* Each row links out, so Tab moves through the box and scrolls it. */}
+          <Rows
+            rows={[...SOURCES, ...SOURCES]}
+            row={source => ({
+              ...withRevenue(source),
+              href: source.domain && `https://${source.domain}`,
+            })}
+          />
         </BarList.Body>
       </BarList>
     </div>

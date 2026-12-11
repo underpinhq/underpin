@@ -230,6 +230,7 @@
         "@dnd-kit/sortable": "^10.0.0",
         "@dnd-kit/utilities": "^3.2.2",
         "@happy-dom/global-registrator": "^21.0.4",
+        "@storybook/addon-a11y": "^11.0.4",
         "@storybook/addon-docs": "^11.0.4",
         "@storybook/addon-themes": "^11.0.4",
         "@storybook/addon-vitest": "^11.0.4",
@@ -783,6 +784,8 @@
     "@socket.io/component-emitter": ["@socket.io/component-emitter@3.1.2", "", {}, "sha512-9BCxFwvbGg/RsZK9tjXd8s4UcwR0MWeFQ1XEKIQVVvAGJyINdrqKMcTRyLoK8Rse1GjzLV9cwjWV1olXRWEXVA=="],
 
     "@standard-schema/spec": ["@standard-schema/spec@1.1.0", "", {}, "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w=="],
+
+    "@storybook/addon-a11y": ["@storybook/addon-a11y@11.0.4", "", { "dependencies": { "axe-core": "^4.2.0" }, "peerDependencies": { "storybook": "^11.0.4" } }, "sha512-8xfQd7OPnVwWCCWOaGKn3vkIHttHJZ9Y+5Vbq16yxNcQ6IV9jhiAmvnni6kMSki+EfvDSA8q3GdeibmhplpFWA=="],
 
     "@storybook/addon-docs": ["@storybook/addon-docs@11.0.4", "", { "dependencies": { "@mdx-js/react": "^3.0.0", "@storybook/icons": "^2.0.2", "react": "^18.0.0 || ^19.0.0", "react-dom": "^18.0.0 || ^19.0.0", "unplugin": "^2.3.5" }, "peerDependencies": { "@types/react": "^18.0.0 || ^19.0.0", "storybook": "^11.0.4" }, "optionalPeers": ["@types/react"] }, "sha512-j/d6nuiF6mRvtUQ8MtwSmV5iPnt2Zxo7IvMbpyEYlD2tOwN87lvAbf2IimPXzOLrZ/MAqcdLAQeLbFxOV488iA=="],
 

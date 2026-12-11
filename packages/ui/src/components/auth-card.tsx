@@ -89,7 +89,14 @@ export function AuthCardSkeleton({ mark = true }: AuthCardSkeletonProps) {
   return (
     <AuthCard
       mark={mark && <Skeleton className="size-10 rounded-full" />}
-      title={<Skeleton render={<span />} className="inline-block h-5 w-44 align-middle" />}
+      // The bar is hidden from a screen reader, so the heading reads "Loading…" instead of
+      // reading as empty.
+      title={
+        <>
+          <Skeleton render={<span />} className="inline-block h-5 w-44 align-middle" />
+          <span className="sr-only">Loading…</span>
+        </>
+      }
       description={
         <>
           <Skeleton render={<span />} className="inline-block h-3 w-72 max-w-full align-middle" />

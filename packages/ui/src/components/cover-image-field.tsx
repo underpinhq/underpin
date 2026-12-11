@@ -158,7 +158,6 @@ export function CoverImageField({
           label={uploading ? uploadingLabel : addLabel}
           dropLabel={dropLabel}
           dragOver={dragOver && !uploading}
-          aria-label={uploading ? uploadingLabel : addLabel}
           className={cn(COVER_RATIO_CLASSES, uploading && ADD_TARGET_UPLOADING_CLASSES)}
           onClick={uploading ? undefined : onAdd}
           {...control}

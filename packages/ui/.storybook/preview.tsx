@@ -1,9 +1,15 @@
 import "./preview.css"
+import addonA11y from "@storybook/addon-a11y"
 import addonDocs from "@storybook/addon-docs"
 import addonThemes, { withThemeByDataAttribute } from "@storybook/addon-themes"
 import { definePreview } from "@storybook/react-vite"
 import MockDate from "mockdate"
-import { routerParameters, TooltipDocsContainer, withTooltips } from "./decorators"
+import {
+  routerParameters,
+  settleAnimations,
+  TooltipDocsContainer,
+  withTooltips,
+} from "./decorators"
 import { shareDocsGlobals } from "./docs-globals"
 import { FIXED_DATE } from "./fixtures"
 import { themePanel } from "./theme-panel/preview"
@@ -11,7 +17,14 @@ import { themePanel } from "./theme-panel/preview"
 shareDocsGlobals()
 
 export default definePreview({
-  addons: [addonDocs(), addonThemes(), routerParameters(), themePanel()],
+  addons: [
+    settleAnimations(),
+    addonA11y(),
+    addonDocs(),
+    addonThemes(),
+    routerParameters(),
+    themePanel(),
+  ],
   // Every component gets a docs page: its props, then each story.
   tags: ["autodocs"],
   decorators: [
@@ -34,6 +47,20 @@ export default definePreview({
   initialGlobals: { backgrounds: { value: "canvas" } },
   parameters: {
     layout: "centered",
+    // axe checks every story after it renders and its `play` passes, and a violation fails the
+    // story test. A story that turns a rule off names the rule and says why in a comment.
+    a11y: {
+      test: "error",
+      // WCAG 2.x A and AA only, so axe's best-practice and experimental rules stay out.
+      options: { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
+      // Contrast is left as designed, so the story tests leave `color-contrast` out and enforce
+      // every other rule.
+      config: { rules: [{ id: "color-contrast", enabled: false }] },
+      // Base UI's focus guards: empty spans around an open popup, focusable and hidden from a
+      // screen reader on purpose, that hand the focus on as Tab reaches them. axe reads them as
+      // hidden content that takes focus. Every other element on the page is still checked.
+      context: { exclude: ["[data-base-ui-focus-guard]"] },
+    },
     docs: { container: TooltipDocsContainer },
     // The grounds a component sits on, from the tokens, so each follows the theme switch.
     backgrounds: {

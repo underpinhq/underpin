@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router"
 import { type ComponentProps, createContext, type ReactNode, use, useState } from "react"
 import { definePreviewAddon } from "storybook/internal/csf"
+import { waitForAnimations } from "storybook/preview-api"
 import { TooltipProvider } from "../src/components/tooltip"
 
 type DecoratorArgs = Parameters<Decorator>
@@ -46,6 +47,32 @@ interface RouterParameters {
     /** The URL the router starts at, with its search params: "/sites?page=2". */
     path?: string
   }
+}
+
+/** Resolves on the next frame. */
+function nextFrame() {
+  return new Promise(resolve => requestAnimationFrame(resolve))
+}
+
+/**
+ * Waits, after a story's `play`, for every popup it closed to leave the page. Base UI marks a
+ * part that is still fading out with `data-ending-style` and removes it only once its exit
+ * animation ends, a few frames after the close. The accessibility check would otherwise read it
+ * half gone: a list that has lost the field that names it, a dialog mid-exit. The preview lists
+ * this before the accessibility addon, so it runs first. A popup still leaving after a second
+ * is left to the check.
+ */
+export function settleAnimations() {
+  return definePreviewAddon({
+    async afterEach() {
+      await waitForAnimations()
+      const deadline = performance.now() + 1000
+      while (document.querySelector("[data-ending-style]") && performance.now() < deadline) {
+        await nextFrame()
+      }
+      await nextFrame()
+    },
+  })
 }
 
 /** Types the `router` parameter on every story. The preview lists it with its addons. */

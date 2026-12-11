@@ -4,10 +4,13 @@ import { useEffect, useRef } from "react"
 import {
   DayPicker,
   type ChevronProps,
+  type DateLibOptions,
   type DayButtonProps,
   type DayPickerProps,
+  type Modifiers,
 } from "react-day-picker"
 import { ChevronLeftIcon, ChevronRightIcon } from "../lib/icons"
+import { dateFormat } from "../lib/intl"
 import { cn } from "../lib/variants"
 
 /** The month back/forward arrow, on both the single and the two-month layout. */
@@ -72,6 +75,22 @@ function DayButton({ day: _day, modifiers, className, ...props }: DayButtonProps
 }
 
 /**
+ * A day's spoken name, the full date in the locale's own order: "Monday, February 23, 2026" in
+ * English. react-day-picker's default reads "February 23rd", and a name that holds "23rd" but
+ * not the "23" on the button breaks WCAG 2.5.3, so a voice user who says "click 23" reaches
+ * nothing.
+ */
+function labelDayButton(date: Date, modifiers: Modifiers, options?: DateLibOptions) {
+  let label = dateFormat(options?.locale?.code, {
+    dateStyle: "full",
+    timeZone: options?.timeZone,
+  }).format(date)
+  if (modifiers.today) label = `Today, ${label}`
+  if (modifiers.selected) label = `${label}, selected`
+  return label
+}
+
+/**
  * `ref` and `initialFocus` for the popover or dialog holding a `Calendar`: focus lands on the
  * day react-day-picker marks as its keyboard entry point, so arrow keys move between days at
  * once. Base UI otherwise focuses the back arrow, and react-day-picker's own `autoFocus` does
@@ -102,7 +121,7 @@ export type CalendarProps = DayPickerProps & {
  *
  * Weeks start on Monday; pass `weekStartsOn` to change that.
  */
-export function Calendar({ className, classNames, fluid, ...props }: CalendarProps) {
+export function Calendar({ className, classNames, labels, fluid, ...props }: CalendarProps) {
   return (
     <DayPicker
       weekStartsOn={1}
@@ -115,6 +134,7 @@ export function Calendar({ className, classNames, fluid, ...props }: CalendarPro
       navLayout="around"
       className={cn("select-none", fluid ? "w-full" : "w-fit", className)}
       components={{ Chevron, DayButton }}
+      labels={{ labelDayButton, ...labels }}
       classNames={{
         months: "flex items-start gap-6 max-sm:flex-col max-sm:gap-4",
         // Three columns: the back arrow, the caption, the forward arrow. The grid spans all

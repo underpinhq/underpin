@@ -10,7 +10,6 @@ import {
   useId,
   useRef,
 } from "react"
-import { formatIdList } from "../lib/aria"
 import { figureClasses } from "../lib/classes"
 import { cn, variants, type VariantProps } from "../lib/variants"
 import { cardSurfaceClasses } from "./card"
@@ -196,8 +195,8 @@ type StatStripItemProps = Omit<useRender.ComponentProps<"div">, "children" | "on
   /** Marks the item as the one driving the panel beside it. */
   selected?: boolean
   /**
-   * Makes the item a toggle button for the panel beside it, pressed while `selected`. Its label
-   * and figure stay its name, so a screen reader hears the number with the label.
+   * Makes the item a toggle button for the panel beside it, pressed while `selected`. The text it
+   * shows is its name, so a screen reader hears the number with the label.
    */
   onSelect?: () => void
 }
@@ -221,28 +220,29 @@ function StatStripItem({
   const id = useId()
   const trend = loading ? undefined : loadedTrend
   const descriptionId = description ? `${id}-description` : undefined
-  // Named by the label and the figure alone ("Visitors 1,234"), so the change and the hint
-  // read after them as its description rather than running into the number.
-  const button = onSelect && (
-    <button
-      type="button"
-      aria-pressed={!!selected}
-      aria-labelledby={`${id}-label ${id}-value`}
-      aria-describedby={formatIdList(
-        !!trend && `${id}-trend`,
-        !!hint && !hintHidden && `${id}-hint`,
-        descriptionId,
-      )}
-      onClick={() => onSelect()}
-    />
-  )
+  // Named by the text it shows, in the order it reads: the label, the change beside it, the
+  // figure and the hint ("Visitors Up 4% 1,234 vs last week"). A name set apart from that text
+  // would break WCAG 2.5.3, so a voice user saying what they see would reach nothing.
+  const button =
+    onSelect &&
+    ((buttonProps: ComponentProps<"button">) => (
+      <button
+        {...buttonProps}
+        type="button"
+        aria-pressed={!!selected}
+        // A caller's own `onClick` still runs, before the selection.
+        onClick={event => {
+          buttonProps.onClick?.(event)
+          onSelect()
+        }}
+      />
+    ))
 
   return useRender({
     render: render ?? button,
     defaultTagName: "div",
     props: {
-      // A button names its whole description above; a plain item has only this one.
-      ...(!onSelect && descriptionId && { "aria-describedby": descriptionId }),
+      "aria-describedby": descriptionId,
       "data-selected": selected ? true : undefined,
       className: cn(
         // The inset scales with the strip like the figure does, so a cell keeps its proportions
@@ -296,7 +296,7 @@ function StatStripItem({
             data-label
             className="flex items-baseline justify-between gap-2 text-ink-muted text-sm"
           >
-            <span id={`${id}-label`} className="min-w-0 truncate">
+            <span className="min-w-0 truncate">
               {name ? (
                 <>
                   <span aria-hidden>{label}</span>
@@ -306,20 +306,17 @@ function StatStripItem({
                 label
               )}
             </span>
-            {trend && (
-              <span id={`${id}-trend`} className="shrink-0">
-                {trend}
-              </span>
-            )}
+            {trend && <span className="shrink-0">{trend}</span>}
           </p>
 
+          {/* Inside a button it would join the name, so there it is only the description. */}
           {description && (
-            <span id={descriptionId} className="sr-only">
+            <span id={descriptionId} aria-hidden={onSelect ? true : undefined} className="sr-only">
               {description}
             </span>
           )}
 
-          <p id={`${id}-value`} data-value className={valueClasses}>
+          <p data-value className={valueClasses}>
             <span data-figure>
               {loading ? (
                 // A span, since the figure sits inside a <p>. Middle-aligned with no vertical
@@ -342,7 +339,8 @@ function StatStripItem({
           {hint && (
             <Collapse open={!hintHidden} className={hintHidden ? "duration-200" : undefined}>
               <p
-                id={`${id}-hint`}
+                // A folded hint stays in the tree as it closes, but no longer joins the name.
+                aria-hidden={hintHidden ? true : undefined}
                 className={cn(
                   "truncate text-ink-muted text-sm",
                   "transition-[translate,filter] duration-250 ease-out-expo motion-reduce:transition-none",

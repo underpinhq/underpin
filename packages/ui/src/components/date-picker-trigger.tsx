@@ -22,8 +22,11 @@ export function DatePickerTrigger({
   formatDay,
   size,
   className,
+  "aria-label": ariaLabel,
   ...props
 }: DatePickerTriggerProps) {
+  const text = value ? formatDay(value) : placeholder
+
   return (
     <button
       type="button"
@@ -36,12 +39,14 @@ export function DatePickerTrigger({
           className,
         ),
       })}
+      // An `aria-label` would replace the date the trigger shows, so the spoken name carries
+      // both: the label, then the day as `formatDay` writes it ("Launch date, Mar 20, 2026"). A
+      // voice user says the words they see.
+      aria-label={ariaLabel && `${ariaLabel}, ${text}`}
       {...props}
     >
       <CalendarIcon className="size-3.5 shrink-0 text-ink-muted" />
-      <span className={cn("truncate", !value && "text-ink-muted")}>
-        {value ? formatDay(value) : placeholder}
-      </span>
+      <span className={cn("truncate", !value && "text-ink-muted")}>{text}</span>
     </button>
   )
 }

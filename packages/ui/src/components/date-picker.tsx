@@ -99,6 +99,8 @@ export function DatePicker({
         ref={calendarRef}
         align="start"
         initialFocus={initialFocus}
+        // The popup is a dialog, and a dialog needs a name: the calendar has no title of its own.
+        aria-label="Choose a date"
         className="w-auto min-w-0 p-4"
       >
         <Calendar

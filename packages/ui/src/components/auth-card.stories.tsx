@@ -124,7 +124,8 @@ export const Page = meta
         logo={<span className="font-semibold text-lg">Underpin</span>}
         background={background}
         // A docs page renders several pages, and a `<main id="main">` each would repeat the id.
-        render={<div />}
+        // A `<main>` without one still holds the card, so its header is not a second banner.
+        render={<main />}
       >
         <AuthCard {...args} />
       </AuthPage>
