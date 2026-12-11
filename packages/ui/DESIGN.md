@@ -328,6 +328,11 @@ a table where the frame has prose), and only as part of design work on that scre
   validation decides whether it saves. `counter` on `TextField` and `TextareaField` draws it.
   With `placement: "label"` a `stack` field puts it at the end of the label's line instead (the
   Figma `Field`'s `Trailing` slot), so the hint under the control keeps the full width.
+- **Card hairlines** belong to the card's parts. `CardPanel` draws the line above it (none on
+  the first), `CardFooter` draws its own, and `FormSection` draws the lines between its header,
+  rows and footer. Never add `divide-y` or a border to a `Card` or a part to separate them: the
+  line is drawn twice. A run of `DetailRow`s goes in a `FormSection` set directly in the `Card`,
+  not in a `CardPanel`, whose padding would double the section's inset.
 - **Card footers** are a fixed band: hairline above, one `text-xs/5` line, the Details link at
   the start and any note at the end. In loading, error and empty states the band keeps its
   height (the Details link is laid out but invisible).

@@ -206,7 +206,7 @@ export function SortableList({
       sensors={sensors}
       collisionDetection={closestCenter}
       modifiers={layout === "list" && !renderOverlay ? [keepInList] : undefined}
-      // In the body rather than in place, so a divided list card draws no line above the
+      // In the body rather than in place, so a list whose rows draw hairlines draws no line above the
       // screen reader's hidden text. A server render has no body, and dnd-kit draws its live
       // region only once mounted.
       accessibility={{

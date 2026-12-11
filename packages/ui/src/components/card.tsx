@@ -21,21 +21,10 @@ export const cardSurfaceClasses = "overflow-clip rounded-lg border bg-surface sh
 export const cardPressClasses =
   "transition-[box-shadow,translate] duration-150 ease-out-expo has-[[data-press-target]:active]:translate-y-px has-[[data-press-target]:active]:duration-75 has-[[data-press-target]:active]:overflow-visible has-[[data-press-target]:active]:[&_[data-press-target]]:after:-top-0.5"
 
-const cardVariants = variants({
-  base: [
-    cardSurfaceClasses,
-    "relative flex flex-col transition-[box-shadow,translate] duration-150 ease-out-expo hover:[&[href]]:z-10 hover:[&[href]]:shadow-card-hover active:[&[href]]:translate-y-px active:[&[href]]:duration-75",
-  ],
-
-  variants: {
-    /**
-     * Separate the children with hairlines, for a card whose body is a run of rows or panels.
-     */
-    divided: {
-      true: "divide-y",
-    },
-  },
-})
+const cardClasses = cn(
+  cardSurfaceClasses,
+  "relative flex flex-col transition-[box-shadow,translate] duration-150 ease-out-expo hover:[&[href]]:z-10 hover:[&[href]]:shadow-card-hover active:[&[href]]:translate-y-px active:[&[href]]:duration-75",
+)
 
 const cardPanelVariants = variants({
   base: "border-t first:border-t-0",
@@ -62,13 +51,13 @@ function CardHeader(props: ComponentProps<typeof SectionHeader>) {
   return <SectionHeader size="card" {...props} />
 }
 
-export type CardProps = useRender.ComponentProps<"div"> & VariantProps<typeof cardVariants>
+export type CardProps = useRender.ComponentProps<"div">
 
-function Card({ render, className, divided, ...props }: CardProps) {
+function Card({ render, className, ...props }: CardProps) {
   return useRender({
     render,
     defaultTagName: "div",
-    props: { className: cardVariants({ divided, className }), ...props },
+    props: { className: cn(cardClasses, className), ...props },
   })
 }
 
