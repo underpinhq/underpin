@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { expect } from "storybook/test"
-import { StoryLink } from "../../.storybook/decorators"
+import { StoryLink } from "../../.storybook/components"
 import { formatNumber } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { PlusIcon, SettingsIcon } from "../lib/icons"
@@ -46,7 +46,7 @@ export const WithActions = meta.story({ args: { actions: ACTIONS } })
 /** A record's page links back to the list it belongs to. */
 export const WithBack = meta.story({
   args: {
-    title: "acme.com",
+    title: "acme.test",
     description: "Added on March 1, 2026",
     back: <BackLink render={<StoryLink href="#sites" />}>Sites</BackLink>,
     actions: ACTIONS,
@@ -56,7 +56,7 @@ export const WithBack = meta.story({
 export const WithLeading = meta.story({
   args: {
     title: "Acme",
-    description: "acme.com",
+    description: "acme.test",
     leading: <Avatar size="2xl" shape="square" name="Acme" />,
   },
 })
@@ -109,7 +109,7 @@ export const NoWrap = meta.story({
   args: {
     wrap: false,
     title: (
-      <span className="block truncate">blog.acme.com/how-we-cut-our-hosting-bill-in-half</span>
+      <span className="block truncate">blog.acme.test/how-we-cut-our-hosting-bill-in-half</span>
     ),
     description: undefined,
     actions: ACTIONS,

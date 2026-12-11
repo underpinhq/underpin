@@ -6,13 +6,19 @@ import {
   DAILY_VISITS,
   formatCurrency,
   formatNumber,
-  VISIT_NOTES,
 } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
-import { TimeSeriesChart, TimeSeriesChartSkeleton } from "./time-series-chart"
+import { type TimeSeriesNote, TimeSeriesChart, TimeSeriesChartSkeleton } from "./time-series-chart"
 
 /** The daily visits alone, with no compared period, sales or refunds. */
 const VISITS = DAILY_VISITS.map(({ date, value, partial }) => ({ date, value, partial }))
+
+/** Notes pinned to days of the visits, two of them on the same day. */
+const NOTES: TimeSeriesNote[] = [
+  { date: new Date("2026-02-10T00:00:00Z"), text: "Launch post went out", author: "Ana" },
+  { date: new Date("2026-02-24T00:00:00Z"), text: "Pricing page redesign shipped" },
+  { date: new Date("2026-02-24T00:00:00Z"), text: "Newsletter sent", author: "Sam" },
+]
 
 /** A rate in whole percent points, as the bounce rate reads. */
 function formatRate(value: number) {
@@ -116,7 +122,7 @@ export const MultiSeries = meta.story({
 /** For a metric that does not add up across days, the legend names the lines alone. */
 export const MultiSeriesWithoutTotals = MultiSeries.extend({ args: { seriesTotals: false } })
 
-export const WithNotes = meta.story({ args: { notes: VISIT_NOTES } })
+export const WithNotes = meta.story({ args: { notes: NOTES } })
 
 /** A rate pinned to 0–100, rather than a rounded top over the data. */
 export const FixedDomain = meta.story({
@@ -154,4 +160,6 @@ export const HiddenValueAxis = meta.story({
 })
 
 /** The chart's place while its data or its code loads. */
-export const Loading = meta.story({ render: () => <TimeSeriesChartSkeleton /> })
+export const Loading = meta.story({
+  render: ({ className }) => <TimeSeriesChartSkeleton className={className} />,
+})

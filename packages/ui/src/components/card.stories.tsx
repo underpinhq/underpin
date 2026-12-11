@@ -1,5 +1,5 @@
 import { fn } from "storybook/test"
-import { StoryLink } from "../../.storybook/decorators"
+import { StoryLink } from "../../.storybook/components"
 import preview from "../../.storybook/preview"
 import { Button } from "./button"
 import { Card, CardFooter, CardHeader, CardPanel } from "./card"
@@ -31,8 +31,8 @@ export const Panels = meta.story({
         <CardPanel>
           <CardHeader title="Domains" description="The addresses this site answers on." />
         </CardPanel>
-        <CardPanel className="text-sm">acme.com</CardPanel>
-        <CardPanel className="text-sm">www.acme.com</CardPanel>
+        <CardPanel className="text-sm">acme.test</CardPanel>
+        <CardPanel className="text-sm">www.acme.test</CardPanel>
       </>
     ),
   },
@@ -57,24 +57,25 @@ export const PanelSizes = meta.story({
 })
 
 /** The actions for the card's own body sit in the band under it. */
-export const WithFooter = meta.story({
-  args: {
-    children: (
-      <>
+export const WithFooter = meta
+  .type<{ args: { onCancel: () => void; onSave: () => void } }>()
+  .story({
+    args: { onCancel: fn(), onSave: fn() },
+    render: ({ onCancel, onSave, ...args }) => (
+      <Card {...args}>
         <CardPanel>
           <CardHeader title="Site name" description="Shown in the dashboard and in reports." />
         </CardPanel>
         <CardFooter>
           <span className="mr-auto text-ink-muted text-sm">Changes apply right away.</span>
-          <Button variant="secondary" onClick={fn()}>
+          <Button variant="secondary" onClick={onCancel}>
             Cancel
           </Button>
-          <Button onClick={fn()}>Save</Button>
+          <Button onClick={onSave}>Save</Button>
         </CardFooter>
-      </>
+      </Card>
     ),
-  },
-})
+  })
 
 export const HeaderActions = meta.story({
   args: {

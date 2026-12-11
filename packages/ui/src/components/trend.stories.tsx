@@ -15,6 +15,20 @@ export const Down = meta.story({ args: { change: -0.12 } })
 /** A change that rounds to zero reads as a result, in the full ink. */
 export const NoChange = meta.story({ args: { change: 0.004 } })
 
+/**
+ * A change that rounds to zero renders nothing, for a stat that prints its compared figure
+ * beside it.
+ */
+export const HideZero = meta.story({
+  args: { change: 0.004, hideZero: true },
+  render: args => (
+    <span className="text-sm">
+      Visitors {formatNumber(1284)} <Trend {...args} />
+      <span className="text-ink-muted"> vs. {formatNumber(1279)}</span>
+    </span>
+  ),
+})
+
 /** One decimal turns the same small move into a figure with an arrow. */
 export const Precision = meta.story({ args: { change: 0.004, precision: 1 } })
 

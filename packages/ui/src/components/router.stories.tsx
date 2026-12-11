@@ -64,21 +64,25 @@ type SitesTableProps = RouterPagedDataTableProps<Site, View>
 
 /**
  * A route's table: reads the URL the story's router holds, and pages the fixed sites by it as a
- * server would, so a click on the pager changes the URL and the rows together.
+ * server would, so a click on the pager changes the URL and the rows together. The `query` arg
+ * sets the query's state; a query still pending or failed answers no rows.
  */
-function SitesTable(props: SitesTableProps) {
+function SitesTable({ query, ...props }: SitesTableProps) {
   const search = useSearch({ strict: false })
   const { page = 1, perPage = 3 } = TABLE.read(search)
   const sites = filterSites(search.view)
   const start = (page - 1) * perPage
+  const answered = !query.isPending && !query.error
 
   return (
     <RouterPagedDataTable
       {...props}
       search={search}
       query={{
-        ...props.query,
-        data: { items: sites.slice(start, start + perPage), total: sites.length },
+        ...query,
+        data: answered
+          ? { items: sites.slice(start, start + perPage), total: sites.length }
+          : undefined,
       }}
     />
   )
@@ -112,7 +116,7 @@ const meta = preview.meta({
     "aria-label": "Sites",
     columns: COLUMNS,
     table: TABLE,
-    // The story's route supplies the search params and the page of rows.
+    // A required prop with nothing to set: `SitesTable` reads the search params from the route.
     search: {},
     query: { error: null, isPending: false, isPlaceholderData: false, refetch: fn() },
     getRowId: site => site.id,
@@ -153,3 +157,19 @@ export const Views = meta.story({
 
 /** The view tabs drawn in the page's header, through `RouterPagedDataTableTabs`. */
 export const HeaderTabs = meta.story({ render: args => <SitesPage {...args} /> })
+
+export const Loading = meta.story({
+  args: { query: { error: null, isPending: true, isPlaceholderData: false, refetch: fn() } },
+})
+
+export const LoadError = meta.story({
+  name: "Error",
+  args: {
+    query: {
+      error: new Error("Network"),
+      isPending: false,
+      isPlaceholderData: false,
+      refetch: fn(),
+    },
+  },
+})

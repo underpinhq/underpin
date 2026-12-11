@@ -35,7 +35,7 @@ export const InRow = meta.story({
   args: { className: "h-8 w-24" },
   render: args => (
     <div className="flex w-80 items-center justify-between gap-4 text-sm">
-      <span className="font-medium">acme.com</span>
+      <span className="font-medium">acme.test</span>
       <Sparkline {...args} />
       <span className="text-ink-muted tabular-nums">{formatNumber(184_210)}</span>
     </div>

@@ -1,5 +1,5 @@
 import { DAY_MS } from "@underpin/utils"
-import type { TimeSeriesNote, TimeSeriesPoint } from "../src/components/time-series-chart"
+import type { TimeSeriesPoint } from "../src/components/time-series-chart"
 import { dateFormat, numberFormat } from "../src/lib/intl"
 
 /**
@@ -118,13 +118,6 @@ export const DAILY_CHART_FORMATS = {
   formatTooltipDate: formatLongDate,
   bucketEnd: nextDay,
 }
-
-/** Notes pinned to days of `DAILY_VISITS`. */
-export const VISIT_NOTES: TimeSeriesNote[] = [
-  { date: new Date("2026-02-10T00:00:00Z"), text: "Launch post went out", author: "Piotr" },
-  { date: new Date("2026-02-24T00:00:00Z"), text: "Pricing page redesign shipped" },
-  { date: new Date("2026-02-24T00:00:00Z"), text: "Newsletter sent", author: "Ana" },
-]
 
 /** A ranked row of a breakdown: its name, its visitors and its revenue in whole dollars. */
 export interface Source {

@@ -30,9 +30,7 @@ export const Sizes = meta.story({
   ),
 })
 
-/** A row wraps by default; without it the items stay on one line past the box's edge. */
+/** Without `wrap` the items stay on one line and run past the box's edge. */
 export const NoWrap = meta.story({
   args: { wrap: false, className: "w-56 overflow-x-auto" },
 })
-
-export const Wrapping = meta.story({ args: { className: "w-56" } })

@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { expect, fn } from "storybook/test"
-import { StoryLink } from "../../.storybook/decorators"
+import { StoryLink } from "../../.storybook/components"
 import { formatNumber, PAGES, type Source, SOURCES } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { ArrowUpRightIcon, MoreIcon } from "../lib/icons"
@@ -16,6 +16,7 @@ import { Button } from "./button"
 import { EmptyState } from "./empty-state"
 import { ErrorState } from "./error-state"
 import { InlineAction } from "./inline-action"
+import { ViewPicker } from "./view-picker"
 
 /** The ranked rows a breakdown card holds. */
 function Rows({ rows }: { rows: Source[] }) {
@@ -44,14 +45,19 @@ const VIEWS = [
   { value: "pages", label: "Pages" },
 ] as const
 
-type View = (typeof VIEWS)[number]["value"]
+interface TabbedCardProps extends BreakdownCardProps {
+  views?: readonly { value: string; label: string }[]
+  /** Adds a last tab that acts on its own, as one that opens a menu of further views does. */
+  onMore?: () => void
+  scroll?: boolean
+}
 
 /**
  * A card whose tab row switches its body, as a dashboard's breakdown does: the tabs name the
  * body as the panel they control.
  */
-function TabbedCard(props: BreakdownCardProps) {
-  const [view, setView] = useState<View>("sources")
+function TabbedCard({ views = VIEWS, onMore, scroll, ...props }: TabbedCardProps) {
+  const [view, setView] = useState("sources")
   const panel = useBreakdownPanel()
 
   return (
@@ -59,11 +65,23 @@ function TabbedCard(props: BreakdownCardProps) {
       <BreakdownCard
         {...props}
         actions={
-          <BreakdownCardTabs aria-label="Traffic" options={VIEWS} value={view} onChange={setView} />
+          <BreakdownCardTabs
+            aria-label="Traffic"
+            options={views}
+            value={view}
+            onChange={setView}
+            scroll={scroll}
+          >
+            {onMore && (
+              <BreakdownCardTab value="more" selected={false} onClick={onMore}>
+                More
+              </BreakdownCardTab>
+            )}
+          </BreakdownCardTabs>
         }
       >
         <div {...panel.props}>
-          <Rows rows={view === "sources" ? SOURCES : PAGES} />
+          <Rows rows={view === "pages" ? PAGES : SOURCES} />
         </div>
       </BreakdownCard>
     </BreakdownPanelContext>
@@ -99,6 +117,71 @@ export const WithTabs = meta.story({
     await userEvent.click(pages)
     await expect(pages).toHaveAttribute("aria-selected", "true")
     await expect(canvas.getByRole("tabpanel", { name: "Pages" })).toHaveTextContent("/pricing")
+  },
+})
+
+const MANY_VIEWS = [
+  { value: "sources", label: "Sources" },
+  { value: "pages", label: "Pages" },
+  { value: "countries", label: "Countries" },
+  { value: "devices", label: "Devices" },
+] as const
+
+/**
+ * A tab after the views that acts on its own, through `BreakdownCardTab`, which ties it to the
+ * panel the row switches.
+ */
+export const WithTabMenu = meta
+  .type<{ args: { onMore: () => void; scroll?: boolean; views?: TabbedCardProps["views"] } }>()
+  .story({
+    args: { title: "Traffic", onMore: fn() },
+    render: args => <TabbedCard {...args} />,
+    play: async ({ args, canvas, userEvent }) => {
+      await userEvent.click(canvas.getByRole("tab", { name: "More" }))
+      await expect(args.onMore).toHaveBeenCalledOnce()
+      await expect(canvas.getByRole("tab", { name: "Sources" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      )
+    },
+  })
+
+/** On a phone a `scroll` row slides sideways instead of wrapping under the title. */
+export const ScrollingTabs = WithTabMenu.extend({
+  args: { scroll: true, views: MANY_VIEWS },
+  decorators: [Story => <div className="w-72">{Story()}</div>],
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  play: undefined,
+})
+
+/** A view switcher pinned to the top of the body, through the card's own `tabs`. */
+export const WithBodyTabs = meta.story({
+  render: function Render(args) {
+    const [view, setView] = useState<"sources" | "pages">("sources")
+
+    return (
+      <BreakdownCard
+        {...args}
+        tabs={
+          <ViewPicker
+            aria-label="Breakdown"
+            size="sm"
+            value={view}
+            defaultValue="sources"
+            options={[...VIEWS]}
+            onChange={next => setView(next ?? "sources")}
+          />
+        }
+      >
+        <Rows rows={view === "sources" ? SOURCES : PAGES} />
+      </BreakdownCard>
+    )
+  },
+  play: async ({ canvas, userEvent }) => {
+    const pages = canvas.getByRole("radio", { name: "Pages" })
+    await userEvent.click(pages)
+    await expect(pages).toBeChecked()
+    await expect(canvas.getByRole("cell", { name: "/pricing" })).toBeInTheDocument()
   },
 })
 
@@ -145,7 +228,12 @@ export const Empty = meta.story({
   args: { children: <EmptyState size="sm" title="No visitors in this range" /> },
 })
 
-export const LoadError = meta.story({
+export const LoadError = meta.type<{ args: { onRetry: () => void } }>().story({
   name: "Error",
-  args: { children: <ErrorState onRetry={fn()} /> },
+  args: { onRetry: fn() },
+  render: ({ onRetry, ...args }) => (
+    <BreakdownCard {...args}>
+      <ErrorState onRetry={onRetry} />
+    </BreakdownCard>
+  ),
 })

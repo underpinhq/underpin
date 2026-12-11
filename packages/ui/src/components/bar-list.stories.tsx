@@ -15,9 +15,6 @@ import { BarList, type BarListRowProps, rowSpanClasses } from "./bar-list"
 
 const TOTAL = sumBy(SOURCES, source => source.visitors)
 
-/** What a row's click-to-filter button calls. */
-const onFilter = fn()
-
 interface RowsProps {
   rows?: Source[]
   /** The props a story adds to each row, beside its label and visitors. */
@@ -139,8 +136,9 @@ export const WithLinks = meta.story({
   },
 })
 
-/** A long label truncates, and keeps its full text in a `title`. */
+/** A long label truncates in a narrow list, and keeps its full text in a `title`. */
 export const LongLabels = meta.story({
+  decorators: [Story => <div className="w-56">{Story()}</div>],
   render: args => (
     <BarList {...args}>
       <BarList.Header value="Visitors" />
@@ -152,8 +150,9 @@ export const LongLabels = meta.story({
 })
 
 /** A click anywhere on the row filters the page by it, through a button laid over the row. */
-export const ClickToFilter = meta.story({
-  render: args => (
+export const ClickToFilter = meta.type<{ args: { onFilter: (name: string) => void } }>().story({
+  args: { onFilter: fn() },
+  render: ({ onFilter, ...args }) => (
     <BarList {...args}>
       <BarList.Header value="Visitors" />
       <BarList.Body>
@@ -172,9 +171,9 @@ export const ClickToFilter = meta.story({
       </BarList.Body>
     </BarList>
   ),
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Filter by Direct" }))
-    await expect(onFilter).toHaveBeenCalledWith("Direct")
+    await expect(args.onFilter).toHaveBeenCalledWith("Direct")
   },
 })
 

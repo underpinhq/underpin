@@ -151,13 +151,19 @@ export const CustomEmpty = Empty.extend({
 })
 
 /** The chart failed to load, with nothing to draw in its place. */
-export const ChartError = Empty.extend({ args: { error: <ErrorState onRetry={fn()} /> } })
+export const ChartError = meta.type<{ args: { onRetry: () => void } }>().story({
+  args: { ...Empty.input.args, onRetry: fn() },
+  render: ({ onRetry, ...args }) => (
+    <PerformanceCard {...args} error={<ErrorState onRetry={onRetry} />} />
+  ),
+})
 
 /** The figures failed to load, so none of them reads as a zero. */
-export const StripError = meta.story({
-  args: {
-    stripError: { title: "Couldn’t load the figures", onRetry: fn() },
-  },
+export const StripError = meta.type<{ args: { onRetry: () => void } }>().story({
+  args: { onRetry: fn() },
+  render: ({ onRetry, ...args }) => (
+    <PerformanceCard {...args} stripError={{ title: "Couldn’t load the figures", onRetry }} />
+  ),
 })
 
 export const Phone = meta.story({ globals: { viewport: { value: "mobile1", isRotated: false } } })

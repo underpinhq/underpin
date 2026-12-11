@@ -1,4 +1,6 @@
+import { Link } from "@tanstack/react-router"
 import { expect } from "storybook/test"
+import { withRouter } from "../../.storybook/decorators"
 import preview from "../../.storybook/preview"
 import { CalendarIcon, FileIcon, MailIcon, SearchIcon, SettingsIcon } from "../lib/icons"
 import { Nav, NavLabel, NavLink, NavSeparator } from "./nav"
@@ -72,11 +74,21 @@ export const WithCounts = meta.story({
   },
 })
 
+const SITE_ROWS = (
+  <>
+    <NavLabel>Site</NavLabel>
+    <NavLink href="#settings" icon={<SettingsIcon />}>
+      Settings
+    </NavLink>
+  </>
+)
+
 /** Groups under labels, parted by a hairline that spans the rail. */
 export const Groups = meta.story({
-  render: args => (
-    <>
-      <Nav {...args}>
+  args: {
+    "aria-label": "Reports",
+    children: (
+      <>
         <NavLabel>Reports</NavLabel>
         <NavLink href="#pages" icon={<FileIcon />} active>
           Pages
@@ -84,14 +96,46 @@ export const Groups = meta.story({
         <NavLink href="#events" icon={<CalendarIcon />}>
           Events
         </NavLink>
-      </Nav>
+      </>
+    ),
+  },
+  render: args => (
+    <>
+      <Nav {...args} />
       <NavSeparator />
-      <Nav aria-label="Site">
-        <NavLabel>Site</NavLabel>
-        <NavLink href="#settings" icon={<SettingsIcon />}>
-          Settings
-        </NavLink>
+      <Nav {...args} aria-label="Site">
+        {SITE_ROWS}
       </Nav>
     </>
   ),
+})
+
+/**
+ * Rows that are router links, through `render`. The router's link marks the row of the current
+ * path as the page, with no `active` of its own.
+ */
+export const RouterLinks = meta.story({
+  decorators: [withRouter],
+  parameters: { router: { path: "/events" } },
+  args: {
+    children: (
+      <>
+        <NavLink render={<Link to="/pages" />} icon={<FileIcon />}>
+          Pages
+        </NavLink>
+        <NavLink render={<Link to="/events" />} icon={<CalendarIcon />}>
+          Events
+        </NavLink>
+      </>
+    ),
+  },
+  play: async ({ canvas, userEvent }) => {
+    const pages = canvas.getByRole("link", { name: "Pages" })
+    await expect(canvas.getByRole("link", { name: "Events" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    )
+    await userEvent.click(pages)
+    await expect(pages).toHaveAttribute("aria-current", "page")
+  },
 })
