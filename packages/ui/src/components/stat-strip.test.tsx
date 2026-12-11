@@ -3,7 +3,7 @@ import { listAxeViolations, registerDom, render } from "../test-dom"
 
 registerDom()
 
-/** The text an element names itself with, as a screen reader takes it: hidden parts left out. */
+/** The element's text with its `aria-hidden` parts left out. */
 function readVisibleText(element: Element | null | undefined) {
   const copy = element?.cloneNode(true) as HTMLElement | undefined
   copy?.querySelectorAll("[aria-hidden]").forEach(hidden => hidden.remove())
@@ -33,7 +33,7 @@ describe("StatStripItem", () => {
     const button = document.querySelector("button")
     expect(button?.getAttribute("aria-pressed")).toBe("true")
     // Named by its own text, so the name holds every word the item shows.
-    expect(button?.hasAttribute("aria-labelledby")).toBe(false)
+    expect(button?.getAttribute("aria-labelledby")).toBeNull()
     expect(readVisibleText(button)).toBe("Revenue per visitor+4%$0.12vs $0.11")
     expect(button?.getAttribute("aria-describedby")).toBeNull()
     expect(await listAxeViolations()).toEqual([])

@@ -269,12 +269,15 @@ describe("Table", () => {
     )
 
     const row = document.querySelector("tbody > tr")
-    // The row mutes its text rather than fading, so no cell becomes a stacking context above
-    // the link's layer, and the text stays readable.
+    // The row mutes its text, which stays readable, and fades only its pictures, icons and meters.
     expect(row?.className).toContain(
       "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:text-ink-muted",
     )
-    // The link's cell sits on a layer above the faded cells after it, so the link still covers them.
+    expect(row?.className).toContain(
+      "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:[&_:is(img,svg,[role=meter])]:opacity-50",
+    )
+    // The link's cell sits on a layer above the cells after it, so a cell a product fades never
+    // paints over the link.
     expect(row?.className).toContain("*:has-[[data-row-link]]:z-1")
     const cell = row?.querySelector('[data-slot="checkbox"]')
     expect(cell?.tagName).toBe("TD")
@@ -386,7 +389,7 @@ describe("Table", () => {
     expect(meter?.firstElementChild?.className).toContain("bg-warning")
     expect(cells[7]?.textContent).toBe("PLPoland")
     expect(cells[8]?.querySelector("button")?.getAttribute("aria-label")).toBe("Copy to clipboard")
-    // An inactive row mutes the value and fades the button's icon, and the button stays clickable.
+    // The copy button sits above the row link, so it stays clickable in any row.
     expect(cells[8]?.getAttribute("data-slot")).toBe("mono")
     expect(cells[8]?.querySelector("span")?.className).toContain("in-data-inactive:text-ink-muted")
     expect(cells[8]?.querySelector("button")?.className).toContain("z-10")
