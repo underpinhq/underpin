@@ -656,7 +656,8 @@ export function DataTable<TData extends RowData>({
         </TableHeader>
         {/*
           Stale rows step back as an inactive row does: the text takes the muted ink and the badges
-          turn grey, both still readable at 4.5:1, and the pictures, icons and meters fade.
+          turn grey with muted text, both still readable at 4.5:1, and the pictures, icons,
+          meters, avatars and flags fade.
         */}
         <TableBody
           className={cn(
