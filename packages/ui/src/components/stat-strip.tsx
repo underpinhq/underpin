@@ -230,8 +230,11 @@ function StatStripItem({
         {...buttonProps}
         type="button"
         aria-pressed={!!selected}
-        aria-describedby={descriptionId}
-        onClick={() => onSelect()}
+        // A caller's own `onClick` still runs, before the selection.
+        onClick={event => {
+          buttonProps.onClick?.(event)
+          onSelect()
+        }}
       />
     ))
 
@@ -239,8 +242,7 @@ function StatStripItem({
     render: render ?? button,
     defaultTagName: "div",
     props: {
-      // A button names its whole description above; a plain item has only this one.
-      ...(!onSelect && descriptionId && { "aria-describedby": descriptionId }),
+      "aria-describedby": descriptionId,
       "data-selected": selected ? true : undefined,
       className: cn(
         // The inset scales with the strip like the figure does, so a cell keeps its proportions
@@ -337,6 +339,8 @@ function StatStripItem({
           {hint && (
             <Collapse open={!hintHidden} className={hintHidden ? "duration-200" : undefined}>
               <p
+                // A folded hint stays in the tree as it closes, but no longer joins the name.
+                aria-hidden={hintHidden ? true : undefined}
                 className={cn(
                   "truncate text-ink-muted text-sm",
                   "transition-[translate,filter] duration-250 ease-out-expo motion-reduce:transition-none",

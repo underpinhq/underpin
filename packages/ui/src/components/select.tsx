@@ -100,13 +100,14 @@ function readTriggerName(id: string): ListName {
   const trigger =
     document.querySelector(`[aria-controls="${CSS.escape(id)}"]`) ??
     document.getElementById(id.replace(/-list$/, ""))
-  if (!(trigger instanceof HTMLButtonElement)) return {}
+  if (!(trigger instanceof HTMLElement)) return {}
 
   const labelledBy = trigger.getAttribute("aria-labelledby")
   if (labelledBy) return { "aria-labelledby": labelledBy }
   const label = trigger.getAttribute("aria-label")
   if (label) return { "aria-label": label }
-  const labelIds = [...(trigger.labels ?? [])].map(element => element.id).filter(Boolean)
+  const labels = trigger instanceof HTMLButtonElement ? [...(trigger.labels ?? [])] : []
+  const labelIds = labels.map(element => element.id).filter(Boolean)
   return labelIds.length ? { "aria-labelledby": labelIds.join(" ") } : {}
 }
 
@@ -156,7 +157,7 @@ function SelectContent({
           <SelectScrollUpButton className={selectScrollButtonVariants({ position: "top" })} />
           {/* The list is the scroller (not the popup), so the scroll arrows can overlay it. */}
           <SelectPrimitive.List
-            render={listProps => <NamedList {...listProps} />}
+            render={<NamedList />}
             className="max-h-(--available-height) overflow-y-auto overscroll-contain p-1"
           >
             {children}

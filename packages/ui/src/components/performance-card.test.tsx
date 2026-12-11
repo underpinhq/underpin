@@ -291,9 +291,10 @@ describe("PerformanceCard", () => {
     const [visitors, pageviews] = document.querySelectorAll("button")
     expect(visitors?.querySelector(".animate-pulse")).not.toBeNull()
     expect(document.querySelector(".chart-marker")).not.toBeNull()
-    // A folded hint stays in the tree but no longer describes the item.
+    // A folded hint stays in the tree but is hidden, so it no longer joins the item's name.
     expect(pageviews?.textContent).toContain("Hint marker")
-    expect(pageviews?.getAttribute("aria-describedby")).toBeNull()
+    const hidden = [...(pageviews?.querySelectorAll('[aria-hidden="true"]') ?? [])]
+    expect(hidden.some(element => element.textContent === "Hint marker")).toBe(true)
 
     await view.unmount()
 
