@@ -2,7 +2,7 @@
 
 This package is the only source of `@underpin/ui`, the component library on Base UI and Tailwind v4 that Highseat's dashboard is built on and that other products install from npm. Up to 2.38.0 it was developed in Highseat's `packages/ui` and synced here. It moved here with its git history, so `git log --follow` and `git blame` reach the Highseat commits.
 
-Everything here ships to strangers, so the package stays standalone: no `@highseat/*` import, no import of itself by name, no `~` alias, no product logic. The root `oxlint.config.ts` rejects those imports in `src` and `scripts`. Its exports, component names and props are a public API. Its only consumers are Piotr's own projects, so a rename or a removed prop still ships as a minor release, with a "Breaking:" line in its changeset, and each consumer switches right away.
+Everything here ships to strangers, so the package stays standalone: no `@highseat/*` import, no import of itself by name, no `~` alias, no product logic. The root `oxlint.config.ts` rejects those imports in `src` and `scripts`. Its exports, component names and props are a public API. A rename or a removed prop is a major release, with a "Breaking:" line in its changeset, and each consumer switches right away.
 
 What a screen looks like and how design work happens in Figma: [`DESIGN.md`](DESIGN.md).
 
@@ -71,7 +71,7 @@ A changeset becomes the `CHANGELOG.md` entry that consumers read before they upg
 - Name new props, their defaults and the import path of a new entry. Leave out internals: pixel offsets, class names, file layout, the tests, the review, and how the bug was found
 - Give the old behaviour only when the caller has to act on it. A breaking change starts with "Breaking:" and says in one sentence what to change in the calling code
 - One changeset per PR, with one sentence or short paragraph per change a consumer notices. A fix to a change that is not released yet edits that change's changeset instead of adding another
-- Patch for a fix that needs no change in the caller, minor for a new prop, entry or noticeable behaviour
+- Patch for a fix that needs no change in the caller, minor for a new prop, entry or noticeable behaviour, and major for a breaking change ("Breaking:"), as the root `AGENTS.md` says
 
 Good: "`Kbd` takes `keys` (`["mod", "s"]`) and draws them per platform, with spoken names." Too long: an entry that lists the inset of every size, the radius maths and why the old padding sat on the `<img>`.
 

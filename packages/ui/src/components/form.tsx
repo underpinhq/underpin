@@ -104,18 +104,8 @@ function FieldMessage({ id, message, className }: FieldMessageProps) {
   )
 }
 
-/**
- * Where a field's character counter sits: `below` ends the line under the control, beside the
- * description or the error; `label` ends the label's line, so the line under the control keeps
- * its full width. The `rows` layout always puts it below.
- */
-export type FieldCounterPlacement = "below" | "label"
-
-/** A field's character counter: the counter's own props and where it sits. */
-export interface FieldCounterProps extends Omit<CharacterCounterProps, "id" | "value"> {
-  /** Where the counter sits in the `stack` layout. Defaults to `below`. */
-  placement?: FieldCounterPlacement
-}
+/** A field's character counter: the counter's own props, without the id and value the field sets. */
+export type FieldCounterProps = Omit<CharacterCounterProps, "id" | "value">
 
 export interface FieldProps {
   label: ReactNode
@@ -137,8 +127,8 @@ export interface FieldProps {
    */
   disabledReason?: string
   /**
-   * Counts the characters of a text field against a limit, "39 / 60", at the end of the line
-   * under the control, or of the label's line with `placement: "label"`. The control reads it
+   * Counts the characters of a text field against a limit, "39 / 60", at the end of the label's
+   * line, or of the line under the control in the `rows` layout. The control reads it
    * with its description. It never stops the typing: a validator decides whether a value past
    * the limit saves.
    */
@@ -179,8 +169,8 @@ export function Field({
   const message = fieldError(field.state.meta)
   // In `rows` the description sits beside the label, so an error never replaces it.
   const showsDescription = !!description && (layout === "rows" || !message)
-  // The `rows` layout keeps the counter under the control, whatever its placement.
-  const countsOnLabel = counter?.placement === "label" && layout === "stack"
+  // The `rows` layout keeps the counter under the control.
+  const countsOnLabel = !!counter && layout === "stack"
 
   const controlProps: FieldControlProps = {
     id,
@@ -216,27 +206,33 @@ export function Field({
   const value: unknown = field.state.value
   let counterNode: ReactNode
   if (counter) {
-    const { placement: _placement, ...counterProps } = counter
     counterNode = (
       <CharacterCounter
         id={counterId}
         value={typeof value === "string" ? value : ""}
-        {...counterProps}
-        className={cn("ml-auto", counterProps.className)}
+        {...counter}
+        className={cn("ml-auto", counter.className)}
       />
     )
   }
 
+  const hasLabelLine = !!trailing || countsOnLabel
   let labelNode = (
-    <Label htmlFor={id} isRequired={isRequired} className={labelClassName}>
+    <Label
+      htmlFor={id}
+      isRequired={isRequired}
+      // On a shared line the label's own `self-start` would break the baseline alignment.
+      className={cn(hasLabelLine && "self-baseline", labelClassName)}
+    >
       {label}
     </Label>
   )
-  if (trailing || countsOnLabel) {
+  if (hasLabelLine) {
+    // Baselines keep the counter and `trailing` on the label's first line when a long label wraps.
     labelNode = (
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-baseline justify-between gap-2">
         {labelNode}
-        <div className="flex shrink-0 items-center gap-2 text-control">
+        <div className="flex shrink-0 items-baseline gap-2 text-control">
           {countsOnLabel && counterNode}
           {trailing}
         </div>
@@ -267,17 +263,6 @@ export function Field({
     )
   }
 
-  const notes = (
-    <>
-      {showsDescription && (
-        <p id={descriptionId} className={descriptionClasses}>
-          {description}
-        </p>
-      )}
-      {messageNode}
-    </>
-  )
-
   return (
     <div
       className={cn(
@@ -287,15 +272,12 @@ export function Field({
     >
       {labelNode}
       {control}
-      {/* Below, the counter ends the line under the control, beside the description or the error. */}
-      {counterNode && !countsOnLabel ? (
-        <div className="flex items-start gap-3">
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5 empty:hidden">{notes}</div>
-          {counterNode}
-        </div>
-      ) : (
-        notes
+      {showsDescription && (
+        <p id={descriptionId} className={descriptionClasses}>
+          {description}
+        </p>
       )}
+      {messageNode}
     </div>
   )
 }
