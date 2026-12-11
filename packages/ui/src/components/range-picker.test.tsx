@@ -159,14 +159,13 @@ describe("RangePicker", () => {
 
   test("sizes the trigger and both arrows together", async () => {
     const { RangePicker } = await import("./range-picker")
-    const step = { label: "", onStep: () => {} }
 
     const view = await render(
       <RangePicker
         value={7}
         presets={PRESETS}
-        previous={{ ...step, label: "Earlier period" }}
-        next={{ ...step, label: "Later period" }}
+        previous={{ label: "Earlier period", onStep: () => {} }}
+        next={{ label: "Later period", onStep: () => {} }}
         size="sm"
         onChange={() => {}}
       />,

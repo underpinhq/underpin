@@ -78,9 +78,9 @@ export interface RangePickerProps<T extends string | number> {
 /**
  * A stats page's date range: a menu of preset ranges with optional steps to the previous and
  * next range. It sits in the toolbar under the page header at the default `md` size, or in a card
- * header at `sm`, and the range it picks lives in the URL. Both arrows sit after the label, on the control's fixed right edge: the label changes
- * width on every step, and an arrow before it would drift out from under a cursor clicking
- * repeatedly. An arrow at a bound is greyed out rather than hidden.
+ * header at `sm`, and the range it picks lives in the URL. Both arrows sit after the label, on
+ * the control's fixed right edge: the label changes width on every step, and an arrow before it
+ * would drift out from under a cursor clicking repeatedly. An arrow at a bound is greyed out rather than hidden.
  */
 export function RangePicker<T extends string | number>({
   value,
