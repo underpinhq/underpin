@@ -16,7 +16,7 @@ const meta = preview.meta({
   },
 })
 
-/** Inter for the interface, Geist Mono for machine strings: keys, IDs and snippets. */
+/** Each family, named as `tokens.json` names it, set in its own face. */
 export const Families = meta.story({ render: () => <FontFamilies /> })
 
 /** Each text style at its size and line height, in pixels. */

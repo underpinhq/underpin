@@ -27,7 +27,13 @@ function TokenName({ name, css }: { name: string; css: string }) {
   return (
     <span className="inline-flex items-center gap-1">
       <code className="font-mono text-2xs text-ink">{toShortName(name)}</code>
-      <CopyButton value={css} tooltip={`Copy ${css}`} variant="ghost" size="xs" />
+      <CopyButton
+        value={css}
+        tooltip={`Copy ${css}`}
+        aria-label={`Copy ${css}`}
+        variant="ghost"
+        size="xs"
+      />
     </span>
   )
 }
@@ -82,12 +88,15 @@ function ThemeFrame({ theme, className, children }: ThemeFrameProps) {
   )
 }
 
-/** The token's value in one theme, printed from `tokens.json`, with its opacity when it has one. */
 interface PaintProps {
   token: ColorToken
   theme: Theme
 }
 
+/**
+ * The token's default value in one theme, from `tokens.json`, with its opacity when it has one.
+ * It stays the default while the swatch beside it follows the Theme panel.
+ */
 function PaintValue({ token, theme }: PaintProps) {
   const { hex, alpha } = token[theme]
   return (
@@ -121,8 +130,8 @@ function ColorTable({ tokens }: { tokens: ColorToken[] }) {
             <th className="px-3 py-2 font-medium">Token</th>
             <th className="px-3 py-2 font-medium">Alias</th>
             {THEMES.map(theme => (
-              <th key={theme} className="w-56 px-3 py-2 font-medium capitalize">
-                {theme}
+              <th key={theme} className="w-56 px-3 py-2 font-medium">
+                <span className="capitalize">{theme}</span>, default value
               </th>
             ))}
           </tr>
@@ -219,25 +228,6 @@ export function GrayRamp() {
           Avoid in components: use the token that names the job
         </Badge>
       </div>
-      <div className="flex flex-col gap-2">
-        {THEMES.map(theme => (
-          <ThemeFrame key={theme} theme={theme} className="rounded-lg p-3">
-            <div className="grid grid-cols-6 gap-2 md:grid-cols-12">
-              {GRAY_STEPS.map(token => (
-                <div key={token.name} className="flex flex-col gap-1">
-                  <span
-                    data-swatch={token.name}
-                    className="h-12 rounded-md border border-edge-subtle"
-                    style={{ background: token.css }}
-                  />
-                  <span className="text-2xs text-ink">{toShortName(token.name)}</span>
-                  <PaintValue token={token} theme={theme} />
-                </div>
-              ))}
-            </div>
-          </ThemeFrame>
-        ))}
-      </div>
       <ColorTable tokens={GRAY_STEPS} />
     </Section>
   )
@@ -285,16 +275,17 @@ export function TextStyles() {
   )
 }
 
-/** The two type families, by the name `tokens.json` gives them. */
+/** The type families, by the name `tokens.json` gives them, each set in its own face. */
 export function FontFamilies() {
   return (
     <div className="flex flex-col">
-      <SpecimenRow name="font/sans" css="var(--font-sans)" meta={TOKENS.fonts.sans}>
-        <p className="truncate font-sans text-xl text-ink">{SAMPLE}</p>
-      </SpecimenRow>
-      <SpecimenRow name="font/mono" css="var(--font-mono)" meta={TOKENS.fonts.mono}>
-        <p className="truncate font-mono text-xl text-ink">site_1 · acme.com</p>
-      </SpecimenRow>
+      {Object.entries(TOKENS.fonts).map(([key, family]) => (
+        <SpecimenRow key={key} name={`font/${key}`} css={`var(--font-${key})`} meta={family}>
+          <p className="truncate text-xl text-ink" style={{ fontFamily: `var(--font-${key})` }}>
+            {SAMPLE}
+          </p>
+        </SpecimenRow>
+      ))}
     </div>
   )
 }
@@ -374,7 +365,8 @@ export function Shadows() {
               >
                 {layer.inset && "inset "}
                 {layer.offsetX} {layer.offsetY} {layer.blur} {layer.spread}{" "}
-                {layer.variable ? toShortName(layer.variable) : layer.light.hex}
+                {layer.variable ? toShortName(layer.variable) : layer.light.hex} at{" "}
+                {formatPercent(layer.light.alpha)} light, {formatPercent(layer.dark.alpha)} dark
               </span>
             ))}
           </div>

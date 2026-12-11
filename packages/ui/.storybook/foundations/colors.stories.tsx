@@ -10,7 +10,7 @@ const meta = preview.meta({
     docs: {
       description: {
         component:
-          "Every colour token from `src/tokens.json`, in light and dark side by side. A component uses the token that names its job. Click a name to copy its CSS variable.",
+          "Every colour token from `src/tokens.json`, in light and dark side by side. A component uses the token that names its job. The button beside a name copies its CSS variable. The swatches follow the Theme panel. The printed values and the descriptions, which come from the stylesheet's comments, describe the default theme.",
       },
     },
   },

@@ -1,10 +1,8 @@
 import type { Decorator } from "@storybook/react-vite"
 import { definePreviewAddon } from "storybook/internal/csf"
 import { addons } from "storybook/preview-api"
-import { DEFAULT_BRAND, deriveBrandTokens } from "./brand"
+import { BRAND_PROPERTIES, DEFAULT_BRAND, deriveBrandTokens } from "./brand"
 import { DEFAULTS_EVENT, GLOBAL_KEY, type ThemeDefaults, type ThemeSettings } from "./shared"
-
-const BRAND_PROPERTIES = Object.keys(deriveBrandTokens(DEFAULT_BRAND))
 
 /** The stylesheet's own gray, read before the panel's first override. */
 let defaults: ThemeDefaults | undefined
@@ -33,7 +31,7 @@ function applyTheme({ grayHue, grayChroma, brand }: ThemeSettings) {
   setProperty("--gray-hue", grayHue === undefined ? undefined : String(grayHue))
   setProperty("--gray-chroma", grayChroma === undefined ? undefined : String(grayChroma))
 
-  const tokens: Record<string, string | undefined> = brand ? deriveBrandTokens(brand) : {}
+  const tokens = brand ? deriveBrandTokens(brand) : {}
   for (const name of BRAND_PROPERTIES) setProperty(name, tokens[name])
 }
 
