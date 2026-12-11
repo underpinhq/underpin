@@ -60,11 +60,14 @@ function getSiteName(site: Site) {
 
 function sortSites(sites: Site[], sort: DataTableSort | undefined) {
   if (!sort) return sites
-  const key = sort.id as keyof Pick<Site, "name" | "visitors">
   const direction = sort.desc ? -1 : 1
 
-  return sites.toSorted((left, right) =>
-    left[key] < right[key] ? -direction : left[key] > right[key] ? direction : 0,
+  return sites.toSorted(
+    (left, right) =>
+      direction *
+      (sort.id === "visitors"
+        ? left.visitors - right.visitors
+        : left.name.localeCompare(right.name)),
   )
 }
 
@@ -117,9 +120,11 @@ const meta = preview.meta({
 
 export const Default = meta.story({
   play: async ({ canvas, userEvent }) => {
+    // Visitors sorts descending first, so the second click puts the smallest site on top.
+    await userEvent.click(canvas.getByRole("button", { name: "Visitors" }))
     await userEvent.click(canvas.getByRole("button", { name: "Visitors" }))
     const [, first] = canvas.getAllByRole("row")
-    await expect(first).toHaveTextContent("Acme")
+    await expect(first).toHaveTextContent("Vandelay")
   },
 })
 
