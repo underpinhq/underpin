@@ -65,6 +65,11 @@ export interface RangePickerProps<T extends string | number> {
    */
   children?: ReactNode
   onOpenChange?: (open: boolean) => void
+  /**
+   * The height of the trigger and both arrows: `md` (the default) in a page header or toolbar,
+   * `sm` in a card header, beside the small buttons other card headers hold.
+   */
+  size?: "sm" | "md"
   /** The whole control, arrows included: a panel that opens from a row lines up with it. */
   ref?: Ref<HTMLDivElement>
   className?: string
@@ -72,10 +77,10 @@ export interface RangePickerProps<T extends string | number> {
 
 /**
  * A stats page's date range: a menu of preset ranges with optional steps to the previous and
- * next range. It sits in the toolbar under the page header, and the range it picks lives in the
- * URL. Both arrows sit after the label, on the control's fixed right edge: the label changes
- * width on every step, and an arrow before it would drift out from under a cursor clicking
- * repeatedly. An arrow at a bound is greyed out rather than hidden.
+ * next range. It sits in the toolbar under the page header at the default `md` size, or in a card
+ * header at `sm`, and the range it picks lives in the URL. Both arrows sit after the label, on
+ * the control's fixed right edge: the label changes width on every step, and an arrow before it
+ * would drift out from under a cursor clicking repeatedly. An arrow at a bound is greyed out rather than hidden.
  */
 export function RangePicker<T extends string | number>({
   value,
@@ -88,6 +93,7 @@ export function RangePicker<T extends string | number>({
   shortcuts = [],
   children,
   onOpenChange,
+  size = "md",
   ref,
   className,
 }: RangePickerProps<T>) {
@@ -121,6 +127,7 @@ export function RangePicker<T extends string | number>({
     const button = (
       <Button
         variant="secondary"
+        size={size}
         prefix={<Icon />}
         aria-label={step.label}
         disabled={!!step.disabledReason}
@@ -155,6 +162,7 @@ export function RangePicker<T extends string | number>({
           render={
             <Button
               variant="secondary"
+              size={size}
               prefix={<CalendarIcon />}
               suffix={<ChevronDownIcon className={chevronTurnClasses} />}
               className="flex-1 tabular-nums"

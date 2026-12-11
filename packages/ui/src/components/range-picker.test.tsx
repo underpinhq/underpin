@@ -156,4 +156,28 @@ describe("RangePicker", () => {
 
     await view.unmount()
   })
+
+  test("sizes the trigger and both arrows together", async () => {
+    const { RangePicker } = await import("./range-picker")
+
+    const view = await render(
+      <RangePicker
+        value={7}
+        presets={PRESETS}
+        previous={{ label: "Earlier period", onStep: () => {} }}
+        next={{ label: "Later period", onStep: () => {} }}
+        size="sm"
+        onChange={() => {}}
+      />,
+    )
+
+    const buttons = [...document.querySelectorAll("button")]
+    expect(buttons).toHaveLength(3)
+    for (const button of buttons) {
+      expect(button.classList).toContain("h-7")
+      expect(button.classList).not.toContain("h-control")
+    }
+
+    await view.unmount()
+  })
 })
