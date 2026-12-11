@@ -160,7 +160,6 @@ export { default as COVER_IMAGE } from "./media/cover.svg"
 /** A website's front page at 16:9, for a gallery tile or a capture. */
 export { default as SCREENSHOT_IMAGE } from "./media/screenshot.svg"
 
-
 /** A `data:` URL the browser cannot decode, so an image fails as a dead link would. */
 export const BROKEN_IMAGE = "data:image/png;base64,AAAA"
 
