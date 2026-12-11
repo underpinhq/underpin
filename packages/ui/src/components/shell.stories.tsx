@@ -195,15 +195,13 @@ export const Phone = meta.story({
   globals: { viewport: { value: "mobile1", isRotated: false } },
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Open the menu" }))
-    const drawer = await screen.findByRole("dialog")
+    const drawer = await screen.findByRole("dialog", { name: "Menu" })
     await waitFor(() => expect(drawer).toBeVisible())
     await expect(args.onOpenChange).toHaveBeenLastCalledWith(true)
 
     await expect(within(drawer).getByRole("link", { name: "Settings" })).toBeVisible()
 
-    // While the drawer is open its modal hides the bar's toggle from assistive technology, so
-    // the story closes it with Escape.
-    await userEvent.keyboard("{Escape}")
+    await userEvent.click(within(drawer).getByRole("button", { name: "Close" }))
     await expect(args.onOpenChange).toHaveBeenLastCalledWith(false)
   },
 })

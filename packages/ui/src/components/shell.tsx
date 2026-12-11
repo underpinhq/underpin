@@ -473,6 +473,7 @@ export function Shell({
           // Never shown beside the rail, even for the frame before the effect above closes it.
           open={open && !wide}
           offset={HEADER_HEIGHT}
+          label="Menu"
           trigger={<DrawerToggle open={open} />}
           className="w-70"
           onOpenChange={setOpen}

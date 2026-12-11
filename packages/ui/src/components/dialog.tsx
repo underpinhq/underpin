@@ -513,7 +513,7 @@ function DialogClose(props: ComponentProps<typeof Button>) {
  * its right.
  */
 const sidePopup = [
-  "flex h-full w-70 touch-none flex-col border-r bg-canvas shadow-drawer outline-none",
+  "relative flex h-full w-70 touch-none flex-col border-r bg-canvas shadow-drawer outline-none",
   "[transform:translateX(var(--drawer-swipe-movement-x))]",
   "transition-transform duration-[450ms] ease-drawer",
   "data-swiping:select-none data-swiping:duration-0",
@@ -535,6 +535,9 @@ type SideDrawerProps = Omit<Drawer.Root.Props, "children"> & {
    */
   offset?: string
 
+  /** The panel's name, read by screen readers and never shown. "Menu" by default. */
+  label?: string
+
   /** Classes for the panel itself. */
   className?: string
   children: ReactNode
@@ -542,9 +545,17 @@ type SideDrawerProps = Omit<Drawer.Root.Props, "children"> & {
 
 /**
  * A panel sliding in from the left edge over a scrim: the phone's navigation drawer. Escape,
- * a tap on the scrim, a swipe to the left and a press on the trigger all close it.
+ * a tap on the scrim, a swipe to the left, a press on the trigger and the panel's own close
+ * button all close it.
  */
-function SideDrawer({ trigger, offset, className, children, ...props }: SideDrawerProps) {
+function SideDrawer({
+  trigger,
+  offset,
+  label = "Menu",
+  className,
+  children,
+  ...props
+}: SideDrawerProps) {
   // The scrim and the panel hang below whatever the shell keeps above them, so the bar holding
   // the trigger is never dimmed and stays in reach.
   const inset = { top: offset }
@@ -561,6 +572,19 @@ function SideDrawer({ trigger, offset, className, children, ...props }: SideDraw
 
         <Drawer.Viewport style={inset} className="fixed inset-0 z-50 flex">
           <Drawer.Popup className={cn(sidePopup, className)}>
+            <Drawer.Title className="sr-only">{label}</Drawer.Title>
+
+            {/* The modal hides the trigger from assistive technology, so a touch screen reader,
+                which has no Escape, leaves through this. First after the name, so a swipe
+                reaches it before the rows. Opening focuses the panel itself, so the button
+                shows only once the keyboard tabs to it. */}
+            <Drawer.Close
+              render={<Button variant="secondary" size="sm" />}
+              className="absolute top-1 right-2 not-focus-visible:sr-only"
+            >
+              Close
+            </Drawer.Close>
+
             <Drawer.Content className="flex min-h-0 flex-1 touch-auto flex-col overflow-y-auto overscroll-contain">
               {children}
             </Drawer.Content>
