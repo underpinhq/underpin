@@ -274,7 +274,7 @@ describe("Table", () => {
       "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:text-ink-muted",
     )
     expect(row?.className).toContain(
-      "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:[&_:is(img,svg,[role=meter])]:opacity-50",
+      "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:ui-graphic:opacity-50",
     )
     // The link's cell sits on a layer above the cells after it, so a cell a product fades never
     // paints over the link.

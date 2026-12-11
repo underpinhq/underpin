@@ -188,7 +188,8 @@ export const CellTypes = meta.story({
       </TableHeader>
       <TableBody>
         {SITES.slice(0, 3).map((site, index) => (
-          <TableRow key={site.id} size="identity">
+          // The last row is archived, so the story shows how an inactive row steps back.
+          <TableRow key={site.id} size="identity" inactive={index === 2}>
             <TableIdentityCell
               leading={<Avatar name={site.name} shape="square" size="lg" />}
               title={<TableRowLink href={`#${site.id}`}>{site.name}</TableRowLink>}
@@ -252,6 +253,10 @@ export const Meters = meta.story({
         </TableRow>
         <TableRow>
           <TableCell>Ring</TableCell>
+          <TableMeterCell layout="ring" value={35_500} max={657_200} label="35.5k of 657.2k" />
+        </TableRow>
+        <TableRow inactive>
+          <TableCell>Ring, inactive</TableCell>
           <TableMeterCell layout="ring" value={35_500} max={657_200} label="35.5k of 657.2k" />
         </TableRow>
         <TableRow>

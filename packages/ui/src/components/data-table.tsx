@@ -655,13 +655,14 @@ export function DataTable<TData extends RowData>({
           ))}
         </TableHeader>
         {/*
-          Stale rows step back as an inactive row does: the text takes the muted ink, which stays
-          readable at 4.5:1, and the pictures, icons and meters fade.
+          Stale rows step back as an inactive row does: the text takes the muted ink and the badges
+          turn grey, both still readable at 4.5:1, and the pictures, icons and meters fade.
         */}
         <TableBody
           className={cn(
-            "*:*:transition-colors [&_:is(img,svg,[role=meter])]:transition-opacity",
-            stale && "*:*:text-ink-muted [&_:is(img,svg,[role=meter])]:opacity-50",
+            "*:*:transition-colors ui-graphic:transition-opacity",
+            stale &&
+              "*:*:text-ink-muted **:data-[slot=badge]:text-ink-muted **:data-[slot=badge]:grayscale ui-graphic:opacity-50",
           )}
         >
           {firstLoad

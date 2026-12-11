@@ -4,7 +4,12 @@ import addonDocs from "@storybook/addon-docs"
 import addonThemes, { withThemeByDataAttribute } from "@storybook/addon-themes"
 import { definePreview } from "@storybook/react-vite"
 import MockDate from "mockdate"
-import { routerParameters, TooltipDocsContainer, withTooltips } from "./decorators"
+import {
+  routerParameters,
+  settleAnimations,
+  TooltipDocsContainer,
+  withTooltips,
+} from "./decorators"
 import { shareDocsGlobals } from "./docs-globals"
 import { FIXED_DATE } from "./fixtures"
 import { themePanel } from "./theme-panel/preview"
@@ -12,7 +17,14 @@ import { themePanel } from "./theme-panel/preview"
 shareDocsGlobals()
 
 export default definePreview({
-  addons: [addonA11y(), addonDocs(), addonThemes(), routerParameters(), themePanel()],
+  addons: [
+    settleAnimations(),
+    addonA11y(),
+    addonDocs(),
+    addonThemes(),
+    routerParameters(),
+    themePanel(),
+  ],
   // Every component gets a docs page: its props, then each story.
   tags: ["autodocs"],
   decorators: [

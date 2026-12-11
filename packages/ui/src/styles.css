@@ -26,6 +26,14 @@
 @custom-variant ui-pressed (&:active:not(:disabled):not([aria-disabled="true"]));
 @custom-variant ui-standalone (&:not([data-slot="button-group"] > *));
 
+/*
+ * `ui-graphic`: every picture, icon, meter, avatar and flag inside, the outermost only, so a ring
+ * meter's `<svg>` or an avatar's `<img>` does not fade a second time inside its parent. A badge
+ * holds text, which a fade would take below 4.5:1, so neither it nor an icon inside it matches.
+ * An inactive or stale table row fades these and mutes its plain text instead.
+ */
+@custom-variant ui-graphic (& :is(img, svg, [role="meter"], [data-slot="avatar"], [data-slot="flag"]):not(:is(img, svg, [role="meter"], [data-slot="avatar"], [data-slot="flag"], [data-slot="badge"]) *));
+
 /* The motion the components play, on the easing curves of `tokens.css`. */
 @theme {
   --animate-fill-bar: fill-bar 0.5s var(--ease-out-expo);

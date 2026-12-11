@@ -21,6 +21,9 @@ export interface DatePickerProps {
   /** Shown on the trigger while nothing is selected. */
   placeholder?: string
 
+  /** The name a screen reader hears for the calendar's popup. */
+  calendarLabel?: string
+
   /**
    * Names the selected "YYYY-MM-DD" day on the trigger. The app supplies it, so the day reads
    * in the app's own locale and time zone like every other date beside it.
@@ -57,6 +60,7 @@ export function DatePicker({
   min,
   max,
   placeholder,
+  calendarLabel = "Choose a date",
   formatDay,
   clearable = false,
   id,
@@ -100,7 +104,7 @@ export function DatePicker({
         align="start"
         initialFocus={initialFocus}
         // The popup is a dialog, and a dialog needs a name: the calendar has no title of its own.
-        aria-label="Choose a date"
+        aria-label={calendarLabel}
         className="w-auto min-w-0 p-4"
       >
         <Calendar

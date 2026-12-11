@@ -44,6 +44,34 @@ describe("StatStripItem", () => {
     await view.unmount()
   })
 
+  test("a selectable item runs the caller's onClick before onSelect and keeps its own state", async () => {
+    const { act } = await import("react")
+    const { StatStrip, StatStripItem } = await import("./stat-strip")
+    const calls: string[] = []
+
+    const view = await render(
+      <StatStrip>
+        <StatStripItem
+          label="Visitors"
+          value={1234}
+          selected
+          aria-pressed={false}
+          onClick={() => calls.push("onClick")}
+          onSelect={() => calls.push("onSelect")}
+        />
+      </StatStrip>,
+    )
+
+    const button = document.querySelector("button")
+    expect(button?.getAttribute("type")).toBe("button")
+    expect(button?.getAttribute("aria-pressed")).toBe("true")
+
+    await act(async () => button?.click())
+    expect(calls).toEqual(["onClick", "onSelect"])
+
+    await view.unmount()
+  })
+
   test("a loading item draws a skeleton for its figure and leaves its trend out", async () => {
     const { StatStrip, StatStripItem } = await import("./stat-strip")
 

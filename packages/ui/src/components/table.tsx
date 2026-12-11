@@ -112,10 +112,13 @@ const tableRowVariants = variants({
     // stacking context of its own (one a product fades) would otherwise paint over the link's box.
     // A grid item takes `z-index` without being positioned, so the link still fills the row.
     "*:has-[[data-row-link]]:z-1",
-    // An archived or blocked record steps back, all but its menu and checkbox: its text takes the
-    // muted ink, which stays readable at 4.5:1, and its pictures, icons and meters fade.
+    // An archived or blocked record steps back, all but its menu and checkbox. Its text takes the
+    // muted ink and its badges turn grey with muted text, both still readable at 4.5:1, and its
+    // pictures, icons, meters, avatars and flags fade.
     "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:text-ink-muted",
-    "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:[&_:is(img,svg,[role=meter])]:opacity-50",
+    "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:**:data-[slot=badge]:grayscale",
+    "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:**:data-[slot=badge]:text-ink-muted",
+    "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:ui-graphic:opacity-50",
   ],
 
   variants: {
@@ -655,7 +658,9 @@ interface TableCountryCellProps extends Omit<TableCellProps, "children"> {
 export function TableCountryCell({ flag, name, ...props }: TableCountryCellProps) {
   return (
     <TableCell {...props}>
-      <span className="flex shrink-0">{flag}</span>
+      <span data-slot="flag" className="flex shrink-0">
+        {flag}
+      </span>
       <span className="truncate">{name}</span>
     </TableCell>
   )

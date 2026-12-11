@@ -336,5 +336,7 @@ export const Multiple = meta.story({
     await userEvent.type(input, "Blog")
     await userEvent.click(await screen.findByRole("option", { name: "Create tag “Blog”" }))
     await expect(readChips()).toEqual(["Marketing", "Docs", "Blog"])
+    // Creating a tag closes the list, which leaves only once it has faded out.
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull())
   },
 })

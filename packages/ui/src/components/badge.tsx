@@ -192,7 +192,9 @@ function Badge({
     rest,
   )
 
-  return useRender({ defaultTagName: "span", render, props })
+  // `data-slot` sits outside `mergeProps`, whose span props type has no room for a data
+  // attribute. A table row reaches the badge through it.
+  return useRender({ defaultTagName: "span", render, props: { "data-slot": "badge", ...props } })
 }
 
 export { Badge, badgeVariants }
