@@ -3,14 +3,13 @@ import { withTooltips } from "../../.storybook/decorators"
 import preview from "../../.storybook/preview"
 import { CopyInput } from "./copy-input"
 
-/** The browser's clipboard is replaced in each story, as in `CopyButton`'s. */
-/** The clipboard's `writeText`, replaced before each story. */
+/** The clipboard's `writeText`, replaced before each story, as in `CopyButton`'s. */
 let writeText: MockInstance<Clipboard["writeText"]>
 
 const meta = preview.meta({
   component: CopyInput,
   args: {
-    value: "https://acme.com/share/9f2c41",
+    value: "acme.com/share/9f2c41?ref=dashboard",
     "aria-label": "Share link",
     onCopied: fn(),
   },
@@ -44,7 +43,7 @@ export const ShortDisplay = meta.story({
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole("textbox")).toHaveValue("acme.com/share/9f2c41")
     await userEvent.click(canvas.getByRole("button", { name: "Copy to clipboard" }))
-    await expect(writeText).toHaveBeenCalledWith("https://acme.com/share/9f2c41")
+    await expect(writeText).toHaveBeenCalledWith("acme.com/share/9f2c41?ref=dashboard")
   },
 })
 

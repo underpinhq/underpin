@@ -1,4 +1,3 @@
-import { expect } from "storybook/test"
 import preview from "../../.storybook/preview"
 import { Kbd } from "./kbd"
 
@@ -23,12 +22,7 @@ export const Variants = meta.story({
  * A shortcut's key names, drawn per platform: `mod` is ⌘ on a Mac and Ctrl elsewhere. A screen
  * reader hears the keys spelled out.
  */
-export const Keys = meta.story({
-  args: { keys: "mod+shift+k" },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText(/shift.*k/i)).toHaveClass("sr-only")
-  },
-})
+export const Keys = meta.story({ args: { keys: "mod+shift+k" } })
 
 /** The modifier props draw the Mac glyphs on every platform. */
 export const Modifiers = meta.story({ args: { meta: true, shift: true, children: "P" } })

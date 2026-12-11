@@ -1,5 +1,5 @@
 import { expect, waitFor } from "storybook/test"
-import { drawImage } from "../../.storybook/fixtures"
+import { BROKEN_IMAGE, drawImage } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { Avatar, AvatarGroup } from "./avatar"
 
@@ -7,8 +7,6 @@ const SIZES = ["xs", "sm", "md", "lg", "xl", "2xl", "3xl"] as const
 
 const PHOTO = drawImage("", "steelblue")
 const LOGO = drawImage("N", "seagreen")
-/** A `data:` URL the browser cannot decode, so the image fails as a dead link would. */
-const BROKEN = "data:image/png;base64,AAAA"
 
 const PEOPLE = ["Ada Lovelace", "Grace Hopper", "Alan Turing", "Katherine Johnson", "Linus Pauling"]
 
@@ -31,7 +29,7 @@ export const WithImage = meta.story({
 
 /** The initials replace an image that fails to load. */
 export const BrokenImage = meta.story({
-  args: { src: BROKEN },
+  args: { src: BROKEN_IMAGE },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("AL")).toBeInTheDocument()
   },

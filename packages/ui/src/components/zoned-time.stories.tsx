@@ -29,6 +29,6 @@ export const TwentyFourHour = meta.story({
   args: { hourCycle: "h23" },
   play: async ({ canvas, userEvent }) => {
     await userEvent.hover(canvas.getByText("4 hours ago"))
-    await expectTooltip("UTC")
+    await expectTooltip("08:11:49")
   },
 })

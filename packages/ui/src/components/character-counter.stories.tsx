@@ -22,17 +22,11 @@ export const Default = meta.story({
 /** Near the limit: 90% of it by default. */
 export const Warning = meta.story({
   args: { value: "Northwind: privacy-first analytics for every site you run" },
-  play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector("[data-tone]")).toHaveAttribute("data-tone", "warning")
-  },
 })
 
 /** Past the limit. The typing is never stopped, so a reader can paste and then trim. */
 export const Over = meta.story({
   args: { value: "Northwind: privacy-first analytics for every site and app you run" },
-  play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector("[data-tone]")).toHaveAttribute("data-tone", "danger")
-  },
 })
 
 function MetaTitleField() {

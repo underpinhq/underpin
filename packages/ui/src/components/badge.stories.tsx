@@ -59,11 +59,11 @@ export const Pulse = meta.story({
   args: { tone: "success", variant: "outline", dot: true, pulse: true, children: "Live" },
 })
 
-export const WithIcons = meta.story({
+export const WithIcon = meta.story({
   args: { tone: "success", prefix: <CheckIcon />, children: "Verified" },
 })
 
-/** A badge rendered as a link answers the pointer. */
+/** Rendered as a link, it darkens under the pointer. */
 export const AsLink = meta.story({
   args: {
     tone: "brand",

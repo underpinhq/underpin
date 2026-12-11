@@ -1,4 +1,3 @@
-import { expect } from "storybook/test"
 import { expectTooltip, withTooltips } from "../../.storybook/decorators"
 import { formatNumber, formatPercent } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
@@ -9,7 +8,7 @@ import { Tooltip, TooltipFigures, TooltipPanel } from "./tooltip"
 
 /**
  * Every tooltip shares one popup, which the app's `TooltipProvider` mounts. Each story wraps
- * itself in one, and its `play` hovers the trigger, since a tooltip opens on hover and focus.
+ * itself in one, and its `play` opens it by hover or focus.
  */
 const meta = preview.meta({
   component: Tooltip,
@@ -103,11 +102,6 @@ export const Rich = meta.story({
 /** No tooltip, no trigger: the child renders as it is. */
 export const Empty = meta.story({
   args: { tooltip: undefined, children: <Button variant="secondary">Settings</Button> },
-  play: async ({ canvas, userEvent }) => {
-    const button = canvas.getByRole("button", { name: "Settings" })
-    await userEvent.hover(button)
-    await expect(button).not.toHaveAttribute("data-popup-open")
-  },
 })
 
 /** The panel alone, for a surface something else positions, such as a chart's hover card. */

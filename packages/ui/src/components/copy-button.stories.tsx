@@ -4,10 +4,9 @@ import preview from "../../.storybook/preview"
 import { CopyButton } from "./copy-button"
 
 /**
- * The browser's clipboard is replaced in each story, so a copy never depends on the test
+ * The clipboard's `writeText`, replaced before each story, so a copy never depends on the test
  * browser's permissions, and the failed state can be shown on purpose.
  */
-/** The clipboard's `writeText`, replaced before each story. */
 let writeText: MockInstance<Clipboard["writeText"]>
 
 const meta = preview.meta({

@@ -47,7 +47,9 @@ export const DisabledDays = meta.story({
     disabled: [{ before: new Date("2026-03-03T00:00:00Z") }, { dayOfWeek: [0, 6] }],
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: /March 1st/ })).toBeDisabled()
+    await expect(canvas.getByRole("button", { name: /March 2nd/ })).toBeDisabled()
+    await expect(canvas.getByRole("button", { name: /March 7th/ })).toBeDisabled()
+    await expect(canvas.getByRole("button", { name: /March 4th/ })).toBeEnabled()
   },
 })
 

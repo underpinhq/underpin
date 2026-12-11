@@ -161,6 +161,9 @@ export { default as COVER_IMAGE } from "./media/cover.svg"
 export { default as SCREENSHOT_IMAGE } from "./media/screenshot.svg"
 
 
+/** A `data:` URL the browser cannot decode, so an image fails as a dead link would. */
+export const BROKEN_IMAGE = "data:image/png;base64,AAAA"
+
 /**
  * A square picture for an avatar or a favicon story: `label` in white on `background`, drawn on
  * a canvas and returned as a `data:` URL, so a story loads no file and reaches no host. The

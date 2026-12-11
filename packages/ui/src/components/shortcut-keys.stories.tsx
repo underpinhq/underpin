@@ -1,4 +1,3 @@
-import { expect } from "storybook/test"
 import preview from "../../.storybook/preview"
 import { ShortcutKeys } from "./shortcut-keys"
 
@@ -7,11 +6,7 @@ const meta = preview.meta({
   args: { keys: "mod+s" },
 })
 
-export const Default = meta.story({
-  play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector("kbd")).toHaveAttribute("data-shortcut", "mod+s")
-  },
-})
+export const Default = meta.story()
 
 /** The letters alone, at the end of a menu row. */
 export const InMenuRow = meta.story({

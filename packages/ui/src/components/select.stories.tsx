@@ -22,7 +22,15 @@ const PLANS = { free: "Free", pro: "Pro", team: "Team" }
  */
 const meta = preview.meta({
   component: Select<string>,
-  subcomponents: { SelectTrigger, SelectValue, SelectContent, SelectItem, SelectGroup },
+  subcomponents: {
+    SelectTrigger,
+    SelectValue,
+    SelectContent,
+    SelectItem,
+    SelectGroup,
+    SelectLabel,
+    SelectSeparator,
+  },
   args: { items: PLANS, defaultValue: "pro", onValueChange: fn() },
   decorators: [
     withTooltips,
@@ -154,6 +162,6 @@ export const Sizes = meta.story({
 export const Disabled = meta.story({
   args: { disabled: true },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("combobox", { name: "Plan" })).toHaveAttribute("data-disabled")
+    await expect(canvas.getByRole("combobox", { name: "Plan" })).toBeDisabled()
   },
 })

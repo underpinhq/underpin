@@ -32,13 +32,23 @@ const meta = preview.meta({
 })
 
 export const Default = meta.story({
-  args: { integer: true },
   play: async ({ args, canvas, userEvent }) => {
     const input = canvas.getByRole("spinbutton", { name: "Retention in days" })
     await userEvent.clear(input)
     await expect(args.onValueChange).toHaveBeenLastCalledWith(undefined)
     await userEvent.type(input, "90")
     await expect(args.onValueChange).toHaveBeenLastCalledWith(90)
+  },
+})
+
+/** Parses whole numbers only, for a count. */
+export const Integer = meta.story({
+  args: { integer: true },
+  play: async ({ args, canvas, userEvent }) => {
+    const input = canvas.getByRole("spinbutton", { name: "Retention in days" })
+    await userEvent.clear(input)
+    await userEvent.type(input, "7.5")
+    await expect(args.onValueChange).toHaveBeenLastCalledWith(7)
   },
 })
 

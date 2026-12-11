@@ -1,3 +1,4 @@
+import { expect } from "storybook/test"
 import preview from "../../.storybook/preview"
 import { Input } from "./input"
 import { Label } from "./label"
@@ -21,4 +22,8 @@ export const WithField = meta.story({
       <Input id="label-site-name" placeholder="Acme" />
     </div>
   ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByText("Site name"))
+    await expect(canvas.getByRole("textbox", { name: "Site name" })).toHaveFocus()
+  },
 })

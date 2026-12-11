@@ -37,7 +37,17 @@ function ThemeToggle() {
 export const InButton = meta.story({
   render: () => <ThemeToggle />,
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Use dark theme" }))
-    await expect(canvas.getByRole("button", { name: "Use light theme" })).toBeInTheDocument()
+    // The mark on show is the one a screen reader is not told to skip.
+    const button = canvas.getByRole("button")
+    function shown() {
+      return button.querySelector('[aria-hidden="false"]')
+    }
+
+    const sun = shown()
+    await userEvent.click(button)
+    const moon = shown()
+    await expect(moon).not.toBe(sun)
+    await userEvent.click(button)
+    await expect(shown()).toBe(sun)
   },
 })

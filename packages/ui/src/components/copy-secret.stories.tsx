@@ -3,7 +3,7 @@ import { expect, fn, type MockInstance, screen, spyOn, waitFor } from "storybook
 import { withTooltips } from "../../.storybook/decorators"
 import preview from "../../.storybook/preview"
 import { Button } from "./button"
-import { CopySecret } from "./copy-secret"
+import { CopySecret, type CopySecretProps } from "./copy-secret"
 import {
   Dialog,
   DialogBody,
@@ -15,13 +15,13 @@ import {
 import { Input } from "./input"
 import { Label } from "./label"
 
+/** The clipboard's `writeText`, replaced before each story, as in `CopyButton`'s. */
+let writeText: MockInstance<Clipboard["writeText"]>
+
 /**
  * A dialog's body and footer, so each story opens it inside a dialog. The popup renders in a
  * portal: query it through `screen`.
  */
-/** The clipboard's `writeText`, replaced before each story. */
-let writeText: MockInstance<Clipboard["writeText"]>
-
 const meta = preview.meta({
   component: CopySecret,
   args: {
@@ -44,7 +44,7 @@ async function expectOpen(name: string) {
   await waitFor(() => expect(dialog).toBeVisible())
 }
 
-function renderInDialog(args: Parameters<typeof CopySecret>[0]) {
+function renderInDialog(args: CopySecretProps) {
   return (
     <Dialog>
       <DialogTrigger render={<Button variant="secondary" />}>Show key</DialogTrigger>
@@ -82,7 +82,7 @@ export const WithDetails = meta.story({
   },
 })
 
-function CreateKeyDialog(props: Omit<Parameters<typeof CopySecret>[0], "replacing">) {
+function CreateKeyDialog(props: Omit<CopySecretProps, "replacing">) {
   const [created, setCreated] = useState(false)
 
   return (

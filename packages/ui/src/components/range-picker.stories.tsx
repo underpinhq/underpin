@@ -70,7 +70,7 @@ export const Shortcut = meta.story({
   },
 })
 
-/** Steps to the range before and after, on the arrow buttons and the arrow keys. */
+/** Steps to the range before and after. A step at a bound is greyed out and says why. */
 export const WithSteps = meta.story({
   args: {
     value: "month",
@@ -97,6 +97,13 @@ export const WithSteps = meta.story({
 /** A range no row names: the trigger shows its own label and no row is checked. */
 export const CustomRange = meta.story({
   args: { value: undefined, label: "Mar 2 – Mar 9, 2026" },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Mar 2 – Mar 9, 2026" }))
+    await expectMenu()
+    for (const row of screen.getAllByRole("menuitemradio")) {
+      await expect(row).not.toBeChecked()
+    }
+  },
 })
 
 /** Rows after the presets, such as a comparison. */

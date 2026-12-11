@@ -51,6 +51,18 @@ function isSameSite(item: Site, value: Site) {
   return item.id === value.id
 }
 
+function renderSite(site: Site) {
+  return (
+    <ComboboxItem
+      key={site.id}
+      value={site}
+      prefix={<Favicon src={drawSiteIcon(site)} name={site.domain} />}
+    >
+      {site.name}
+    </ComboboxItem>
+  )
+}
+
 /**
  * The committed value is one of the items, and typing only narrows them. The list renders in a
  * portal: query it through `screen`.
@@ -91,17 +103,7 @@ const meta = preview.meta({
       <ComboboxInput placeholder="Find a site" aria-label="Site" />
       <ComboboxContent>
         <ComboboxEmpty>No sites match.</ComboboxEmpty>
-        <ComboboxList>
-          {(site: Site) => (
-            <ComboboxItem
-              key={site.id}
-              value={site}
-              prefix={<Favicon src={drawSiteIcon(site)} name={site.domain} />}
-            >
-              {site.name}
-            </ComboboxItem>
-          )}
-        </ComboboxList>
+        <ComboboxList>{renderSite}</ComboboxList>
       </ComboboxContent>
     </Combobox>
   ),
@@ -149,17 +151,7 @@ export const WithTrigger = meta.story({
       <ComboboxContent>
         <ComboboxSearch aria-label="Search sites" placeholder="Search sites…" />
         <ComboboxEmpty>No sites match.</ComboboxEmpty>
-        <ComboboxList>
-          {(site: Site) => (
-            <ComboboxItem
-              key={site.id}
-              value={site}
-              prefix={<Favicon src={drawSiteIcon(site)} name={site.domain} />}
-            >
-              {site.name}
-            </ComboboxItem>
-          )}
-        </ComboboxList>
+        <ComboboxList>{renderSite}</ComboboxList>
       </ComboboxContent>
     </Combobox>
   ),
@@ -195,17 +187,7 @@ export const FromButton = meta.story({
       <ComboboxContent align="start" aria-label="Sites" className="w-64">
         <ComboboxSearch aria-label="Search sites" placeholder="Search sites…" />
         <ComboboxEmpty>No sites match.</ComboboxEmpty>
-        <ComboboxList>
-          {(site: Site) => (
-            <ComboboxItem
-              key={site.id}
-              value={site}
-              prefix={<Favicon src={drawSiteIcon(site)} name={site.domain} />}
-            >
-              {site.name}
-            </ComboboxItem>
-          )}
-        </ComboboxList>
+        <ComboboxList>{renderSite}</ComboboxList>
       </ComboboxContent>
     </Combobox>
   ),
