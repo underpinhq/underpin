@@ -269,7 +269,8 @@ describe("Table", () => {
     )
 
     const row = document.querySelector("tbody > tr")
-    // The row mutes its text, which stays readable, and fades only its pictures, icons and meters.
+    // The row mutes its text, which stays readable, and fades its pictures, icons, meters,
+    // avatars and flags.
     expect(row?.className).toContain(
       "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:text-ink-muted",
     )
