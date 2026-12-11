@@ -1,3 +1,4 @@
+import { DocsContainer } from "@storybook/addon-docs/blocks"
 import type { Decorator } from "@storybook/react-vite"
 import {
   createMemoryHistory,
@@ -5,8 +6,9 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router"
-import { createContext, type ReactNode, use, useState } from "react"
+import { type ComponentProps, createContext, type ReactNode, use, useState } from "react"
 import { definePreviewAddon } from "storybook/internal/csf"
+import { TooltipProvider } from "../src/components/tooltip"
 
 type DecoratorArgs = Parameters<Decorator>
 type RenderStory = () => ReactNode
@@ -58,4 +60,35 @@ export function routerParameters() {
 export function withRouter(Story: DecoratorArgs[0], { parameters }: DecoratorArgs[1]) {
   const { router }: RouterParameters = parameters
   return <StoryRouter story={Story} path={router?.path ?? "/"} />
+}
+
+/** Highseat's root provider: a short wait, and a second in which the next tooltip opens at once. */
+const TOOLTIP_PROVIDER_PROPS = {
+  delay: 250,
+  closeDelay: 0,
+  timeout: 1000,
+} satisfies ComponentProps<typeof TooltipProvider>
+
+/**
+ * The one tooltip provider a product mounts at its root, which holds the popup every `Tooltip`
+ * and disabled reason opens. A docs page renders many stories in one document and its container
+ * holds the provider there, since the popup's handle takes a single root per document.
+ */
+export function withTooltips(Story: DecoratorArgs[0], { viewMode }: DecoratorArgs[1]) {
+  if (viewMode === "docs") return <Story />
+
+  return (
+    <TooltipProvider {...TOOLTIP_PROVIDER_PROPS}>
+      <Story />
+    </TooltipProvider>
+  )
+}
+
+/** The docs page's container, holding the docs page's one tooltip provider. */
+export function TooltipDocsContainer({ children, ...props }: ComponentProps<typeof DocsContainer>) {
+  return (
+    <DocsContainer {...props}>
+      <TooltipProvider {...TOOLTIP_PROVIDER_PROPS}>{children}</TooltipProvider>
+    </DocsContainer>
+  )
 }

@@ -19,9 +19,18 @@ export interface Site {
   archived?: boolean
 }
 
+/** The site a story about one site is about: a confirmation, a settings form, a snippet. */
+export const NORTHWIND: Site = {
+  id: "site_2",
+  name: "Northwind",
+  domain: "northwind.io",
+  plan: "Pro",
+  visitors: 92_874,
+}
+
 export const SITES: Site[] = [
   { id: "site_1", name: "Acme", domain: "acme.com", plan: "Team", visitors: 184_210 },
-  { id: "site_2", name: "Northwind", domain: "northwind.io", plan: "Pro", visitors: 92_874 },
+  NORTHWIND,
   { id: "site_3", name: "Globex", domain: "globex.dev", plan: "Pro", visitors: 41_502 },
   { id: "site_4", name: "Initech", domain: "initech.co", plan: "Free", visitors: 8_315 },
   { id: "site_5", name: "Umbrella", domain: "umbrella.app", plan: "Team", visitors: 63_090 },
@@ -145,3 +154,8 @@ export const PAGES: Source[] = [
   { name: "/docs/getting-started", visitors: 3_260, revenue: 140 },
   { name: "/changelog", visitors: 1_044, revenue: 39 },
 ]
+/** A landscape at the social card's 1.91:1, for a cover image. Bundled, so no story loads it from the network. */
+export { default as COVER_IMAGE } from "./media/cover.svg"
+
+/** A website's front page at 16:9, for a gallery tile or a capture. */
+export { default as SCREENSHOT_IMAGE } from "./media/screenshot.svg"
