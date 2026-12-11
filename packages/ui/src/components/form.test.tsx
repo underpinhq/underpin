@@ -1,6 +1,13 @@
 import { describe, expect, mock, test } from "bun:test"
 import type { ComponentProps } from "react"
-import { listAxeViolations, readDescription, registerDom, render, typeInto } from "../test-dom"
+import {
+  click,
+  listAxeViolations,
+  readDescription,
+  registerDom,
+  render,
+  typeInto,
+} from "../test-dom"
 import type { NumberField } from "./form"
 
 registerDom()
@@ -93,6 +100,11 @@ describe("Form fields", () => {
     expect(describedBy).toHaveLength(2)
     expect(document.getElementById(describedBy[1] ?? "")?.textContent).toBe("Turn it on to go on.")
     expect(document.activeElement).toBe(control)
+
+    const label = document.querySelector("label")
+    if (!label) throw new Error("Missing switch label")
+    await click(label)
+    expect(control?.getAttribute("aria-checked")).toBe("true")
 
     await view.unmount()
   })

@@ -43,25 +43,13 @@ interface DragHandleValue extends SortableSettings {
 
 const DragHandleContext = createContext<DragHandleValue | undefined>(undefined)
 
-/**
- * The gutter the grips sit in: the first column, the head's included, starts 28px in rather
- * than 20px, so the grip sits 6px from the card's edge and 6px before the first cell's content,
- * and the names still line up with their column name. A cell across the whole row (the empty or
- * error message, a group heading) keeps its own inset, so a message stays centred.
- */
-const GUTTER_CLASSES = [
-  "[&_[role=listitem]>:first-child:not(.col-span-full)]:pl-7",
-  "[&_[role=row]>:first-child:not(.col-span-full)]:pl-7",
-].join(" ")
+/** Leave 8px more than an ordinary table for the grip, in the header and the rows. */
+const GUTTER_CLASSES =
+  "[--table-start:--spacing(6)] md:[--table-start:--spacing(7)] pointer-coarse:[--compact-row-min:--spacing(11)]"
 
-/**
- * What a working grip adds: its hit area, from the card's edge to the first cell's content, and
- * on a touch screen 44px wide, over the content's icon. The pseudo element is part of the button.
- */
-const GRIP_HIT_AREA_CLASSES = [
-  "after:absolute after:-inset-y-2.5 after:-left-1 after:w-7",
-  "pointer-coarse:after:-inset-y-3 pointer-coarse:after:w-11",
-].join(" ")
+/** Anchor the target to the row so two grips can never share the same pixels. */
+const GRIP_HIT_AREA_CLASSES =
+  "h-full max-h-10 after:absolute after:inset-y-0 after:-start-1 after:w-6 md:after:w-7 pointer-coarse:max-h-11 pointer-coarse:after:w-11!"
 
 /**
  * Hides a grip while its row is neither under the pointer nor holding focus, on a screen with a
@@ -150,7 +138,7 @@ export function DataTableDragHandle({ className }: DataTableDragHandleProps) {
       label={handle.reorder(handle.name)}
       sortable={handle.sortable}
       className={cn(
-        "absolute top-1/2 left-1 z-10 size-5 -translate-y-1/2 transition-opacity duration-150 ease-out",
+        "absolute inset-y-0 start-1 z-10 my-auto size-5 pointer-coarse:before:hidden transition-opacity duration-150 ease-out",
         !handle.sortable
           ? "opacity-100"
           : [

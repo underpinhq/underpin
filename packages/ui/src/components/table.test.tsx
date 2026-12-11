@@ -105,10 +105,10 @@ describe("Table", () => {
     expect(sites?.className).toContain("@max-6xl:hidden")
     expect(sites?.getAttribute("data-priority")).toBe("lowest")
     // Below 1152px Plan ends the row and takes the trailing inset; below 896px the name does.
-    const lowestGone = "@max-6xl:[&:not(:has(~:not([data-priority=lowest])))]:pr-5"
+    const lowestGone = "@max-6xl:[&:not(:has(~:not([data-priority=lowest])))]:pe-5"
     expect(plan?.className).toContain(lowestGone)
     expect(name?.className).toContain(
-      "@max-4xl:[&:not(:has(~:not([data-priority=low]):not([data-priority=lowest])))]:pr-5",
+      "@max-4xl:[&:not(:has(~:not([data-priority=low]):not([data-priority=lowest])))]:pe-5",
     )
 
     await view.unmount()
@@ -139,8 +139,8 @@ describe("Table", () => {
 
     const [time, page, country, device] = document.querySelectorAll("td")
     const lowGone =
-      "@max-4xl:[&:not(:has(~:not([data-priority=low]):not([data-priority=lowest])))]:pr-5"
-    const bothGone = "@max-2xl:[&:not(:has(~:not([data-priority])))]:pr-5"
+      "@max-4xl:[&:not(:has(~:not([data-priority=low]):not([data-priority=lowest])))]:pe-5"
+    const bothGone = "@max-2xl:[&:not(:has(~:not([data-priority])))]:pe-5"
     expect(country?.getAttribute("data-priority")).toBe("medium")
     expect(device?.getAttribute("data-priority")).toBe("low")
     expect(time?.hasAttribute("data-priority")).toBe(false)

@@ -327,7 +327,8 @@ export function DragHandle({ label, sortable, className, onClick, onAuxClick }: 
       aria-label={label}
       data-base-ui-swipe-ignore=""
       className={cn(
-        "flex shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-ink-muted active:cursor-grabbing",
+        "relative flex size-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-sm text-ink-muted active:cursor-grabbing",
+        "pointer-coarse:before:absolute pointer-coarse:before:-inset-x-1 pointer-coarse:before:-inset-y-1.5",
         className,
       )}
       onClick={onClick}

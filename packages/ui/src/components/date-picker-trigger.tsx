@@ -34,7 +34,9 @@ export function DatePickerTrigger({
         interactive: true,
         size,
         className: cn(
-          "flex items-center gap-2 text-start tabular-nums",
+          "flex items-center text-start tabular-nums",
+          // Match Input’s absolutely positioned prefix, including the 1px border.
+          size === "sm" ? "gap-1.75" : "gap-2.25",
           "data-popup-open:border-edge-solid data-popup-open:bg-fill-subtle",
           className,
         ),
@@ -45,7 +47,7 @@ export function DatePickerTrigger({
       aria-label={ariaLabel && `${ariaLabel}, ${text}`}
       {...props}
     >
-      <CalendarIcon className="size-3.5 shrink-0 text-ink-muted" />
+      <CalendarIcon className="-ms-px size-3.5 shrink-0 text-ink-muted" />
       <span className={cn("truncate", !value && "text-ink-muted")}>{text}</span>
     </button>
   )

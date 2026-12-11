@@ -1,7 +1,24 @@
+import type { ComponentProps } from "react"
 import { expect, fn, waitFor } from "storybook/test"
 import { useStoryValue } from "../../.storybook/decorators"
 import preview from "../../.storybook/preview"
 import { SearchInput } from "./search-input"
+
+// Each example holds its own value and still reports changes to Storybook.
+function SearchExample(args: ComponentProps<typeof SearchInput>) {
+  const [value, setValue] = useStoryValue(args.value)
+
+  return (
+    <SearchInput
+      {...args}
+      value={value}
+      onValueChange={next => {
+        setValue(next)
+        args.onValueChange(next)
+      }}
+    />
+  )
+}
 
 const meta = preview.meta({
   component: SearchInput,
@@ -19,21 +36,7 @@ const meta = preview.meta({
       </div>
     ),
   ],
-  // The field is controlled, so the story holds its value and still reports each change.
-  render: function Render(args) {
-    const [value, setValue] = useStoryValue(args.value)
-
-    return (
-      <SearchInput
-        {...args}
-        value={value}
-        onValueChange={next => {
-          setValue(next)
-          args.onValueChange(next)
-        }}
-      />
-    )
-  },
+  render: args => <SearchExample {...args} />,
 })
 
 export const Default = meta.story({
@@ -65,18 +68,32 @@ export const Debounced = meta.story({
 })
 
 export const Sizes = meta.story({
+  args: { value: "northwind" },
   render: args => (
     <div className="flex flex-col gap-2">
-      <SearchInput {...args} size="sm" />
-      <SearchInput {...args} size="md" />
-      <SearchInput {...args} size="lg" />
+      <SearchExample {...args} size="sm" />
+      <SearchExample {...args} size="md" />
+      <SearchExample {...args} size="lg" />
     </div>
   ),
 })
 
 export const Disabled = meta.story({
-  args: { disabled: true },
+  args: { disabled: true, value: "northwind" },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("textbox", { name: "Search sites" })).toBeDisabled()
+    await expect(canvas.queryByRole("button", { name: "Clear search" })).toBeNull()
+  },
+})
+
+export const ReadOnly = meta.story({
+  args: { readOnly: true, value: "northwind" },
+  play: async ({ args, canvas, userEvent }) => {
+    const field = canvas.getByRole("textbox", { name: "Search sites" })
+    await userEvent.click(field)
+    await userEvent.keyboard("{Backspace}")
+    await expect(field).toHaveValue("northwind")
+    await expect(canvas.queryByRole("button", { name: "Clear search" })).toBeNull()
+    await expect(args.onValueChange).not.toHaveBeenCalled()
   },
 })

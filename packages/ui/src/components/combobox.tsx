@@ -514,10 +514,13 @@ function ComboboxChip({ className, children, label, ...props }: ComboboxChipProp
 
   return (
     <ComboboxPrimitive.Chip
+      // Base UI copies this to the plain chip div, where it is invalid. The input
+      // carries readOnly and the remove button reports aria-disabled in either locked state.
+      aria-readonly={undefined}
       // Merged outside `variants`, which cannot take Base UI's state-function `className`.
       className={cn(
         badgeVariants({ tone: "neutral", variant: "outline", size: "md" }),
-        "group/chip max-w-full gap-1 pr-0.5 font-sans font-normal text-ink outline-none focus-visible:border-focus data-disabled:text-ink-secondary aria-readonly:pr-1.5",
+        "max-w-full gap-1 pe-0.5 font-sans font-normal text-ink data-disabled:text-ink-secondary has-aria-disabled:pe-1.5",
         className,
       )}
       {...props}
@@ -525,7 +528,7 @@ function ComboboxChip({ className, children, label, ...props }: ComboboxChipProp
       <span className="truncate">{children}</span>
       <ComboboxPrimitive.ChipRemove
         aria-label={name ? `Remove ${name}` : "Remove"}
-        className="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-sm text-ink-muted group-aria-readonly/chip:hidden hover:bg-fill hover:text-ink data-disabled:hidden [&>svg]:size-3"
+        className="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-sm text-ink-muted hover:bg-fill hover:text-ink aria-disabled:hidden [&>svg]:size-3"
       >
         <CancelIcon />
       </ComboboxPrimitive.ChipRemove>

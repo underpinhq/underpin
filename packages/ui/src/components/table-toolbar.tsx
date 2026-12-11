@@ -1,6 +1,14 @@
 "use client"
 
-import { Children, type ComponentProps, type ReactNode } from "react"
+import {
+  Children,
+  type ComponentProps,
+  type ReactNode,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react"
 import { CancelIcon, FilterIcon, PlusCircleIcon } from "../lib/icons"
 import { interactiveVariants } from "../lib/interactive"
 import { useBelowSm } from "../lib/media"
@@ -25,6 +33,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "./menu"
+import { showTooltip, Tooltip } from "./tooltip"
 
 export interface TableFacetOption {
   value: string
@@ -45,7 +54,7 @@ const PILL_CLASSES = "inline-flex h-5 items-center rounded-sm bg-fill px-1.5 tex
 
 const CHIP_PART_CLASSES = cn(
   interactiveVariants(),
-  "inline-flex items-center px-2 outline-offset-[-2px] hover:bg-fill-subtle data-popup-open:bg-fill-subtle",
+  "inline-flex min-w-0 items-center px-2 outline-offset-[-2px] hover:bg-fill-subtle data-popup-open:bg-fill-subtle",
 )
 
 interface ChipPartProps {
@@ -58,13 +67,52 @@ interface ChipPartProps {
 }
 
 function ChipPart({ menu, label, className, children }: ChipPartProps) {
+  const id = useId()
+  const text = useRef<HTMLSpanElement>(null)
+  const [clipped, setClipped] = useState(false)
+  useLayoutEffect(() => {
+    const node = text.current
+    if (!node || typeof ResizeObserver === "undefined") return
+    function measure() {
+      if (node) setClipped(node.scrollWidth > node.clientWidth)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [children, clipped, menu])
+
+  const content = (
+    <span ref={text} className="truncate">
+      {children}
+    </span>
+  )
   if (!menu) {
-    return <span className={cn("inline-flex items-center px-2", className)}>{children}</span>
+    if (!clipped) {
+      return (
+        <span className={cn("inline-flex min-w-0 items-center px-2", className)}>{content}</span>
+      )
+    }
+    // A clipped, read-only value can also be inspected by keyboard or touch.
+    // Open after the trigger has handled its default dismissal on click.
+    return (
+      <Tooltip id={id} tooltip={children} className="wrap-anywhere">
+        <button
+          type="button"
+          className={cn(CHIP_PART_CLASSES, className)}
+          onClick={() => queueMicrotask(() => showTooltip(id))}
+        >
+          {content}
+        </button>
+      </Tooltip>
+    )
   }
 
   return (
     <Menu>
-      <MenuTrigger className={cn(CHIP_PART_CLASSES, className)}>{children}</MenuTrigger>
+      <Tooltip tooltip={clipped && children} className="wrap-anywhere">
+        <MenuTrigger className={cn(CHIP_PART_CLASSES, className)}>{content}</MenuTrigger>
+      </Tooltip>
       <MenuContent label={label} align="start">
         {menu}
       </MenuContent>
@@ -319,23 +367,30 @@ export function TableFilterChip({
   return (
     <span
       className={cn(
-        "inline-flex h-control items-stretch divide-x divide-edge-subtle overflow-clip rounded-md border bg-surface text-control shadow-resting",
+        "inline-flex h-control max-w-full items-stretch divide-x divide-edge-subtle overflow-clip rounded-md border bg-surface text-control shadow-resting",
         className,
       )}
     >
-      <ChipPart menu={fieldMenu} label="Field" className="pl-2.5 text-ink-secondary">
+      <ChipPart menu={fieldMenu} label="Field" className="ps-2.5 text-ink-secondary">
         {field}
       </ChipPart>
       <ChipPart menu={operatorMenu} label="Relation" className="text-ink-muted">
         {operator}
       </ChipPart>
-      <ChipPart menu={valueMenu} label="Value" className="font-medium text-ink">
+      <ChipPart
+        menu={valueMenu}
+        label="Value"
+        className="min-w-10 shrink-[999] font-medium text-ink"
+      >
         {value}
       </ChipPart>
       <button
         type="button"
         aria-label={removeLabel}
-        className={cn(CHIP_PART_CLASSES, "w-7 justify-center px-0 text-ink-muted hover:text-ink")}
+        className={cn(
+          CHIP_PART_CLASSES,
+          "w-7 shrink-0 justify-center px-0 text-ink-muted hover:text-ink",
+        )}
         onClick={onRemove}
       >
         <CancelIcon className="size-3" />

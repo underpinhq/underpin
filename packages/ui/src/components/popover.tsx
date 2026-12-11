@@ -34,12 +34,13 @@ function PopoverContent({
         sideOffset={sideOffset}
         anchor={anchor}
         collisionAvoidance={collisionAvoidance}
+        collisionPadding={12}
         className="isolate z-50"
       >
         <PopoverPrimitive.Popup
           className={cn(
             popupSurfaceClasses,
-            "min-w-72 w-(--anchor-width) p-4 outline-hidden",
+            "min-w-[min(18rem,var(--available-width))] w-(--anchor-width) max-w-(--available-width) max-h-(--available-height) overflow-y-auto overscroll-contain p-4 outline-hidden",
             popoverAnimationClasses,
             className,
           )}

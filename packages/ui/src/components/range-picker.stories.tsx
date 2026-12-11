@@ -1,3 +1,4 @@
+import { DirectionProvider } from "@base-ui/react/direction-provider"
 import { expect, fn, screen, waitFor } from "storybook/test"
 import { useStoryValue } from "../../.storybook/decorators"
 import { expectTooltip } from "../../.storybook/play"
@@ -138,4 +139,27 @@ export const Sizes = meta.story({
       <RangePicker {...args} size="md" />
     </div>
   ),
+})
+
+/** The arrows and shortcuts follow the reading direction, even with the range menu open. */
+export const RightToLeft = WithSteps.extend({
+  decorators: [
+    Story => (
+      <DirectionProvider direction="rtl">
+        <div dir="rtl">
+          <Story />
+        </div>
+      </DirectionProvider>
+    ),
+  ],
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.keyboard("{ArrowRight}")
+    await expect(args.previous?.onStep).toHaveBeenCalledOnce()
+    const trigger = canvas.getByRole("button", { name: "March 2026" })
+    await userEvent.click(trigger)
+    await expectMenu()
+    await expect(getComputedStyle(trigger).borderTopLeftRadius).toBe("0px")
+    await expect(getComputedStyle(trigger).borderTopRightRadius).not.toBe("0px")
+    await userEvent.keyboard("{Escape}")
+  },
 })

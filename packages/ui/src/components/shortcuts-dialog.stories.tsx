@@ -7,6 +7,7 @@ import { ShortcutsDialog } from "./shortcuts-dialog"
 const SHORTCUTS: Shortcut[] = [
   { keys: "mod+k", label: "Search or jump to", group: "General", handler: fn() },
   { keys: "shift+?", label: "Show keyboard shortcuts", group: "General", handler: fn() },
+  { keys: "g m", label: "Open workspace member permissions", group: "Navigation", handler: fn() },
   { keys: "g s", label: "Go to sites", group: "Navigation", handler: fn() },
   { keys: "g r", label: "Go to reports", group: "Navigation", handler: fn() },
   { keys: "t", label: "Today", group: "Date range", handler: fn() },

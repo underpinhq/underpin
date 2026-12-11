@@ -78,3 +78,18 @@ export const AddTile = meta.type<{ args: { dragOver: boolean; onAdd: () => void 
 
 /** Files held over the add tile. */
 export const AddTileDragOver = AddTile.extend({ args: { dragOver: true } })
+
+export const NarrowVideo = Cover.extend({
+  args: { provider: "YouTube", caption: "Product tour", className: "w-40" },
+  play: async ({ canvas }) => {
+    const actions = canvas.getByRole("button", { name: "Image actions" })
+    actions.focus()
+    await expect(actions).toHaveFocus()
+    const cover = canvas.getByText("Cover")
+    await expect(cover).toBeVisible()
+    await expect(cover.getBoundingClientRect().right).toBeLessThan(
+      actions.getBoundingClientRect().left,
+    )
+    await expect(canvas.getByText("YouTube ·")).toBeVisible()
+  },
+})

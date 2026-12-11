@@ -77,7 +77,10 @@ const meta = preview.meta({
 /** The grip picks its item up; the arrow keys on it move the item one place. */
 export const Default = meta.story({
   play: async ({ args, canvas, userEvent }) => {
-    canvas.getByRole("button", { name: "Reorder Welcome" }).focus()
+    const handle = canvas.getByRole("button", { name: "Reorder Welcome" })
+    await expect(handle.offsetWidth).toBe(24)
+    await expect(handle.offsetHeight).toBe(24)
+    handle.focus()
     await userEvent.keyboard("{ArrowDown}")
     await expect(args.onMove).toHaveBeenCalledWith(0, 1)
     const [first] = canvas.getAllByRole("button", { name: /^Reorder/ })

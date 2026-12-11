@@ -101,7 +101,7 @@ const meta = preview.meta({
   component: BreakdownCard,
   subcomponents: { BreakdownCardTabs, BreakdownCardTab },
   args: { title: "Top sources", children: <Rows rows={SOURCES} /> },
-  decorators: [Story => <div className="w-md">{Story()}</div>],
+  decorators: [Story => <div className="w-md max-w-[calc(100vw-2rem)]">{Story()}</div>],
 })
 
 export const Default = meta.story()

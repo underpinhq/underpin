@@ -93,3 +93,11 @@ export const Dismissed = meta.story({
     await waitFor(() => expect(screen.queryByText("Link copied")).toBeNull())
   },
 })
+
+export const LongTitle = meta.story({
+  play: async () => {
+    const title = "Your changes have been saved and the report is ready to share."
+    toast.success(title, { ...STAY, description: "Anyone with the link can view it." })
+    await expectToast(title)
+  },
+})

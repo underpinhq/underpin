@@ -1,3 +1,4 @@
+import { expect } from "storybook/test"
 import { formatNumber, formatPercent } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { ChartTooltipContent } from "./chart"
@@ -104,5 +105,26 @@ export const AllParts = meta.story({
     ...ComparedPeriod.input.args,
     ...WithDetails.input.args,
     ...WithFooter.input.args,
+  },
+})
+
+export const LongDomain = LongLabels.extend({
+  args: {
+    items: [
+      {
+        key: "staging",
+        label: "northwindinternationalstaging.example.org",
+        value: formatNumber(12481),
+        color: "var(--color-chart-1)",
+      },
+    ],
+  },
+  play: async ({ canvas }) => {
+    const label = canvas.getByText("northwindinternationalstaging.example.org")
+    const value = canvas.getByText(formatNumber(12481))
+    await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth)
+    await expect(label.getBoundingClientRect().right).toBeLessThan(
+      value.getBoundingClientRect().left,
+    )
   },
 })

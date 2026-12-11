@@ -11,7 +11,7 @@ import { Card, CardFooter, CardHeader, CardPanel } from "./card"
 const meta = preview.meta({
   component: Card,
   subcomponents: { CardHeader, CardPanel, CardFooter },
-  decorators: [Story => <div className="w-lg">{Story()}</div>],
+  decorators: [Story => <div className="w-lg max-w-[calc(100vw-2rem)]">{Story()}</div>],
   args: {
     children: (
       <CardHeader title="Tracking script" description="Add it to every page you want counted." />
