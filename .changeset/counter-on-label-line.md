@@ -1,9 +1,7 @@
 ---
-"@underpin/ui": minor
+"@underpin/ui": major
 ---
 
-`Field`, `TextField` and `TextareaField` now show the `counter` at the end of the label's line in the `stack` layout, so a field that passes `counter` moves there with no change on your side. The `rows` layout keeps it under the control, and the counter is still read with the field.
+Breaking: `Field`, `TextField` and `TextareaField` always show the `counter` at the end of the label's line in the `stack` layout, so the line under the control keeps its full width. `counter.placement` and the `FieldCounterPlacement` type are gone: delete `placement` from a `counter` and any import of `FieldCounterPlacement`. Revinel, Slype and Dirstarter pass neither today. The `rows` layout keeps the counter under the control, and the counter is still read with the field.
 
-`counter.placement` is deprecated and removed in the next major. Until then, `placement: "below"` still keeps a counter under the control.
-
-When a long label wraps, the counter and `trailing` now line up with its first line instead of centring against the whole label.
+When a long label wraps, the counter and `trailing` line up with its first line instead of centring against the whole label.

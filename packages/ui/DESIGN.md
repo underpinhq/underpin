@@ -328,7 +328,7 @@ a table where the frame has prose), and only as part of design work on that scre
   validation decides whether it saves. `counter` on `TextField` and `TextareaField` draws it.
   In `stack` it sits in the Figma `Field`'s `Trailing` slot, on the baseline of the label's first
   line, so the hint under the control keeps the full width. In `rows` it ends the line under the
-  control.
+  control. There is no option to move it.
 - **Card hairlines** belong to the card's parts. `CardPanel` draws the line above it (none on
   the first), `CardFooter` draws its own, and `FormSection` draws the lines between its header,
   rows and footer. Never add `divide-y` or a border to a `Card` or a part to separate them: the

@@ -104,27 +104,8 @@ function FieldMessage({ id, message, className }: FieldMessageProps) {
   )
 }
 
-/**
- * Where a field's character counter sits: `label` ends the label's line, so the line under the
- * control keeps its full width; `below` ends the line under the control, beside the description
- * or the error. The `rows` layout always puts it below.
- *
- * @deprecated The counter sits on the label line in the `stack` layout without it. It is removed
- * in the next major.
- */
-export type FieldCounterPlacement = "below" | "label"
-
-/** A field's character counter: the counter's own props and where it sits. */
-export interface FieldCounterProps extends Omit<CharacterCounterProps, "id" | "value"> {
-  /**
-   * Where the counter sits in the `stack` layout. Defaults to `label`; `below` still puts it
-   * under the control.
-   *
-   * @deprecated The counter sits on the label line in the `stack` layout without it. It is
-   * removed in the next major.
-   */
-  placement?: FieldCounterPlacement
-}
+/** A field's character counter: the counter's own props, without the id and value the field sets. */
+export type FieldCounterProps = Omit<CharacterCounterProps, "id" | "value">
 
 export interface FieldProps {
   label: ReactNode
@@ -188,8 +169,8 @@ export function Field({
   const message = fieldError(field.state.meta)
   // In `rows` the description sits beside the label, so an error never replaces it.
   const showsDescription = !!description && (layout === "rows" || !message)
-  // The `rows` layout keeps the counter under the control, whatever its placement.
-  const countsOnLabel = !!counter && counter.placement !== "below" && layout === "stack"
+  // The `rows` layout keeps the counter under the control.
+  const countsOnLabel = !!counter && layout === "stack"
 
   const controlProps: FieldControlProps = {
     id,
@@ -225,13 +206,12 @@ export function Field({
   const value: unknown = field.state.value
   let counterNode: ReactNode
   if (counter) {
-    const { placement: _placement, ...counterProps } = counter
     counterNode = (
       <CharacterCounter
         id={counterId}
         value={typeof value === "string" ? value : ""}
-        {...counterProps}
-        className={cn("ml-auto", counterProps.className)}
+        {...counter}
+        className={cn("ml-auto", counter.className)}
       />
     )
   }
@@ -283,17 +263,6 @@ export function Field({
     )
   }
 
-  const notes = (
-    <>
-      {showsDescription && (
-        <p id={descriptionId} className={descriptionClasses}>
-          {description}
-        </p>
-      )}
-      {messageNode}
-    </>
-  )
-
   return (
     <div
       className={cn(
@@ -303,15 +272,12 @@ export function Field({
     >
       {labelNode}
       {control}
-      {/* Below, the counter ends the line under the control, beside the description or the error. */}
-      {counterNode && !countsOnLabel ? (
-        <div className="flex items-start gap-3">
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5 empty:hidden">{notes}</div>
-          {counterNode}
-        </div>
-      ) : (
-        notes
+      {showsDescription && (
+        <p id={descriptionId} className={descriptionClasses}>
+          {description}
+        </p>
       )}
+      {messageNode}
     </div>
   )
 }
