@@ -254,7 +254,7 @@ describe("Table", () => {
     await view.unmount()
   })
 
-  test("keeps a checkbox in an inactive row above the row link", async () => {
+  test("keeps a checkbox in a faded row above the row link", async () => {
     const { Table, TableBody, TableCheckboxCell, TableIdentityCell, TableRow, TableRowLink } =
       await import("./table")
     const view = await render(
@@ -269,16 +269,12 @@ describe("Table", () => {
     )
 
     const row = document.querySelector("tbody > tr")
-    // The row mutes its text, which stays readable, and fades its pictures, icons, meters,
-    // avatars and flags.
+    // The row mutes its text rather than fading it, so it stays readable. The checkbox cell
+    // keeps its own fade on the box.
     expect(row?.className).toContain(
       "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:text-ink-muted",
     )
-    expect(row?.className).toContain(
-      "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:ui-graphic:opacity-50",
-    )
-    // The link's cell sits on a layer above the cells after it, so a cell a product fades never
-    // paints over the link.
+    // The link's cell sits on a layer above the faded cells after it, so the link still covers them.
     expect(row?.className).toContain("*:has-[[data-row-link]]:z-1")
     const cell = row?.querySelector('[data-slot="checkbox"]')
     expect(cell?.tagName).toBe("TD")
@@ -390,10 +386,9 @@ describe("Table", () => {
     expect(meter?.firstElementChild?.className).toContain("bg-warning")
     expect(cells[7]?.textContent).toBe("PLPoland")
     expect(cells[8]?.querySelector("button")?.getAttribute("aria-label")).toBe("Copy to clipboard")
-    // The copy button sits above the row link, so it stays clickable in any row.
+    // A faded row skips this cell and fades its value and button, so the button stays clickable.
     expect(cells[8]?.getAttribute("data-slot")).toBe("mono")
-    expect(cells[8]?.querySelector("span")?.className).toContain("in-data-inactive:text-ink-muted")
-    expect(cells[8]?.querySelector("button")?.className).toContain("z-10")
+    expect(cells[8]?.querySelector("button")?.className).toContain("in-data-inactive:opacity-50")
     expect(cells[9]?.textContent).toBe("AAlex Morgan")
 
     expect(await listAxeViolations()).toEqual([])

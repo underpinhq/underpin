@@ -74,7 +74,7 @@ export interface PagedDataTableQuery<TData> {
   data?: { items: TData[]; total: number }
   error: unknown
   isPending: boolean
-  /** True while a page's rows stand in for the next one, which a muted body shows. */
+  /** True while a page's rows stand in for the next one, which a dimmed body shows. */
   isPlaceholderData: boolean
   refetch: () => unknown
 }
@@ -253,7 +253,7 @@ export function PagedDataTableTabs<Value extends string = string>({
 
 /**
  * A table the API pages, kept in the URL: the rows of one query, five skeleton rows on the
- * first load, the old rows muted while the next page loads, and the paged footer from the
+ * first load, the old rows dimmed while the next page loads, and the paged footer from the
  * query's total. In place of rows it says why there are none: the page failed (with a retry),
  * a search, a filter or a view matches nothing (with a button that clears them), or the table
  * is empty. The footer offers the page sizes the search was made with. View tabs, when given,

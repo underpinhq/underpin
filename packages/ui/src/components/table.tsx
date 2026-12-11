@@ -112,13 +112,9 @@ const tableRowVariants = variants({
     // stacking context of its own (one a product fades) would otherwise paint over the link's box.
     // A grid item takes `z-index` without being positioned, so the link still fills the row.
     "*:has-[[data-row-link]]:z-1",
-    // An archived or blocked record steps back, all but its menu and checkbox. Its text takes the
-    // muted ink and its badges turn grey with muted text, both still readable at 4.5:1, and its
-    // pictures, icons, meters, avatars and flags fade.
+    // An archived or blocked record sets its text in the muted ink, all but its menu and checkbox.
+    // The text stays readable at 4.5:1, which a row faded with opacity is not.
     "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:text-ink-muted",
-    "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:**:data-[slot=badge]:grayscale",
-    "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:**:data-[slot=badge]:text-ink-muted",
-    "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:ui-graphic:opacity-50",
   ],
 
   variants: {
@@ -658,9 +654,7 @@ interface TableCountryCellProps extends Omit<TableCellProps, "children"> {
 export function TableCountryCell({ flag, name, ...props }: TableCountryCellProps) {
   return (
     <TableCell {...props}>
-      <span data-slot="flag" className="flex shrink-0">
-        {flag}
-      </span>
+      <span className="flex shrink-0">{flag}</span>
       <span className="truncate">{name}</span>
     </TableCell>
   )
@@ -684,8 +678,7 @@ export function TableMonoCell({ value, copy, className, ...props }: TableMonoCel
           value={value}
           variant="ghost"
           size="xs"
-          // An inactive row fades the icon inside, so the button itself stays at full strength.
-          className="relative z-10"
+          className="relative z-10 in-data-inactive:opacity-50"
         />
       )}
     </TableCell>

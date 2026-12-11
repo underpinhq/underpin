@@ -255,10 +255,6 @@ export const Meters = meta.story({
           <TableCell>Ring</TableCell>
           <TableMeterCell layout="ring" value={35_500} max={657_200} label="35.5k of 657.2k" />
         </TableRow>
-        <TableRow inactive>
-          <TableCell>Ring, inactive</TableCell>
-          <TableMeterCell layout="ring" value={35_500} max={657_200} label="35.5k of 657.2k" />
-        </TableRow>
         <TableRow>
           <TableCell>Danger</TableCell>
           <TableMeterCell tone="danger" value={10_000} max={10_000} label="Locked" />

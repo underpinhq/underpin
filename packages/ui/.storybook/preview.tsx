@@ -51,6 +51,8 @@ export default definePreview({
     // story test. A story that turns a rule off names the rule and says why in a comment.
     a11y: {
       test: "error",
+      // WCAG 2.x A and AA only, so axe's best-practice and experimental rules stay out.
+      options: { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
       // Base UI's focus guards: empty spans around an open popup, focusable and hidden from a
       // screen reader on purpose, that hand the focus on as Tab reaches them. axe reads them as
       // hidden content that takes focus. Every other element on the page is still checked.

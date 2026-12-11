@@ -417,7 +417,7 @@ function DataTableRow<TData extends RowData>({
  * app keeps it in its own router. The server sorts, filters and pages: `data` is the rows to
  * show, in order. Paging follows one set of rules: the page is 1-based, a page past the end
  * shows the last one, a change of sort, search, filter or page size goes back to page 1, and
- * the old rows stay muted while the next ones load.
+ * the old rows stay dimmed while the next ones load.
  */
 export function DataTable<TData extends RowData>({
   columns,
@@ -603,7 +603,7 @@ export function DataTable<TData extends RowData>({
   )
 
   const firstLoad = loading && rows.length === 0
-  const stale = loading && rows.length > 0
+  const dimmed = loading && rows.length > 0
   const loadingMore = infinite?.isLoadingMore === true && rows.length > 0
 
   const footer =
@@ -654,18 +654,8 @@ export function DataTable<TData extends RowData>({
             />
           ))}
         </TableHeader>
-        {/*
-          Stale rows step back as an inactive row does: the text takes the muted ink and the badges
-          turn grey with muted text, both still readable at 4.5:1, and the pictures, icons,
-          meters, avatars and flags fade.
-        */}
-        <TableBody
-          className={cn(
-            "*:*:transition-colors ui-graphic:transition-opacity",
-            stale &&
-              "*:*:text-ink-muted **:data-[slot=badge]:text-ink-muted **:data-[slot=badge]:grayscale ui-graphic:opacity-50",
-          )}
-        >
+        {/* Muted rather than faded, so the old rows stay readable at 4.5:1. */}
+        <TableBody className={cn("*:*:transition-colors", dimmed && "*:*:text-ink-muted")}>
           {firstLoad
             ? Array.from({ length: skeletonRows }, (_, index) => (
                 <TableSkeletonRow key={index} size={size} index={index} />
