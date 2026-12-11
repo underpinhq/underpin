@@ -96,6 +96,11 @@ export default defineConfig({
       rules: { "import/no-default-export": "off" },
     },
     {
+      // Storybook reads its main and preview config from the module's default export.
+      files: ["packages/ui/.storybook/main.ts", "packages/ui/.storybook/preview.tsx"],
+      rules: { "import/no-default-export": "off" },
+    },
+    {
       // oxlint loads a JS plugin through its default export.
       files: ["packages/ui/scripts/lint-plugin.ts"],
       rules: { "import/no-default-export": "off" },

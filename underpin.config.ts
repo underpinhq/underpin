@@ -9,14 +9,14 @@ export default defineConfig({
     comments: { prefixes: ["HS", "UND"], paths: ["packages/ui"] },
     // Every figure and date goes through the formatters in `lib/intl.ts`.
     intl: {
-      paths: ["packages/ui/src"],
+      paths: ["packages/ui/src", "packages/ui/.storybook"],
       exclude: ["packages/ui/src/lib/intl.ts", ...TESTS],
       // A country or currency name is a label, not a figure, so it needs no shared formatter.
       allow: [String.raw`Intl\.DisplayNames\(`],
     },
     // Every colour comes from the design tokens in `tokens.css`.
     colors: {
-      paths: ["packages/ui/src"],
+      paths: ["packages/ui/src", "packages/ui/.storybook"],
       exclude: [
         "packages/ui/src/tokens.css",
         "packages/ui/src/tokens.ts",

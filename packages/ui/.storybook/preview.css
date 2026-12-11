@@ -1,0 +1,28 @@
+/*
+ * The entry a product writes: Tailwind, then the package's stylesheet, which brings the tokens,
+ * the fonts and the component rules.
+ */
+@import "tailwindcss";
+@import "../src/styles.css";
+
+/*
+ * The stylesheet's `@source "./"` scans the whole `src` folder, tests included, where a product
+ * scans only the built `dist`. A test's comment that quotes a Tailwind class would otherwise add
+ * a broken rule. The stories stay in, since their layout classes are the preview's own.
+ */
+@source not "../src/**/*.test.{ts,tsx}";
+
+/* The body reset a product supplies, so a story sits on the canvas in the page's ink. */
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+  }
+}
+
+/*
+ * A docs page keeps Storybook's own light chrome. Each story on it sits on the canvas of the
+ * theme the toolbar picks, so a dark story reads on a dark ground.
+ */
+.docs-story {
+  @apply bg-canvas;
+}

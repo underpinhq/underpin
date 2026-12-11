@@ -158,6 +158,29 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+  # Builds the `@underpin/ui` Storybook, so a story or a Storybook config that breaks the build
+  # fails the pull request. Nothing is deployed.
+  storybook:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build Storybook
+        run: bunx turbo run build-storybook --filter=@underpin/ui
+
   changeset:
     # The "Version Packages" pull request consumes the changesets, so it has none to check.
     if: github.event_name == 'pull_request' && github.head_ref != 'changeset-release/main'

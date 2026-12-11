@@ -2,7 +2,15 @@ import { defineConfig } from "tsdown"
 import type { UserConfig } from "tsdown"
 
 const config: UserConfig = defineConfig({
-  entry: ["src/components/*.tsx", "src/lib/*.{ts,tsx}", "src/tokens.ts", "!src/**/*.test.{ts,tsx}"],
+  entry: [
+    "src/components/*.tsx",
+    "src/lib/*.{ts,tsx}",
+    "src/tokens.ts",
+    "!src/**/*.test.{ts,tsx}",
+    "!src/**/*.stories.tsx",
+  ],
+  // The stories and the Storybook config ship nothing, so the declaration build leaves them out.
+  tsconfig: "tsconfig.build.json",
   format: "esm",
   platform: "neutral",
   dts: true,
