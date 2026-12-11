@@ -25,22 +25,41 @@ function getPackageName(specifier: string) {
     .join("/")
 }
 
+/** Files the preview never loads: Bun's tests and their DOM, and Storybook's Node and manager config. */
+const NOT_IN_PREVIEW = /(\.test\.tsx?|^test-dom\.ts|^main\.ts|^manager\.ts)$/
+
+/** The source files whose imports a story loads: the components, the stories and the preview. */
+function* readSources() {
+  for (const folder of ["src", ".storybook"]) {
+    for (const file of readdirSync(join(PACKAGE_DIR, folder), {
+      recursive: true,
+      encoding: "utf8",
+    })) {
+      if (!/\.tsx?$/.test(file) || NOT_IN_PREVIEW.test(file)) continue
+      yield readFileSync(join(PACKAGE_DIR, folder, file), "utf8")
+    }
+  }
+}
+
 /**
- * Every runtime dependency the components import, read from their source, for Vite to
- * pre-bundle before the first story runs. Without it Vite finds a dependency only when a story
- * first imports it, re-optimises mid-run and reloads the page, which fails the story tests on a
- * cold cache. Reading the imports keeps the list in step with the components.
+ * Every dependency the components, the stories and the preview import, read from their source,
+ * for Vite to pre-bundle before the first story runs. Without it Vite finds a dependency only
+ * when a story first imports it, re-optimises mid-run and reloads the page, which fails the
+ * story tests on a cold cache. Reading the imports keeps the list in step with the source.
  */
-function getRuntimeImports() {
-  const { dependencies = {}, peerDependencies = {} } = JSON.parse(
-    readFileSync(join(PACKAGE_DIR, "package.json"), "utf8"),
-  ) as Record<"dependencies" | "peerDependencies", Record<string, string> | undefined>
-  const packages = new Set([...Object.keys(dependencies), ...Object.keys(peerDependencies)])
+function getBrowserImports() {
+  const manifest = JSON.parse(readFileSync(join(PACKAGE_DIR, "package.json"), "utf8")) as Record<
+    "dependencies" | "peerDependencies" | "devDependencies",
+    Record<string, string> | undefined
+  >
+  const packages = new Set(
+    [manifest.dependencies, manifest.peerDependencies, manifest.devDependencies].flatMap(list =>
+      Object.keys(list ?? {}),
+    ),
+  )
   const specifiers = new Set<string>()
 
-  for (const file of readdirSync(join(PACKAGE_DIR, "src"), { recursive: true, encoding: "utf8" })) {
-    if (!/\.tsx?$/.test(file) || /\.(test|stories)\.tsx?$/.test(file)) continue
-    const source = readFileSync(join(PACKAGE_DIR, "src", file), "utf8")
+  for (const source of readSources()) {
     for (const [, specifier = ""] of source.matchAll(IMPORT_PATTERN)) {
       if (packages.has(getPackageName(specifier))) specifiers.add(specifier)
     }
@@ -65,7 +84,7 @@ export default defineMain({
     plugins: [...(config.plugins ?? []), tailwindcss()],
     optimizeDeps: {
       ...config.optimizeDeps,
-      include: [...(config.optimizeDeps?.include ?? []), ...getRuntimeImports()],
+      include: [...(config.optimizeDeps?.include ?? []), ...getBrowserImports()],
     },
     build: {
       ...config.build,
