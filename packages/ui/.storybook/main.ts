@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs"
-import { dirname, join } from "node:path"
+import { basename, dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { defineMain } from "@storybook/react-vite/node"
 import tailwindcss from "@tailwindcss/vite"
@@ -25,8 +25,12 @@ function getPackageName(specifier: string) {
     .join("/")
 }
 
-/** Files the preview never loads: Bun's tests and their DOM, and Storybook's Node and manager config. */
-const NOT_IN_PREVIEW = /(\.test\.tsx?|^test-dom\.ts|^main\.ts|^manager\.ts)$/
+/**
+ * Files the preview never loads, matched on the base name at any depth: Bun's tests and their
+ * DOM, Storybook's Node config, and every manager entry, whose `storybook/manager-api` imports
+ * belong to the manager's bundle.
+ */
+const NOT_IN_PREVIEW = /^(.+\.test\.tsx?|test-dom\.ts|main\.tsx?|manager\.tsx?)$/
 
 /** The source files whose imports a story loads: the components, the stories and the preview. */
 function* readSources() {
@@ -35,7 +39,7 @@ function* readSources() {
       recursive: true,
       encoding: "utf8",
     })) {
-      if (!/\.tsx?$/.test(file) || NOT_IN_PREVIEW.test(file)) continue
+      if (!/\.tsx?$/.test(file) || NOT_IN_PREVIEW.test(basename(file))) continue
       yield readFileSync(join(PACKAGE_DIR, folder, file), "utf8")
     }
   }
