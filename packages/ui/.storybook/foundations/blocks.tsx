@@ -49,15 +49,13 @@ function Prose({ text }: { text: string }) {
   )
 }
 
-function Section({
-  title,
-  description,
-  children,
-}: {
+interface SectionProps {
   title: string
   description?: string
   children: ReactNode
-}) {
+}
+
+function Section({ title, description, children }: SectionProps) {
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
@@ -70,15 +68,13 @@ function Section({
 }
 
 /** A frame of the page in one theme, whatever the toolbar picks, so both sit side by side. */
-function ThemeFrame({
-  theme,
-  className,
-  children,
-}: {
+interface ThemeFrameProps {
   theme: Theme
   className?: string
   children: ReactNode
-}) {
+}
+
+function ThemeFrame({ theme, className, children }: ThemeFrameProps) {
   return (
     <div data-theme={theme} className={cn("bg-canvas text-ink", className)}>
       {children}
@@ -87,7 +83,12 @@ function ThemeFrame({
 }
 
 /** The token's value in one theme, printed from `tokens.json`, with its opacity when it has one. */
-function PaintValue({ token, theme }: { token: ColorToken; theme: Theme }) {
+interface PaintProps {
+  token: ColorToken
+  theme: Theme
+}
+
+function PaintValue({ token, theme }: PaintProps) {
   const { hex, alpha } = token[theme]
   return (
     <span className="font-mono text-2xs text-ink-muted tabular-nums">
@@ -97,7 +98,7 @@ function PaintValue({ token, theme }: { token: ColorToken; theme: Theme }) {
   )
 }
 
-function Swatch({ token, theme }: { token: ColorToken; theme: Theme }) {
+function Swatch({ token, theme }: PaintProps) {
   return (
     <ThemeFrame theme={theme} className="flex items-center gap-3 px-3 py-2">
       <span
@@ -242,17 +243,15 @@ export function GrayRamp() {
   )
 }
 
-function SpecimenRow({
-  name,
-  css,
-  meta,
-  children,
-}: {
+interface SpecimenRowProps {
   name: string
   css: string
+  /** The token's value as `tokens.json` gives it, such as `13/18px`. */
   meta: string
   children: ReactNode
-}) {
+}
+
+function SpecimenRow({ name, css, meta, children }: SpecimenRowProps) {
   return (
     <div className="grid grid-cols-[10rem_7rem_1fr] items-center gap-4 border-b py-3 last:border-b-0">
       <TokenName name={name} css={css} />

@@ -18,11 +18,17 @@ const meta = preview.meta({
 
 /** Each swatch is painted with the live CSS variable, so a token that does not resolve fails. */
 async function expectSwatchesPainted(root: HTMLElement, names: string[]) {
+  // An element with no background, read the way the browser reports transparent.
+  const probe = document.createElement("div")
+  root.append(probe)
+  const unpainted = getComputedStyle(probe).backgroundColor
+  probe.remove()
+
   for (const name of names) {
     const swatches = root.querySelectorAll<HTMLElement>(`[data-swatch="${name}"]`)
     await expect(swatches.length).toBeGreaterThan(0)
     for (const swatch of swatches) {
-      await expect(getComputedStyle(swatch).backgroundColor).not.toBe("rgba(0, 0, 0, 0)")
+      await expect(getComputedStyle(swatch).backgroundColor).not.toBe(unpainted)
     }
   }
 }

@@ -42,7 +42,8 @@ function withTheme(...[Story, { globals }]: Parameters<Decorator>) {
     defaults = readDefaults()
     addons.getChannel().emit(DEFAULTS_EVENT, defaults)
   }
-  applyTheme((globals[GLOBAL_KEY] as ThemeSettings | undefined) ?? {})
+  const settings: ThemeSettings = globals[GLOBAL_KEY] ?? {}
+  applyTheme(settings)
   return <Story />
 }
 

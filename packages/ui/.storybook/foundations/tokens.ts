@@ -9,7 +9,7 @@ import tokens from "../../src/tokens.json"
 export const TOKENS: DesignTokens = tokens
 
 export type ColorToken = DesignTokens["colors"][number]
-export type ShadowToken = DesignTokens["shadows"][number]
+type ShadowToken = DesignTokens["shadows"][number]
 
 /**
  * `color/ink-muted` to `ink-muted`, the name a Tailwind class carries, and `gray/1` to `gray-1`,
