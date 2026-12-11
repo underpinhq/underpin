@@ -7,7 +7,7 @@ The source of the `@underpin` npm packages, shared by the products built on them
 | Package | Description |
 | --- | --- |
 | [`@underpin/ui`](packages/ui) | React components on Base UI and Tailwind CSS v4 ([npm](https://www.npmjs.com/package/@underpin/ui)) |
-| [`@underpin/utils`](packages/utils) | A lightweight set of TypeScript utilities, renamed from `@dirstack/utils` |
+| [`@underpin/utils`](packages/utils) | A lightweight set of TypeScript utilities |
 | [`@underpin/analytics`](packages/analytics) | Server-side user-agent parsing, bot detection, client IP and geo lookup |
 | [`@underpin/analytics-react`](packages/analytics-react) | React icons for analytics values: browser logos, OS marks, device glyphs, flags and favicons |
 | [`@underpin/fetch`](packages/fetch) | A server-side download that refuses private addresses, redirects included |
@@ -15,9 +15,7 @@ The source of the `@underpin` npm packages, shared by the products built on them
 | [`@underpin/email`](packages/email) | A server-side Amazon SES transport for rendered email |
 | [`@underpin/notifications`](packages/notifications) | Notification categories, per-channel preferences and one-click unsubscribe |
 | [`@underpin/checks`](packages/checks) | A CLI for repository checks: comments, Intl, colours, hosts, radii, get/find names and runtime imports |
-| [`@underpin/config`](packages/config) | Shared lint, format, commit, Knip and TypeScript configs, and the `underpin` release CLI and workflows, renamed from `@dirstack/kodeks` ([npm](https://www.npmjs.com/package/@underpin/config)) |
-
-Upgrading from `@dirstack/ui` 1.x: [`packages/ui/MIGRATION.md`](packages/ui/MIGRATION.md).
+| [`@underpin/config`](packages/config) | Shared lint, format, commit, Knip and TypeScript configs, and the `underpin` release CLI and workflows ([npm](https://www.npmjs.com/package/@underpin/config)) |
 
 ## The name
 

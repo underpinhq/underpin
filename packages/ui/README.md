@@ -2,8 +2,6 @@
 
 React components built on [Base UI](https://base-ui.com) and styled with Tailwind CSS v4 design tokens. Each component is its own subpath, so an app loads only what it imports.
 
-This package was published as `@dirstack/ui` up to 1.15.0. Upgrading from `@dirstack/ui` 1.x to `@underpin/ui` 2.0? [`MIGRATION.md`](MIGRATION.md) lists the rename and every breaking change, with its before and after.
-
 ## Install
 
 ```bash

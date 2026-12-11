@@ -9,8 +9,6 @@ bun add @underpin/utils
 # or: npm install @underpin/utils
 ```
 
-Renamed from `@dirstack/utils` 3.4.0. `@underpin/utils` continues its 3.x line, and only the import path changes.
-
 Requires Node.js 22.12 or later. The package ships ES modules only, and CommonJS code can `require()` it on these versions.
 
 ## Usage

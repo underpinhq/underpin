@@ -1,6 +1,6 @@
 # packages/ui: @underpin/ui
 
-This package is the only source of `@underpin/ui`, the component library on Base UI and Tailwind v4 that Highseat's dashboard is built on and that other products install from npm. It was published as `@dirstack/ui` up to 1.15.0, from `~/Sites/dirstack/ui`, which takes no more changes. Up to 2.38.0 it was developed in Highseat's `packages/ui` and synced here. It moved here with its git history, so `git log --follow` and `git blame` reach the Highseat commits.
+This package is the only source of `@underpin/ui`, the component library on Base UI and Tailwind v4 that Highseat's dashboard is built on and that other products install from npm. Up to 2.38.0 it was developed in Highseat's `packages/ui` and synced here. It moved here with its git history, so `git log --follow` and `git blame` reach the Highseat commits.
 
 Everything here ships to strangers, so the package stays standalone: no `@highseat/*` import, no import of itself by name, no `~` alias, no product logic. The root `oxlint.config.ts` rejects those imports in `src` and `scripts`. Its exports, component names and props are a public API. Its only consumers are Piotr's own projects, so a rename or a removed prop still ships as a minor release, with a "Breaking:" line in its changeset, and each consumer switches right away.
 
