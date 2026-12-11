@@ -221,3 +221,12 @@ export const ErrorState = meta.story({
     ),
   },
 })
+
+/** The same rows with no column names, for a list of records. */
+export const List = meta.story({ args: { layout: "list" } })
+
+/** No card, for a table inside another card or a dialog. */
+export const Flush = meta.story({ args: { variant: "flush" } })
+
+/** A later request keeps the rows and dims them until the new ones land. */
+export const Reloading = meta.story({ args: { loading: true } })
