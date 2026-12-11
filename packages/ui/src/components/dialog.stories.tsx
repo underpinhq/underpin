@@ -1,5 +1,6 @@
 import { expect, fn, screen, waitFor } from "storybook/test"
 import preview from "../../.storybook/preview"
+import { SidebarIcon } from "../lib/icons"
 import { Button } from "./button"
 import {
   Dialog,
@@ -16,6 +17,7 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTrigger,
+  SideDrawer,
 } from "./dialog"
 import { Input } from "./input"
 import { Label } from "./label"
@@ -26,8 +28,19 @@ import { Label } from "./label"
  */
 const meta = preview.meta({
   component: Dialog,
-  subcomponents: { DialogContent, DialogHeader, DialogBody, DialogFooter, DialogClose },
+  subcomponents: {
+    DialogContent,
+    DialogHeader,
+    DialogBody,
+    DialogFooter,
+    DialogClose,
+    SideDrawer,
+  },
   args: { onOpenChange: fn() },
+  parameters: {
+    // A story that opens with the page covers the docs page, so each renders in its own frame.
+    docs: { story: { inline: false, iframeHeight: "480px" } },
+  },
 })
 
 /** Waits for the dialog named `name` to finish its entry animation, which starts transparent. */
@@ -153,5 +166,97 @@ export const SidePanel = meta.story({
 
 /** Under `sm` a dialog opens as a bottom sheet. */
 export const Phone = Default.extend({
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+})
+
+/**
+ * Open from the start, through `defaultOpen`, and centred in the viewport rather than pinned
+ * near its top (`fixed={false}`), for a short dialog whose height never changes.
+ */
+export const Centered = meta.story({
+  args: { defaultOpen: true },
+  render: args => (
+    <Dialog {...args}>
+      <DialogTrigger render={<Button variant="secondary" />}>Invite</DialogTrigger>
+      <DialogContent size="sm" fixed={false}>
+        <DialogBody>
+          <DialogHeader title="Invite a teammate" description="They get an email with a link." />
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="dialog-invite-email">Email</Label>
+            <Input id="dialog-invite-email" type="email" placeholder="ada@northwind.io" />
+          </div>
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose>Cancel</DialogClose>
+          <Button>Send invite</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  ),
+  play: async () => {
+    await expectOpen("Invite a teammate")
+  },
+})
+
+/** A dialog opened from inside another sits a little lower, so the stack shows as a stack. */
+export const Nested = meta.story({
+  args: { defaultOpen: true },
+  render: args => (
+    <Dialog {...args}>
+      <DialogTrigger render={<Button variant="secondary" />}>Edit site</DialogTrigger>
+      <DialogContent>
+        <DialogBody>
+          <DialogHeader title="Edit site" description="Changes apply to every report." />
+          <SiteFields />
+        </DialogBody>
+        <DialogFooter>
+          <Dialog defaultOpen>
+            <DialogTrigger render={<Button variant="secondary" tone="danger" />}>
+              Delete site
+            </DialogTrigger>
+            <DialogContent size="sm" hideClose>
+              <DialogBody>
+                <DialogHeader
+                  title="Delete Northwind?"
+                  description="Its reports and settings go with it."
+                />
+              </DialogBody>
+              <DialogFooter>
+                <DialogClose>Cancel</DialogClose>
+                <Button tone="danger">Delete site</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+          <Button>Save changes</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  ),
+  play: async () => {
+    await expectOpen("Delete Northwind?")
+  },
+})
+
+/** The phone’s navigation drawer, sliding in from the left edge over a scrim. */
+export const NavigationDrawer = meta.story({
+  args: { onOpenChange: undefined },
+  render: () => (
+    <SideDrawer
+      defaultOpen
+      trigger={<Button variant="ghost" prefix={<SidebarIcon />} aria-label="Open navigation" />}
+    >
+      <nav aria-label="Main" className="flex flex-col gap-1 p-4">
+        {["Sites", "Reports", "Goals", "Settings"].map(page => (
+          <a key={page} href={`#${page.toLowerCase()}`} className="rounded-md px-2 py-1.5 text-sm">
+            {page}
+          </a>
+        ))}
+      </nav>
+    </SideDrawer>
+  ),
+  play: async () => {
+    const navigation = await screen.findByRole("navigation", { name: "Main" })
+    await waitFor(() => expect(navigation).toBeVisible())
+  },
   globals: { viewport: { value: "mobile1", isRotated: false } },
 })

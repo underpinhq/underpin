@@ -145,3 +145,8 @@ export const PAGES: Source[] = [
   { name: "/docs/getting-started", visitors: 3_260, revenue: 140 },
   { name: "/changelog", visitors: 1_044, revenue: 39 },
 ]
+/** A landscape at the social card's 1.91:1, for a cover image. Bundled, so no story loads it from the network. */
+export { default as COVER_IMAGE } from "./media/cover.svg"
+
+/** A website's front page at 16:9, for a gallery tile or a capture. */
+export { default as SCREENSHOT_IMAGE } from "./media/screenshot.svg"
