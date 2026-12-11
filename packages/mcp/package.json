@@ -1,0 +1,80 @@
+{
+  "name": "@underpin/mcp",
+  "version": "0.0.0",
+  "description": "A stateless MCP endpoint, OAuth resource metadata, tools built from an OpenAPI document, and test helpers",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "oauth",
+    "openapi",
+    "rfc-9728"
+  ],
+  "homepage": "https://github.com/underpinhq/underpin/tree/main/packages/mcp#readme",
+  "bugs": "https://github.com/underpinhq/underpin/issues",
+  "license": "MIT",
+  "author": {
+    "name": "Piotr Kulpinski",
+    "email": "piotr@kulpinski.pl",
+    "url": "https://kulpinski.pl"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/underpinhq/underpin.git",
+    "directory": "packages/mcp"
+  },
+  "files": [
+    "dist",
+    "src",
+    "!src/**/*.test.ts"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./oauth": {
+      "types": "./dist/oauth.d.ts",
+      "default": "./dist/oauth.js"
+    },
+    "./openapi": {
+      "types": "./dist/openapi.d.ts",
+      "default": "./dist/openapi.js"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "default": "./dist/testing.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "check-types": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/core": "^0.18.5",
+    "@modelcontextprotocol/server": "^2.5.0",
+    "@orpc/openapi": "^1.17.3",
+    "@types/bun": "^1.2.21",
+    "publint": "^0.3.25",
+    "tsdown": "^0.23.0",
+    "typescript": "^5.9.3"
+  },
+  "peerDependencies": {
+    "@modelcontextprotocol/server": "^2.4.0",
+    "@orpc/openapi": "^1.17.0"
+  },
+  "peerDependenciesMeta": {
+    "@orpc/openapi": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}
