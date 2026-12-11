@@ -582,7 +582,7 @@ function SideDrawer({
                 while the keyboard focuses it. */}
             <Drawer.Close
               render={<Button variant="secondary" size="sm" />}
-              className="sr-only absolute focus-visible:not-sr-only focus-visible:absolute focus-visible:top-2 focus-visible:right-2"
+              className="absolute top-2 right-2 not-focus-visible:sr-only"
             >
               Close
             </Drawer.Close>
