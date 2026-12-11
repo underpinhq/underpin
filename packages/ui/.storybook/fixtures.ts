@@ -136,11 +136,11 @@ export interface Source {
 
 /** The traffic sources of one site, largest first, as a breakdown card ranks them. */
 export const SOURCES: Source[] = [
-  { name: "Google", domain: "google.com", visitors: 18_420, revenue: 4_912 },
+  { name: "Google", domain: "google.test", visitors: 18_420, revenue: 4_912 },
   { name: "Direct", visitors: 9_311, revenue: 3_204 },
-  { name: "Hacker News", domain: "news.ycombinator.com", visitors: 4_862, revenue: 1_120 },
-  { name: "X", domain: "x.com", visitors: 2_315, revenue: 408 },
-  { name: "GitHub", domain: "github.com", visitors: 1_102, revenue: 296 },
+  { name: "Hacker News", domain: "news.ycombinator.test", visitors: 4_862, revenue: 1_120 },
+  { name: "X", domain: "x.test", visitors: 2_315, revenue: 408 },
+  { name: "GitHub", domain: "github.test", visitors: 1_102, revenue: 296 },
   { name: "Newsletter", visitors: 640, revenue: 233 },
 ]
 
