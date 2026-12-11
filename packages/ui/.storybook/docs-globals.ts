@@ -5,10 +5,13 @@ import { addons } from "storybook/preview-api"
 /** A string the URL format spells plainly: letters, digits, spaces, `-` and `_`. */
 const PLAIN_VALUE = /^[\w -]*$/
 
+/** A hex colour, such as the Theme panel's brand, which the URL format spells `!hex(…)`. */
+const HEX_VALUE = /^#[\da-f]{3,8}$/i
+
 /**
  * Spells the globals in the format of the manager's `globals` URL parameter, such as
- * `theme:dark;backgrounds.value:surface`. A value the format cannot carry (a string with other
- * characters, an array, `null`) is left out, so the frame keeps its own default for it.
+ * `theme:dark;backgrounds.value:surface`. A value the format cannot carry (another string, an
+ * array, `null`) is left out, so the frame keeps its own default for it.
  */
 function formatGlobals(globals: Globals, prefix = ""): string[] {
   return Object.entries(globals).flatMap(([key, value]) => {
@@ -16,6 +19,9 @@ function formatGlobals(globals: Globals, prefix = ""): string[] {
     if (typeof value === "boolean") return [`${path}:!${value}`]
     if (typeof value === "number") return [`${path}:${value}`]
     if (typeof value === "string" && PLAIN_VALUE.test(value)) return [`${path}:${value}`]
+    if (typeof value === "string" && HEX_VALUE.test(value)) {
+      return [`${path}:!hex(${value.slice(1)})`]
+    }
     if (value && typeof value === "object" && !Array.isArray(value)) {
       return formatGlobals(value, `${path}.`)
     }
