@@ -574,19 +574,20 @@ function SideDrawer({
           <Drawer.Popup className={cn(sidePopup, className)}>
             <Drawer.Title className="sr-only">{label}</Drawer.Title>
 
-            <Drawer.Content className="flex min-h-0 flex-1 touch-auto flex-col overflow-y-auto overscroll-contain">
-              {children}
-            </Drawer.Content>
-
             {/* The modal hides the trigger from assistive technology, so a touch screen reader,
-                which has no Escape, leaves through this. Last in the tab order, and shown only
-                while the keyboard focuses it. */}
+                which has no Escape, leaves through this. First after the name, so a swipe
+                reaches it before the rows. Opening focuses the panel itself, so the button
+                shows only once the keyboard tabs to it. */}
             <Drawer.Close
               render={<Button variant="secondary" size="sm" />}
-              className="absolute top-2 right-2 not-focus-visible:sr-only"
+              className="absolute top-1 right-2 not-focus-visible:sr-only"
             >
               Close
             </Drawer.Close>
+
+            <Drawer.Content className="flex min-h-0 flex-1 touch-auto flex-col overflow-y-auto overscroll-contain">
+              {children}
+            </Drawer.Content>
           </Drawer.Popup>
         </Drawer.Viewport>
       </Drawer.Portal>
