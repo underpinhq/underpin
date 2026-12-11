@@ -2,4 +2,4 @@
 "@underpin/ui": minor
 ---
 
-Breaking: `Card` no longer takes `divided`. Its parts already draw the lines between them: `CardPanel` draws one above itself (none on the first panel), and `CardFooter` draws its own. With `divided` on top, a card with panels drew every line twice. Remove the prop. A card that needs a line between two blocks puts each block in a `CardPanel`.
+Breaking: `Card` no longer takes `divided`. `CardPanel` and `CardFooter` already draw the lines between a card's parts, so the prop drew each line twice. Delete `divided` from the call, and put each block that needs a line above it in a `CardPanel`.
