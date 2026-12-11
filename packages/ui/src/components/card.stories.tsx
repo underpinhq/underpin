@@ -14,9 +14,7 @@ const meta = preview.meta({
   decorators: [Story => <div className="w-lg">{Story()}</div>],
   args: {
     children: (
-      <CardPanel>
-        <CardHeader title="Tracking script" description="Add it to every page you want counted." />
-      </CardPanel>
+      <CardHeader title="Tracking script" description="Add it to every page you want counted." />
     ),
   },
 })
@@ -28,9 +26,7 @@ export const Panels = meta.story({
   args: {
     children: (
       <>
-        <CardPanel>
-          <CardHeader title="Domains" description="The addresses this site answers on." />
-        </CardPanel>
+        <CardHeader title="Domains" description="The addresses this site answers on." />
         <CardPanel className="text-sm">acme.test</CardPanel>
         <CardPanel className="text-sm">www.acme.test</CardPanel>
       </>
@@ -63,9 +59,7 @@ export const WithFooter = meta
     args: { onCancel: fn(), onSave: fn() },
     render: ({ onCancel, onSave, ...args }) => (
       <Card {...args}>
-        <CardPanel>
-          <CardHeader title="Site name" description="Shown in the dashboard and in reports." />
-        </CardPanel>
+        <CardHeader title="Site name" description="Shown in the dashboard and in reports." />
         <CardFooter>
           <span className="mr-auto text-ink-muted text-sm">Changes apply right away.</span>
           <Button variant="secondary" onClick={onCancel}>
@@ -80,17 +74,15 @@ export const WithFooter = meta
 export const HeaderActions = meta.story({
   args: {
     children: (
-      <CardPanel>
-        <CardHeader
-          title="API keys"
-          description="Keys read your sites’ data from a script."
-          actions={
-            <Button variant="secondary" size="sm">
-              New key
-            </Button>
-          }
-        />
-      </CardPanel>
+      <CardHeader
+        title="API keys"
+        description="Keys read your sites’ data from a script."
+        actions={
+          <Button variant="secondary" size="sm">
+            New key
+          </Button>
+        }
+      />
     ),
   },
 })
