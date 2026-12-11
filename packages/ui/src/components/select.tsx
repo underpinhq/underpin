@@ -1,7 +1,7 @@
 "use client"
 
 import { Select as SelectPrimitive } from "@base-ui/react/select"
-import type { ReactNode } from "react"
+import type { ComponentProps, ReactNode } from "react"
 import {
   POPUP_SIDE_OFFSET,
   popoverAnimationClasses,
@@ -88,6 +88,36 @@ const selectScrollButtonVariants = variants({
   },
 })
 
+type ListName = Pick<ComponentProps<"div">, "aria-label" | "aria-labelledby">
+
+/**
+ * The name of the trigger that opens the list `id`: its label's ids, or its `aria-label`. Base UI
+ * gives the list its root's id with `-list` after it, and the trigger the root's id unless the
+ * caller sets one, in which case the trigger is found by the list it controls.
+ */
+function readTriggerName(id: string): ListName {
+  const trigger =
+    document.querySelector(`[aria-controls="${CSS.escape(id)}"]`) ??
+    document.getElementById(id.replace(/-list$/, ""))
+  if (!(trigger instanceof HTMLButtonElement)) return {}
+
+  const labelledBy = trigger.getAttribute("aria-labelledby")
+  if (labelledBy) return { "aria-labelledby": labelledBy }
+  const label = trigger.getAttribute("aria-label")
+  if (label) return { "aria-label": label }
+  const labelIds = [...(trigger.labels ?? [])].map(element => element.id).filter(Boolean)
+  return labelIds.length ? { "aria-labelledby": labelIds.join(" ") } : {}
+}
+
+/**
+ * The listbox, named as its trigger is. Base UI names the trigger but leaves the list it opens
+ * without a name, which a screen reader announces as an unnamed list. The list renders only once
+ * it opens, in the browser, after its trigger is in the page.
+ */
+function NamedList(props: ComponentProps<"div">) {
+  return <div {...props} {...(props.id && readTriggerName(props.id))} />
+}
+
 function SelectContent({
   className,
   children,
@@ -122,7 +152,10 @@ function SelectContent({
         >
           <SelectScrollUpButton className={selectScrollButtonVariants({ position: "top" })} />
           {/* The list is the scroller (not the popup), so the scroll arrows can overlay it. */}
-          <SelectPrimitive.List className="max-h-(--available-height) overflow-y-auto overscroll-contain p-1">
+          <SelectPrimitive.List
+            render={listProps => <NamedList {...listProps} />}
+            className="max-h-(--available-height) overflow-y-auto overscroll-contain p-1"
+          >
             {children}
           </SelectPrimitive.List>
           <SelectScrollDownButton className={selectScrollButtonVariants({ position: "bottom" })} />

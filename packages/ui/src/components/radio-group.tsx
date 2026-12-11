@@ -92,6 +92,8 @@ function RadioCard({
           className,
         )}
         onClick={disabledReason ? () => showTooltip(reason.triggerId) : undefined}
+        // The whole card is the choice that cannot be made, its description included.
+        aria-disabled={disabledReason ? true : undefined}
       >
         {/* The card dims as a whole, so the radio does not dim a second time inside it. */}
         <Radio

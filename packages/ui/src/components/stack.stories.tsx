@@ -32,5 +32,12 @@ export const Sizes = meta.story({
 
 /** Without `wrap` the items stay on one line and run past the box's edge. */
 export const NoWrap = meta.story({
-  args: { wrap: false, className: "w-56 overflow-x-auto" },
+  // The box scrolls, so it is a region the keyboard can focus and scroll.
+  args: {
+    wrap: false,
+    className: "w-56 overflow-x-auto",
+    role: "region",
+    "aria-label": "Tags",
+    tabIndex: 0,
+  },
 })

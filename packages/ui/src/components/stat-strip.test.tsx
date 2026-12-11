@@ -3,20 +3,15 @@ import { listAxeViolations, registerDom, render } from "../test-dom"
 
 registerDom()
 
-/** The text an id list points at, as a screen reader takes it: hidden parts left out. */
-function readReferencedText(ids: string | null | undefined) {
-  return (ids ?? "")
-    .split(" ")
-    .map(id => {
-      const copy = document.getElementById(id)?.cloneNode(true) as HTMLElement | undefined
-      copy?.querySelectorAll("[aria-hidden]").forEach(hidden => hidden.remove())
-      return copy?.textContent
-    })
-    .join(" ")
+/** The text an element names itself with, as a screen reader takes it: hidden parts left out. */
+function readVisibleText(element: Element | null | undefined) {
+  const copy = element?.cloneNode(true) as HTMLElement | undefined
+  copy?.querySelectorAll("[aria-hidden]").forEach(hidden => hidden.remove())
+  return copy?.textContent
 }
 
 describe("StatStripItem", () => {
-  test("a selectable item is a toggle named by its label and figure", async () => {
+  test("a selectable item is a toggle named by every line it shows", async () => {
     const { act } = await import("react")
     const { StatStrip, StatStripItem } = await import("./stat-strip")
     let selects = 0
@@ -37,10 +32,10 @@ describe("StatStripItem", () => {
 
     const button = document.querySelector("button")
     expect(button?.getAttribute("aria-pressed")).toBe("true")
-    expect(readReferencedText(button?.getAttribute("aria-labelledby"))).toBe(
-      "Revenue per visitor $0.12",
-    )
-    expect(readReferencedText(button?.getAttribute("aria-describedby"))).toBe("+4% vs $0.11")
+    // Named by its own text, so the name holds every word the item shows.
+    expect(button?.hasAttribute("aria-labelledby")).toBe(false)
+    expect(readVisibleText(button)).toBe("Revenue per visitor+4%$0.12vs $0.11")
+    expect(button?.getAttribute("aria-describedby")).toBeNull()
     expect(await listAxeViolations()).toEqual([])
 
     await act(async () => button?.click())

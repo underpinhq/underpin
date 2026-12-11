@@ -75,6 +75,8 @@ function NavButtonSkeleton({ variant, avatarShape = "circle", ...props }: NavBut
   return (
     <NavButtonShell
       disabled
+      // The bars are hidden from a screen reader, so the button needs a name of its own.
+      aria-label="Loading…"
       variant={variant}
       leading={
         <Skeleton

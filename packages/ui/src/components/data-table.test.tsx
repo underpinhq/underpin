@@ -356,11 +356,11 @@ describe("DataTable", () => {
     expect(document.querySelectorAll("th")[1]?.hasAttribute("aria-sort")).toBe(false)
   })
 
-  test("keeps the old rows dimmed while the next page loads, and skeleton rows on a first load", async () => {
+  test("keeps the old rows muted while the next page loads, and skeleton rows on a first load", async () => {
     const view = await renderExample({ loading: true, pagination: { type: "pages", total: 100 } })
 
     expect(document.querySelector('[role="table"]')?.getAttribute("aria-busy")).toBe("true")
-    expect(document.querySelector("tbody")?.className).toContain("opacity-50")
+    expect(document.querySelector("tbody")?.className).toContain("*:*:text-ink-muted")
     expect(getRows()).toHaveLength(4)
     expect(getButton("Next page") as HTMLButtonElement).toHaveProperty("disabled", true)
 

@@ -54,11 +54,11 @@ async function expectCalendar() {
 
 export const Default = meta.story({
   play: async ({ args, canvas, userEvent }) => {
-    const trigger = canvas.getByRole("button", { name: "Launch date" })
+    const trigger = canvas.getByRole("button", { name: /^Launch date/ })
     await expect(trigger).toHaveTextContent("Pick a date")
     await userEvent.click(trigger)
     await expectCalendar()
-    await userEvent.click(screen.getByRole("button", { name: /March 20th/ }))
+    await userEvent.click(screen.getByRole("button", { name: /\b20 March 2026/ }))
     await expect(args.onChange).toHaveBeenCalledWith("2026-03-20")
     await expect(trigger).toHaveTextContent("Mar 20, 2026")
   },
@@ -70,9 +70,9 @@ export const Filled = meta.story({ args: { value: "2026-03-20" } })
 export const Bounded = meta.story({
   args: { value: "2026-03-10", min: "2026-03-03", max: "2026-03-31" },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Launch date" }))
+    await userEvent.click(canvas.getByRole("button", { name: /^Launch date/ }))
     await expectCalendar()
-    await expect(screen.getByRole("button", { name: /March 2nd/ })).toBeDisabled()
+    await expect(screen.getByRole("button", { name: /\b2 March 2026/ })).toBeDisabled()
   },
 })
 
@@ -80,7 +80,7 @@ export const Bounded = meta.story({
 export const Clearable = meta.story({
   args: { value: "2026-03-20", clearable: true },
   play: async ({ args, canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Launch date" }))
+    await userEvent.click(canvas.getByRole("button", { name: /^Launch date/ }))
     await expectCalendar()
     await userEvent.click(screen.getByRole("button", { name: "Clear" }))
     await expect(args.onChange).toHaveBeenCalledWith("")
@@ -92,7 +92,7 @@ export const Invalid = meta.story({ args: { "aria-invalid": true } })
 export const Disabled = meta.story({
   args: { value: "2026-03-20", disabled: true },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Launch date" })).toBeDisabled()
+    await expect(canvas.getByRole("button", { name: /^Launch date/ })).toBeDisabled()
   },
 })
 
@@ -100,7 +100,7 @@ export const Disabled = meta.story({
 export const DisabledReason = meta.story({
   args: { value: "2026-03-20", disabledReason: "The launch date is locked once a site is live." },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Launch date" }))
+    await userEvent.click(canvas.getByRole("button", { name: /^Launch date/ }))
     await expectTooltip("The launch date is locked once a site is live.")
     await expect(screen.queryByRole("grid")).toBeNull()
   },

@@ -82,14 +82,23 @@ export function AuthCard({
 export interface AuthCardSkeletonProps {
   /** Draws the 40px circle over the title. Pass `false` when the loaded card has no mark or icon. */
   mark?: boolean
+  /** The title a screen reader hears while the bars stand in for it. */
+  label?: string
 }
 
 /** An `AuthCard` still loading, each bar inside the line it stands in for. */
-export function AuthCardSkeleton({ mark = true }: AuthCardSkeletonProps) {
+export function AuthCardSkeleton({ mark = true, label = "Loading…" }: AuthCardSkeletonProps) {
   return (
     <AuthCard
       mark={mark && <Skeleton className="size-10 rounded-full" />}
-      title={<Skeleton render={<span />} className="inline-block h-5 w-44 align-middle" />}
+      // The bar is hidden from a screen reader, so the heading speaks the label instead of
+      // reading as empty.
+      title={
+        <>
+          <Skeleton render={<span />} className="inline-block h-5 w-44 align-middle" />
+          <span className="sr-only">{label}</span>
+        </>
+      }
       description={
         <>
           <Skeleton render={<span />} className="inline-block h-3 w-72 max-w-full align-middle" />

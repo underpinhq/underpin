@@ -254,7 +254,7 @@ describe("Table", () => {
     await view.unmount()
   })
 
-  test("keeps a checkbox in a faded row above the row link", async () => {
+  test("keeps a checkbox in an inactive row above the row link", async () => {
     const { Table, TableBody, TableCheckboxCell, TableIdentityCell, TableRow, TableRowLink } =
       await import("./table")
     const view = await render(
@@ -269,11 +269,9 @@ describe("Table", () => {
     )
 
     const row = document.querySelector("tbody > tr")
-    // The fade skips the checkbox cell, whose box would otherwise sit in its own stacking
-    // context, under the link; the box fades itself.
-    expect(row?.className).toContain(
-      "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:not-data-[slot=mono]:opacity-50",
-    )
+    // The row mutes its text rather than fading, so no cell becomes a stacking context above
+    // the link's layer, and the text stays readable.
+    expect(row?.className).toContain("data-inactive:*:not-data-[slot=actions]:text-ink-muted")
     // The link's cell sits on a layer above the faded cells after it, so the link still covers them.
     expect(row?.className).toContain("*:has-[[data-row-link]]:z-1")
     const cell = row?.querySelector('[data-slot="checkbox"]')
@@ -386,8 +384,9 @@ describe("Table", () => {
     expect(meter?.firstElementChild?.className).toContain("bg-warning")
     expect(cells[7]?.textContent).toBe("PLPoland")
     expect(cells[8]?.querySelector("button")?.getAttribute("aria-label")).toBe("Copy to clipboard")
-    // A faded row skips this cell and fades its value and button, so the button stays clickable.
+    // An inactive row mutes the value and fades the button, which stays clickable.
     expect(cells[8]?.getAttribute("data-slot")).toBe("mono")
+    expect(cells[8]?.querySelector("span")?.className).toContain("in-data-inactive:text-ink-muted")
     expect(cells[8]?.querySelector("button")?.className).toContain("in-data-inactive:opacity-50")
     expect(cells[9]?.textContent).toBe("AAlex Morgan")
 

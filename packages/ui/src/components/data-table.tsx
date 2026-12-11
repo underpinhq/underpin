@@ -417,7 +417,7 @@ function DataTableRow<TData extends RowData>({
  * app keeps it in its own router. The server sorts, filters and pages: `data` is the rows to
  * show, in order. Paging follows one set of rules: the page is 1-based, a page past the end
  * shows the last one, a change of sort, search, filter or page size goes back to page 1, and
- * the old rows stay dimmed while the next ones load.
+ * the old rows stay muted while the next ones load.
  */
 export function DataTable<TData extends RowData>({
   columns,
@@ -654,7 +654,8 @@ export function DataTable<TData extends RowData>({
             />
           ))}
         </TableHeader>
-        <TableBody className={cn("transition-opacity", dimmed && "opacity-50")}>
+        {/* Stale rows mute their text rather than fade, so they stay readable at 4.5:1. */}
+        <TableBody className={cn(dimmed && "*:*:text-ink-muted")}>
           {firstLoad
             ? Array.from({ length: skeletonRows }, (_, index) => (
                 <TableSkeletonRow key={index} size={size} index={index} />

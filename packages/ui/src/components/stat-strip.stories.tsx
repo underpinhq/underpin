@@ -91,10 +91,10 @@ export const Selectable = meta.story({
     )
   },
   play: async ({ canvas, userEvent }) => {
-    const revenue = canvas.getByRole("button", { name: "Revenue $10,173" })
+    const revenue = canvas.getByRole("button", { name: /^Revenue .*\$10,173/ })
     await userEvent.click(revenue)
     await expect(revenue).toHaveAttribute("aria-pressed", "true")
-    await expect(canvas.getByRole("button", { name: "Visitors 36,650" })).toHaveAttribute(
+    await expect(canvas.getByRole("button", { name: /^Visitors .*36,650/ })).toHaveAttribute(
       "aria-pressed",
       "false",
     )

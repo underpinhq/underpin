@@ -10,7 +10,6 @@ import {
   useId,
   useRef,
 } from "react"
-import { formatIdList } from "../lib/aria"
 import { figureClasses } from "../lib/classes"
 import { cn, variants, type VariantProps } from "../lib/variants"
 import { cardSurfaceClasses } from "./card"
@@ -196,8 +195,8 @@ type StatStripItemProps = Omit<useRender.ComponentProps<"div">, "children" | "on
   /** Marks the item as the one driving the panel beside it. */
   selected?: boolean
   /**
-   * Makes the item a toggle button for the panel beside it, pressed while `selected`. Its label
-   * and figure stay its name, so a screen reader hears the number with the label.
+   * Makes the item a toggle button for the panel beside it, pressed while `selected`. The text it
+   * shows is its name, so a screen reader hears the number with the label.
    */
   onSelect?: () => void
 }
@@ -221,21 +220,20 @@ function StatStripItem({
   const id = useId()
   const trend = loading ? undefined : loadedTrend
   const descriptionId = description ? `${id}-description` : undefined
-  // Named by the label and the figure alone ("Visitors 1,234"), so the change and the hint
-  // read after them as its description rather than running into the number.
-  const button = onSelect && (
-    <button
-      type="button"
-      aria-pressed={!!selected}
-      aria-labelledby={`${id}-label ${id}-value`}
-      aria-describedby={formatIdList(
-        !!trend && `${id}-trend`,
-        !!hint && !hintHidden && `${id}-hint`,
-        descriptionId,
-      )}
-      onClick={() => onSelect()}
-    />
-  )
+  // Named by the text it shows, in the order it reads: the label, the change beside it, the
+  // figure and the hint ("Visitors Up 4% 1,234 vs last week"). A name set apart from that text
+  // would break WCAG 2.5.3, so a voice user saying what they see would reach nothing.
+  const button =
+    onSelect &&
+    ((buttonProps: ComponentProps<"button">) => (
+      <button
+        {...buttonProps}
+        type="button"
+        aria-pressed={!!selected}
+        aria-describedby={descriptionId}
+        onClick={() => onSelect()}
+      />
+    ))
 
   return useRender({
     render: render ?? button,
@@ -313,8 +311,9 @@ function StatStripItem({
             )}
           </p>
 
+          {/* Inside a button it would join the name, so there it is only the description. */}
           {description && (
-            <span id={descriptionId} className="sr-only">
+            <span id={descriptionId} aria-hidden={onSelect ? true : undefined} className="sr-only">
               {description}
             </span>
           )}

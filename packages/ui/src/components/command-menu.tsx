@@ -375,7 +375,7 @@ function CommandMenuItem({
         <span className="min-w-0 truncate">{children}</span>
         {/* The detail gives way first: it shrinks a hundred times faster than the label. */}
         {detail != null && (
-          <span className="min-w-0 shrink-100 truncate text-ink-muted opacity-70">{detail}</span>
+          <span className="min-w-0 shrink-100 truncate text-ink-muted">{detail}</span>
         )}
       </span>
       {suffix}
