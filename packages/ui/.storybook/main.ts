@@ -20,10 +20,10 @@ export default defineMain({
   ],
   framework: getAbsolutePath("@storybook/react-vite"),
   core: { disableTelemetry: true },
-  // Tailwind runs as a product's Vite build runs it, so `preview.css` compiles the package's
-  // stylesheet the same way a product's entry does.
   viteFinal: config => ({
     ...config,
+    // Tailwind runs as a product's Vite build runs it, so `preview.css` compiles the package's
+    // stylesheet the same way a product's entry does.
     plugins: [...(config.plugins ?? []), tailwindcss()],
     build: {
       ...config.build,

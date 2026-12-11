@@ -46,10 +46,7 @@ interface RouterParameters {
   }
 }
 
-/**
- * Types the `router` parameter on every story. The preview lists it with its addons, the way
- * Storybook's addon guide registers a local addon for CSF 4.
- */
+/** Types the `router` parameter on every story. The preview lists it with its addons. */
 export function routerParameters() {
   return definePreviewAddon<{ parameters: RouterParameters }>({})
 }
