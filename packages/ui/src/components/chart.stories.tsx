@@ -81,3 +81,28 @@ export const ManySeries = meta.story({
     })),
   },
 })
+
+/** A long series name wraps between words, never mid-word, so the panel keeps its width. */
+export const LongLabels = meta.story({
+  args: {
+    className: "max-w-56",
+    items: [
+      {
+        key: "pricing",
+        label: "Visitors who opened the pricing page from the newsletter",
+        value: formatNumber(312),
+        color: "var(--color-chart-1)",
+      },
+    ],
+  },
+})
+
+export const WithoutTitle = meta.story({ args: { title: undefined } })
+
+export const AllParts = meta.story({
+  args: {
+    ...ComparedPeriod.input.args,
+    ...WithDetails.input.args,
+    ...WithFooter.input.args,
+  },
+})
