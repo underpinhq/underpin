@@ -182,6 +182,13 @@ describe("createOpenApiTools", () => {
 
     expect(values.description).toBe("getValues summary")
     expect(values.inputSchema.required).toEqual(["site", "dimension"])
+    // Highseat's golden `tools/list` files fix the key order.
+    expect(Object.keys(values.inputSchema)).toEqual([
+      "type",
+      "properties",
+      "required",
+      "additionalProperties",
+    ])
     expect(properties.filter as object).toEqual(text)
     expect(properties.limit?.description).toBe("limit")
     expect(values.findRoute({})).toEqual({

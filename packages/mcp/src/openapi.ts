@@ -194,10 +194,15 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
     tool: Omit<OpenApiTool, "call" | "inputSchema">,
     { properties, required }: Schema,
   ): OpenApiTool {
-    const inputSchema = { type: "object", properties, additionalProperties: false }
+    const inputSchema = {
+      type: "object",
+      properties,
+      ...(required.length > 0 && { required }),
+      additionalProperties: false,
+    }
     return {
       ...tool,
-      inputSchema: required.length > 0 ? { ...inputSchema, required } : inputSchema,
+      inputSchema,
       call: (args, signal) => callTool(tool, args, signal),
     }
   }
