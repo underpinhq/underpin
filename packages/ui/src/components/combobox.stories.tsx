@@ -2,6 +2,7 @@ import { type ComponentProps, useState } from "react"
 import { action } from "storybook/actions"
 import { expect, fn, screen, waitFor } from "storybook/test"
 import { drawSiteIcon, SITES, type Site } from "../../.storybook/fixtures"
+import { enterText } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import {
   type ComboboxCreateOption,
@@ -118,6 +119,9 @@ const meta = preview.meta({
   render: args => renderField(args),
 })
 
+/** An open list covers the docs page, so a story that opens one renders in its own frame. */
+const OPEN_LIST_PARAMETERS = { docs: { story: { inline: false, iframeHeight: "320px" } } }
+
 /** Waits for the list to finish its entry animation, which starts transparent. */
 async function expectList() {
   const list = await screen.findByRole("listbox")
@@ -189,7 +193,8 @@ export const Sizes = meta.story({
 
 /** A searchable select: the trigger shows the value and the search sits in the popup. */
 export const WithTrigger = meta.story({
-  args: { defaultValue: SITES[1] },
+  args: { defaultValue: SITES[1], defaultOpen: true },
+  parameters: OPEN_LIST_PARAMETERS,
   render: args => (
     <Combobox {...args}>
       <ComboboxTrigger aria-label="Site">
@@ -205,11 +210,10 @@ export const WithTrigger = meta.story({
   play: async ({ canvas, userEvent }) => {
     const trigger = canvas.getByRole("combobox", { name: "Site" })
     await expect(trigger).toHaveTextContent("Northwind")
-    await userEvent.click(trigger)
     await expectList()
     const search = screen.getByRole("combobox", { name: "Search sites" })
     await userEvent.clear(search)
-    await userEvent.type(search, "umb")
+    await enterText(userEvent, search, "umb")
     await userEvent.click(screen.getByRole("option", { name: "Umbrella" }))
     await expect(trigger).toHaveTextContent("Umbrella")
   },
@@ -217,8 +221,10 @@ export const WithTrigger = meta.story({
 
 /** Opened from a command: the list ticks each pick and stays open for the next. */
 export const FromButton = meta.story({
+  parameters: OPEN_LIST_PARAMETERS,
   render: args => (
     <Combobox
+      defaultOpen
       multiple
       items={args.items}
       defaultValue={SITES.slice(0, 1)}
@@ -239,8 +245,7 @@ export const FromButton = meta.story({
       </ComboboxContent>
     </Combobox>
   ),
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Add sites" }))
+  play: async ({ userEvent }) => {
     await expectList()
     await userEvent.click(screen.getByRole("option", { name: "Hooli" }))
     await expect(screen.getByRole("option", { name: "Hooli" })).toHaveAttribute(

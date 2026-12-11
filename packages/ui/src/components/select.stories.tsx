@@ -1,5 +1,4 @@
 import { expect, fn, screen, waitFor } from "storybook/test"
-import { withTooltips } from "../../.storybook/decorators"
 import { drawSiteIcon, SITES } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { Favicon } from "./favicon"
@@ -23,8 +22,8 @@ const PLAN_ITEMS = Object.entries(PLANS).map(([value, label]) => (
 ))
 
 /**
- * The list renders in a portal and opens from its trigger, so a story that shows it opens it in
- * `play` and queries it through `screen`.
+ * A story that shows the list opens it with the page, through `defaultOpen`, in a docs frame of
+ * its own. The list renders in a portal: query it through `screen`.
  */
 const meta = preview.meta({
   component: Select<string>,
@@ -39,7 +38,6 @@ const meta = preview.meta({
   },
   args: { items: PLANS, defaultValue: "pro", onValueChange: fn() },
   decorators: [
-    withTooltips,
     // A field fills its container, so each story gives it the width of a form column.
     Story => (
       <div className="w-56">
@@ -63,11 +61,17 @@ async function expectList() {
   await waitFor(() => expect(list).toBeVisible())
 }
 
-export const Default = meta.story({
+/** An open list covers the docs page, so a story that opens one renders in its own frame. */
+const OPEN_LIST_PARAMETERS = { docs: { story: { inline: false, iframeHeight: "280px" } } }
+
+export const Default = meta.story()
+
+/** The list open, with the current plan checked. Picking a plan closes it and shows the pick. */
+export const Open = meta.story({
+  args: { defaultOpen: true },
+  parameters: OPEN_LIST_PARAMETERS,
   play: async ({ args, canvas, userEvent }) => {
     const trigger = canvas.getByRole("combobox", { name: "Plan" })
-    await expect(trigger).toHaveTextContent("Pro")
-    await userEvent.click(trigger)
     await expectList()
     await userEvent.click(screen.getByRole("option", { name: "Team" }))
     await expect(args.onValueChange).toHaveBeenCalledWith("team", expect.anything())
@@ -92,7 +96,9 @@ export const Grouped = meta.story({
   args: {
     items: Object.fromEntries(SITES.map(site => [site.id, site.name])),
     defaultValue: "site_2",
+    defaultOpen: true,
   },
+  parameters: OPEN_LIST_PARAMETERS,
   render: args => (
     <Select {...args}>
       <SelectTrigger aria-label="Site">
@@ -128,8 +134,7 @@ export const Grouped = meta.story({
       </SelectContent>
     </Select>
   ),
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("combobox", { name: "Site" }))
+  play: async () => {
     await expectList()
     await expect(screen.getByRole("option", { name: "Vandelay" })).toHaveAttribute(
       "aria-disabled",

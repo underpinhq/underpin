@@ -1,5 +1,4 @@
 import { expect, fn, type MockInstance, spyOn } from "storybook/test"
-import { withTooltips } from "../../.storybook/decorators"
 import preview from "../../.storybook/preview"
 import { CopyInput } from "./copy-input"
 
@@ -14,7 +13,6 @@ const meta = preview.meta({
     onCopied: fn(),
   },
   decorators: [
-    withTooltips,
     // A field fills its container, so each story gives it the width of a form column.
     Story => (
       <div className="w-80">

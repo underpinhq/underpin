@@ -1,5 +1,5 @@
 import { expect } from "storybook/test"
-import { expectTooltip, withTooltips } from "../../.storybook/decorators"
+import { expectTooltip } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { ChevronLeftIcon, ChevronRightIcon } from "../lib/icons"
 import { Button } from "./button"
@@ -9,7 +9,6 @@ import { DisabledReason } from "./disabled-reason"
 const meta = preview.meta({
   component: ButtonGroup,
   args: { "aria-label": "Period" },
-  decorators: [withTooltips],
 })
 
 export const Default = meta.story({

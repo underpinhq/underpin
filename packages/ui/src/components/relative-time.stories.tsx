@@ -1,5 +1,5 @@
 import { expect } from "storybook/test"
-import { expectTooltip, withTooltips } from "../../.storybook/decorators"
+import { expectTooltip } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { RelativeTime } from "./relative-time"
 
@@ -10,7 +10,6 @@ import { RelativeTime } from "./relative-time"
 const meta = preview.meta({
   component: RelativeTime,
   args: { date: "2026-03-03T09:00:00Z", locale: "en-US", timeZone: "UTC" },
-  decorators: [withTooltips],
   render: args => (
     <span className="text-sm text-ink-secondary">
       <RelativeTime {...args} />

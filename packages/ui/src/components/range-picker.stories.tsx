@@ -1,5 +1,6 @@
 import { expect, fn, screen, waitFor } from "storybook/test"
-import { expectTooltip, useStoryValue, withTooltips } from "../../.storybook/decorators"
+import { useStoryValue } from "../../.storybook/decorators"
+import { expectTooltip } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { MenuCheckboxItem, MenuSeparator } from "./menu"
 import { RangePicker, type RangePickerPreset } from "./range-picker"
@@ -26,7 +27,6 @@ const PRESETS: RangePickerPreset<Range>[][] = [
 const meta = preview.meta({
   component: RangePicker<Range>,
   args: { value: "7d", presets: PRESETS, onChange: fn() },
-  decorators: [withTooltips],
   // The picker is controlled, so the story holds its value and still reports each change.
   render: function Render(args) {
     const [value, setValue] = useStoryValue(args.value)

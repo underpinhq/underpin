@@ -1,5 +1,5 @@
-import { expectTooltip, withTooltips } from "../../.storybook/decorators"
 import { formatNumber, formatPercent } from "../../.storybook/fixtures"
+import { expectTooltip } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { SettingsIcon } from "../lib/icons"
 import { Button } from "./button"
@@ -7,8 +7,8 @@ import { Kbd } from "./kbd"
 import { Tooltip, TooltipFigures, TooltipPanel } from "./tooltip"
 
 /**
- * Every tooltip shares one popup, which the app's `TooltipProvider` mounts. Each story wraps
- * itself in one, and its `play` opens it by hover or focus.
+ * Every tooltip shares one popup, which the app's `TooltipProvider` mounts, as the preview does
+ * for every story. Each `play` opens it by hover or focus.
  */
 const meta = preview.meta({
   component: Tooltip,
@@ -17,7 +17,6 @@ const meta = preview.meta({
     tooltip: "Settings",
     children: <Button variant="secondary" prefix={<SettingsIcon />} aria-label="Site settings" />,
   },
-  decorators: [withTooltips],
 })
 
 export const Default = meta.story({

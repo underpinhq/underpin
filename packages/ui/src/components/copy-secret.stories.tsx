@@ -1,6 +1,6 @@
 import { useState } from "react"
-import { expect, fn, type MockInstance, screen, spyOn, waitFor } from "storybook/test"
-import { withTooltips } from "../../.storybook/decorators"
+import { expect, fn, type MockInstance, screen, spyOn } from "storybook/test"
+import { expectOpen } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { Button } from "./button"
 import { CopySecret, type CopySecretProps } from "./copy-secret"
@@ -19,8 +19,8 @@ import { Label } from "./label"
 let writeText: MockInstance<Clipboard["writeText"]>
 
 /**
- * A dialog's body and footer, so each story opens it inside a dialog. The popup renders in a
- * portal: query it through `screen`.
+ * A dialog's body and footer, so each story shows it inside a dialog that opens with the page,
+ * beside the trigger that would open it. The popup renders in a portal: query it through `screen`.
  */
 const meta = preview.meta({
   component: CopySecret,
@@ -31,22 +31,19 @@ const meta = preview.meta({
     value: "uk_live_8c41f0a9d2e74b6f",
     onCopied: fn(),
   },
-  decorators: [withTooltips],
+  parameters: {
+    // A story that opens with the page covers the docs page, so each renders in its own frame.
+    docs: { story: { inline: false, iframeHeight: "420px" } },
+  },
   beforeEach() {
     writeText = spyOn(navigator.clipboard, "writeText").mockResolvedValue()
     return () => writeText.mockRestore()
   },
 })
 
-/** Waits for the dialog named `name` to finish its entry animation, which starts transparent. */
-async function expectOpen(name: string) {
-  const dialog = await screen.findByRole("dialog", { name })
-  await waitFor(() => expect(dialog).toBeVisible())
-}
-
 function renderInDialog(args: CopySecretProps) {
   return (
-    <Dialog>
+    <Dialog defaultOpen>
       <DialogTrigger render={<Button variant="secondary" />}>Show key</DialogTrigger>
       <DialogContent>
         <CopySecret {...args} />
@@ -57,9 +54,8 @@ function renderInDialog(args: CopySecretProps) {
 
 export const Default = meta.story({
   render: renderInDialog,
-  play: async ({ args, canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Show key" }))
-    await expectOpen("Your new API key")
+  play: async ({ args, userEvent }) => {
+    await expectOpen("dialog", "Your new API key")
     await userEvent.click(screen.getByRole("button", { name: "Copy to clipboard" }))
     await expect(args.onCopied).toHaveBeenCalledOnce()
   },
@@ -76,9 +72,9 @@ export const WithDetails = meta.story({
     ),
   },
   render: renderInDialog,
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Show key" }))
-    await expectOpen("Your new API key")
+  play: async () => {
+    const dialog = await expectOpen("dialog", "Your new API key")
+    await expect(dialog).toHaveTextContent("Authorization")
   },
 })
 
@@ -86,7 +82,7 @@ function CreateKeyDialog(props: Omit<CopySecretProps, "replacing">) {
   const [created, setCreated] = useState(false)
 
   return (
-    <Dialog onOpenChange={open => !open && setCreated(false)}>
+    <Dialog defaultOpen onOpenChange={open => !open && setCreated(false)}>
       <DialogTrigger render={<Button />}>New API key</DialogTrigger>
       <DialogContent>
         {created ? (
@@ -113,11 +109,10 @@ function CreateKeyDialog(props: Omit<CopySecretProps, "replacing">) {
 /** The secret replaces a form inside a dialog that is already open, and fades in. */
 export const Replacing = meta.story({
   render: args => <CreateKeyDialog {...args} />,
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "New API key" }))
-    await expectOpen("New API key")
+  play: async ({ userEvent }) => {
+    await expectOpen("dialog", "New API key")
     await userEvent.click(screen.getByRole("button", { name: "Create key" }))
-    await expectOpen("Your new API key")
+    await expectOpen("dialog", "Your new API key")
     await expect(screen.getByRole("textbox", { name: "API key" })).toHaveValue(
       "uk_live_8c41f0a9d2e74b6f",
     )

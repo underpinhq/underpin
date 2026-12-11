@@ -1,4 +1,4 @@
-import { expectTooltip, withTooltips } from "../../.storybook/decorators"
+import { expectTooltip } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { ZonedTime } from "./zoned-time"
 
@@ -9,7 +9,6 @@ import { ZonedTime } from "./zoned-time"
 const meta = preview.meta({
   component: ZonedTime,
   args: { date: "2026-03-03T08:11:49Z", timeZone: "America/New_York", locale: "en-US" },
-  decorators: [withTooltips],
   render: args => (
     <span className="text-sm text-ink-secondary">
       <ZonedTime {...args} />

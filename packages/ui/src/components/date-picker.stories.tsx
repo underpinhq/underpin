@@ -1,5 +1,6 @@
 import { expect, fn, screen, waitFor } from "storybook/test"
-import { expectTooltip, useStoryValue, withTooltips } from "../../.storybook/decorators"
+import { useStoryValue } from "../../.storybook/decorators"
+import { expectTooltip } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { dateFormat } from "../lib/intl"
 import { DatePicker } from "./date-picker"
@@ -21,7 +22,6 @@ const meta = preview.meta({
   subcomponents: { DatePickerTrigger },
   args: { value: "", onChange: fn(), formatDay, "aria-label": "Launch date" },
   decorators: [
-    withTooltips,
     // A field fills its container, so each story gives it the width of a form column.
     Story => (
       <div className="w-56">

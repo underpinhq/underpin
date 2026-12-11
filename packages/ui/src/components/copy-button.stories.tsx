@@ -1,5 +1,5 @@
 import { expect, fn, type MockInstance, spyOn } from "storybook/test"
-import { expectTooltip, withTooltips } from "../../.storybook/decorators"
+import { expectTooltip } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { CopyButton } from "./copy-button"
 
@@ -12,7 +12,6 @@ let writeText: MockInstance<Clipboard["writeText"]>
 const meta = preview.meta({
   component: CopyButton,
   args: { value: "pk_live_4f9a2c81", onCopy: fn(), onCopyError: fn() },
-  decorators: [withTooltips],
   beforeEach() {
     writeText = spyOn(navigator.clipboard, "writeText").mockResolvedValue()
     return () => writeText.mockRestore()

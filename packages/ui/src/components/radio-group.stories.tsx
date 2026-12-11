@@ -1,5 +1,5 @@
 import { expect, fn } from "storybook/test"
-import { expectTooltip, withTooltips } from "../../.storybook/decorators"
+import { expectTooltip } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { Badge } from "./badge"
 import { Radio, RadioCard, RadioGroup } from "./radio-group"
@@ -14,7 +14,6 @@ const meta = preview.meta({
   component: RadioGroup,
   subcomponents: { Radio, RadioCard },
   args: { defaultValue: "daily", onValueChange: fn(), "aria-label": "Report frequency" },
-  decorators: [withTooltips],
   render: args => (
     <RadioGroup {...args}>
       {FREQUENCIES.map(({ value, label }) => (

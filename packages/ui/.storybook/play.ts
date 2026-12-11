@@ -23,3 +23,14 @@ export async function enterText(
   field.focus()
   await userEvent.paste(text)
 }
+
+/**
+ * Waits for the shared tooltip to show `text` and finish its entry animation. A control with a
+ * disabled reason also holds the reason in a hidden element, which this skips.
+ */
+export async function expectTooltip(text: string | RegExp) {
+  await waitFor(() => {
+    const shown = screen.getAllByText(text).filter(element => !element.closest("[hidden]"))
+    return expect(shown.at(-1)).toBeVisible()
+  })
+}
