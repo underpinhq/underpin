@@ -191,13 +191,14 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Markdown files and tests never change what a package does, so a pull request that only
-      # touches those in packages/ needs no changeset.
+      # Markdown files, tests, stories and the Storybook config never change what a package
+      # does, so a pull request that only touches those in packages/ needs no changeset.
       - name: Find shipped changes
         id: shipped
         run: |
           files=$(git diff --name-only origin/main...HEAD -- packages \
-            ':(exclude,glob)**/*.md' ':(exclude,glob)**/*.test.ts' ':(exclude,glob)**/*.test.tsx')
+            ':(exclude,glob)**/*.md' ':(exclude,glob)**/*.test.ts' ':(exclude,glob)**/*.test.tsx' \
+            ':(exclude,glob)**/*.stories.tsx' ':(exclude,glob)packages/*/.storybook/**')
           if [ -n "$files" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
