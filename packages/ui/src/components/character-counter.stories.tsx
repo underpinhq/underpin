@@ -48,7 +48,7 @@ function MetaTitleField() {
   )
 }
 
-/** At the end of the label line of the field it describes. Crossing into the warning tone is announced. */
+/** On the label line of the field it describes. Crossing into the warning tone is announced. */
 export const WithField = meta.story({
   render: () => <MetaTitleField />,
   play: async ({ canvas, userEvent }) => {
