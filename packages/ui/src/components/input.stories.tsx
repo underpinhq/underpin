@@ -38,11 +38,11 @@ export const Sizes = meta.story({
 })
 
 export const TextPrefix = meta.story({
-  args: { prefix: "underpin.dev/blog/", placeholder: "post-slug", "aria-label": "Slug" },
+  args: { prefix: "underpin.test/blog/", placeholder: "post-slug", "aria-label": "Slug" },
 })
 
 export const IconPrefix = meta.story({
-  args: { prefix: <MailIcon />, placeholder: "you@acme.com", "aria-label": "Email" },
+  args: { prefix: <MailIcon />, placeholder: "you@acme.test", "aria-label": "Email" },
 })
 
 export const WithLabel = meta.story({
@@ -79,10 +79,10 @@ export const PrefixSizes = meta.story({
   render: args => (
     <div className="flex flex-col gap-2">
       {(["sm", "md", "lg"] as const).map(size => (
-        <Input key={size} {...args} size={size} prefix="https://" placeholder="acme.com" />
+        <Input key={size} {...args} size={size} prefix="https://" placeholder="acme.test" />
       ))}
       {(["sm", "md", "lg"] as const).map(size => (
-        <Input key={size} {...args} size={size} prefix={<MailIcon />} placeholder="you@acme.com" />
+        <Input key={size} {...args} size={size} prefix={<MailIcon />} placeholder="you@acme.test" />
       ))}
     </div>
   ),

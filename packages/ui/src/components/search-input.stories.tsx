@@ -1,5 +1,5 @@
-import { useState } from "react"
 import { expect, fn, waitFor } from "storybook/test"
+import { useStoryValue } from "../../.storybook/decorators"
 import preview from "../../.storybook/preview"
 import { SearchInput } from "./search-input"
 
@@ -20,8 +20,8 @@ const meta = preview.meta({
     ),
   ],
   // The field is controlled, so the story holds its value and still reports each change.
-  render: function Render({ value: initial, onValueChange, ...args }) {
-    const [value, setValue] = useState(initial)
+  render: function Render(args) {
+    const [value, setValue] = useStoryValue(args.value)
 
     return (
       <SearchInput
@@ -29,7 +29,7 @@ const meta = preview.meta({
         value={value}
         onValueChange={next => {
           setValue(next)
-          onValueChange(next)
+          args.onValueChange(next)
         }}
       />
     )

@@ -6,7 +6,6 @@ const TONES = ["neutral", "brand", "success", "warning", "danger"] as const
 
 const meta = preview.meta({
   component: Ping,
-  args: { tone: "success" },
 })
 
 export const Default = meta.story()
@@ -32,11 +31,11 @@ export const Sizes = meta.story({
 })
 
 /** A status that is live right now. */
-export const Animated = meta.story({ args: { animate: true, size: "lg" } })
+export const Animated = meta.story({ args: { tone: "success", animate: true, size: "lg" } })
 
 /** An outline in the surface colour, for a dot laid over another element. */
 export const Outline = meta.story({
-  args: { outline: true, size: "lg", className: "absolute -top-0.5 -right-0.5" },
+  args: { tone: "success", outline: true, size: "lg", className: "absolute -top-0.5 -right-0.5" },
   render: args => (
     <span className="relative flex size-8 items-center justify-center rounded-md bg-fill text-xs font-medium">
       AC
@@ -47,7 +46,7 @@ export const Outline = meta.story({
 
 /** Named for a screen reader, when no text beside it states the status. */
 export const Labelled = meta.story({
-  args: { label: "Online" },
+  args: { tone: "success", label: "Online" },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("img", { name: "Online" })).toBeInTheDocument()
   },

@@ -19,7 +19,7 @@ const meta = preview.meta({
     <RadioGroup {...args}>
       {FREQUENCIES.map(({ value, label }) => (
         <label key={value} className="flex items-center gap-2 text-sm text-ink">
-          <Radio value={value} />
+          <Radio value={value} aria-invalid={args["aria-invalid"]} />
           {label}
         </label>
       ))}
@@ -35,6 +35,8 @@ export const Default = meta.story({
     await expect(args.onValueChange).toHaveBeenCalledWith("weekly", expect.anything())
   },
 })
+
+export const Invalid = meta.story({ args: { "aria-invalid": true } })
 
 export const Disabled = meta.story({
   args: { disabled: true },

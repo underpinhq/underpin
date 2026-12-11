@@ -1,6 +1,7 @@
 import { useId } from "react"
 import { expect, fn } from "storybook/test"
 import preview from "../../.storybook/preview"
+import { cn } from "../lib/variants"
 import { Checkbox } from "./checkbox"
 
 const meta = preview.meta({
@@ -12,7 +13,8 @@ const meta = preview.meta({
     return (
       <div className="flex items-center gap-2">
         <Checkbox {...args} aria-labelledby={id} />
-        <span id={id} className="text-sm text-ink">
+        {/* The control dims itself and leaves its label alone, so a product dims the label. */}
+        <span id={id} className={cn("text-sm text-ink", args.disabled && "opacity-50")}>
           Email me a weekly report
         </span>
       </div>
@@ -38,6 +40,8 @@ export const Indeterminate = meta.story({
     await expect(canvas.getByRole("checkbox")).toHaveAttribute("aria-checked", "mixed")
   },
 })
+
+export const Invalid = meta.story({ args: { "aria-invalid": true } })
 
 export const Disabled = meta.story({
   args: { disabled: true },

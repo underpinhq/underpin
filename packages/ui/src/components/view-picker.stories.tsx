@@ -1,5 +1,5 @@
-import { useState } from "react"
 import { expect, fn } from "storybook/test"
+import { useStoryValue } from "../../.storybook/decorators"
 import preview from "../../.storybook/preview"
 import { ViewPicker } from "./view-picker"
 
@@ -20,9 +20,9 @@ const meta = preview.meta({
     onChange: fn(),
     "aria-label": "View",
   },
-  // The route owns the view, so the story holds it and still reports what the URL would get.
-  render: function Render({ value: initial, onChange, ...args }) {
-    const [value, setValue] = useState(initial)
+  // The picker is controlled, so the story holds its value and still reports each change.
+  render: function Render(args) {
+    const [value, setValue] = useStoryValue(args.value)
 
     return (
       <ViewPicker
@@ -30,7 +30,7 @@ const meta = preview.meta({
         value={value}
         onChange={next => {
           setValue(next ?? args.defaultValue)
-          onChange(next)
+          args.onChange(next)
         }}
       />
     )

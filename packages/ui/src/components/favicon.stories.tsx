@@ -10,7 +10,7 @@ const ICON = drawImage("A", "darkorange")
 
 const meta = preview.meta({
   component: Favicon,
-  args: { src: ICON, name: "acme.com", label: "acme.com" },
+  args: { src: ICON, name: "acme.test", label: "acme.test" },
 })
 
 export const Default = meta.story()
@@ -29,7 +29,7 @@ export const Sizes = meta.story({ render: renderSizes })
 
 /** No icon: the first letter of the name, past a leading `www.`. */
 export const Letter = meta.story({
-  args: { src: undefined, name: "www.github.com" },
+  args: { src: undefined, name: "www.globex.test" },
   render: renderSizes,
 })
 

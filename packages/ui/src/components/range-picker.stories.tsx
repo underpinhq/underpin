@@ -1,6 +1,5 @@
-import { useState } from "react"
 import { expect, fn, screen, waitFor } from "storybook/test"
-import { expectTooltip, withTooltips } from "../../.storybook/decorators"
+import { expectTooltip, useStoryValue, withTooltips } from "../../.storybook/decorators"
 import preview from "../../.storybook/preview"
 import { MenuCheckboxItem, MenuSeparator } from "./menu"
 import { RangePicker, type RangePickerPreset } from "./range-picker"
@@ -28,9 +27,9 @@ const meta = preview.meta({
   component: RangePicker<Range>,
   args: { value: "7d", presets: PRESETS, onChange: fn() },
   decorators: [withTooltips],
-  // The route owns the range, so the story holds it and still reports each change.
-  render: function Render({ value: initial, onChange, ...args }) {
-    const [value, setValue] = useState(initial)
+  // The picker is controlled, so the story holds its value and still reports each change.
+  render: function Render(args) {
+    const [value, setValue] = useStoryValue(args.value)
 
     return (
       <RangePicker
@@ -38,7 +37,7 @@ const meta = preview.meta({
         value={value}
         onChange={next => {
           setValue(next)
-          onChange(next)
+          args.onChange(next)
         }}
       />
     )

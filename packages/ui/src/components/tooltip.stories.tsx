@@ -1,7 +1,7 @@
 import { expectTooltip, withTooltips } from "../../.storybook/decorators"
 import { formatNumber, formatPercent } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
-import { InfoIcon, SettingsIcon } from "../lib/icons"
+import { SettingsIcon } from "../lib/icons"
 import { Button } from "./button"
 import { Kbd } from "./kbd"
 import { Tooltip, TooltipFigures, TooltipPanel } from "./tooltip"
@@ -15,14 +15,14 @@ const meta = preview.meta({
   subcomponents: { TooltipFigures, TooltipPanel },
   args: {
     tooltip: "Settings",
-    children: <Button variant="secondary" prefix={<SettingsIcon />} aria-label="Settings" />,
+    children: <Button variant="secondary" prefix={<SettingsIcon />} aria-label="Site settings" />,
   },
   decorators: [withTooltips],
 })
 
 export const Default = meta.story({
   play: async ({ canvas, userEvent }) => {
-    await userEvent.hover(canvas.getByRole("button", { name: "Settings" }))
+    await userEvent.hover(canvas.getByRole("button", { name: "Site settings" }))
     await expectTooltip("Settings")
   },
 })
@@ -32,14 +32,13 @@ export const OnFocus = meta.story({
   args: {
     tooltip: (
       <>
-        Search <Kbd keys="/" />
+        Settings <Kbd keys="mod+," />
       </>
     ),
-    children: <Button variant="secondary">Search</Button>,
   },
   play: async ({ userEvent }) => {
     await userEvent.tab()
-    await expectTooltip("Search")
+    await expectTooltip("Settings")
   },
 })
 
@@ -47,24 +46,19 @@ export const OnFocus = meta.story({
 export const LongText = meta.story({
   args: {
     tooltip:
-      "Visitors are counted once per day per site, so a person who comes back tomorrow counts again.",
-    children: (
-      <button type="button" aria-label="How visitors are counted" className="text-ink-muted">
-        <InfoIcon className="size-4" />
-      </button>
-    ),
+      "Settings for this site only. Your account, billing and team live under your avatar, top right.",
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.hover(canvas.getByRole("button", { name: "How visitors are counted" }))
-    await expectTooltip(/Visitors are counted/)
+    await userEvent.hover(canvas.getByRole("button", { name: "Site settings" }))
+    await expectTooltip(/Settings for this site only/)
   },
 })
 
 export const Sides = meta.story({
-  render: () => (
+  render: args => (
     <div className="grid grid-cols-2 gap-3">
       {(["top", "right", "bottom", "left"] as const).map(side => (
-        <Tooltip key={side} tooltip={`On the ${side}`} side={side}>
+        <Tooltip key={side} {...args} side={side}>
           <Button variant="secondary">{side}</Button>
         </Tooltip>
       ))}
@@ -72,7 +66,7 @@ export const Sides = meta.story({
   ),
   play: async ({ canvas, userEvent }) => {
     await userEvent.hover(canvas.getByRole("button", { name: "left" }))
-    await expectTooltip("On the left")
+    await expectTooltip("Settings")
   },
 })
 
@@ -101,13 +95,14 @@ export const Rich = meta.story({
 
 /** No tooltip, no trigger: the child renders as it is. */
 export const Empty = meta.story({
-  args: { tooltip: undefined, children: <Button variant="secondary">Settings</Button> },
+  args: { tooltip: undefined },
 })
 
 /** The panel alone, for a surface something else positions, such as a chart's hover card. */
 export const Panel = meta.story({
-  render: () => (
-    <TooltipPanel variant="rich">
+  args: { variant: "rich" },
+  render: args => (
+    <TooltipPanel variant={args.variant}>
       <TooltipFigures
         title="March 3"
         figures={[

@@ -34,21 +34,21 @@ function MetaTitleField() {
 
   return (
     <div className="flex w-96 flex-col gap-2">
-      <Label htmlFor="meta-title">Meta title</Label>
+      <div className="flex items-center justify-between gap-4">
+        <Label htmlFor="meta-title">Meta title</Label>
+        <CharacterCounter id="meta-title-count" value={value} limit={60} format={formatNumber} />
+      </div>
       <Input
         id="meta-title"
         value={value}
         aria-describedby="meta-title-count"
         onChange={event => setValue(event.target.value)}
       />
-      <div className="flex justify-end">
-        <CharacterCounter id="meta-title-count" value={value} limit={60} format={formatNumber} />
-      </div>
     </div>
   )
 }
 
-/** Beside a field it describes. Crossing into the warning tone is announced. */
+/** At the end of the label line of the field it describes. Crossing into the warning tone is announced. */
 export const WithField = meta.story({
   render: () => <MetaTitleField />,
   play: async ({ canvas, userEvent }) => {

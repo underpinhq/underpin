@@ -47,16 +47,7 @@ export const Sizes = meta.story({
 })
 
 /** A site, workspace or brand is a rounded square, with a hairline edge. */
-export const Square = meta.story({
-  args: { name: "Northwind", shape: "square", src: LOGO },
-  render: args => (
-    <div className="flex items-center gap-3">
-      {SIZES.map(size => (
-        <Avatar key={size} {...args} size={size} />
-      ))}
-    </div>
-  ),
-})
+export const Square = Sizes.extend({ args: { name: "Northwind", shape: "square", src: LOGO } })
 
 /** Padding around a logo drawn on transparency, from `lg` up. */
 export const Inset = meta.story({

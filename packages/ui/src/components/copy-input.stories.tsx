@@ -9,7 +9,7 @@ let writeText: MockInstance<Clipboard["writeText"]>
 const meta = preview.meta({
   component: CopyInput,
   args: {
-    value: "acme.com/share/9f2c41?ref=dashboard",
+    value: "acme.test/share/9f2c41?ref=dashboard",
     "aria-label": "Share link",
     onCopied: fn(),
   },
@@ -39,11 +39,11 @@ export const Default = meta.story({
 
 /** The field shows a shorter form, and the button still copies the whole value. */
 export const ShortDisplay = meta.story({
-  args: { display: "acme.com/share/9f2c41" },
+  args: { display: "acme.test/share/9f2c41" },
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getByRole("textbox")).toHaveValue("acme.com/share/9f2c41")
+    await expect(canvas.getByRole("textbox")).toHaveValue("acme.test/share/9f2c41")
     await userEvent.click(canvas.getByRole("button", { name: "Copy to clipboard" }))
-    await expect(writeText).toHaveBeenCalledWith("acme.com/share/9f2c41?ref=dashboard")
+    await expect(writeText).toHaveBeenCalledWith("acme.test/share/9f2c41?ref=dashboard")
   },
 })
 

@@ -71,7 +71,7 @@ export const WithDetails = meta.story({
     children: (
       <p className="text-copy text-ink-secondary">
         Send it in the <code className="font-mono text-xs">Authorization</code> header to
-        api.acme.com.
+        api.acme.test.
       </p>
     ),
   },

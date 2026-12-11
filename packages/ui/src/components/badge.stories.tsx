@@ -15,9 +15,7 @@ export const Tones = meta.story({
   render: args => (
     <div className="flex items-center gap-2">
       {TONES.map(tone => (
-        <Badge key={tone} {...args} tone={tone}>
-          {tone}
-        </Badge>
+        <Badge key={tone} {...args} tone={tone} />
       ))}
     </div>
   ),
@@ -38,21 +36,7 @@ export const Sizes = meta.story({
 })
 
 /** A record's status: an outline badge led by a dot in its tone. */
-export const WithDot = meta.story({
-  render: () => (
-    <div className="flex items-center gap-2">
-      <Badge variant="outline" tone="success" dot>
-        Published
-      </Badge>
-      <Badge variant="outline" tone="warning" dot>
-        Scheduled
-      </Badge>
-      <Badge variant="outline" dot>
-        Draft
-      </Badge>
-    </div>
-  ),
-})
+export const WithDot = Tones.extend({ args: { variant: "outline", dot: true } })
 
 /** A status that is live right now. */
 export const Pulse = meta.story({

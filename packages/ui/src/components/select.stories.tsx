@@ -16,6 +16,12 @@ import {
 
 const PLANS = { free: "Free", pro: "Pro", team: "Team" }
 
+const PLAN_ITEMS = Object.entries(PLANS).map(([value, label]) => (
+  <SelectItem key={value} value={value}>
+    {label}
+  </SelectItem>
+))
+
 /**
  * The list renders in a portal and opens from its trigger, so a story that shows it opens it in
  * `play` and queries it through `screen`.
@@ -46,11 +52,7 @@ const meta = preview.meta({
       <SelectTrigger aria-label="Plan">
         <SelectValue />
       </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="free">Free</SelectItem>
-        <SelectItem value="pro">Pro</SelectItem>
-        <SelectItem value="team">Team</SelectItem>
-      </SelectContent>
+      <SelectContent>{PLAN_ITEMS}</SelectContent>
     </Select>
   ),
 })
@@ -80,11 +82,7 @@ export const Placeholder = meta.story({
       <SelectTrigger aria-label="Plan">
         <SelectValue placeholder="Choose a plan" />
       </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="free">Free</SelectItem>
-        <SelectItem value="pro">Pro</SelectItem>
-        <SelectItem value="team">Team</SelectItem>
-      </SelectContent>
+      <SelectContent>{PLAN_ITEMS}</SelectContent>
     </Select>
   ),
 })
@@ -148,14 +146,21 @@ export const Sizes = meta.story({
           <SelectTrigger size={size} aria-label={`Plan, ${size}`}>
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="free">Free</SelectItem>
-            <SelectItem value="pro">Pro</SelectItem>
-            <SelectItem value="team">Team</SelectItem>
-          </SelectContent>
+          <SelectContent>{PLAN_ITEMS}</SelectContent>
         </Select>
       ))}
     </div>
+  ),
+})
+
+export const Invalid = meta.story({
+  render: args => (
+    <Select {...args}>
+      <SelectTrigger aria-label="Plan" aria-invalid>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>{PLAN_ITEMS}</SelectContent>
+    </Select>
   ),
 })
 

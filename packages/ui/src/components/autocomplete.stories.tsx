@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react"
 import { expect, fn, screen, waitFor } from "storybook/test"
 import preview from "../../.storybook/preview"
 import {
@@ -10,6 +11,28 @@ import {
 } from "./autocomplete"
 
 const PATHS = ["/", "/pricing", "/blog", "/blog/launch-week", "/docs", "/docs/install", "/about"]
+
+/** The goal page field: the input, then the suggestions in a popup. `input` goes to the input. */
+function renderField(
+  args: ComponentProps<typeof Autocomplete>,
+  input?: ComponentProps<typeof AutocompleteInput>,
+) {
+  return (
+    <Autocomplete {...args}>
+      <AutocompleteInput placeholder="/pricing" aria-label="Goal page" {...input} />
+      <AutocompleteContent>
+        <AutocompleteEmpty>No pages match.</AutocompleteEmpty>
+        <AutocompleteList>
+          {(path: string) => (
+            <AutocompleteItem key={path} value={path}>
+              {path}
+            </AutocompleteItem>
+          )}
+        </AutocompleteList>
+      </AutocompleteContent>
+    </Autocomplete>
+  )
+}
 
 /**
  * The value is whatever the reader types; the list only suggests. The popup renders in a portal:
@@ -33,21 +56,7 @@ const meta = preview.meta({
       </div>
     ),
   ],
-  render: args => (
-    <Autocomplete {...args}>
-      <AutocompleteInput placeholder="/pricing" aria-label="Goal page" />
-      <AutocompleteContent>
-        <AutocompleteEmpty>No pages match.</AutocompleteEmpty>
-        <AutocompleteList>
-          {(path: string) => (
-            <AutocompleteItem key={path} value={path}>
-              {path}
-            </AutocompleteItem>
-          )}
-        </AutocompleteList>
-      </AutocompleteContent>
-    </Autocomplete>
-  ),
+  render: args => renderField(args),
 })
 
 /** Waits for the suggestions to finish their entry animation, which starts transparent. */
@@ -79,6 +88,11 @@ export const NoMatches = meta.story({
     await expect(await screen.findByText("No pages match.")).toBeInTheDocument()
     await expect(input).toHaveValue("/careers")
   },
+})
+
+export const Invalid = meta.story({
+  args: { defaultValue: "/pricng" },
+  render: args => renderField(args, { "aria-invalid": true }),
 })
 
 export const Disabled = meta.story({

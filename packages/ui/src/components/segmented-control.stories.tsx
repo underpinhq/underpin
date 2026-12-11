@@ -3,17 +3,32 @@ import preview from "../../.storybook/preview"
 import { ComputerIcon, MoonIcon, SunIcon } from "../lib/icons"
 import { SegmentedControl, SegmentedControlItem } from "./segmented-control"
 
+const INTERVALS = [
+  { value: "monthly", label: "Monthly" },
+  { value: "yearly", label: "Yearly" },
+  { value: "lifetime", label: "Lifetime" },
+]
+
+const THEMES = [
+  { value: "light", label: "Light", icon: <SunIcon /> },
+  { value: "dark", label: "Dark", icon: <MoonIcon /> },
+  { value: "system", label: "System", icon: <ComputerIcon /> },
+]
+
+/** The billing intervals as options, with `disabled` set on the one named. */
+function renderIntervals(disabled?: string) {
+  return INTERVALS.map(({ value, label }) => (
+    <SegmentedControlItem key={value} value={value} disabled={value === disabled}>
+      {label}
+    </SegmentedControlItem>
+  ))
+}
+
 const meta = preview.meta({
   component: SegmentedControl<string>,
   subcomponents: { SegmentedControlItem },
   args: { defaultValue: "monthly", onValueChange: fn(), "aria-label": "Billing interval" },
-  render: args => (
-    <SegmentedControl {...args}>
-      <SegmentedControlItem value="monthly">Monthly</SegmentedControlItem>
-      <SegmentedControlItem value="yearly">Yearly</SegmentedControlItem>
-      <SegmentedControlItem value="lifetime">Lifetime</SegmentedControlItem>
-    </SegmentedControl>
-  ),
+  render: args => <SegmentedControl {...args}>{renderIntervals()}</SegmentedControl>,
 })
 
 export const Default = meta.story({
@@ -33,9 +48,7 @@ export const Sizes = meta.story({
     <div className="flex flex-col items-start gap-3">
       {(["md", "sm", "xs"] as const).map(size => (
         <SegmentedControl key={size} {...args} size={size}>
-          <SegmentedControlItem value="monthly">Monthly</SegmentedControlItem>
-          <SegmentedControlItem value="yearly">Yearly</SegmentedControlItem>
-          <SegmentedControlItem value="lifetime">Lifetime</SegmentedControlItem>
+          {renderIntervals()}
         </SegmentedControl>
       ))}
     </div>
@@ -47,34 +60,20 @@ export const IconOnly = meta.story({
   args: { defaultValue: "system", "aria-label": "Theme" },
   render: args => (
     <SegmentedControl {...args}>
-      <SegmentedControlItem value="light" aria-label="Light">
-        <SunIcon />
-      </SegmentedControlItem>
-      <SegmentedControlItem value="dark" aria-label="Dark">
-        <MoonIcon />
-      </SegmentedControlItem>
-      <SegmentedControlItem value="system" aria-label="System">
-        <ComputerIcon />
-      </SegmentedControlItem>
+      {THEMES.map(({ value, label, icon }) => (
+        <SegmentedControlItem key={value} value={value} aria-label={label}>
+          {icon}
+        </SegmentedControlItem>
+      ))}
     </SegmentedControl>
   ),
 })
 
 export const DisabledOption = meta.story({
-  render: args => (
-    <SegmentedControl {...args}>
-      <SegmentedControlItem value="monthly">Monthly</SegmentedControlItem>
-      <SegmentedControlItem value="yearly">Yearly</SegmentedControlItem>
-      <SegmentedControlItem value="lifetime" disabled>
-        Lifetime
-      </SegmentedControlItem>
-    </SegmentedControl>
-  ),
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("radio", { name: "Lifetime" })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    )
+  render: args => <SegmentedControl {...args}>{renderIntervals("lifetime")}</SegmentedControl>,
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("radio", { name: "Lifetime" }))
+    await expect(args.onValueChange).not.toHaveBeenCalled()
   },
 })
 

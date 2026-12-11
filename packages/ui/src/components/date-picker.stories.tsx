@@ -1,6 +1,5 @@
-import { useState } from "react"
 import { expect, fn, screen, waitFor } from "storybook/test"
-import { expectTooltip, withTooltips } from "../../.storybook/decorators"
+import { expectTooltip, useStoryValue, withTooltips } from "../../.storybook/decorators"
 import preview from "../../.storybook/preview"
 import { dateFormat } from "../lib/intl"
 import { DatePicker } from "./date-picker"
@@ -31,8 +30,8 @@ const meta = preview.meta({
     ),
   ],
   // The picker is controlled, so the story holds its value and still reports each change.
-  render: function Render({ value: initial, onChange, ...args }) {
-    const [value, setValue] = useState(initial)
+  render: function Render(args) {
+    const [value, setValue] = useStoryValue(args.value)
 
     return (
       <DatePicker
@@ -40,7 +39,7 @@ const meta = preview.meta({
         value={value}
         onChange={next => {
           setValue(next)
-          onChange(next)
+          args.onChange(next)
         }}
       />
     )
@@ -109,17 +108,30 @@ export const DisabledReason = meta.story({
 
 /** The trigger alone, as a form shows it while the picker itself still loads. */
 export const Trigger = meta.story({
-  render: () => (
-    <DatePickerTrigger value="2026-03-20" formatDay={formatDay} aria-label="Launch date" />
+  args: { value: "2026-03-20" },
+  render: args => (
+    <DatePickerTrigger
+      value={args.value}
+      placeholder={args.placeholder}
+      formatDay={args.formatDay}
+      aria-label={args["aria-label"]}
+    />
   ),
 })
 
 export const TriggerSizes = meta.story({
-  render: () => (
+  render: args => (
     <div className="flex flex-col gap-2">
-      <DatePickerTrigger size="sm" formatDay={formatDay} aria-label="Small" />
-      <DatePickerTrigger size="md" formatDay={formatDay} aria-label="Medium" />
-      <DatePickerTrigger size="lg" formatDay={formatDay} aria-label="Large" />
+      {(["sm", "md", "lg"] as const).map(size => (
+        <DatePickerTrigger
+          key={size}
+          size={size}
+          value={args.value}
+          placeholder={args.placeholder}
+          formatDay={args.formatDay}
+          aria-label={`${args["aria-label"]}, ${size}`}
+        />
+      ))}
     </div>
   ),
 })

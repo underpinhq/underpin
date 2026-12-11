@@ -1,4 +1,5 @@
-import { useState } from "react"
+import { type ComponentProps, useState } from "react"
+import { action } from "storybook/actions"
 import { expect, fn, screen, waitFor } from "storybook/test"
 import { drawSiteIcon, SITES, type Site } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
@@ -51,6 +52,22 @@ function isSameSite(item: Site, value: Site) {
   return item.id === value.id
 }
 
+/** The site field: the input, then the list in a popup. `input` goes to the input. */
+function renderField(
+  args: ComponentProps<typeof Combobox<Site>>,
+  input?: ComponentProps<typeof ComboboxInput>,
+) {
+  return (
+    <Combobox {...args}>
+      <ComboboxInput placeholder="Find a site" aria-label="Site" {...input} />
+      <ComboboxContent>
+        <ComboboxEmpty>No sites match.</ComboboxEmpty>
+        <ComboboxList>{renderSite}</ComboboxList>
+      </ComboboxContent>
+    </Combobox>
+  )
+}
+
 function renderSite(site: Site) {
   return (
     <ComboboxItem
@@ -98,15 +115,7 @@ const meta = preview.meta({
       </div>
     ),
   ],
-  render: args => (
-    <Combobox {...args}>
-      <ComboboxInput placeholder="Find a site" aria-label="Site" />
-      <ComboboxContent>
-        <ComboboxEmpty>No sites match.</ComboboxEmpty>
-        <ComboboxList>{renderSite}</ComboboxList>
-      </ComboboxContent>
-    </Combobox>
-  ),
+  render: args => renderField(args),
 })
 
 /** Waits for the list to finish its entry animation, which starts transparent. */
@@ -138,6 +147,44 @@ export const Disabled = meta.story({
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("combobox", { name: "Site" })).toBeDisabled()
   },
+})
+
+export const Invalid = meta.story({
+  args: { defaultValue: SITES[7] },
+  render: args => renderField(args, { "aria-invalid": true }),
+})
+
+/** The field at each size, alone and holding chips. */
+export const Sizes = meta.story({
+  render: args => (
+    <div className="flex flex-col gap-2">
+      {(["sm", "md", "lg"] as const).map(size => (
+        <div key={size}>{renderField(args, { size, "aria-label": `Site, ${size}` })}</div>
+      ))}
+      {(["sm", "md", "lg"] as const).map(size => (
+        <Combobox
+          key={size}
+          multiple
+          items={args.items}
+          defaultValue={SITES.slice(0, 2)}
+          itemToStringLabel={getSiteName}
+          isItemEqualToValue={isSameSite}
+        >
+          <ComboboxChips size={size}>
+            <ComboboxValue>
+              {(sites: Site[]) =>
+                sites.map(site => <ComboboxChip key={site.id}>{site.name}</ComboboxChip>)
+              }
+            </ComboboxValue>
+            <ComboboxChipsInput aria-label={`Sites, ${size}`} />
+          </ComboboxChips>
+          <ComboboxContent>
+            <ComboboxList>{renderSite}</ComboboxList>
+          </ComboboxContent>
+        </Combobox>
+      ))}
+    </div>
+  ),
 })
 
 /** A searchable select: the trigger shows the value and the search sits in the popup. */
@@ -177,6 +224,7 @@ export const FromButton = meta.story({
       defaultValue={SITES.slice(0, 1)}
       itemToStringLabel={getSiteName}
       isItemEqualToValue={isSameSite}
+      onValueChange={action("onValueChange")}
     >
       <ComboboxTrigger
         variant="button"
@@ -202,7 +250,7 @@ export const FromButton = meta.story({
   },
 })
 
-function TagPicker() {
+function TagPicker({ onChange }: { onChange: (tags: Tag[]) => void }) {
   const [picked, setPicked] = useState<Tag[]>(TAGS.slice(0, 1))
   const [query, setQuery] = useState("")
   const create = findComboboxCreateOption(
@@ -227,6 +275,7 @@ function TagPicker() {
         const { items: tags, create: names } = splitComboboxCreateValue<Tag>(next)
         const created = names.map(name => ({ id: name.toLowerCase(), name }))
         setPicked([...tags, ...created])
+        onChange([...tags, ...created])
       }}
     >
       <ComboboxChips>
@@ -262,7 +311,7 @@ function TagPicker() {
 
 /** Several values as chips, with a row that creates a term nothing matches. */
 export const Multiple = meta.story({
-  render: () => <TagPicker />,
+  render: () => <TagPicker onChange={action("onValueChange")} />,
   play: async ({ canvas, userEvent }) => {
     // Each chip's remove button is named after it.
     function readChips() {
