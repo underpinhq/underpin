@@ -44,7 +44,7 @@ export const segmentedVariants = variants({
       // inset and no gap between options.
       segmented: {
         root: "rounded-md bg-well shadow-well",
-        indicator: "rounded-md border border-edge-strong bg-surface shadow-control",
+        indicator: "rounded-md border border-edge-strong bg-surface shadow-resting",
       },
       // The same box with nothing drawn around it: no track and no edge, the chosen option on
       // the fill. A plain row is as tall as a segmented one of its size, so its labels line
@@ -84,7 +84,7 @@ export const SEGMENTED_INDICATOR_BOX =
 
 /** A segmented row's raised key on the checked option itself, until the pill has a box to take. */
 export const SEGMENTED_UNMEASURED_KEY =
-  "[&:not([data-measured])_[data-checked]]:bg-surface [&:not([data-measured])_[data-checked]]:shadow-control [&:not([data-measured])_[data-checked]]:outline [&:not([data-measured])_[data-checked]]:-outline-offset-1 [&:not([data-measured])_[data-checked]]:outline-edge-strong"
+  "[&:not([data-measured])_[data-checked]]:bg-surface [&:not([data-measured])_[data-checked]]:shadow-resting [&:not([data-measured])_[data-checked]]:outline [&:not([data-measured])_[data-checked]]:-outline-offset-1 [&:not([data-measured])_[data-checked]]:outline-edge-strong"
 
 /** Writes the checked option's box onto the row, where the pill reads it. */
 function measure(root: HTMLElement) {

@@ -49,7 +49,7 @@ export function BulkActionBar({
         <section
           aria-label={ariaLabel}
           className={cn(
-            "fixed bottom-6 left-[calc(50%+var(--shell-inset-start,0px)/2)] rtl:left-[calc(50%-var(--shell-inset-start,0px)/2)] z-40 flex max-w-[calc(100vw-var(--shell-inset-start,0px)-2rem)] -translate-x-1/2 items-center gap-2 rounded-xl border border-edge-float bg-overlay p-1.5 shadow-popup",
+            "fixed bottom-6 left-[calc(50%+var(--shell-inset-start,0px)/2)] rtl:left-[calc(50%-var(--shell-inset-start,0px)/2)] z-40 flex max-w-[calc(100vw-var(--shell-inset-start,0px)-2rem)] -translate-x-1/2 items-center gap-2 rounded-xl border border-edge-float bg-overlay p-1.5 shadow-overlay",
             "fade-in-0 slide-in-from-bottom-2 animate-in duration-150 ease-out-expo",
             className,
           )}

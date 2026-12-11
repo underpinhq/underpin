@@ -1,5 +1,7 @@
+import { expect } from "storybook/test"
 import preview from "../preview"
 import { Shadows as ShadowsBlock } from "./blocks"
+import { TOKENS } from "./tokens"
 
 const meta = preview.meta({
   title: "Foundations/Shadows",
@@ -8,11 +10,21 @@ const meta = preview.meta({
     docs: {
       description: {
         component:
-          "The shadows from `src/tokens.json`, each built from its layers. A layer bound to a drop colour follows the theme, so switch the toolbar to dark to see them there.",
+          "Choose a shadow by how far the surface sits above the page. Switch the toolbar theme to compare light and dark.",
       },
     },
   },
 })
 
-/** Each shadow under a surface, with its layers as x, y, blur, spread and colour. */
-export const Shadows = meta.story({ render: () => <ShadowsBlock /> })
+export const Shadows = meta.story({
+  render: () => <ShadowsBlock />,
+  play: async ({ canvasElement }) => {
+    for (const token of TOKENS.shadows) {
+      const sample = canvasElement.querySelector(`[data-specimen="${token.name}"]`)
+      if (!sample) throw new Error(`No specimen for ${token.name}`)
+      const shadow = getComputedStyle(sample).boxShadow
+      await expect(shadow).not.toBe("none")
+      await expect(shadow.includes("inset")).toBe(token.layers.some(layer => layer.inset))
+    }
+  },
+})

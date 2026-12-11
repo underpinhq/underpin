@@ -230,44 +230,36 @@
   --color-media-ink: oklch(1 0 0);
 
   /*
-   * The shadow under a raised surface and inside a sunken one. Black at both themes, stronger in
-   * dark, where a drop must stay darker than the surface it falls on. `drop` is the crisp 1px
-   * contact shadow, kept light so it does not read as a second line under the border. `drop-soft`
-   * is the short second layer under a card, and a well's inner shadow. `drop-strong` is the second
-   * layer under anything that floats over the page, and `drop-ambient` its faint long third layer.
+   * Black in both themes, stronger in dark. `drop` sits just under the edge. `drop-soft` falls
+   * inside a track. `drop-strong` adds depth to raised surfaces and overlays. `drop-ambient`
+   * spreads a faint shadow around overlays and drawers.
    */
   --color-drop: light-dark(oklch(0 0 0 / 7%), oklch(0 0 0 / 50%));
   --color-drop-soft: light-dark(oklch(0 0 0 / 5%), oklch(0 0 0 / 40%));
   --color-drop-strong: light-dark(oklch(0 0 0 / 14%), oklch(0 0 0 / 50%));
   --color-drop-ambient: light-dark(oklch(0 0 0 / 8%), oklch(0 0 0 / 40%));
 
-  /*
-   * Depth only. An outline is a `border` in an edge colour, so a state that changes one never
-   * restates the other. Anything resting on the page takes the crisp 1px drop and at most one
-   * short layer, whose negative spread keeps it under the surface: no long soft blur, which reads
-   * as a glow rather than as an object resting on the page. Only what floats over the page, a
-   * popup, a dialog or a drawer, adds one faint long layer, so it separates from a busy chart or
-   * table beneath it. `control` lifts a button, a checkbox, a radio, a switch's knob or a picker's
-   * chosen option, and a press takes it away. `well` is anything sunk into its surface, and light
-   * falls from above, so its top edge is the dark one. `card` is a resting panel and `card-hover`
-   * a clickable card under the pointer. `popup` holds a menu, select or popover over the page,
-   * `tooltip` is the same idea at caption size, `modal` a dialog or bottom sheet, and `drawer` a
-   * full-height panel against a side edge. The drawer has no offset and no short layer, because
-   * along a whole screen edge a short layer reads as a hard band: it keeps the 1px drop and one
-   * faint long layer, and its hairline border is the edge.
-   */
-  --shadow-control: 0 1px 2px var(--color-drop);
-  --shadow-well: inset 0 1px 2px var(--color-drop-soft);
-  --shadow-card: 0 1px 2px var(--color-drop), 0 3px 4px -2px var(--color-drop-soft);
-  --shadow-card-hover: 0 1px 2px var(--color-drop), 0 5px 6px -3px var(--color-drop-soft);
-  --shadow-popup:
+  /* Buttons, checkboxes and cards at rest. */
+  --shadow-resting: 0 1px 2px var(--color-drop);
+  /* Clickable cards on hover and tooltips. */
+  --shadow-raised: 0 1px 2px var(--color-drop), 0 3px 6px -3px var(--color-drop-strong);
+  /* Menus, popovers, toasts, dialogs and bottom sheets. */
+  --shadow-overlay:
     0 1px 2px var(--color-drop), 0 4px 8px -4px var(--color-drop-strong),
     0 16px 24px -8px var(--color-drop-ambient);
-  --shadow-tooltip: 0 1px 2px var(--color-drop), 0 3px 6px -3px var(--color-drop-strong);
-  --shadow-modal:
-    0 1px 2px var(--color-drop), 0 6px 8px -4px var(--color-drop-strong),
-    0 24px 48px -12px var(--color-drop-ambient);
+
+  /* Switches and segmented controls cast a shadow inside the track. */
+  --shadow-well: inset 0 1px 2px var(--color-drop-soft);
+  /* Full-height side panels use a centred shadow so either edge can face the page. */
   --shadow-drawer: 0 0 2px var(--color-drop), 0 0 48px -12px var(--color-drop-ambient);
+
+  /* Keep existing utilities working while products move to the shared levels. */
+  --shadow-control: var(--shadow-resting);
+  --shadow-card: var(--shadow-resting);
+  --shadow-card-hover: var(--shadow-raised);
+  --shadow-tooltip: var(--shadow-raised);
+  --shadow-popup: var(--shadow-overlay);
+  --shadow-modal: var(--shadow-overlay);
 
   --tracking-micro: -0.0125em;
 

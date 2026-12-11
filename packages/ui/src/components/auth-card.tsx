@@ -37,7 +37,7 @@ export function AuthCard({
   footer,
 }: AuthCardProps) {
   return (
-    <Card className="w-full max-w-96 shadow-modal">
+    <Card className="w-full max-w-96 shadow-overlay">
       {/* A phone gets 40px buttons and inputs, a finger's width. */}
       <CardPanel
         size="lg"
