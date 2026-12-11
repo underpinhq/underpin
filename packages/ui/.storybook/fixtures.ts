@@ -19,9 +19,18 @@ export interface Site {
   archived?: boolean
 }
 
+/** The site a story about one site is about: a confirmation, a settings form, a snippet. */
+export const NORTHWIND: Site = {
+  id: "site_2",
+  name: "Northwind",
+  domain: "northwind.io",
+  plan: "Pro",
+  visitors: 92_874,
+}
+
 export const SITES: Site[] = [
   { id: "site_1", name: "Acme", domain: "acme.com", plan: "Team", visitors: 184_210 },
-  { id: "site_2", name: "Northwind", domain: "northwind.io", plan: "Pro", visitors: 92_874 },
+  NORTHWIND,
   { id: "site_3", name: "Globex", domain: "globex.dev", plan: "Pro", visitors: 41_502 },
   { id: "site_4", name: "Initech", domain: "initech.co", plan: "Free", visitors: 8_315 },
   { id: "site_5", name: "Umbrella", domain: "umbrella.app", plan: "Team", visitors: 63_090 },

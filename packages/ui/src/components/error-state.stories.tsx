@@ -1,7 +1,7 @@
 import { expect, fn } from "storybook/test"
 import preview from "../../.storybook/preview"
 import { ErrorState, TableErrorState } from "./error-state"
-import { Table, type TableColumn, TableBody, TableHead, TableHeader, TableRow } from "./table"
+import { Table, type TableColumn, TableBody, TableHead, TableHeader } from "./table"
 
 const COLUMNS: TableColumn[] = [{ width: "minmax(0,1fr)" }, { width: "6rem" }, { width: "8rem" }]
 
@@ -51,14 +51,15 @@ export const InTable = meta.story({
   render: args => (
     <Table columns={COLUMNS}>
       <TableHeader>
-        <TableRow>
-          <TableHead>Site</TableHead>
-          <TableHead>Plan</TableHead>
-          <TableHead align="end">Visitors</TableHead>
-        </TableRow>
+        <TableHead>Site</TableHead>
+        <TableHead>Plan</TableHead>
+        <TableHead align="end">Visitors</TableHead>
       </TableHeader>
       <TableBody>
-        <TableErrorState description="The server did not answer." onRetry={args.onRetry ?? fn()} />
+        <TableErrorState
+          description="The server did not answer."
+          onRetry={() => args.onRetry?.()}
+        />
       </TableBody>
     </Table>
   ),

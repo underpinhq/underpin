@@ -1,4 +1,5 @@
 import { expect, fn, screen, waitFor } from "storybook/test"
+import { NORTHWIND } from "../../.storybook/fixtures"
 import { expectOpen } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { SidebarIcon } from "../lib/icons"
@@ -53,7 +54,7 @@ function SiteFields() {
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="dialog-site-domain">Domain</Label>
-        <Input id="dialog-site-domain" defaultValue="northwind.io" />
+        <Input id="dialog-site-domain" defaultValue={NORTHWIND.domain} />
       </div>
     </div>
   )
@@ -142,7 +143,7 @@ export const SidePanel = meta.story({
     <Sheet {...args}>
       <SheetTrigger render={<Button variant="secondary" />}>Open details</SheetTrigger>
       <SheetContent>
-        <SheetHeader title="Northwind" description="northwind.io" />
+        <SheetHeader title={NORTHWIND.name} description={NORTHWIND.domain} />
         <SheetBody>
           <SiteFields />
         </SheetBody>
@@ -178,7 +179,7 @@ export const Centered = meta.story({
           <DialogHeader title="Invite a teammate" description="They get an email with a link." />
           <div className="flex flex-col gap-2">
             <Label htmlFor="dialog-invite-email">Email</Label>
-            <Input id="dialog-invite-email" type="email" placeholder="ada@northwind.io" />
+            <Input id="dialog-invite-email" type="email" placeholder={`ada@${NORTHWIND.domain}`} />
           </div>
         </DialogBody>
         <DialogFooter>
@@ -235,9 +236,10 @@ export const Nested = meta.story({
 
 /** The phone’s navigation drawer, sliding in from the left edge over a scrim. */
 export const NavigationDrawer = meta.story({
-  render: () => (
+  args: { defaultOpen: true },
+  render: args => (
     <SideDrawer
-      defaultOpen
+      {...args}
       trigger={<Button variant="ghost" prefix={<SidebarIcon />} aria-label="Open navigation" />}
     >
       <nav aria-label="Main" className="flex flex-col gap-1 p-4">

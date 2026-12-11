@@ -55,4 +55,15 @@ export const Inline = meta.story({
   ],
 })
 
+/** The inline line with an action under it. */
+export const InlineWithAction = Inline.extend({
+  args: {
+    action: (
+      <Button size="sm" variant="secondary" prefix={<PlusIcon />}>
+        New API key
+      </Button>
+    ),
+  },
+})
+
 export const TitleOnly = meta.story({ args: { icon: undefined, description: undefined } })

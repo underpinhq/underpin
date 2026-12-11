@@ -1,5 +1,5 @@
 import { expect, fn, screen, waitFor } from "storybook/test"
-import { expectOpen } from "../../.storybook/play"
+import { expectOpen, enterText } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { type Shortcut, useShortcuts } from "../lib/shortcuts"
 import { ShortcutsDialog } from "./shortcuts-dialog"
@@ -56,7 +56,7 @@ export const Default = meta.story({
 export const Searched = meta.story({
   play: async ({ userEvent }) => {
     await expectOpen("dialog", "Keyboard shortcuts")
-    await userEvent.type(screen.getByLabelText("Search shortcuts"), "period")
+    await enterText(userEvent, screen.getByLabelText("Search shortcuts"), "period")
     await waitFor(() => expect(screen.queryByText("Go to sites")).toBeNull())
     await expect(screen.getByText("Next period")).toBeInTheDocument()
   },
@@ -65,7 +65,7 @@ export const Searched = meta.story({
 export const NoMatches = meta.story({
   play: async ({ userEvent }) => {
     await expectOpen("dialog", "Keyboard shortcuts")
-    await userEvent.type(screen.getByLabelText("Search shortcuts"), "export")
+    await enterText(userEvent, screen.getByLabelText("Search shortcuts"), "export")
     await expect(await screen.findByText("No shortcuts match")).toBeInTheDocument()
   },
 })

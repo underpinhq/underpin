@@ -1,6 +1,6 @@
 import { expect, fn, screen, waitFor } from "storybook/test"
 import { SITES } from "../../.storybook/fixtures"
-import { expectOpen } from "../../.storybook/play"
+import { expectOpen, enterText } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import type { CommandMenuOptionGroup } from "../lib/command-menu"
 import { PlusIcon, SettingsIcon } from "../lib/icons"
@@ -95,10 +95,16 @@ const meta = preview.meta({
 })
 
 export const Default = meta.story({
+  play: async () => {
+    await expectOpen("dialog", "Search or jump to…")
+  },
+})
+
+/** The query matches labels, details and keywords: "pref" finds the settings row. */
+export const Filtered = meta.story({
   play: async ({ args, userEvent }) => {
     await expectOpen("dialog", "Search or jump to…")
-    const search = screen.getByRole("combobox", { name: "Search" })
-    await userEvent.type(search, "pref")
+    await enterText(userEvent, screen.getByRole("combobox", { name: "Search" }), "pref")
     await expect(args.onQueryChange).toHaveBeenLastCalledWith("pref")
     await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(1))
     await expect(screen.getByRole("option", { name: "Go to settings" })).toBeInTheDocument()

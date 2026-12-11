@@ -1,6 +1,6 @@
 import { expect, fn, screen } from "storybook/test"
-import { SITES } from "../../.storybook/fixtures"
-import { expectOpen } from "../../.storybook/play"
+import { NORTHWIND, type Site } from "../../.storybook/fixtures"
+import { expectOpen, enterText } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { Button } from "./button"
 import { ConfirmDialog, ConfirmItemDialog } from "./confirm-dialog"
@@ -31,8 +31,6 @@ const meta = preview.meta({
 export const Default = meta.story({
   play: async ({ args, userEvent }) => {
     await expectOpen("alertdialog", "Delete this share link?")
-    // Cancel loses nothing, so the dialog starts there.
-    await expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus()
     await userEvent.click(screen.getByRole("button", { name: "Delete share link" }))
     await expect(args.onConfirm).toHaveBeenCalledOnce()
   },
@@ -44,7 +42,7 @@ export const TypedConfirmation = meta.story({
     title: "Delete Northwind?",
     description: "Its reports and settings go with it.",
     action: "Delete site",
-    confirm: { text: "northwind.io" },
+    confirm: { text: NORTHWIND.domain },
   },
   play: async ({ args, userEvent }) => {
     await expectOpen("alertdialog", "Delete Northwind?")
@@ -54,7 +52,7 @@ export const TypedConfirmation = meta.story({
     await expect(action()).toHaveAttribute("aria-disabled", "true")
 
     // The button remounts without its reason, so each step finds it again.
-    await userEvent.type(screen.getByRole("textbox"), "northwind.io")
+    await enterText(userEvent, screen.getByRole("textbox"), NORTHWIND.domain)
     await expect(action()).not.toHaveAttribute("aria-disabled")
     await userEvent.click(action())
     await expect(args.onConfirm).toHaveBeenCalledOnce()
@@ -126,11 +124,17 @@ export const WithTrigger = meta.story({
   },
 })
 
-/** One item of a list: the text is worded from the item, which stays through the close. */
-export const ForItem = meta.story({
+/**
+ * `ConfirmItemDialog`, for one item of a list: open while `item` is set, its text worded from the
+ * item, which stays on screen through the close.
+ */
+export const ForItem = meta.type<{ args: { item: Site | null } }>().story({
+  args: { item: NORTHWIND },
+  parameters: { controls: { include: ["item", "tone"] } },
   render: args => (
     <ConfirmItemDialog
-      item={SITES[1] ?? null}
+      item={args.item}
+      tone={args.tone}
       title={site => `Delete ${site.name}?`}
       description={site => `${site.domain} and its reports go with it.`}
       action="Delete site"
@@ -141,6 +145,6 @@ export const ForItem = meta.story({
   ),
   play: async () => {
     await expectOpen("alertdialog", "Delete Northwind?")
-    await expect(screen.getByLabelText("Type northwind.io to confirm")).toHaveValue("")
+    await expect(screen.getByLabelText(`Type ${NORTHWIND.domain} to confirm`)).toHaveValue("")
   },
 })

@@ -1,5 +1,6 @@
 import { createFormHook } from "@tanstack/react-form"
-import { expect, fn, screen, waitFor } from "storybook/test"
+import { expect, screen, waitFor } from "storybook/test"
+import { NORTHWIND } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { dayToDate } from "../lib/day"
 import { dateFormat } from "../lib/intl"
@@ -21,6 +22,7 @@ import {
   RadioCardField,
   SaveChangesButton,
   SelectField,
+  type SelectFieldGroup,
   SubmitButton,
   SwitchField,
   TextareaField,
@@ -132,7 +134,10 @@ const meta = preview.meta({
   },
 })
 
-export const Default = meta.story({
+export const Default = meta.story({ render: () => <SignUpForm /> })
+
+/** The counter under a text field follows the typing. */
+export const Counting = meta.story({
   render: () => <SignUpForm />,
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(canvas.getByLabelText("Name"), "Ada Lovelace")
@@ -171,7 +176,7 @@ function SiteSettingsForm() {
   const form = useAppForm({
     defaultValues: {
       name: "Northwind",
-      domain: "northwind.io",
+      domain: NORTHWIND.domain,
       retention: 24,
       notes: "",
       launch: "2026-03-10",
@@ -256,12 +261,62 @@ export const Rows = meta.story({
   },
 })
 
+const TIME_ZONES: SelectFieldGroup[] = [
+  { label: "Europe", items: { "Europe/London": "London", "Europe/Warsaw": "Warsaw" } },
+  {
+    label: "Americas",
+    items: { "America/New_York": "New York", "America/Los_Angeles": "Los Angeles" },
+  },
+]
+
+interface ProfileFormProps {
+  /** The save is on its way, as a mutation's `isPending` reports it. */
+  isPending?: boolean
+}
+
+/** A profile form: a counter on the label's line, a select in sections, and its submit. */
+function ProfileForm({ isPending }: ProfileFormProps) {
+  const form = useAppForm({
+    defaultValues: { headline: "Analytics for small teams", timeZone: "Europe/Warsaw" },
+  })
+
+  return (
+    <Form form={form} className="flex w-96 flex-col gap-5">
+      <form.AppField name="headline">
+        {field => <field.TextField label="Headline" counter={{ limit: 60, placement: "label" }} />}
+      </form.AppField>
+      <form.AppField name="timeZone">
+        {field => <field.SelectField label="Time zone" groups={TIME_ZONES} />}
+      </form.AppField>
+      <form.AppForm>
+        <form.SubmitButton className="self-start" isPending={isPending}>
+          Save profile
+        </form.SubmitButton>
+      </form.AppForm>
+    </Form>
+  )
+}
+
+/** The counter on the label's line keeps the line under the field free, and the select groups its items. */
+export const Profile = meta.story({ render: () => <ProfileForm /> })
+
+/** The submit shows the save on its way and takes no second press. */
+export const Pending = meta.story({
+  render: () => <ProfileForm isPending />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Save profile" })).toHaveAttribute(
+      "aria-busy",
+      "true",
+    )
+  },
+})
+
 /** A switch, a group of checkboxes and a choice of cards. */
 function NotificationsForm() {
   const form = useAppForm({
     defaultValues: {
       digest: true,
-      digestEmail: "ada@northwind.io",
+      digestEmail: `ada@${NORTHWIND.domain}`,
       events: ["goals"],
       frequency: "weekly",
     },
@@ -330,15 +385,9 @@ export const Choices = meta.story({
   },
 })
 
-/** What the code form sends, which the story checks. */
-const onCodeSubmit = fn()
-
 /** The code from a sign-in email, which submits itself once the last slot fills. */
 function CodeForm() {
-  const form = useAppForm({
-    defaultValues: { code: "" },
-    onSubmit: ({ value }) => onCodeSubmit(value.code),
-  })
+  const form = useAppForm({ defaultValues: { code: "" } })
 
   return (
     <Form form={form} className="flex w-80 flex-col gap-4">
@@ -351,15 +400,21 @@ function CodeForm() {
           />
         )}
       </form.AppField>
+      <form.Subscribe selector={state => state.isSubmitSuccessful}>
+        {isSent => isSent && <output className="text-copy text-ink-muted">Signing you in…</output>}
+      </form.Subscribe>
     </Form>
   )
 }
 
-export const Code = meta.story({
+export const Code = meta.story({ render: () => <CodeForm /> })
+
+/** The last slot filled submits the form, with no button to press. */
+export const CodeComplete = meta.story({
   render: () => <CodeForm />,
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(canvas.getByLabelText("Sign-in code"), "482913")
-    await waitFor(() => expect(onCodeSubmit).toHaveBeenCalledWith("482913"))
+    await expect(await canvas.findByRole("status")).toHaveTextContent("Signing you in…")
   },
 })
 

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import preview from "../../.storybook/preview"
 import { MailIcon } from "../lib/icons"
 import { AuthCard, AuthCardSkeleton, AuthPage } from "./auth-card"
@@ -99,16 +100,37 @@ export const WithMark = meta.story({
   },
 })
 
-export const Loading = meta.story({ render: () => <AuthCardSkeleton /> })
+/** `AuthCardSkeleton`: the card while it loads, with the circle of the mark or icon it waits for. */
+export const Loading = meta.type<{ args: { mark?: boolean } }>().story({
+  args: { mark: true },
+  parameters: { controls: { include: ["mark"] } },
+  render: ({ mark }) => <AuthCardSkeleton mark={mark} />,
+})
+
+/** The skeleton of a card that loads with no mark or icon. */
+export const LoadingWithoutMark = Loading.extend({ args: { mark: false } })
 
 /** The whole signed-out page, with the logo in a band across the top. */
-export const Page = meta.story({
+export const Page = meta.type<{ args: { background?: ReactNode } }>().story({
   parameters: { layout: "fullscreen" },
-  render: args => (
-    <AuthPage logo={<span className="font-semibold text-lg">Underpin</span>} render={<div />}>
+  render: ({ background, ...args }) => (
+    <AuthPage
+      logo={<span className="font-semibold text-lg">Underpin</span>}
+      background={background}
+      render={<div />}
+    >
       <AuthCard {...args} />
     </AuthPage>
   ),
+})
+
+/** A brand wash behind the logo's band, running down under the top of the card. */
+export const PageWithBackground = Page.extend({
+  args: {
+    background: (
+      <div aria-hidden className="absolute inset-x-0 top-0 h-80 bg-linear-to-b from-brand-subtle" />
+    ),
+  },
 })
 
 /** A phone gets 40px buttons and fields, a finger’s width. */

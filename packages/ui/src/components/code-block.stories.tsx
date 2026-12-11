@@ -1,10 +1,11 @@
+import { NORTHWIND } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { CodeBlock } from "./code-block"
 
 const SNIPPET = `<script
   defer
-  data-site="northwind.io"
-  src="/js/script.js?site=northwind.io&outbound=true&hash=true&manual=false&tagged-events=true"
+  data-site="${NORTHWIND.domain}"
+  src="/js/script.js?site=${NORTHWIND.domain}&outbound=true&hash=true&manual=false&tagged-events=true"
 ></script>`
 
 const meta = preview.meta({

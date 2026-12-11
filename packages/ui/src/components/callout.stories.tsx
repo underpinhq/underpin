@@ -58,7 +58,7 @@ export const WithAction = meta.story({
 })
 
 /** A callout shown in answer to an action announces itself: `assertive` for a failure. */
-export const Live = meta.story({
+export const LiveAssertive = meta.story({
   args: {
     tone: "danger",
     live: "assertive",
@@ -66,5 +66,17 @@ export const Live = meta.story({
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("alert")).toHaveTextContent("Couldn’t save your changes.")
+  },
+})
+
+/** `polite` for a confirmation: announced once the reader’s current speech ends. */
+export const LivePolite = meta.story({
+  args: {
+    tone: "success",
+    live: "polite",
+    children: <CalloutText>Your changes are saved.</CalloutText>,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("status")).toHaveTextContent("Your changes are saved.")
   },
 })

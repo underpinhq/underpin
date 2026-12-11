@@ -1,4 +1,5 @@
 import { expect, fn, screen } from "storybook/test"
+import { NORTHWIND } from "../../.storybook/fixtures"
 import { expectOpen } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { Card } from "./card"
@@ -36,7 +37,7 @@ export const Default = meta.story({
 
 /** The confirmation open, asking for the site’s domain before the action unlocks. */
 export const TypedConfirmation = meta.story({
-  args: { open: true, confirm: { text: "northwind.io" } },
+  args: { open: true, confirm: { text: NORTHWIND.domain } },
   play: async () => {
     await expectOpen("alertdialog", "Delete Northwind?")
     await expect(screen.getByRole("button", { name: "Delete site" })).toHaveAttribute(

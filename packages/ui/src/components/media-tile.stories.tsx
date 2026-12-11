@@ -1,5 +1,5 @@
 import { expect, fn } from "storybook/test"
-import { COVER_IMAGE, SCREENSHOT_IMAGE } from "../../.storybook/fixtures"
+import { COVER_IMAGE, NORTHWIND, SCREENSHOT_IMAGE } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { MoreIcon } from "../lib/icons"
 import { Button } from "./button"
@@ -9,10 +9,10 @@ const meta = preview.meta({
   component: MediaTile,
   subcomponents: { MediaAddTile },
   args: { src: COVER_IMAGE, caption: "The mountains at dusk" },
-  // A tile is one cell of a gallery grid.
+  // A tile is one cell of a gallery grid, as wide as the columns a story sets.
   decorators: [
-    Story => (
-      <div className="w-72">
+    (Story, { parameters }) => (
+      <div className={parameters.galleryColumns === 2 ? "w-150" : "w-72"}>
         <Story />
       </div>
     ),
@@ -33,7 +33,7 @@ export const Cover = meta.story({
 
 /** A capture of the website. */
 export const Capture = meta.story({
-  args: { src: SCREENSHOT_IMAGE, caption: undefined, alt: "northwind.io", capture: true },
+  args: { src: SCREENSHOT_IMAGE, caption: undefined, alt: NORTHWIND.domain, capture: true },
 })
 
 /** A video: the play button and its provider’s badge. */
@@ -60,12 +60,21 @@ export const ErrorState = meta.story({
   },
 })
 
-/** The tile that adds media: the last of a gallery, or the whole field while it is empty. */
-export const AddTile = meta.story({
-  render: () => <MediaAddTile hint="PNG, JPG or a video link" onClick={fn()} />,
+/** A gallery's tiles with the add tile last, the tile that adds media and opens the picker. */
+export const AddTile = meta.type<{ args: { dragOver: boolean; onAdd: () => void } }>().story({
+  args: { dragOver: false, onAdd: fn() },
+  parameters: { galleryColumns: 2 },
+  render: ({ dragOver, onAdd, ...args }) => (
+    <div className="grid grid-cols-2 gap-2">
+      <MediaTile {...args} />
+      <MediaAddTile hint="PNG, JPG or a video link" dragOver={dragOver} onClick={onAdd} />
+    </div>
+  ),
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /Add media|Drop to upload/ }))
+    await expect(args.onAdd).toHaveBeenCalledOnce()
+  },
 })
 
 /** Files held over the add tile. */
-export const AddTileDragOver = meta.story({
-  render: () => <MediaAddTile dragOver hint="PNG, JPG or a video link" />,
-})
+export const AddTileDragOver = AddTile.extend({ args: { dragOver: true } })

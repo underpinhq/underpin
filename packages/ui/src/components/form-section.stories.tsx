@@ -1,3 +1,4 @@
+import { NORTHWIND } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { Button } from "./button"
 import { Card } from "./card"
@@ -22,7 +23,7 @@ function SiteRows() {
         label={<Label htmlFor="section-site-domain">Domain</Label>}
         description="Where the tracking script runs."
       >
-        <Input id="section-site-domain" defaultValue="northwind.io" />
+        <Input id="section-site-domain" defaultValue={NORTHWIND.domain} />
       </DetailRow>
       <DetailRow
         density="form"

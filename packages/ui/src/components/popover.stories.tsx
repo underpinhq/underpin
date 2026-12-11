@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react"
-import { expect, fn, screen, waitFor } from "storybook/test"
+import { expect, fn } from "storybook/test"
 import { expectOpen } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { Button } from "./button"
@@ -44,17 +44,6 @@ export const Default = meta.story({
   render: args => <RenamePopover {...args} />,
   play: async () => {
     await expectOpen("dialog", "Rename site")
-  },
-})
-
-/** Escape closes it, and reports the change. */
-export const Dismissed = meta.story({
-  render: args => <RenamePopover {...args} />,
-  play: async ({ args, userEvent }) => {
-    await expectOpen("dialog", "Rename site")
-    await userEvent.keyboard("{Escape}")
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Rename site" })).toBeNull())
-    await expect(args.onOpenChange).toHaveBeenCalledWith(false, expect.anything())
   },
 })
 

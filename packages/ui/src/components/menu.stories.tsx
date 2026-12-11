@@ -1,5 +1,6 @@
 import { type ComponentProps, useState } from "react"
 import { expect, fn, screen } from "storybook/test"
+import { NORTHWIND } from "../../.storybook/fixtures"
 import { expectOpen } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { DeleteIcon, PlusIcon, SettingsIcon } from "../lib/icons"
@@ -53,15 +54,12 @@ const meta = preview.meta({
   },
 })
 
-/** The Rename row's action, which the shortcut story checks. */
-const onRename = fn()
-
 function SiteMenu(args: ComponentProps<typeof Menu>) {
   return (
     <Menu {...args}>
       <MenuTrigger render={<Button variant="secondary" />}>Site</MenuTrigger>
       <MenuContent label="Site actions">
-        <MenuItem onClick={onRename}>
+        <MenuItem>
           Rename
           <MenuShortcut>R</MenuShortcut>
         </MenuItem>
@@ -92,18 +90,10 @@ export const Default = meta.story({
   },
 })
 
-/** The key printed beside a row picks it, as a click would. */
-export const ShortcutKey = meta.story({
-  render: args => <SiteMenu {...args} />,
-  play: async ({ args, userEvent }) => {
-    await expectOpen("menu", "Site actions")
-    await userEvent.keyboard("r")
-    await expect(onRename).toHaveBeenCalledOnce()
-    await expect(args.onOpenChange).toHaveBeenCalledWith(false, expect.anything())
-  },
-})
-
-/** Checkbox and radio rows, in groups under their labels. */
+/**
+ * Checkbox and radio rows, in groups under their labels. The key printed beside a row picks it,
+ * as a click would, and a checkbox row leaves the menu open.
+ */
 export const Choices = meta.story({
   render: function Render(args) {
     const [columns, setColumns] = useState({ visitors: true, bounce: false })
@@ -117,12 +107,14 @@ export const Choices = meta.story({
             <MenuGroupLabel>Columns</MenuGroupLabel>
             <MenuCheckboxItem
               checked={columns.visitors}
+              shortcut={<MenuShortcut>V</MenuShortcut>}
               onCheckedChange={visitors => setColumns({ ...columns, visitors })}
             >
               Visitors
             </MenuCheckboxItem>
             <MenuCheckboxItem
               checked={columns.bounce}
+              shortcut={<MenuShortcut>B</MenuShortcut>}
               onCheckedChange={bounce => setColumns({ ...columns, bounce })}
             >
               Bounce rate
@@ -142,10 +134,14 @@ export const Choices = meta.story({
     )
   },
   play: async ({ userEvent }) => {
-    await expectOpen("menu", "View options")
-    const bounce = screen.getByRole("menuitemcheckbox", { name: "Bounce rate" })
-    await userEvent.click(bounce)
-    await expect(bounce).toHaveAttribute("aria-checked", "true")
+    // Focused directly: a docs page's frame for the story does not have focus to give the menu.
+    const menu = await expectOpen("menu", "View options")
+    menu.focus()
+    await userEvent.keyboard("b")
+    await expect(screen.getByRole("menuitemcheckbox", { name: /Bounce rate/ })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    )
   },
 })
 
@@ -189,30 +185,33 @@ export const Segmented = meta.story({
   },
 })
 
-/** The "…" menu of a list row. It owns its open state, so the story clicks its trigger. */
-export const Actions = meta.story({
-  render: () => (
-    <ActionsMenu label="Actions for northwind.io">
-      <MenuItem>Open dashboard</MenuItem>
-      <MenuItem>Copy link</MenuItem>
-      <MenuSeparator />
-      <MenuItem danger>Delete site</MenuItem>
-    </ActionsMenu>
-  ),
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Actions for northwind.io" }))
-    await expectOpen("menu", "Actions for northwind.io")
-  },
-})
+/** `ActionsMenu` keeps its own open state, so its stories click the trigger to open it. */
+const actionsMenu = meta.type<{
+  args: Pick<ComponentProps<typeof ActionsMenu>, "label" | "placement">
+}>()
 
-/** The page header’s variant: a secondary button as tall as the actions beside it. */
-export const PageActions = meta.story({
-  render: () => (
+/** The "…" menu of a list row: a quiet ghost trigger. */
+export const Actions = actionsMenu.story({
+  args: { label: `Actions for ${NORTHWIND.domain}` },
+  parameters: { controls: { include: ["label", "placement"] } },
+  render: ({ label, placement }) => (
     <div className="flex gap-2">
-      <Button>Share</Button>
-      <ActionsMenu label="More actions" placement="page">
-        <MenuItem>Export CSV</MenuItem>
+      {placement === "page" && <Button>Share</Button>}
+      <ActionsMenu label={label} placement={placement}>
+        <MenuItem>Open dashboard</MenuItem>
+        <MenuItem>Copy link</MenuItem>
+        <MenuSeparator />
+        <MenuItem danger>Delete site</MenuItem>
       </ActionsMenu>
     </div>
   ),
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: args.label }))
+    await expectOpen("menu", args.label)
+  },
+})
+
+/** In a page header, after the page's primary action: a secondary button as tall as it. */
+export const PageActions = Actions.extend({
+  args: { label: "More actions", placement: "page" },
 })

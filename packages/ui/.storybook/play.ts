@@ -1,4 +1,4 @@
-import { expect, screen, waitFor } from "storybook/test"
+import { expect, screen, type userEvent as storybookUserEvent, waitFor } from "storybook/test"
 
 /**
  * Waits for the popup with `role` and `name` to finish its entry animation, which starts
@@ -8,4 +8,18 @@ export async function expectOpen(role: "dialog" | "alertdialog" | "menu", name: 
   const popup = await screen.findByRole(role, { name })
   await waitFor(() => expect(popup).toBeVisible())
   return popup
+}
+
+/**
+ * Enters `text` into `field` as one paste. A docs page renders an overlay's story in a frame of its
+ * own that does not have focus: a click there moves none, and a popup that re-renders on the first
+ * key takes the focus the next keys need. So the field is focused directly and filled at once.
+ */
+export async function enterText(
+  userEvent: Pick<typeof storybookUserEvent, "paste">,
+  field: HTMLElement,
+  text: string,
+) {
+  field.focus()
+  await userEvent.paste(text)
 }
