@@ -294,7 +294,7 @@ function StatStripItem({
             data-label
             className="flex items-baseline justify-between gap-2 text-ink-muted text-sm"
           >
-            <span id={`${id}-label`} className="min-w-0 truncate">
+            <span className="min-w-0 truncate">
               {name ? (
                 <>
                   <span aria-hidden>{label}</span>
@@ -304,11 +304,7 @@ function StatStripItem({
                 label
               )}
             </span>
-            {trend && (
-              <span id={`${id}-trend`} className="shrink-0">
-                {trend}
-              </span>
-            )}
+            {trend && <span className="shrink-0">{trend}</span>}
           </p>
 
           {/* Inside a button it would join the name, so there it is only the description. */}
@@ -318,7 +314,7 @@ function StatStripItem({
             </span>
           )}
 
-          <p id={`${id}-value`} data-value className={valueClasses}>
+          <p data-value className={valueClasses}>
             <span data-figure>
               {loading ? (
                 // A span, since the figure sits inside a <p>. Middle-aligned with no vertical
@@ -341,7 +337,6 @@ function StatStripItem({
           {hint && (
             <Collapse open={!hintHidden} className={hintHidden ? "duration-200" : undefined}>
               <p
-                id={`${id}-hint`}
                 className={cn(
                   "truncate text-ink-muted text-sm",
                   "transition-[translate,filter] duration-250 ease-out-expo motion-reduce:transition-none",

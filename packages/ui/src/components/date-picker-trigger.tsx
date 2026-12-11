@@ -40,7 +40,8 @@ export function DatePickerTrigger({
         ),
       })}
       // An `aria-label` would replace the date the trigger shows, so the spoken name carries
-      // both: "Launch date, March 20, 2026". A voice user says the words they see.
+      // both: the label, then the day as `formatDay` writes it ("Launch date, Mar 20, 2026"). A
+      // voice user says the words they see.
       aria-label={ariaLabel && `${ariaLabel}, ${text}`}
       {...props}
     >

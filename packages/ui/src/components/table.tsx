@@ -112,9 +112,10 @@ const tableRowVariants = variants({
     // stacking context of its own (one a product fades) would otherwise paint over the link's box.
     // A grid item takes `z-index` without being positioned, so the link still fills the row.
     "*:has-[[data-row-link]]:z-1",
-    // An archived or blocked record sets its text in the muted ink, all but its menu. Its text
-    // stays readable at 4.5:1, which a row faded with opacity is not.
-    "data-inactive:*:not-data-[slot=actions]:text-ink-muted",
+    // An archived or blocked record steps back, all but its menu and checkbox: its text takes the
+    // muted ink, which stays readable at 4.5:1, and its pictures, icons and meters fade.
+    "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:text-ink-muted",
+    "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:[&_:is(img,svg,[role=meter])]:opacity-50",
   ],
 
   variants: {
@@ -678,7 +679,8 @@ export function TableMonoCell({ value, copy, className, ...props }: TableMonoCel
           value={value}
           variant="ghost"
           size="xs"
-          className="relative z-10 in-data-inactive:opacity-50"
+          // An inactive row fades the icon inside, so the button itself stays at full strength.
+          className="relative z-10"
         />
       )}
     </TableCell>

@@ -69,14 +69,22 @@ function NavButton({
 }
 
 type NavButtonSkeletonProps = Omit<NavButtonShellProps, "leading" | "children"> &
-  Pick<NavButtonProps, "avatarShape">
+  Pick<NavButtonProps, "avatarShape"> & {
+    /** The name a screen reader hears while the bars stand in for the label. */
+    label?: string
+  }
 
-function NavButtonSkeleton({ variant, avatarShape = "circle", ...props }: NavButtonSkeletonProps) {
+function NavButtonSkeleton({
+  variant,
+  avatarShape = "circle",
+  label = "Loading…",
+  ...props
+}: NavButtonSkeletonProps) {
   return (
     <NavButtonShell
       disabled
-      // The bars are hidden from a screen reader, so the button needs a name of its own.
-      aria-label="Loading…"
+      // The bars are hidden from a screen reader, so the button takes the label as its name.
+      aria-label={label}
       variant={variant}
       leading={
         <Skeleton

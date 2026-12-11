@@ -271,7 +271,9 @@ describe("Table", () => {
     const row = document.querySelector("tbody > tr")
     // The row mutes its text rather than fading, so no cell becomes a stacking context above
     // the link's layer, and the text stays readable.
-    expect(row?.className).toContain("data-inactive:*:not-data-[slot=actions]:text-ink-muted")
+    expect(row?.className).toContain(
+      "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:text-ink-muted",
+    )
     // The link's cell sits on a layer above the faded cells after it, so the link still covers them.
     expect(row?.className).toContain("*:has-[[data-row-link]]:z-1")
     const cell = row?.querySelector('[data-slot="checkbox"]')
@@ -384,10 +386,10 @@ describe("Table", () => {
     expect(meter?.firstElementChild?.className).toContain("bg-warning")
     expect(cells[7]?.textContent).toBe("PLPoland")
     expect(cells[8]?.querySelector("button")?.getAttribute("aria-label")).toBe("Copy to clipboard")
-    // An inactive row mutes the value and fades the button, which stays clickable.
+    // An inactive row mutes the value and fades the button's icon, and the button stays clickable.
     expect(cells[8]?.getAttribute("data-slot")).toBe("mono")
     expect(cells[8]?.querySelector("span")?.className).toContain("in-data-inactive:text-ink-muted")
-    expect(cells[8]?.querySelector("button")?.className).toContain("in-data-inactive:opacity-50")
+    expect(cells[8]?.querySelector("button")?.className).toContain("z-10")
     expect(cells[9]?.textContent).toBe("AAlex Morgan")
 
     expect(await listAxeViolations()).toEqual([])

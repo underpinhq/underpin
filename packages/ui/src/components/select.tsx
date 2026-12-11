@@ -91,9 +91,10 @@ const selectScrollButtonVariants = variants({
 type ListName = Pick<ComponentProps<"div">, "aria-label" | "aria-labelledby">
 
 /**
- * The name of the trigger that opens the list `id`: its label's ids, or its `aria-label`. Base UI
- * gives the list its root's id with `-list` after it, and the trigger the root's id unless the
- * caller sets one, in which case the trigger is found by the list it controls.
+ * The name of the trigger that opens the list `id`: its label's ids, or its `aria-label`. The
+ * trigger sets `aria-controls` only once the list is in the page, so on the list's first render
+ * it is found by id instead: Base UI 1.9 gives the trigger its root's id and the list the same
+ * id with `-list` after it, unless the caller sets the trigger's own `id`.
  */
 function readTriggerName(id: string): ListName {
   const trigger =
@@ -110,9 +111,11 @@ function readTriggerName(id: string): ListName {
 }
 
 /**
- * The listbox, named as its trigger is. Base UI names the trigger but leaves the list it opens
- * without a name, which a screen reader announces as an unnamed list. The list renders only once
- * it opens, in the browser, after its trigger is in the page.
+ * The listbox, named as its trigger is. Base UI 1.9 names the trigger but leaves the list it
+ * opens without a name, which a screen reader announces as an unnamed list, and it has no prop
+ * or hook that hands the list the trigger's label. So the name is read from the page while the
+ * list renders, which is safe: the list renders only once it opens, in the browser, after its
+ * trigger is in the page. Drop this once Base UI names the list itself.
  */
 function NamedList(props: ComponentProps<"div">) {
   return <div {...props} {...(props.id && readTriggerName(props.id))} />

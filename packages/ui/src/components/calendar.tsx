@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react"
 import {
-  DateLib,
   DayPicker,
   type ChevronProps,
   type DateLibOptions,
@@ -11,6 +10,7 @@ import {
   type Modifiers,
 } from "react-day-picker"
 import { ChevronLeftIcon, ChevronRightIcon } from "../lib/icons"
+import { dateFormat } from "../lib/intl"
 import { cn } from "../lib/variants"
 
 /** The month back/forward arrow, on both the single and the two-month layout. */
@@ -75,17 +75,16 @@ function DayButton({ day: _day, modifiers, className, ...props }: DayButtonProps
 }
 
 /**
- * A day's spoken name, with its number as a whole word: "Monday, 23 February 2026". The default
- * reads "February 23rd", and a name that holds "23rd" but not the "23" on the button breaks
- * WCAG 2.5.3, so a voice user who says "click 23" reaches nothing.
+ * A day's spoken name, the full date in the locale's own order: "Monday, February 23, 2026" in
+ * English. react-day-picker's default reads "February 23rd", and a name that holds "23rd" but
+ * not the "23" on the button breaks WCAG 2.5.3, so a voice user who says "click 23" reaches
+ * nothing.
  */
-function labelDayButton(
-  date: Date,
-  modifiers: Modifiers,
-  options?: DateLibOptions,
-  dateLib?: DateLib,
-) {
-  let label = (dateLib ?? new DateLib(options)).format(date, "EEEE, d MMMM yyyy")
+function labelDayButton(date: Date, modifiers: Modifiers, options?: DateLibOptions) {
+  let label = dateFormat(options?.locale?.code, {
+    dateStyle: "full",
+    timeZone: options?.timeZone,
+  }).format(date)
   if (modifiers.today) label = `Today, ${label}`
   if (modifiers.selected) label = `${label}, selected`
   return label

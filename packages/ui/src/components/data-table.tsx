@@ -654,8 +654,16 @@ export function DataTable<TData extends RowData>({
             />
           ))}
         </TableHeader>
-        {/* Stale rows mute their text rather than fade, so they stay readable at 4.5:1. */}
-        <TableBody className={cn(stale && "*:*:text-ink-muted")}>
+        {/*
+          Stale rows step back as an inactive row does: the text takes the muted ink, which stays
+          readable at 4.5:1, and the pictures, icons and meters fade.
+        */}
+        <TableBody
+          className={cn(
+            "*:*:transition-colors [&_:is(img,svg,[role=meter])]:transition-opacity",
+            stale && "*:*:text-ink-muted [&_:is(img,svg,[role=meter])]:opacity-50",
+          )}
+        >
           {firstLoad
             ? Array.from({ length: skeletonRows }, (_, index) => (
                 <TableSkeletonRow key={index} size={size} index={index} />

@@ -200,7 +200,7 @@ export const WithTrigger = meta.story({
       <ComboboxTrigger aria-label="Site">
         <ComboboxValue />
       </ComboboxTrigger>
-      <ComboboxContent>
+      <ComboboxContent aria-label="Sites">
         <ComboboxSearch aria-label="Search sites" placeholder="Search sites…" />
         <ComboboxEmpty>No sites match.</ComboboxEmpty>
         <ComboboxList>{renderSite}</ComboboxList>
@@ -216,6 +216,9 @@ export const WithTrigger = meta.story({
     await enterText(userEvent, search, "umb")
     await userEvent.click(screen.getByRole("option", { name: "Umbrella" }))
     await expect(trigger).toHaveTextContent("Umbrella")
+    // The pick closes the popup. Its list loses its search field as it fades out, so the story
+    // waits for it to leave before the accessibility check reads the page.
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
   },
 })
 
