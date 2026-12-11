@@ -1,0 +1,301 @@
+import { useState } from "react"
+import { expect, fn, screen, waitFor } from "storybook/test"
+import { drawSiteIcon, SITES, type Site } from "../../.storybook/fixtures"
+import preview from "../../.storybook/preview"
+import {
+  type ComboboxCreateOption,
+  findComboboxCreateOption,
+  isComboboxCreateOption,
+  splitComboboxCreateValue,
+  withComboboxCreateLabel,
+} from "../lib/combobox-create"
+import { PlusIcon } from "../lib/icons"
+import { Button } from "./button"
+import {
+  Combobox,
+  ComboboxChip,
+  ComboboxChips,
+  ComboboxChipsInput,
+  ComboboxContent,
+  ComboboxCreateItem,
+  ComboboxEmpty,
+  ComboboxFooter,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxKeyHint,
+  ComboboxList,
+  ComboboxSearch,
+  ComboboxTrigger,
+  ComboboxValue,
+} from "./combobox"
+import { Favicon } from "./favicon"
+
+interface Tag {
+  id: string
+  name: string
+}
+
+const TAGS: Tag[] = [
+  { id: "marketing", name: "Marketing" },
+  { id: "docs", name: "Docs" },
+  { id: "shop", name: "Shop" },
+  { id: "internal", name: "Internal" },
+  { id: "staging", name: "Staging" },
+]
+
+function getSiteName(site: Site) {
+  return site.name
+}
+
+function isSameSite(item: Site, value: Site) {
+  return item.id === value.id
+}
+
+/**
+ * The committed value is one of the items, and typing only narrows them. The list renders in a
+ * portal: query it through `screen`.
+ */
+const meta = preview.meta({
+  component: Combobox<Site>,
+  subcomponents: {
+    ComboboxInput,
+    ComboboxTrigger,
+    ComboboxSearch,
+    ComboboxContent,
+    ComboboxList,
+    ComboboxItem,
+    ComboboxEmpty,
+    ComboboxChips,
+    ComboboxChip,
+    ComboboxChipsInput,
+    ComboboxCreateItem,
+    ComboboxFooter,
+    ComboboxKeyHint,
+  },
+  args: {
+    items: SITES,
+    itemToStringLabel: getSiteName,
+    isItemEqualToValue: isSameSite,
+    onValueChange: fn(),
+  },
+  // A field fills its container, so each story gives it the width of a form column.
+  decorators: [
+    Story => (
+      <div className="w-72">
+        <Story />
+      </div>
+    ),
+  ],
+  render: args => (
+    <Combobox {...args}>
+      <ComboboxInput placeholder="Find a site" aria-label="Site" />
+      <ComboboxContent>
+        <ComboboxEmpty>No sites match.</ComboboxEmpty>
+        <ComboboxList>
+          {(site: Site) => (
+            <ComboboxItem
+              key={site.id}
+              value={site}
+              prefix={<Favicon src={drawSiteIcon(site)} name={site.domain} />}
+            >
+              {site.name}
+            </ComboboxItem>
+          )}
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
+  ),
+})
+
+/** Waits for the list to finish its entry animation, which starts transparent. */
+async function expectList() {
+  const list = await screen.findByRole("listbox")
+  await waitFor(() => expect(list).toBeVisible())
+}
+
+export const Default = meta.story({
+  play: async ({ args, canvas, userEvent }) => {
+    const input = canvas.getByRole("combobox", { name: "Site" })
+    await userEvent.type(input, "glo")
+    await expectList()
+    await userEvent.click(screen.getByRole("option", { name: "Globex" }))
+    await expect(input).toHaveValue("Globex")
+    await expect(args.onValueChange).toHaveBeenLastCalledWith(SITES[2], expect.anything())
+  },
+})
+
+export const NoMatches = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByRole("combobox", { name: "Site" }), "zzz")
+    await expect(await screen.findByText("No sites match.")).toBeInTheDocument()
+  },
+})
+
+export const Disabled = meta.story({
+  args: { disabled: true, defaultValue: SITES[1] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("combobox", { name: "Site" })).toBeDisabled()
+  },
+})
+
+/** A searchable select: the trigger shows the value and the search sits in the popup. */
+export const WithTrigger = meta.story({
+  args: { defaultValue: SITES[1] },
+  render: args => (
+    <Combobox {...args}>
+      <ComboboxTrigger aria-label="Site">
+        <ComboboxValue />
+      </ComboboxTrigger>
+      <ComboboxContent>
+        <ComboboxSearch aria-label="Search sites" placeholder="Search sites…" />
+        <ComboboxEmpty>No sites match.</ComboboxEmpty>
+        <ComboboxList>
+          {(site: Site) => (
+            <ComboboxItem
+              key={site.id}
+              value={site}
+              prefix={<Favicon src={drawSiteIcon(site)} name={site.domain} />}
+            >
+              {site.name}
+            </ComboboxItem>
+          )}
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole("combobox", { name: "Site" })
+    await expect(trigger).toHaveTextContent("Northwind")
+    await userEvent.click(trigger)
+    await expectList()
+    const search = screen.getByRole("combobox", { name: "Search sites" })
+    await userEvent.clear(search)
+    await userEvent.type(search, "umb")
+    await userEvent.click(screen.getByRole("option", { name: "Umbrella" }))
+    await expect(trigger).toHaveTextContent("Umbrella")
+  },
+})
+
+/** Opened from a command: the list ticks each pick and stays open for the next. */
+export const FromButton = meta.story({
+  render: args => (
+    <Combobox
+      multiple
+      items={args.items}
+      defaultValue={SITES.slice(0, 1)}
+      itemToStringLabel={getSiteName}
+      isItemEqualToValue={isSameSite}
+    >
+      <ComboboxTrigger
+        variant="button"
+        render={<Button size="sm" variant="secondary" prefix={<PlusIcon />} />}
+      >
+        Add sites
+      </ComboboxTrigger>
+      <ComboboxContent align="start" aria-label="Sites" className="w-64">
+        <ComboboxSearch aria-label="Search sites" placeholder="Search sites…" />
+        <ComboboxEmpty>No sites match.</ComboboxEmpty>
+        <ComboboxList>
+          {(site: Site) => (
+            <ComboboxItem
+              key={site.id}
+              value={site}
+              prefix={<Favicon src={drawSiteIcon(site)} name={site.domain} />}
+            >
+              {site.name}
+            </ComboboxItem>
+          )}
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Add sites" }))
+    await expectList()
+    await userEvent.click(screen.getByRole("option", { name: "Hooli" }))
+    await expect(screen.getByRole("option", { name: "Hooli" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
+  },
+})
+
+function TagPicker() {
+  const [picked, setPicked] = useState<Tag[]>(TAGS.slice(0, 1))
+  const [query, setQuery] = useState("")
+  const create = findComboboxCreateOption(
+    query,
+    TAGS.map(tag => tag.name),
+  )
+  const items: (Tag | ComboboxCreateOption)[] = create ? [...TAGS, create] : TAGS
+
+  return (
+    <Combobox
+      multiple
+      autoHighlight
+      items={items}
+      value={picked}
+      inputValue={query}
+      itemToStringLabel={withComboboxCreateLabel((tag: Tag) => tag.name)}
+      isItemEqualToValue={(item, value) =>
+        !isComboboxCreateOption(item) && !isComboboxCreateOption(value) && item.id === value.id
+      }
+      onInputValueChange={setQuery}
+      onValueChange={next => {
+        const { items: tags, create: names } = splitComboboxCreateValue<Tag>(next)
+        const created = names.map(name => ({ id: name.toLowerCase(), name }))
+        setPicked([...tags, ...created])
+      }}
+    >
+      <ComboboxChips>
+        {picked.map(tag => (
+          <ComboboxChip key={tag.id}>{tag.name}</ComboboxChip>
+        ))}
+        <ComboboxChipsInput aria-label="Tags" placeholder="Add tags" />
+      </ComboboxChips>
+      <ComboboxContent>
+        <ComboboxEmpty>No tags match.</ComboboxEmpty>
+        <ComboboxList>
+          {(item: Tag | ComboboxCreateOption) =>
+            isComboboxCreateOption(item) ? (
+              <ComboboxCreateItem key="create" value={item}>
+                {`Create tag “${item.create}”`}
+              </ComboboxCreateItem>
+            ) : (
+              <ComboboxItem key={item.id} value={item}>
+                {item.name}
+              </ComboboxItem>
+            )
+          }
+        </ComboboxList>
+        <ComboboxFooter>
+          <ComboboxKeyHint keys={["↑", "↓"]}>Move</ComboboxKeyHint>
+          <ComboboxKeyHint keys="↵">Add</ComboboxKeyHint>
+          <ComboboxKeyHint keys="Esc">Close</ComboboxKeyHint>
+        </ComboboxFooter>
+      </ComboboxContent>
+    </Combobox>
+  )
+}
+
+/** Several values as chips, with a row that creates a term nothing matches. */
+export const Multiple = meta.story({
+  render: () => <TagPicker />,
+  play: async ({ canvas, userEvent }) => {
+    // Each chip's remove button is named after it.
+    function readChips() {
+      return canvas
+        .queryAllByRole("button", { name: /^Remove / })
+        .map(button => button.getAttribute("aria-label")?.replace("Remove ", ""))
+    }
+
+    const input = canvas.getByRole("combobox", { name: "Tags" })
+    await userEvent.type(input, "Doc")
+    await expectList()
+    await userEvent.keyboard("{Enter}")
+    await expect(readChips()).toEqual(["Marketing", "Docs"])
+    await userEvent.type(input, "Blog")
+    await userEvent.click(await screen.findByRole("option", { name: "Create tag “Blog”" }))
+    await expect(readChips()).toEqual(["Marketing", "Docs", "Blog"])
+  },
+})

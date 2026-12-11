@@ -56,6 +56,38 @@ export const WithLabel = meta.story({
   ),
 })
 
+/** No edge, for a field that sits inside a box of its own, such as a table cell. */
+export const Borderless = meta.story({
+  args: { defaultValue: "Northwind", bordered: false },
+  globals: { backgrounds: { value: "surface" } },
+})
+
+/** Answers the pointer, for a field that opens something on a click. */
+export const Interactive = meta.story({ args: { defaultValue: "Northwind", interactive: true } })
+
+export const ReadOnly = meta.story({
+  args: {
+    defaultValue: "site_8c41f0a9",
+    readOnly: true,
+    "aria-label": "Site ID",
+    className: "font-mono text-xs",
+  },
+})
+
+/** Text and icon prefixes keep the value's inset at every size. */
+export const PrefixSizes = meta.story({
+  render: args => (
+    <div className="flex flex-col gap-2">
+      {(["sm", "md", "lg"] as const).map(size => (
+        <Input key={size} {...args} size={size} prefix="https://" placeholder="acme.com" />
+      ))}
+      {(["sm", "md", "lg"] as const).map(size => (
+        <Input key={size} {...args} size={size} prefix={<MailIcon />} placeholder="you@acme.com" />
+      ))}
+    </div>
+  ),
+})
+
 export const Invalid = meta.story({ args: { defaultValue: "acme", "aria-invalid": true } })
 
 export const Disabled = meta.story({
