@@ -92,3 +92,21 @@ export function TooltipDocsContainer({ children, ...props }: ComponentProps<type
     </DocsContainer>
   )
 }
+
+/**
+ * The value a story holds for a controlled field: it follows each change the field reports, and
+ * starts again from the `value` arg whenever the Controls panel changes it. Storybook's
+ * `useArgs` writes back to the args, but its update never re-renders the story under the
+ * story tests, so a field driven by it ignores typing there.
+ */
+export function useStoryValue<Value>(value: Value) {
+  const [current, setCurrent] = useState(value)
+  const [seen, setSeen] = useState(value)
+
+  if (value !== seen) {
+    setSeen(value)
+    setCurrent(value)
+  }
+
+  return [current, setCurrent] as const
+}
