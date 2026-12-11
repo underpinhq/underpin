@@ -1,5 +1,11 @@
 # @underpin/ui
 
+## 3.2.0
+
+### Minor Changes
+
+- `RangePicker` takes `size` (`"sm"` or `"md"`, default `"md"`), which sizes the trigger and both arrows. Keep `md` in a page header or toolbar, and pass `sm` in a card header, so the picker matches the small buttons beside it. ([33aea4b](https://github.com/underpinhq/underpin/commit/33aea4b044dde54506e1492906dda4cb26d27f37))
+
 ## 3.1.1
 
 ### Patch Changes
