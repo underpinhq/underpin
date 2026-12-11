@@ -13,10 +13,34 @@ function getAbsolutePath(value: string) {
 
 export default defineMain({
   stories: ["../src/**/*.stories.tsx"],
-  addons: [getAbsolutePath("@storybook/addon-docs"), getAbsolutePath("@storybook/addon-themes")],
+  addons: [
+    getAbsolutePath("@storybook/addon-docs"),
+    getAbsolutePath("@storybook/addon-themes"),
+    getAbsolutePath("@storybook/addon-vitest"),
+  ],
   framework: getAbsolutePath("@storybook/react-vite"),
   core: { disableTelemetry: true },
   // Tailwind runs as a product's Vite build runs it, so `preview.css` compiles the package's
   // stylesheet the same way a product's entry does.
-  viteFinal: config => ({ ...config, plugins: [...(config.plugins ?? []), tailwindcss()] }),
+  viteFinal: config => ({
+    ...config,
+    plugins: [...(config.plugins ?? []), tailwindcss()],
+    build: {
+      ...config.build,
+      rolldownOptions: {
+        ...config.build?.rolldownOptions,
+        onwarn(warning, warn) {
+          // Base UI and the components open with "use client", which a bundle of the preview
+          // drops, as it should: the preview renders on the client only. The package's own
+          // build keeps the directive, and `check-exports` guards it.
+          if (warning.code === "MODULE_LEVEL_DIRECTIVE" && warning.message.includes("use client")) {
+            return
+          }
+          const onwarn = config.build?.rolldownOptions?.onwarn
+          if (onwarn) onwarn(warning, warn)
+          else warn(warning)
+        },
+      },
+    },
+  }),
 })

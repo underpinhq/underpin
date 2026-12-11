@@ -134,8 +134,9 @@
     "check-types": "tsc --noEmit",
     "tokens": "bun scripts/tokens.ts",
     "figma:sync": "bun scripts/figma-sync.ts",
-    "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "storybook": "storybook dev",
+    "build-storybook": "storybook build",
+    "test-storybook": "vitest --project storybook run"
   },
   "dependencies": {
     "@fontsource-variable/geist-mono": "^5.3.0",
@@ -158,6 +159,7 @@
     "@happy-dom/global-registrator": "^21.0.4",
     "@storybook/addon-docs": "^11.0.4",
     "@storybook/addon-themes": "^11.0.4",
+    "@storybook/addon-vitest": "^11.0.4",
     "@storybook/react-vite": "^11.0.4",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-form": "^1.33.6",
@@ -167,17 +169,21 @@
     "@types/d3-shape": "3",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@typescript/native": "npm:typescript@^7.0.2",
     "@underpin/config": "2.0.0",
+    "@vitest/browser-playwright": "^5.1.2",
     "axe-core": "^4.14.1",
+    "mockdate": "^3.0.5",
+    "playwright": "^1.66.0",
     "react": "^19.3.1",
-    "react-docgen": "^8.0.2",
     "react-dom": "^19.3.1",
     "storybook": "^11.0.4",
     "tailwindcss": "^4.3.5",
     "tailwindcss-animate": "^1.0.7",
     "tsdown": "^0.23.8",
-    "typescript": "^7.0.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vite": "^8.4.2",
+    "vitest": "^5.1.2",
     "zod": "^4.6.7"
   },
   "peerDependencies": {
