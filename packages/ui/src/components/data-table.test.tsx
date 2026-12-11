@@ -360,7 +360,7 @@ describe("DataTable", () => {
     const view = await renderExample({ loading: true, pagination: { type: "pages", total: 100 } })
 
     expect(document.querySelector('[role="table"]')?.getAttribute("aria-busy")).toBe("true")
-    expect(document.querySelector("tbody")?.className).toContain("*:*:text-ink-muted")
+    expect(document.querySelector("tbody")?.className).toContain("opacity-50")
     expect(getRows()).toHaveLength(4)
     expect(getButton("Next page") as HTMLButtonElement).toHaveProperty("disabled", true)
 

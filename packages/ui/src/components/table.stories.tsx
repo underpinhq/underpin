@@ -188,8 +188,7 @@ export const CellTypes = meta.story({
       </TableHeader>
       <TableBody>
         {SITES.slice(0, 3).map((site, index) => (
-          // The last row is archived, so the story shows how an inactive row steps back.
-          <TableRow key={site.id} size="identity" inactive={index === 2}>
+          <TableRow key={site.id} size="identity">
             <TableIdentityCell
               leading={<Avatar name={site.name} shape="square" size="lg" />}
               title={<TableRowLink href={`#${site.id}`}>{site.name}</TableRowLink>}

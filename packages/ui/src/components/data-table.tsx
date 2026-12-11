@@ -654,8 +654,7 @@ export function DataTable<TData extends RowData>({
             />
           ))}
         </TableHeader>
-        {/* Muted rather than faded, so the old rows stay readable at 4.5:1. */}
-        <TableBody className={cn("*:*:transition-colors", dimmed && "*:*:text-ink-muted")}>
+        <TableBody className={cn("transition-opacity", dimmed && "opacity-50")}>
           {firstLoad
             ? Array.from({ length: skeletonRows }, (_, index) => (
                 <TableSkeletonRow key={index} size={size} index={index} />

@@ -327,7 +327,7 @@ export function ConfirmDialog({
                     aria-hidden
                     keys={CONFIRM_KEYS}
                     variant="plain"
-                    className={cn(KEY_HINT_CLASSES, "text-current")}
+                    className={cn(KEY_HINT_CLASSES, "text-current opacity-75")}
                   />
                 }
               >
