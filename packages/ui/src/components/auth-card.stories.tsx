@@ -1,4 +1,5 @@
-import type { ReactNode } from "react"
+import type { ComponentProps } from "react"
+import { NORTHWIND } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { MailIcon } from "../lib/icons"
 import { AuthCard, AuthCardSkeleton, AuthPage } from "./auth-card"
@@ -74,7 +75,7 @@ export const ErrorState = meta.story({
   },
 })
 
-/** A step reached from a link, with a glyph over the title. */
+/** A step with no form, such as the one after the link is sent, with a glyph over the title. */
 export const WithIcon = meta.story({
   args: {
     icon: <MailIcon />,
@@ -92,7 +93,7 @@ export const WithIcon = meta.story({
 /** The workspace an invite opens, in the icon’s place. */
 export const WithMark = meta.story({
   args: {
-    mark: <Avatar name="Northwind" shape="square" size="3xl" />,
+    mark: <Avatar name={NORTHWIND.name} shape="square" size="3xl" />,
     title: "Join Northwind",
     description: "Ada Lovelace invited you to the Northwind workspace.",
     children: <Button>Accept invite</Button>,
@@ -101,28 +102,34 @@ export const WithMark = meta.story({
 })
 
 /** `AuthCardSkeleton`: the card while it loads, with the circle of the mark or icon it waits for. */
-export const Loading = meta.type<{ args: { mark?: boolean } }>().story({
-  args: { mark: true },
-  parameters: { controls: { include: ["mark"] } },
-  render: ({ mark }) => <AuthCardSkeleton mark={mark} />,
-})
+export const Loading = meta
+  .type<{ args: Pick<ComponentProps<typeof AuthCardSkeleton>, "mark"> }>()
+  .story({
+    args: { mark: true },
+    argTypes: { mark: { control: "boolean" } },
+    parameters: { controls: { include: ["mark"] } },
+    render: ({ mark }) => <AuthCardSkeleton mark={mark} />,
+  })
 
 /** The skeleton of a card that loads with no mark or icon. */
 export const LoadingWithoutMark = Loading.extend({ args: { mark: false } })
 
 /** The whole signed-out page, with the logo in a band across the top. */
-export const Page = meta.type<{ args: { background?: ReactNode } }>().story({
-  parameters: { layout: "fullscreen" },
-  render: ({ background, ...args }) => (
-    <AuthPage
-      logo={<span className="font-semibold text-lg">Underpin</span>}
-      background={background}
-      render={<div />}
-    >
-      <AuthCard {...args} />
-    </AuthPage>
-  ),
-})
+export const Page = meta
+  .type<{ args: Pick<ComponentProps<typeof AuthPage>, "background"> }>()
+  .story({
+    parameters: { layout: "fullscreen" },
+    render: ({ background, ...args }) => (
+      <AuthPage
+        logo={<span className="font-semibold text-lg">Underpin</span>}
+        background={background}
+        // A docs page renders several pages, and a `<main id="main">` each would repeat the id.
+        render={<div />}
+      >
+        <AuthCard {...args} />
+      </AuthPage>
+    ),
+  })
 
 /** A brand wash behind the logo's band, running down under the top of the card. */
 export const PageWithBackground = Page.extend({

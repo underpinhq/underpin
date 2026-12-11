@@ -98,9 +98,12 @@ export const WithFields = meta.story({
 export const Pending = meta.story({
   args: { isPending: true },
   play: async ({ args, userEvent }) => {
-    await expectOpen("alertdialog", "Delete this share link?")
+    const dialog = await expectOpen("alertdialog", "Delete this share link?")
+    // Focused directly, so the key reaches the dialog in a docs page's frame too.
+    dialog.focus()
     await userEvent.keyboard("{Escape}")
     await expect(args.onOpenChange).not.toHaveBeenCalled()
+    await expect(dialog).toBeVisible()
     await expect(screen.getByRole("button", { name: "Delete share link" })).toHaveAttribute(
       "aria-busy",
       "true",

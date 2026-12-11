@@ -114,8 +114,10 @@ function SignUpForm({ serverError }: SignUpFormProps) {
   )
 }
 
+/** Each story renders a whole form a product would write, so the `Form` controls have nothing to drive. */
 const meta = preview.meta({
   component: Form,
+  parameters: { controls: { disable: true } },
   subcomponents: {
     Field,
     TextField,
@@ -175,7 +177,7 @@ export const FormErrorState = meta.story({
 function SiteSettingsForm() {
   const form = useAppForm({
     defaultValues: {
-      name: "Northwind",
+      name: NORTHWIND.name,
       domain: NORTHWIND.domain,
       retention: 24,
       notes: "",

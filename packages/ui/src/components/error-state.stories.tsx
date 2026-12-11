@@ -47,6 +47,7 @@ export const Page = meta.story({
 
 /** In a table, under its column names, in place of the rows. */
 export const InTable = meta.story({
+  parameters: { controls: { include: ["onRetry"] } },
   globals: { backgrounds: { value: "canvas" } },
   render: args => (
     <Table columns={COLUMNS}>

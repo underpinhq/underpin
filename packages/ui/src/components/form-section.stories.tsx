@@ -16,7 +16,7 @@ function SiteRows() {
         label={<Label htmlFor="section-site-name">Name</Label>}
         description="Shown in reports and emails."
       >
-        <Input id="section-site-name" defaultValue="Northwind" />
+        <Input id="section-site-name" defaultValue={NORTHWIND.name} />
       </DetailRow>
       <DetailRow
         density="form"

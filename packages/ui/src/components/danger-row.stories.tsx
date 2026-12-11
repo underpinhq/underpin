@@ -17,6 +17,10 @@ const meta = preview.meta({
     onConfirm: fn(),
     onOpenChange: fn(),
   },
+  parameters: {
+    // An open confirmation covers the docs page, so each story renders in its own frame there.
+    docs: { story: { inline: false, iframeHeight: "420px" } },
+  },
   // A row sits in a settings card, at the width of a settings page.
   decorators: [
     Story => (
@@ -27,7 +31,10 @@ const meta = preview.meta({
   ],
 })
 
-export const Default = meta.story({
+export const Default = meta.story({})
+
+/** The row's button opens the confirmation. */
+export const Opening = meta.story({
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Delete site…" }))
     await expectOpen("alertdialog", "Delete Northwind?")

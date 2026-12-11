@@ -83,10 +83,9 @@ export const Default = meta.story({
   render: args => <SiteMenu {...args} />,
   play: async () => {
     await expectOpen("menu", "Site actions")
-    await expect(screen.getByRole("menuitem", { name: "Transfer…" })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    )
+    const transfer = screen.getByRole("menuitem", { name: "Transfer…" })
+    await expect(transfer).toHaveAttribute("aria-disabled", "true")
+    await expect(transfer).toHaveAccessibleDescription("Only owners can transfer a site.")
   },
 })
 
@@ -134,14 +133,15 @@ export const Choices = meta.story({
     )
   },
   play: async ({ userEvent }) => {
-    // Focused directly: a docs page's frame for the story does not have focus to give the menu.
     const menu = await expectOpen("menu", "View options")
+    // Focused directly: a docs page's frame for the story does not have focus to give the menu.
     menu.focus()
     await userEvent.keyboard("b")
     await expect(screen.getByRole("menuitemcheckbox", { name: /Bounce rate/ })).toHaveAttribute(
       "aria-checked",
       "true",
     )
+    await expect(menu).toBeVisible()
   },
 })
 
@@ -176,12 +176,11 @@ export const Segmented = meta.story({
       </Menu>
     )
   },
-  play: async () => {
+  play: async ({ userEvent }) => {
     await expectOpen("menu", "Date range")
-    await expect(screen.getByRole("menuitemradio", { name: "Day" })).toHaveAttribute(
-      "aria-checked",
-      "true",
-    )
+    const week = screen.getByRole("menuitemradio", { name: "Week" })
+    await userEvent.click(week)
+    await expect(week).toHaveAttribute("aria-checked", "true")
   },
 })
 

@@ -18,7 +18,7 @@ const meta = preview.meta({
 
 export const Default = meta.story({})
 
-/** The app hands over its own way home, usually its router's link, and a glyph over the title. */
+/** The app's own way home, usually its router's link, under a glyph and the title. */
 export const WithAction = meta.type<{ args: { onBack: () => void } }>().story({
   args: { icon: <FileIcon />, onBack: fn() },
   render: ({ onBack, ...args }) => (

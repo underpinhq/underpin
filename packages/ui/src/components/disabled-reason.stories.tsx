@@ -14,7 +14,7 @@ const meta = preview.type<{ args: { onClick: () => void } }>().meta({
   // The control is built in `render`, around the handler.
   args: { reason: REASON, children: <Button />, onClick: fn() },
   parameters: { controls: { exclude: ["children"] } },
-  render: ({ children: _children, onClick, ...args }) => (
+  render: ({ onClick, ...args }) => (
     <DisabledReason {...args}>
       <Button tone="danger" disabled={!!args.reason} onClick={onClick}>
         Delete site
@@ -30,17 +30,19 @@ async function expectReason() {
   )
 }
 
-/**
- * The control keeps focus and the pointer, and a click shows the reason instead of running.
- * The reason is also read with the control.
- */
+/** The control keeps focus and the pointer, and reads the reason with its name. */
 export const Default = meta.story({
-  play: async ({ args, canvas, userEvent }) => {
+  play: async ({ canvas }) => {
     const button = canvas.getByRole("button", { name: "Delete site" })
     await expect(button).toHaveAttribute("aria-disabled", "true")
     await expect(button).toHaveAccessibleDescription(REASON)
+  },
+})
 
-    await userEvent.click(button)
+/** A click shows the reason instead of running the control. */
+export const Clicked = meta.story({
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Delete site" }))
     await expectReason()
     await expect(args.onClick).not.toHaveBeenCalled()
   },

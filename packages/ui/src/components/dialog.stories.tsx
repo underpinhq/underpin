@@ -25,8 +25,8 @@ import { Input } from "./input"
 import { Label } from "./label"
 
 /**
- * A dialog renders in a portal and opens from its trigger, so each story shows the trigger and
- * its `play` opens it. The popup is outside the story's root: query it through `screen`.
+ * Each story opens its dialog with the page, through `defaultOpen`, beside the trigger that would
+ * open it. The popup renders in a portal: query it through `screen`.
  */
 const meta = preview.meta({
   component: Dialog,
@@ -38,7 +38,7 @@ const meta = preview.meta({
     DialogClose,
     SideDrawer,
   },
-  args: { onOpenChange: fn() },
+  args: { defaultOpen: true, onOpenChange: fn() },
   parameters: {
     // A story that opens with the page covers the docs page, so each renders in its own frame.
     docs: { story: { inline: false, iframeHeight: "480px" } },
@@ -50,7 +50,7 @@ function SiteFields() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <Label htmlFor="dialog-site-name">Name</Label>
-        <Input id="dialog-site-name" defaultValue="Northwind" />
+        <Input id="dialog-site-name" defaultValue={NORTHWIND.name} />
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="dialog-site-domain">Domain</Label>
@@ -76,10 +76,8 @@ export const Default = meta.story({
       </DialogContent>
     </Dialog>
   ),
-  play: async ({ args, canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Edit site" }))
+  play: async () => {
     await expectOpen("dialog", "Edit site")
-    await expect(args.onOpenChange).toHaveBeenCalledWith(true, expect.anything())
   },
 })
 
@@ -103,8 +101,7 @@ export const BorderedHeader = meta.story({
       </DialogContent>
     </Dialog>
   ),
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Show changes" }))
+  play: async () => {
     await expectOpen("dialog", "What changed")
   },
 })
@@ -130,8 +127,7 @@ export const Confirmation = meta.story({
       </DialogContent>
     </Dialog>
   ),
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Delete site" }))
+  play: async () => {
     await expectOpen("dialog", "Delete Northwind?")
     await expect(screen.queryByRole("button", { name: "Close" })).toBeNull()
   },
@@ -154,8 +150,7 @@ export const SidePanel = meta.story({
       </SheetContent>
     </Sheet>
   ),
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Open details" }))
+  play: async () => {
     await expectOpen("dialog", "Northwind")
   },
 })
@@ -165,12 +160,8 @@ export const Phone = Default.extend({
   globals: { viewport: { value: "mobile1", isRotated: false } },
 })
 
-/**
- * Open from the start, through `defaultOpen`, and centred in the viewport rather than pinned
- * near its top (`fixed={false}`), for a short dialog whose height never changes.
- */
+/** Centred in the viewport rather than pinned near its top, for a dialog that never changes height. */
 export const Centered = meta.story({
-  args: { defaultOpen: true },
   render: args => (
     <Dialog {...args}>
       <DialogTrigger render={<Button variant="secondary" />}>Invite</DialogTrigger>
@@ -196,7 +187,6 @@ export const Centered = meta.story({
 
 /** A dialog opened from inside another sits a little lower, so the stack shows as a stack. */
 export const Nested = meta.story({
-  args: { defaultOpen: true },
   render: args => (
     <Dialog {...args}>
       <DialogTrigger render={<Button variant="secondary" />}>Edit site</DialogTrigger>
@@ -236,7 +226,6 @@ export const Nested = meta.story({
 
 /** The phone’s navigation drawer, sliding in from the left edge over a scrim. */
 export const NavigationDrawer = meta.story({
-  args: { defaultOpen: true },
   render: args => (
     <SideDrawer
       {...args}

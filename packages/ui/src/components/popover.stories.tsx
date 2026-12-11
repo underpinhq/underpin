@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react"
 import { expect, fn } from "storybook/test"
+import { NORTHWIND } from "../../.storybook/fixtures"
 import { expectOpen } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { Button } from "./button"
@@ -29,7 +30,7 @@ function RenamePopover(args: ComponentProps<typeof Popover>) {
         <form className="flex flex-col gap-3" onSubmit={event => event.preventDefault()}>
           <div className="flex flex-col gap-2">
             <Label htmlFor="popover-site-name">Name</Label>
-            <Input id="popover-site-name" defaultValue="Northwind" />
+            <Input id="popover-site-name" defaultValue={NORTHWIND.name} />
           </div>
           <Button type="submit" size="sm" className="self-end">
             Save
