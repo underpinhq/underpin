@@ -1,0 +1,54 @@
+import { expect, fn } from "storybook/test"
+import { useStoryValue } from "../../.storybook/decorators"
+import preview from "../../.storybook/preview"
+import { ViewPicker } from "./view-picker"
+
+type View = "pages" | "referrers" | "countries"
+
+const OPTIONS: { value: View; label: string }[] = [
+  { value: "pages", label: "Pages" },
+  { value: "referrers", label: "Referrers" },
+  { value: "countries", label: "Countries" },
+]
+
+const meta = preview.meta({
+  component: ViewPicker<View>,
+  args: {
+    value: "pages",
+    defaultValue: "pages",
+    options: OPTIONS,
+    onChange: fn(),
+    "aria-label": "View",
+  },
+  // The picker is controlled, so the story holds its value and still reports each change.
+  render: function Render(args) {
+    const [value, setValue] = useStoryValue(args.value)
+
+    return (
+      <ViewPicker
+        {...args}
+        value={value}
+        onChange={next => {
+          setValue(next ?? args.defaultValue)
+          args.onChange(next)
+        }}
+      />
+    )
+  },
+})
+
+/** The default view writes `undefined`, so the URL drops `?view=`. */
+export const Default = meta.story({
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("radio", { name: "Referrers" }))
+    await expect(args.onChange).toHaveBeenLastCalledWith("referrers")
+    await userEvent.click(canvas.getByRole("radio", { name: "Pages" }))
+    await expect(args.onChange).toHaveBeenLastCalledWith(undefined)
+  },
+})
+
+/** Inside a card. */
+export const Plain = meta.story({
+  args: { variant: "plain", size: "sm" },
+  globals: { backgrounds: { value: "surface" } },
+})

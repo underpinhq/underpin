@@ -159,3 +159,39 @@ export { default as COVER_IMAGE } from "./media/cover.svg"
 
 /** A website's front page at 16:9, for a gallery tile or a capture. */
 export { default as SCREENSHOT_IMAGE } from "./media/screenshot.svg"
+
+/** A `data:` URL the browser cannot decode, so an image fails as a dead link would. */
+export const BROKEN_IMAGE = "data:image/png;base64,AAAA"
+
+/**
+ * A square picture for an avatar or a favicon story: `label` in white on `background`, drawn on
+ * a canvas and returned as a `data:` URL, so a story loads no file and reaches no host. The
+ * colour is the picture's own, like a photo's, not one of the interface's tokens.
+ */
+export function drawImage(label: string, background: string, size = 64) {
+  const canvas = document.createElement("canvas")
+  canvas.width = size
+  canvas.height = size
+  const context = canvas.getContext("2d")
+  if (!context) return ""
+
+  context.fillStyle = background
+  context.fillRect(0, 0, size, size)
+  context.fillStyle = "white"
+  context.font = `600 ${size * 0.5}px sans-serif`
+  context.textAlign = "center"
+  context.textBaseline = "middle"
+  context.fillText(label, size / 2, size / 2)
+  return canvas.toDataURL()
+}
+
+const PLAN_COLORS: Record<Site["plan"], string> = {
+  Free: "slategray",
+  Pro: "steelblue",
+  Team: "seagreen",
+}
+
+/** A site's favicon: its first letter on its plan's colour. */
+export function drawSiteIcon(site: Site) {
+  return drawImage(site.name.charAt(0), PLAN_COLORS[site.plan])
+}
