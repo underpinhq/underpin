@@ -535,7 +535,7 @@ type SideDrawerProps = Omit<Drawer.Root.Props, "children"> & {
    */
   offset?: string
 
-  /** The panel's name for assistive technology, which no one sees. "Menu" by default. */
+  /** The panel's name, read by screen readers and never shown. "Menu" by default. */
   label?: string
 
   /** Classes for the panel itself. */
@@ -545,7 +545,8 @@ type SideDrawerProps = Omit<Drawer.Root.Props, "children"> & {
 
 /**
  * A panel sliding in from the left edge over a scrim: the phone's navigation drawer. Escape,
- * a tap on the scrim, a swipe to the left and a press on the trigger all close it.
+ * a tap on the scrim, a swipe to the left, a press on the trigger and the panel's own close
+ * button all close it.
  */
 function SideDrawer({
   trigger,
