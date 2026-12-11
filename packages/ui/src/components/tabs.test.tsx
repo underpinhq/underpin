@@ -48,43 +48,51 @@ describe("Tabs", () => {
     await view.unmount()
   })
 
-  test("opens a scrolling row with its active tab in view", async () => {
-    const { Tabs, TabsList, TabsTrigger } = await import("./tabs")
-    // happy-dom lays nothing out: each tab is 80px wide, one after another, in a 100px row.
-    const sizes = {
-      offsetLeft(this: HTMLElement) {
-        return [...(this.parentElement?.children ?? [])].indexOf(this) * 80
-      },
-      offsetWidth: () => 80,
-      clientWidth: () => 100,
+  test("keeps a route change in view at either end without undoing a swipe", async () => {
+    const { Tabs, TabsCount, TabsList, TabsTrigger } = await import("./tabs")
+    function renderViews(value: string, count?: number) {
+      return (
+        <Tabs value={value}>
+          <TabsList variant="underline" aria-label="Views">
+            <TabsTrigger value="all">All {count && <TabsCount>{count}</TabsCount>}</TabsTrigger>
+            <TabsTrigger value="trial">Trial</TabsTrigger>
+            <TabsTrigger value="paid">Paid</TabsTrigger>
+            <TabsTrigger value="lapsed">Lapsed</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      )
     }
-    const originals = Object.keys(sizes).map(
-      key => [key, Object.getOwnPropertyDescriptor(HTMLElement.prototype, key)] as const,
-    )
-    for (const [key, get] of Object.entries(sizes)) {
-      Object.defineProperty(HTMLElement.prototype, key, { get, configurable: true })
-    }
-
-    const view = await render(
-      <Tabs defaultValue="lapsed">
-        <TabsList variant="underline" aria-label="Views">
-          <TabsTrigger value="all">All</TabsTrigger>
-          <TabsTrigger value="trial">Trial</TabsTrigger>
-          <TabsTrigger value="paid">Paid</TabsTrigger>
-          <TabsTrigger value="lapsed">Lapsed</TabsTrigger>
-        </TabsList>
-      </Tabs>,
-    )
-
-    for (const [key, descriptor] of originals) {
-      if (descriptor) Object.defineProperty(HTMLElement.prototype, key, descriptor)
-      else Reflect.deleteProperty(HTMLElement.prototype, key)
-    }
-
+    const view = await render(renderViews("all"))
     const list = document.querySelector<HTMLElement>('[role="tablist"]')
-    expect(list?.className).toContain("py-px")
-    // The indicator is the list's first child, so Lapsed is the fifth: it ends at 400px.
-    expect(list?.scrollLeft).toBe(300)
+    if (!list) throw new Error("Missing tabs")
+    expect(list.className).toContain("py-px")
+
+    // happy-dom lays nothing out. Four 80px tabs fit into a 100px window one at a time.
+    let countWidth = 0
+    Object.defineProperties(list, {
+      clientWidth: { value: 100 },
+      scrollWidth: { get: () => 320 + countWidth },
+    })
+    for (const [index, tab] of list.querySelectorAll('[role="tab"]').entries()) {
+      Object.defineProperties(tab, {
+        offsetLeft: { get: () => (index === 0 ? 0 : index * 80 + countWidth) },
+        offsetWidth: { value: 80 },
+      })
+    }
+
+    await view.rerender(renderViews("lapsed"))
+    expect(list.scrollLeft).toBe(220)
+
+    // A count arrives on the first tab, shifting the last one without changing the route.
+    countWidth = 40
+    await view.rerender(renderViews("lapsed", 1234))
+    expect(list.scrollLeft).toBe(260)
+
+    list.scrollLeft = 120
+    list.dispatchEvent(new Event("scroll"))
+    expect(list.scrollLeft).toBe(120)
+    await view.rerender(renderViews("all", 1234))
+    expect(list.scrollLeft).toBe(0)
     await view.unmount()
   })
 

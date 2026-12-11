@@ -24,7 +24,7 @@ const meta = preview.meta({
   },
   decorators: [
     Story => (
-      <div className="w-90 max-w-full">
+      <div className="w-90 max-w-[calc(100vw-2rem)]">
         <Story />
       </div>
     ),

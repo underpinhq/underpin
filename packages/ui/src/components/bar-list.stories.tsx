@@ -54,7 +54,7 @@ const meta = preview.meta({
     "BarList.Row": BarList.Row,
     "BarList.Skeleton": BarList.Skeleton,
   },
-  decorators: [Story => <div className="w-96">{Story()}</div>],
+  decorators: [Story => <div className="w-96 max-w-[calc(100vw-2rem)]">{Story()}</div>],
   globals: { backgrounds: { value: "surface" } },
   render: args => (
     <BarList {...args}>
@@ -67,6 +67,25 @@ const meta = preview.meta({
 })
 
 export const Default = meta.story()
+
+export const ZeroValue = meta.story({
+  render: args => (
+    <BarList {...args}>
+      <BarList.Header value="Visitors" />
+      <BarList.Body>
+        <BarList.Row label="Direct" value={810} max={1000} format={formatNumber} />
+        <BarList.Row label="Social" value={1} max={1000} format={formatNumber} />
+        <BarList.Row label="Referral" value={0} max={1000} format={formatNumber} />
+      </BarList.Body>
+    </BarList>
+  ),
+  play: async ({ canvas }) => {
+    const zero = canvas.getByRole("row", { name: /Referral/ })
+    const small = canvas.getByRole("row", { name: /Social/ })
+    await expect(zero.style.getPropertyValue("--bar-min")).toBe("0px")
+    await expect(small.style.getPropertyValue("--bar-min")).toBe("0.375rem")
+  },
+})
 
 export const WithIcons = meta.story({
   render: args => (
@@ -95,7 +114,7 @@ export const WithSecondary = meta.story({
 
 /** Further columns, for a wide list such as the full breakdown in a dialog. */
 export const WithExtras = meta.story({
-  decorators: [Story => <div className="w-xl">{Story()}</div>],
+  decorators: [Story => <div className="w-xl max-w-[calc(100vw-2rem)]">{Story()}</div>],
   render: args => (
     <BarList {...args}>
       <BarList.Header

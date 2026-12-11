@@ -150,6 +150,14 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
   marked while it is being fixed.
 - Controls sit on one height scale: 24, 28, 32 (the default) and 36px. Type is Inter, with
   Geist Mono for machine strings (keys, IDs, snippets).
+- Search, copy and date fields follow the 28, 32 and 36px input heights. Keep 2px around
+  an embedded action. A one-line textarea starts at the same height and grows up to 320px.
+  Phone sign-in fields, submit buttons and their loading placeholders use 40px.
+- A label toggles its checkbox, switch or radio. Keep help links outside the label.
+  In a right-to-left layout, mirror switches, joined edges and directional arrows together.
+- Leave 12px at each edge of a narrow viewport around a popover. Wrap long labels in chart
+  tooltips and shortcut lists. Keep values and key combinations together where they fit.
+  Command results start at 32px, with muted details at full opacity. Toast titles use 13/18.
 - Spacing sits on the 4px grid. Every list of figures aligns into columns, and every column of
   figures is tabular-nums.
 - Mobile is one column with 16px page padding, and a dialog becomes a bottom sheet. Touch
@@ -421,6 +429,11 @@ description naming its code part.
   table takes the same menu as `ActionsMenu` (its default `row` placement).
 - **Row sizes.** Compact is 32px (a feed, a dense list), default 44px (one line), identity 52px
   (a name with a muted line under it). A skeleton row takes the size of the rows it stands in for.
+  A draggable compact row grows to 44px on touch screens. Keep each drag target inside its row.
+  A standalone grip has a 24px box with a 32 by 36px touch target.
+- **Alignment.** In cards, start the first visible column, skeleton and footer 16px from the
+  edge on phones and 20px on desktop. Add the drag gutter after that inset. A sortable heading
+  has a 36px target and reserves the arrow's space before sorting.
 - **Lines.** The header is 40px on the surface, with one line under it in the card's edge
   colour. Rows part with the subtle edge, and the first row draws none, so two lines never
   stack. An empty, loading or error body keeps the header and its line.
@@ -455,7 +468,9 @@ description naming its code part.
   `variant="underline"`, each with a `TabsCount`. While rows are selected, `BulkActionBar`
   floats at the bottom centre and owns the selection count. Inside a `Shell` it centres on the
   content column, past the rail, through the `--shell-inset-start` the shell sets. A selection
-  covers the current page.
+  covers the current page. When the actions outgrow the bar, keep the count and clear button
+  visible and put the actions in a popover. A long filter value gives way before its remove button.
+  Reveal the selected tab when the route changes. Fade only the edges that hide more tabs.
 - **`DataTable`.** `@underpin/ui/data-table` draws these parts from react-table v9 column
   definitions (an optional peer), so an app writes columns, not markup. Build them with
   `createDataTableColumnHelper` from `@underpin/ui/data-table-state`: each column's `meta` holds
@@ -540,7 +555,8 @@ description naming its code part.
 
 ## Icons
 
-Hugeicons at stroke 1.75 in their 24px grid: 16px in rows and menus, 14px inside buttons. The
+Hugeicons at stroke 1.75 in their 24px grid: 16px in rows and menus. Buttons and their loading
+indicators use 12, 14, 14 and 16px from xs through lg unless the caller sets a size. The
 stroke scales with the icon, so a Figma icon draws about 1.17px at 16px and 1.02px at 14px.
 `bun .docs/design/hugesvg.mjs Settings02Icon Add01Icon` (from the Highseat repo root) prints the SVGs for
 a design file. Code imports them from `@highseat/icons`, and the Highseat · Icons library

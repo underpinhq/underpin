@@ -17,7 +17,10 @@ const meta = preview.meta({
   render: args => (
     <RadioGroup {...args}>
       {FREQUENCIES.map(({ value, label }) => (
-        <label key={value} className="flex items-center gap-2 text-sm text-ink">
+        <label
+          key={value}
+          className="flex cursor-pointer items-center gap-2 text-sm text-ink has-disabled:cursor-default pointer-coarse:min-h-9"
+        >
           <Radio value={value} aria-invalid={args["aria-invalid"]} />
           {label}
         </label>
@@ -29,8 +32,9 @@ const meta = preview.meta({
 export const Default = meta.story({
   play: async ({ args, canvas, userEvent }) => {
     const weekly = canvas.getByRole("radio", { name: "Weekly" })
-    await userEvent.click(weekly)
+    await userEvent.click(canvas.getByText("Weekly"))
     await expect(weekly).toBeChecked()
+    await expect(args.onValueChange).toHaveBeenCalledOnce()
     await expect(args.onValueChange).toHaveBeenCalledWith("weekly", expect.anything())
   },
 })
@@ -39,7 +43,9 @@ export const Invalid = meta.story({ args: { "aria-invalid": true } })
 
 export const Disabled = meta.story({
   args: { disabled: true },
-  play: async ({ canvas }) => {
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByText("Weekly"))
+    await expect(args.onValueChange).not.toHaveBeenCalled()
     await expect(canvas.getByRole("radio", { name: "Daily" })).toHaveAttribute(
       "aria-disabled",
       "true",

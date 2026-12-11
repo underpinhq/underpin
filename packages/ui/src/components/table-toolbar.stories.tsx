@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { expect, fn, screen, waitFor } from "storybook/test"
+import { expectOpen } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { Button } from "./button"
 import { MenuItem } from "./menu"
@@ -124,4 +125,53 @@ export const SearchOnly = meta.story({ args: { children: undefined } })
 /** On a phone the search fills its own row and the filters fold into one Filters button. */
 export const Phone = ActiveFilters.extend({
   globals: { viewport: { value: "mobile1", isRotated: false } },
+})
+
+const host = "staging.northwind-international.example.org"
+
+/** A long domain gives up room before the field, relation and remove button do. */
+export const LongFilter = meta.story({
+  render: () => (
+    <div className="w-72 max-w-full">
+      <TableFilterChip
+        field="Domain"
+        fieldMenu={<MenuItem>Domain</MenuItem>}
+        operator="does not contain"
+        operatorMenu={<MenuItem>does not contain</MenuItem>}
+        value={host}
+        valueMenu={<MenuItem className="wrap-anywhere">{host}</MenuItem>}
+        onRemove={fn()}
+      />
+    </div>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const value = canvas.getByText(host)
+    const remove = canvas.getByRole("button", { name: "Remove filter" })
+    await expect(value.scrollWidth).toBeGreaterThan(value.clientWidth)
+    const chip = remove.parentElement
+    if (!chip) throw new Error("Missing filter")
+    await expect(remove.offsetWidth).toBe(28)
+    await expect(remove.getBoundingClientRect().right).toBeLessThanOrEqual(
+      chip.getBoundingClientRect().right,
+    )
+    await userEvent.click(canvas.getByRole("button", { name: host }))
+    await expectOpen("menu", "Value")
+    await expect(screen.getByRole("menuitem", { name: host })).toBeVisible()
+    await userEvent.keyboard("{Escape}")
+  },
+})
+
+/** The full value of a read-only filter is available on focus and tap. */
+export const ReadOnlyValue = meta.story({
+  render: () => (
+    <div className="w-60 max-w-full">
+      <TableFilterChip field="Domain" operator="is" value={host} onRemove={fn()} />
+    </div>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const value = await canvas.findByRole("button", { name: host })
+    await userEvent.click(value)
+    await waitFor(() => expect(screen.getAllByText(host)[1]).toBeVisible())
+    await userEvent.keyboard("{Escape}")
+  },
 })

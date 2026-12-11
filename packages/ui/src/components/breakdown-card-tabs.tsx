@@ -69,7 +69,7 @@ interface BreakdownCardTabsProps<T extends string> {
 
 /**
  * The view switcher in a `BreakdownCard` header, passed as its `actions`: a small borderless tab
- * row that wraps when the card is narrow. Its rows end at the card's right edge, so the row
+ * row that wraps when the card is narrow. Its rows end at the card's inline end, so the row
  * nearest the title never trails off into the gap the wrap leaves. Inside
  * `BreakdownPanelContext` each tab names the card body as the panel it switches.
  */
@@ -99,9 +99,9 @@ export function BreakdownCardTabs<T extends string>({
         variant="plain"
         size="sm"
         className={cn(
-          "-mr-2 flex-wrap justify-end",
+          "-me-2 flex-wrap justify-end",
           scroll &&
-            "max-sm:-my-px max-sm:-ml-px max-sm:-mr-[calc(--spacing(2)+1px)] max-sm:max-w-[calc(100%+--spacing(2)+2px)] max-sm:flex-nowrap max-sm:justify-start max-sm:overflow-x-auto max-sm:p-px max-sm:[scrollbar-width:none]",
+            "max-sm:-my-px max-sm:-ms-px max-sm:-me-[calc(--spacing(2)+1px)] max-sm:max-w-[calc(100%+--spacing(2)+2px)] max-sm:flex-nowrap max-sm:justify-start max-sm:overflow-x-auto max-sm:p-px max-sm:[scrollbar-width:none]",
         )}
       >
         {options.map(option => (

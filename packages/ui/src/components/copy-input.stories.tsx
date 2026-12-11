@@ -57,6 +57,16 @@ export const Failed = meta.story({
   },
 })
 
+export const Sizes = meta.story({
+  render: args => (
+    <div className="flex flex-col gap-2">
+      <CopyInput {...args} size="sm" />
+      <CopyInput {...args} size="md" />
+      <CopyInput {...args} size="lg" />
+    </div>
+  ),
+})
+
 export const Monospace = meta.story({
   args: { value: "sk_live_51NcXf2kq8", "aria-label": "Secret key", className: "font-mono text-xs" },
 })

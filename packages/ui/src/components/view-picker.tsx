@@ -1,5 +1,6 @@
 "use client"
 
+import { cn } from "../lib/variants"
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -30,16 +31,22 @@ export function ViewPicker<T extends string>({
   defaultValue,
   options,
   onChange,
+  className,
   ...props
 }: ViewPickerProps<T>) {
   return (
     <SegmentedControl
+      className={cn("max-w-full overflow-x-auto [scrollbar-width:none]", className)}
       value={value}
       onValueChange={(next: T) => onChange(next === defaultValue ? undefined : next)}
       {...props}
     >
       {options.map(option => (
-        <SegmentedControlItem key={option.value} value={option.value}>
+        <SegmentedControlItem
+          className="shrink-0 focus-visible:-outline-offset-2"
+          key={option.value}
+          value={option.value}
+        >
           {option.label}
         </SegmentedControlItem>
       ))}

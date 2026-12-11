@@ -35,7 +35,7 @@ function Switch({ className, ...props }: SwitchPrimitive.Root.Props) {
         className={cn(
           "pointer-events-none block size-4 rounded-full border border-edge-strong bg-knob shadow-resting transition-[translate,border-color,background-color] duration-200 ease-out-expo",
           "group-hover/switch:not-data-checked:not-data-disabled:border-edge-solid",
-          "data-checked:translate-x-4 data-checked:border-brand data-checked:bg-knob-on",
+          "data-checked:translate-x-4 rtl:data-checked:-translate-x-4 data-checked:border-brand data-checked:bg-knob-on",
         )}
       />
     </SwitchPrimitive.Root>

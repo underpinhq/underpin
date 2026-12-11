@@ -4,6 +4,7 @@ import { formatNumber, SITES, type Site } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { createDataTableColumnHelper } from "../lib/data-table-state"
 import { PlusCircleIcon } from "../lib/icons"
+import { matchesMedia } from "../lib/media"
 import { Button } from "./button"
 import { DataTableRowLink } from "./data-table"
 import {
@@ -92,6 +93,20 @@ export const Default = meta.story({
     await expect(args.onMove).toHaveBeenCalledWith(0, 1)
     const [, first] = canvas.getAllByRole("row")
     await expect(first).toHaveTextContent("Northwind")
+  },
+})
+
+/** Compact rows reserve a full touch target for each grip on a touch screen. */
+export const Compact = meta.story({
+  args: { size: "compact" },
+  play: async ({ canvas }) => {
+    const [, first] = canvas.getAllByRole("row")
+    if (!first) throw new Error("Missing first row")
+    const row = first.getBoundingClientRect()
+    const grip = canvas.getByRole("button", { name: "Reorder Acme" }).getBoundingClientRect()
+    await expect(row.height).toBe(matchesMedia("(pointer: coarse)") ? 44 : 32)
+    await expect(grip.top).toBeGreaterThanOrEqual(row.top)
+    await expect(grip.bottom).toBeLessThanOrEqual(row.bottom)
   },
 })
 

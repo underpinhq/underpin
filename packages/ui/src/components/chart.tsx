@@ -66,7 +66,7 @@ function ChartTooltipContent({
                 )}
                 style={{ "--color-bg": item.color } as CSSProperties}
               />
-              {item.label}
+              <span className="min-w-0 wrap-anywhere">{item.label}</span>
             </span>
           ),
           value: item.value,

@@ -11,6 +11,7 @@ import {
   useState,
 } from "react"
 import { CancelIcon, SearchIcon } from "../lib/icons"
+import { inputAction } from "../lib/input-action"
 import { cn } from "../lib/variants"
 import { Button } from "./button"
 import { Input } from "./input"
@@ -32,25 +33,26 @@ function SearchField({ ref, value, onValueChange, className, ...props }: SearchF
   const inputRef = useRef<HTMLInputElement>(null)
   useImperativeHandle(ref, () => inputRef.current as HTMLInputElement)
 
+  const action = inputAction[props.size ?? "md"]
+
   return (
     <div className={cn("relative", className)}>
-      <SearchIcon className="pointer-events-none absolute top-1/2 start-3 size-3.5 -translate-y-1/2 text-ink-muted" />
-
       <Input
         ref={inputRef}
         value={value}
-        className="ps-8.5 pe-9"
+        prefix={<SearchIcon />}
+        className={action.padding}
         onChange={event => onValueChange(event.target.value)}
         {...props}
       />
 
-      {value.length > 0 && (
+      {value.length > 0 && !props.disabled && !props.readOnly && (
         <Button
           variant="ghost"
-          size="sm"
+          size={action.size}
           aria-label="Clear search"
           prefix={<CancelIcon />}
-          className="absolute top-1/2 end-0.5 -translate-y-1/2 rounded"
+          className={action.className}
           onClick={() => {
             onValueChange("")
             inputRef.current?.focus()
@@ -144,7 +146,7 @@ function DebouncedSearchField({
 }
 
 /**
- * Text input with a leading search icon and a clear button once it holds a value. Labels and
+ * Text input with a leading search icon and a clear button for an editable value. Labels and
  * placeholders come from the caller. Clearing puts focus back in the field, since the button
  * that held it unmounts with the value. With `debounce`, the search waits for a pause in the
  * typing; a `DataTable`'s state replaces the history entry for a changed search, so the pauses

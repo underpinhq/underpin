@@ -19,8 +19,7 @@ const inputVariants = variants({
       false: "border-transparent",
     },
     // Padding and the border around one line put a field on the control scale, so it is as tall
-    // as a button of the same size: 28, 32 and 36px. A textarea shares the padding and grows by
-    // lines.
+    // as a button of the same size: 28, 32 and 36px. A textarea keeps these heights with its own leading.
     size: {
       sm: "px-2 py-1.25 font-normal rounded-md",
       md: "px-3 py-1.75 rounded-md",

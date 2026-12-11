@@ -28,8 +28,16 @@ export const WithIconButtons = meta.story({
       <Button variant="secondary" className="tabular-nums">
         March 2026
       </Button>
-      <Button variant="secondary" prefix={<ChevronLeftIcon />} aria-label="Earlier period" />
-      <Button variant="secondary" prefix={<ChevronRightIcon />} aria-label="Later period" />
+      <Button
+        variant="secondary"
+        prefix={<ChevronLeftIcon className="rtl:rotate-180" />}
+        aria-label="Earlier period"
+      />
+      <Button
+        variant="secondary"
+        prefix={<ChevronRightIcon className="rtl:rotate-180" />}
+        aria-label="Later period"
+      />
     </ButtonGroup>
   ),
 })
@@ -66,5 +74,29 @@ export const WithDisabledReason = meta.story({
     await userEvent.hover(month)
     await expectTooltip("Monthly reports start on the Pro plan.")
     await expect(getComputedStyle(month).borderTopRightRadius).not.toBe("0px")
+  },
+})
+
+export const RightToLeft = meta.story({
+  args: { dir: "rtl" },
+  render: args => (
+    <ButtonGroup {...args}>
+      <Button variant="secondary">Day</Button>
+      <Button variant="secondary" disabled>
+        Week
+      </Button>
+      <Button variant="secondary">Month</Button>
+    </ButtonGroup>
+  ),
+  play: async ({ canvas }) => {
+    const first = getComputedStyle(canvas.getByRole("button", { name: "Day" }))
+    const middle = getComputedStyle(canvas.getByRole("button", { name: "Week" }))
+    const last = getComputedStyle(canvas.getByRole("button", { name: "Month" }))
+    await expect(first.borderTopRightRadius).toBe("8px")
+    await expect(first.borderTopLeftRadius).toBe("0px")
+    await expect(middle.borderRightWidth).toBe("0px")
+    await expect(last.borderTopLeftRadius).toBe("8px")
+    await expect(last.borderLeftWidth).toBe("1px")
+    await expect(last.borderRightWidth).toBe("0px")
   },
 })
