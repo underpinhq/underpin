@@ -123,3 +123,19 @@ export const WithExtraRows = meta.story({
     ).toBeChecked()
   },
 })
+
+/** `md` in a page header or toolbar, `sm` in a card header beside its small buttons. */
+export const Sizes = meta.story({
+  args: {
+    value: "month",
+    label: "March 2026",
+    previous: { label: "Earlier period", target: "February 2026", onStep: fn() },
+    next: { label: "Later period", target: "April 2026", onStep: fn() },
+  },
+  render: args => (
+    <div className="flex flex-col items-start gap-4">
+      <RangePicker {...args} size="sm" />
+      <RangePicker {...args} size="md" />
+    </div>
+  ),
+})
