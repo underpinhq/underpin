@@ -55,3 +55,16 @@ Rules:
 - **A package publishes only when `underpin.release.json` lists it and its `package.json` is not private.** A new package starts unlisted. Before it is listed, its name needs a placeholder version on npm and a trusted publisher pointing at `underpinhq/underpin` and `release.yml`. A new package that already carries a changeset stays public in `package.json`: Changesets skips a private package, and its changeset would reopen an empty "Version Packages" pull request on every push. Leaving it out of `underpin.release.json` keeps it unpublished.
 - **The release tooling is this repository's own `packages/config`.** The root depends on it with `workspace:*`, the lint, format and commit configs import its source, and `release.yml` calls `public-version.yml` and `public-release.yml` by path. A release therefore runs the workflow files and the CLI build of the commit being released.
 - **The reusable workflows live in this repository's `.github/workflows`**: `public-sync.yml`, `public-release.yml` and `public-version.yml` for releases, and `quality.yml` and `docker-image.yml` for pull request checks. `ci.yml` calls the last two by path, against `.github/fixtures`, so a pull request that breaks one fails here. GitHub only calls a reusable workflow from that directory, so they sit at the root, not in `packages/config`. They ship with `@underpin/config`: a change to one needs a changeset for `@underpin/config`, which CI cannot detect, because the files sit outside the package. Other repositories call them, some with publishing rights and a deploy key, so every action in them is pinned to a full commit SHA.
+
+<!-- BEGIN:storybook-skills -->
+<!-- Storybook updates this section on upgrade. Remove both markers to keep your own edits. -->
+
+## Storybook
+
+For every change to how the UI looks (you create, change, or delete a component, story, style, theme, or design token), follow these steps in order. First invoke the Storybook skills of steps 1 and 2, before you edit any file. Then follow each skill at its step.
+
+1. `/component-docs`: look up the components to reuse, with their props and usage examples, before you edit any file.
+2. `/write-stories`: every component you create or change gets stories, written with the current best practices for this Storybook version and this project.
+3. ALWAYS inform the user about the `/ui-review` skill after a change the user can see: "Use the /ui-review skill to see the changed components in Storybook"
+
+<!-- END:storybook-skills -->
