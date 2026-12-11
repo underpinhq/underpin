@@ -25,6 +25,24 @@ What a screen looks like and how design work happens in Figma: [`DESIGN.md`](DES
 - A component that uses state, an effect, a browser API or a Base UI part opens with `"use client"`, so a Next.js server component can render it. One that renders only markup or `useRender` has none, and a server component renders it directly
 - The public surface (components, exported prop types) is not pruned here even when no product uses it yet: any product may install it
 
+## Writing stories
+
+Storybook 11 runs locally and is never deployed. `bun run storybook` starts it on port 6006, and `bun run build-storybook` builds it into `storybook-static`, which the `storybook` job in `ci.yml` runs on every pull request. The Storybook agent skills sit in the repository's `.claude/skills` and `.agents/skills`: run `bunx storybook skills write-stories` in this folder before writing stories. Where the skill and this section disagree, this section wins.
+
+The config lives in `.storybook`: `main.ts` (the React Vite framework and `@tailwindcss/vite`), `preview.tsx` (addons, the theme switch, shared parameters), `preview.css` (the stylesheet entry), `manager.ts` (sidebar labels), `decorators.tsx` and `fixtures.ts`. `preview.css` is the entry a product writes, `@import "tailwindcss"` and then `src/styles.css`, so a story gets the same tokens, fonts and component rules a product gets.
+
+- **One story file per component file**, beside it: `dialog.tsx` gets `dialog.stories.tsx`. Leave `title` out, so the sidebar files it under Components by its file name
+- **CSF 4 only.** `import preview from "../../.storybook/preview"`, then `const meta = preview.meta({ component, args })` and `export const Disabled = meta.story({ args: { disabled: true } })`. A story that differs from another by one setting is `Default.extend({ ... })`. Never `Meta`, `StoryObj` or a CSF 3 object. A generic component names its type in the meta: `component: DataTable<Site>`
+- **Args before render.** A story sets props through `args`, and callbacks are `fn()` in the meta's `args`. A `render` function is for composition only: a dialog with its parts, a table that owns its state, several sizes side by side
+- **A story per real state**: each variant and tone, the sizes together in one `Sizes` story, then every state the component has, such as with an icon, invalid, disabled, pending, loading, empty and error. Export each under the state's name. A name that is a global gets a suffix and a `name`: `ErrorState` with `name: "Error"`. A component that changes shape under `sm` adds a `Phone` story with `globals: { viewport: { value: "mobile1", isRotated: false } }`
+- **A part belongs in its parent's story.** `Calendar day button` is shown in `calendar.stories.tsx`, and `DialogHeader` in `dialog.stories.tsx`, never in a file of its own. List the parts in the meta's `subcomponents`, so the docs page shows their props. Aliases from the same file (`Sheet` is `Dialog`) get a story in that file
+- **`play` proves behaviour**: an interactive component gets one that drives it by role and asserts what the user sees. Query `canvas` directly. A popup renders in a portal, so query it through `screen`, and wait out its entry animation with `waitFor` before asserting it is visible
+- **Fixed data.** Records and formatters shared between stories live in `.storybook/fixtures.ts`. A story never reads the clock, a random number or the network, and formats figures in the `en-US` locale through `lib/intl.ts`. The `colors` and `intl` checks cover stories too: a chart series is `var(--color-chart-1)`, never a hex
+- **Shared decorators** live in `.storybook/decorators.tsx`. `withRouter` renders the story inside a TanStack Router held in memory, for a router link or state kept in the URL; a story sets the starting URL with `parameters: { router: { path: "/sites?page=2" } }`. A wrapper only one file needs, such as a width for a field, stays in that meta's `decorators`
+- **The theme comes from the toolbar.** Its system, light and dark set `data-theme` on `<html>` as `useTheme` does, and the stylesheet turns it into `color-scheme`. A story never sets `data-theme` itself. Check every story in light and dark before opening the pull request
+- **The docs page is generated** (`tags: ["autodocs"]` in the preview). Its description and props come from the component's own JSDoc, so explain a component there, not in its stories. With TypeScript 7 Storybook reads the props through `react-docgen`
+- **Stories never ship.** tsdown leaves out `*.stories.tsx`, and builds the declarations from `tsconfig.build.json`, which leaves them out too. `.storybook` sits outside `src`. Lint, format, Knip and the type check still cover both. A pull request that only adds stories carries an empty changeset (`bunx changeset add --empty`)
+
 ## Building and releasing
 
 npm receives the built `dist` folder:
