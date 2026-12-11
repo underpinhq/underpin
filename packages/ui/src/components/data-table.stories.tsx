@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { expect, fn } from "storybook/test"
+import { expect, fn, waitFor } from "storybook/test"
 import { withRouter } from "../../.storybook/decorators"
 import { formatNumber, SITES, type Site } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
@@ -148,8 +148,12 @@ export const Selection = meta.story({
     ),
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("checkbox", { name: "Select Acme" }))
-    await expect(canvas.getByText("1 selected")).toBeVisible()
+    const checkbox = canvas.getByRole("checkbox", { name: "Select Acme" })
+    await userEvent.click(checkbox)
+    await expect(checkbox).toBeChecked()
+    // The bulk action bar slides in, so it is visible once its entry animation ends.
+    const clear = canvas.getByRole("button", { name: "Clear selection" })
+    await waitFor(() => expect(clear).toBeVisible())
   },
 })
 
