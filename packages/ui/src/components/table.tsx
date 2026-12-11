@@ -108,14 +108,13 @@ const tableRowVariants = variants({
     // Only a row that opens something answers the pointer, and a press keeps the hover fill.
     "has-[[data-row-link]]:hover:bg-canvas has-[[data-row-link]:focus-visible]:bg-canvas",
     "data-selected:bg-fill-subtle data-selected:hover:bg-fill-subtle",
-    // The cell holding the row link sits on a layer above its neighbours. A faded cell is a
-    // stacking context of its own, and a later one would otherwise paint over the link's box.
+    // The cell holding the row link sits on a layer above its neighbours. A cell that is a
+    // stacking context of its own (one a product fades) would otherwise paint over the link's box.
     // A grid item takes `z-index` without being positioned, so the link still fills the row.
     "*:has-[[data-row-link]]:z-1",
-    // An archived or blocked record fades, all but its menu. A cell holding a control above the
-    // row link (the checkbox, a copy button) fades its content instead: faded whole, it would be
-    // a stacking context under the link's layer, and the control could not be clicked.
-    "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:not-data-[slot=mono]:opacity-50",
+    // An archived or blocked record sets its text in the muted ink, all but its menu and checkbox.
+    // The text stays readable at 4.5:1, which a row faded with opacity is not.
+    "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:text-ink-muted",
   ],
 
   variants: {
@@ -288,7 +287,7 @@ export function TableBody({ className, ...props }: ComponentProps<"tbody">) {
 
 export interface TableRowProps extends ComponentProps<"tr">, VariantProps<typeof tableRowVariants> {
   selected?: boolean
-  /** Dims the row's cells, for a record that is archived or blocked. */
+  /** Mutes the row's text, for a record that is archived or blocked. */
   inactive?: boolean
 }
 
@@ -671,7 +670,7 @@ interface TableMonoCellProps extends Omit<TableCellProps, "children"> {
 export function TableMonoCell({ value, copy, className, ...props }: TableMonoCellProps) {
   return (
     <TableCell data-slot="mono" className={cn("gap-1", className)} {...props}>
-      <span className="truncate font-mono text-ink-secondary text-xs in-data-inactive:opacity-50">
+      <span className="truncate font-mono text-ink-secondary text-xs in-data-inactive:text-ink-muted">
         {value}
       </span>
       {copy && (

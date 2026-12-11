@@ -86,21 +86,27 @@ function RadioCard({
           "flex cursor-pointer items-start gap-2.5 rounded-lg border bg-surface px-3.5 py-3 transition-colors duration-75",
           "has-data-checked:bg-fill",
           "has-data-disabled:pointer-events-none has-data-disabled:opacity-50",
+          // A card under a reason is a choice that cannot be made, but it stays on the arrow keys'
+          // path, so it is read-only, not disabled. Its text takes the muted ink, which stays at
+          // 4.5:1, and the radio fades, rather than the whole card fading below that.
           disabledReason
-            ? "cursor-not-allowed opacity-50"
+            ? "cursor-not-allowed text-ink-muted"
             : "hover:not-has-data-checked:bg-fill-subtle",
           className,
         )}
         onClick={disabledReason ? () => showTooltip(reason.triggerId) : undefined}
       >
-        {/* The card dims as a whole, so the radio does not dim a second time inside it. */}
+        {/* A disabled card dims as a whole, so the radio does not dim a second time inside it. */}
         <Radio
           // First, so the caller's description merges with the card's own and the reason's.
           {...props}
           aria-labelledby={id}
           aria-describedby={reason.describedBy}
           readOnly={readOnly === true || !!disabledReason}
-          className={cn("mt-0.5 data-disabled:opacity-100", disabledReason && "cursor-not-allowed")}
+          className={cn(
+            "mt-0.5 data-disabled:opacity-100",
+            disabledReason && "cursor-not-allowed opacity-50",
+          )}
         />
 
         <span className="flex min-w-0 flex-col gap-0.5">

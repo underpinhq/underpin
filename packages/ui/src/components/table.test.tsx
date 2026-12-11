@@ -269,12 +269,12 @@ describe("Table", () => {
     )
 
     const row = document.querySelector("tbody > tr")
-    // The fade skips the checkbox cell, whose box would otherwise sit in its own stacking
-    // context, under the link; the box fades itself.
+    // The row mutes its text rather than fading it, so it stays readable. The checkbox cell
+    // keeps its own fade on the box.
     expect(row?.className).toContain(
-      "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:not-data-[slot=mono]:opacity-50",
+      "data-inactive:*:not-data-[slot=actions]:not-data-[slot=checkbox]:text-ink-muted",
     )
-    // The link's cell sits on a layer above the faded cells after it, so the link still covers them.
+    // The link's cell sits on a layer above the cells after it, so the link still covers them.
     expect(row?.className).toContain("*:has-[[data-row-link]]:z-1")
     const cell = row?.querySelector('[data-slot="checkbox"]')
     expect(cell?.tagName).toBe("TD")
@@ -386,7 +386,7 @@ describe("Table", () => {
     expect(meter?.firstElementChild?.className).toContain("bg-warning")
     expect(cells[7]?.textContent).toBe("PLPoland")
     expect(cells[8]?.querySelector("button")?.getAttribute("aria-label")).toBe("Copy to clipboard")
-    // A faded row skips this cell and fades its value and button, so the button stays clickable.
+    // An inactive row mutes this cell's value and fades its button, which stays clickable.
     expect(cells[8]?.getAttribute("data-slot")).toBe("mono")
     expect(cells[8]?.querySelector("button")?.className).toContain("in-data-inactive:opacity-50")
     expect(cells[9]?.textContent).toBe("AAlex Morgan")
