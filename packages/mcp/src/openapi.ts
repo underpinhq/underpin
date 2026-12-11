@@ -79,7 +79,7 @@ export function listOperations(document: OpenAPI.Document): Operation[] {
 }
 
 /** The path and query a call sends, a list once per entry, other arguments dropped. */
-export function formatToolPath(route: ToolRoute, args: Record<string, unknown>): string {
+function formatToolPath(route: ToolRoute, args: Record<string, unknown>) {
   const query = new URLSearchParams()
   for (const name of route.queryParams) {
     for (const value of [args[name]].flat()) {

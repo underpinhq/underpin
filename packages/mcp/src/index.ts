@@ -68,7 +68,8 @@ export function createMcpEndpoint<Session>(
   const passThrough = {
     getValidator: () => (data: unknown) => ({ valid: true, data, errorMessage: undefined }),
   } as never
-  // The factory gets the `authInfo` given to `fetch` on both protocol paths, so it carries the session.
+  // The factory gets the `authInfo` passed to `fetch` on both protocol paths, so it holds the
+  // session.
   const handler = createMcpHandler(
     async ({ authInfo }) => {
       const session = authInfo?.extra?.session as Session

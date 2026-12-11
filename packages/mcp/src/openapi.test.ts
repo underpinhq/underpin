@@ -3,7 +3,6 @@ import type { OpenAPI } from "@orpc/openapi"
 import { createMcpEndpoint } from "~/index"
 import {
   createOpenApiTools,
-  formatToolPath,
   type OpenApiTool,
   type OpenApiToolsOptions,
   type ToolExposure,
@@ -263,6 +262,12 @@ describe("createOpenApiTools", () => {
 })
 
 describe("a tool call", () => {
+  it("escapes a path value and leaves out an argument sent as null", async () => {
+    const { fetchApi, requests } = answer()
+    await call("getValues", { site: "a/b", dimension: "os", period: null, limit: 5 }, { fetchApi })
+    expect(requests[0]?.url).toBe(`${BASE_URL}/sites/a%2Fb/values/os?limit=5`)
+  })
+
   it("sends a GET of the route with the caller's token, and answers its body", async () => {
     const { fetchApi, requests } = answer({ data: [{ path: "/" }], nextCursor: null })
     const { result, texts } = await call(
@@ -476,15 +481,6 @@ describe("a tool call", () => {
       /^WRITE_TIMEOUT: This call ran past 0.01s.*Repeating the call is safe\.$/,
     )
     expect(read.texts[0]).toMatch(/^QUERY_TIMEOUT: This call ran past 0.01s and was stopped/)
-  })
-})
-
-describe("formatToolPath", () => {
-  const route = getTool("getValues").findRoute({}) ?? { path: "", pathParams: [], queryParams: [] }
-
-  it("escapes a path value and leaves out arguments not given or not taken", () => {
-    const args = { site: "a/b", dimension: "os", other: "x", period: null, limit: 5 }
-    expect(formatToolPath(route as never, args)).toBe("/sites/a%2Fb/values/os?limit=5")
   })
 })
 

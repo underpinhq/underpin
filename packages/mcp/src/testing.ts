@@ -94,7 +94,7 @@ export function expectDescriptionsWithin(tools: ListedTool[], limit = 4096): voi
 export function expectAnnotationsStated(tools: ListedTool[]): void {
   for (const { name, annotations = {} } of tools) {
     for (const hint of ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"]) {
-      assert.equal(typeof (annotations as never)[hint], "boolean", `${name} states no ${hint}`)
+      assert.equal(typeof Reflect.get(annotations, hint), "boolean", `${name} states no ${hint}`)
     }
   }
 }
