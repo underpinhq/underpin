@@ -12,6 +12,9 @@
  */
 @source not "../src/**/*.test.{ts,tsx}";
 
+/* The foundations pages render with the package's utility classes too. */
+@source "./foundations";
+
 /* The body reset a product supplies, so a story sits on the canvas in the page's ink. */
 @layer base {
   body {

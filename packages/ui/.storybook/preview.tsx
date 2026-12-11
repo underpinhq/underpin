@@ -5,9 +5,10 @@ import { definePreview } from "@storybook/react-vite"
 import MockDate from "mockdate"
 import { routerParameters } from "./decorators"
 import { FIXED_DATE } from "./fixtures"
+import { themePanel } from "./theme-panel/preview"
 
 export default definePreview({
-  addons: [addonDocs(), addonThemes(), routerParameters()],
+  addons: [addonDocs(), addonThemes(), routerParameters(), themePanel()],
   // Every component gets a docs page: its props, then each story.
   tags: ["autodocs"],
   decorators: [
