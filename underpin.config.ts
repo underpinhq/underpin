@@ -21,6 +21,8 @@ export default defineConfig({
         "packages/ui/src/tokens.css",
         "packages/ui/src/tokens.ts",
         "packages/ui/src/tokens.json",
+        // The images stories show are pictures, drawn in their own colours, not in the theme's.
+        "packages/ui/.storybook/media/**",
         ...TESTS,
       ],
     },
