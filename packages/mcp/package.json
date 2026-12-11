@@ -1,6 +1,6 @@
 {
   "name": "@underpin/mcp",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "A stateless MCP endpoint, OAuth resource metadata, tools built from an OpenAPI document, and test helpers",
   "keywords": [
     "mcp",
