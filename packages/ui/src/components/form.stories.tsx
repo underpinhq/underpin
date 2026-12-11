@@ -285,7 +285,7 @@ function ProfileForm({ isPending }: ProfileFormProps) {
   return (
     <Form form={form} className="flex w-96 flex-col gap-5">
       <form.AppField name="headline">
-        {field => <field.TextField label="Headline" counter={{ limit: 60, placement: "label" }} />}
+        {field => <field.TextField label="Headline" counter={{ limit: 60 }} />}
       </form.AppField>
       <form.AppField name="timeZone">
         {field => <field.SelectField label="Time zone" groups={TIME_ZONES} />}
