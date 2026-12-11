@@ -322,12 +322,13 @@ a table where the frame has prose), and only as part of design work on that scre
   and focus, always on touch. A single cover image is a `CoverImageField`
   (`@underpin/ui/cover-image-field`) at the 1.91:1 social card ratio, inside a `Field` that draws
   its label and hint. Uploading stays in the product.
-- **Character counter**: a field with a length to keep to (a meta title, a description) ends the
-  line under it with "39 / 60" in 12px tabular figures, muted, turning to the warning ink at 90%
+- **Character counter**: a field with a length to keep to (a meta title, a description) ends its
+  label's line with "39 / 60" in 12px tabular figures, muted, turning to the warning ink at 90%
   of the limit and the danger ink past it. Typing past the limit is allowed; the form's
   validation decides whether it saves. `counter` on `TextField` and `TextareaField` draws it.
-  With `placement: "label"` a `stack` field puts it at the end of the label's line instead (the
-  Figma `Field`'s `Trailing` slot), so the hint under the control keeps the full width.
+  In `stack` it sits in the Figma `Field`'s `Trailing` slot, on the baseline of the label's first
+  line, so the hint under the control keeps the full width. In `rows` it ends the line under the
+  control.
 - **Card hairlines** belong to the card's parts. `CardPanel` draws the line above it (none on
   the first), `CardFooter` draws its own, and `FormSection` draws the lines between its header,
   rows and footer. Never add `divide-y` or a border to a `Card` or a part to separate them: the

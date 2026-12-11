@@ -535,6 +535,34 @@ describe("OtpField", () => {
     },
   )
 
+  test("a stack field draws its counter on the label line with no placement and no trailing", async () => {
+    const { Form, useAppForm } = await loadForm()
+
+    function Note() {
+      const form = useAppForm({ defaultValues: { note: "Renewal" } })
+
+      return (
+        <Form form={form}>
+          <form.AppField name="note">
+            {field => <field.TextareaField label="Note" counter={{ limit: 160 }} />}
+          </form.AppField>
+        </Form>
+      )
+    }
+
+    const view = await render(<Note />)
+
+    const textarea = document.querySelector("textarea") as HTMLTextAreaElement
+    const label = document.querySelector("label") as HTMLLabelElement
+    const counter = document.querySelector("[data-tone]") as HTMLElement
+    expect(label.parentElement?.contains(counter)).toBe(true)
+    expect(!!(counter.compareDocumentPosition(textarea) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(
+      true,
+    )
+
+    await view.unmount()
+  })
+
   test("a field keeps the caller's own aria-describedby beside its own ids", async () => {
     const { Form, useAppForm } = await loadForm()
 

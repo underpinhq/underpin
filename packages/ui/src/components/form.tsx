@@ -236,16 +236,23 @@ export function Field({
     )
   }
 
+  const hasLabelLine = !!trailing || countsOnLabel
   let labelNode = (
-    <Label htmlFor={id} isRequired={isRequired} className={labelClassName}>
+    <Label
+      htmlFor={id}
+      isRequired={isRequired}
+      // On a shared line the label's own `self-start` would break the baseline alignment.
+      className={cn(hasLabelLine && "self-baseline", labelClassName)}
+    >
       {label}
     </Label>
   )
-  if (trailing || countsOnLabel) {
+  if (hasLabelLine) {
+    // Baselines keep the counter and `trailing` on the label's first line when a long label wraps.
     labelNode = (
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-baseline justify-between gap-2">
         {labelNode}
-        <div className="flex shrink-0 items-center gap-2 text-control">
+        <div className="flex shrink-0 items-baseline gap-2 text-control">
           {countsOnLabel && counterNode}
           {trailing}
         </div>
