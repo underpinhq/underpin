@@ -5,8 +5,8 @@ import { SearchPreview } from "./search-preview"
 const meta = preview.meta({
   component: SearchPreview,
   args: {
-    site: "Dirstarter",
-    url: "https://www.dirstarter.com/categories/design-tools?ref=nav",
+    site: "Example",
+    url: "https://www.example.com/categories/design-tools?ref=nav",
     title: "The best design tools for 2026",
     description:
       "A hand-picked list of design tools for product teams, from wireframes to handoff, with pricing and the open source alternatives for each.",

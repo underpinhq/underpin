@@ -95,21 +95,19 @@ function sortSites(sites: Site[], sort: DataTableSort | undefined) {
   )
 }
 
+/** No site has churned, so that view is always empty. */
+function isInView(site: Site, view: unknown) {
+  if (view === "churned") return false
+  if (view === "pro" || view === "free") return site.plan.toLowerCase() === view
+  return true
+}
+
 /** Answers a page of `SITES` for the search params, as the API behind a product's table would. */
 function querySites(search: Record<string, unknown>): PagedDataTableQuery<Site>["data"] {
   const state = TABLE.read(search)
-  const view = search.view
   const query = state.search?.toLowerCase() ?? ""
   const matches = sortSites(
-    SITES.filter(
-      site =>
-        site.name.toLowerCase().includes(query) &&
-        (view === "churned"
-          ? false
-          : view === "pro" || view === "free"
-            ? site.plan.toLowerCase() === view
-            : true),
-    ),
+    SITES.filter(site => site.name.toLowerCase().includes(query) && isInView(site, search.view)),
     state.sort,
   )
   const perPage = state.perPage ?? 3

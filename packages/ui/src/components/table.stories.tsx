@@ -128,19 +128,13 @@ export const Sizes = meta.story({
     <Table {...args}>
       <SiteHeader />
       <TableBody>
-        {(["compact", "default", "identity"] as const).map((size, index) => {
-          const site = SITES[index] ?? SITES[0]
-          return (
-            <TableRow key={size} size={size}>
-              <TableIdentityCell
-                title={site?.name}
-                detail={size === "identity" ? site?.domain : undefined}
-              />
-              <TableNumberCell>{formatNumber(site?.visitors ?? 0)}</TableNumberCell>
-              <TableCell priority="medium">{size}</TableCell>
-            </TableRow>
-          )
-        })}
+        {(["compact", "default", "identity"] as const).map(size => (
+          <TableRow key={size} size={size}>
+            <TableIdentityCell title="Acme" detail={size === "identity" && "acme.com"} />
+            <TableNumberCell>{formatNumber(184_210)}</TableNumberCell>
+            <TableCell priority="medium">{size}</TableCell>
+          </TableRow>
+        ))}
       </TableBody>
     </Table>
   ),
@@ -310,21 +304,18 @@ export const Selection = meta.story({
         <TableHead priority="medium">Plan</TableHead>
       </TableHeader>
       <TableBody>
-        {[SITES[0], SITES[1], SITES[2], SITES[7]].map(
-          (site, index) =>
-            site && (
-              <TableRow key={site.id} selected={index < 2} inactive={site.archived}>
-                <TableCheckboxCell
-                  label={`Select ${site.name}`}
-                  checked={index < 2}
-                  disabled={site.archived}
-                />
-                <TableIdentityCell title={site.name} detail={site.domain} />
-                <TableNumberCell>{formatNumber(site.visitors)}</TableNumberCell>
-                <TableCell priority="medium">{site.plan}</TableCell>
-              </TableRow>
-            ),
-        )}
+        {[...SITES.slice(0, 3), ...SITES.filter(site => site.archived)].map((site, index) => (
+          <TableRow key={site.id} selected={index < 2} inactive={site.archived}>
+            <TableCheckboxCell
+              label={`Select ${site.name}`}
+              checked={index < 2}
+              disabled={site.archived}
+            />
+            <TableIdentityCell title={site.name} detail={site.domain} />
+            <TableNumberCell>{formatNumber(site.visitors)}</TableNumberCell>
+            <TableCell priority="medium">{site.plan}</TableCell>
+          </TableRow>
+        ))}
       </TableBody>
     </Table>
   ),
@@ -415,9 +406,11 @@ export const Filtered = meta.story({
   ),
 })
 
-/** A failed load says so with a retry, which `onRetry` adds. */
-function ErrorTable({ onRetry, ...args }: Parameters<typeof Table>[0] & { onRetry: () => void }) {
-  return (
+const onRetry = fn()
+
+export const ErrorState = meta.story({
+  name: "Error",
+  render: args => (
     <Table {...args}>
       <SiteHeader />
       <TableBody>
@@ -429,14 +422,7 @@ function ErrorTable({ onRetry, ...args }: Parameters<typeof Table>[0] & { onRetr
         />
       </TableBody>
     </Table>
-  )
-}
-
-const onRetry = fn()
-
-export const ErrorState = meta.story({
-  name: "Error",
-  render: args => <ErrorTable {...args} onRetry={onRetry} />,
+  ),
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole("alert")).toHaveTextContent("The sites did not load")
     await userEvent.click(canvas.getByRole("button", { name: "Try again" }))
