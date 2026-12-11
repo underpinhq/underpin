@@ -38,7 +38,7 @@ const buttonVariants = variants({
       // `data-popup-open`: a tooltip sets that too, and a button would look open under its tooltip.
       // The same look on hover rides `interactive`, below.
       primary:
-        "bg-ink text-ink-inverse shadow-control aria-expanded:bg-ink/90 aria-expanded:shadow-none",
+        "bg-ink text-ink-inverse shadow-resting aria-expanded:bg-ink/90 aria-expanded:shadow-none",
       secondary:
         "bg-surface text-ink-secondary aria-expanded:bg-fill-subtle aria-expanded:text-ink",
       soft: "bg-fill text-ink-secondary aria-expanded:bg-fill-strong aria-expanded:text-ink",
@@ -51,7 +51,7 @@ const buttonVariants = variants({
       danger: "",
     },
     bordered: {
-      true: "border border-edge-strong shadow-control aria-expanded:ui-standalone:border-edge-solid aria-expanded:ui-standalone:shadow-none",
+      true: "border border-edge-strong shadow-resting aria-expanded:ui-standalone:border-edge-solid aria-expanded:ui-standalone:shadow-none",
     },
     // A fixed height and no vertical padding, so a button lines up with the inputs, pickers
     // and triggers beside it whatever it holds: the control scale in `styles.css`.

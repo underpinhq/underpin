@@ -90,7 +90,7 @@ const tableVariants = variants({
   variants: {
     variant: {
       // The card surface, its edge drawn by the wrapper so the rows' fills stay inside it.
-      card: { container: "overflow-clip rounded-lg border bg-surface shadow-card" },
+      card: { container: "overflow-clip rounded-lg border bg-surface shadow-resting" },
       // No surface, for a table inside another card or a dialog.
       flush: {},
     },

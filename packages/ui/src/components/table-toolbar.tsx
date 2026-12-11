@@ -37,7 +37,7 @@ const FACET_TRIGGER_CLASSES = cn(
   "hover:bg-fill-subtle data-popup-open:bg-fill-subtle [&_svg]:size-3.5",
   // Empty, it is a dashed outline with no lift; with a value it is a raised surface.
   "border-dashed border-edge",
-  "data-active:border-solid data-active:bg-surface data-active:pr-1.5 data-active:shadow-control",
+  "data-active:border-solid data-active:bg-surface data-active:pr-1.5 data-active:shadow-resting",
 )
 
 /** A facet's chosen value, and the folded Filters button's count. */
@@ -319,7 +319,7 @@ export function TableFilterChip({
   return (
     <span
       className={cn(
-        "inline-flex h-control items-stretch divide-x divide-edge-subtle overflow-clip rounded-md border bg-surface text-control shadow-control",
+        "inline-flex h-control items-stretch divide-x divide-edge-subtle overflow-clip rounded-md border bg-surface text-control shadow-resting",
         className,
       )}
     >

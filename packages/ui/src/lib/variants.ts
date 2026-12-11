@@ -3,12 +3,28 @@ import { createCn } from "cn/config"
 import { createTV } from "tailwind-variants/config"
 
 /*
- * The theme's own text sizes. Both class-merge engines only know Tailwind's steps, so without
- * this they read `text-control` as a colour and drop it beside `text-ink-muted`. An app with
- * sizes of its own extends this list in its own `cn`.
+ * Both merge engines need the theme's text sizes and shadows, including the old names.
+ * Otherwise they treat them as colours and keep a shadow beside `shadow-none`.
  */
 export const MERGE_CONFIG = {
-  extend: { theme: { text: ["2xs", "control", "copy", "figure"] } },
+  extend: {
+    theme: {
+      text: ["2xs", "control", "copy", "figure"],
+      shadow: [
+        "resting",
+        "raised",
+        "overlay",
+        "well",
+        "drawer",
+        "control",
+        "card",
+        "card-hover",
+        "tooltip",
+        "popup",
+        "modal",
+      ],
+    },
+  },
 }
 
 export const cn: CnFunction = createCn(MERGE_CONFIG)
