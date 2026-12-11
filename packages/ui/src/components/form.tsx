@@ -105,15 +105,24 @@ function FieldMessage({ id, message, className }: FieldMessageProps) {
 }
 
 /**
- * Where a field's character counter sits: `below` ends the line under the control, beside the
- * description or the error; `label` ends the label's line, so the line under the control keeps
- * its full width. The `rows` layout always puts it below.
+ * Where a field's character counter sits: `label` ends the label's line, so the line under the
+ * control keeps its full width; `below` ends the line under the control, beside the description
+ * or the error. The `rows` layout always puts it below.
+ *
+ * @deprecated The counter sits on the label line in the `stack` layout without it. It is removed
+ * in the next major.
  */
 export type FieldCounterPlacement = "below" | "label"
 
 /** A field's character counter: the counter's own props and where it sits. */
 export interface FieldCounterProps extends Omit<CharacterCounterProps, "id" | "value"> {
-  /** Where the counter sits in the `stack` layout. Defaults to `below`. */
+  /**
+   * Where the counter sits in the `stack` layout. Defaults to `label`; `below` still puts it
+   * under the control.
+   *
+   * @deprecated The counter sits on the label line in the `stack` layout without it. It is
+   * removed in the next major.
+   */
   placement?: FieldCounterPlacement
 }
 
@@ -137,8 +146,8 @@ export interface FieldProps {
    */
   disabledReason?: string
   /**
-   * Counts the characters of a text field against a limit, "39 / 60", at the end of the line
-   * under the control, or of the label's line with `placement: "label"`. The control reads it
+   * Counts the characters of a text field against a limit, "39 / 60", at the end of the label's
+   * line, or of the line under the control in the `rows` layout. The control reads it
    * with its description. It never stops the typing: a validator decides whether a value past
    * the limit saves.
    */
@@ -180,7 +189,7 @@ export function Field({
   // In `rows` the description sits beside the label, so an error never replaces it.
   const showsDescription = !!description && (layout === "rows" || !message)
   // The `rows` layout keeps the counter under the control, whatever its placement.
-  const countsOnLabel = counter?.placement === "label" && layout === "stack"
+  const countsOnLabel = !!counter && counter.placement !== "below" && layout === "stack"
 
   const controlProps: FieldControlProps = {
     id,

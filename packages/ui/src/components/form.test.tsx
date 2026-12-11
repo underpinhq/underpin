@@ -433,7 +433,7 @@ describe("OtpField", () => {
   })
 
   test.each(["stack", "rows"] as const)(
-    "a text field in %s counts its characters beside its description",
+    "a text field in %s reads its character count with its description",
     async layout => {
       const { Form, useAppForm } = await loadForm()
 
@@ -479,11 +479,14 @@ describe("OtpField", () => {
   )
 
   test.each([
-    ["stack", true],
-    ["rows", false],
+    ["stack", undefined, true],
+    ["stack", "label", true],
+    ["stack", "below", false],
+    ["rows", undefined, false],
+    ["rows", "label", false],
   ] as const)(
-    "a %s field with placement label draws the counter on the label line: %s",
-    async (layout, onLabelLine) => {
+    "a %s field with placement %s draws the counter on the label line: %s",
+    async (layout, placement, onLabelLine) => {
       const { Form, useAppForm } = await loadForm()
 
       function Checkout() {
@@ -498,7 +501,7 @@ describe("OtpField", () => {
                   description="Shown under the name."
                   layout={layout}
                   trailing={<span id="trailing">Optional</span>}
-                  counter={{ limit: 10, placement: "label" }}
+                  counter={{ limit: 10, placement }}
                 />
               )}
             </form.AppField>
