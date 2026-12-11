@@ -1,4 +1,5 @@
-import { dirname } from "node:path"
+import { readdirSync, readFileSync } from "node:fs"
+import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { defineMain } from "@storybook/react-vite/node"
 import tailwindcss from "@tailwindcss/vite"
@@ -9,6 +10,43 @@ import tailwindcss from "@tailwindcss/vite"
  */
 function getAbsolutePath(value: string) {
   return dirname(fileURLToPath(import.meta.resolve(`${value}/package.json`)))
+}
+
+const PACKAGE_DIR = dirname(dirname(fileURLToPath(import.meta.url)))
+
+/** A value import or re-export of a bare specifier. `import type` is erased and loads nothing. */
+const IMPORT_PATTERN = /^(?:import|export)(?!\s+type\b)[^;]*?\bfrom\s+"([^".][^"]*)"/gm
+
+/** The package a specifier belongs to: `@base-ui/react/switch` belongs to `@base-ui/react`. */
+function getPackageName(specifier: string) {
+  return specifier
+    .split("/")
+    .slice(0, specifier.startsWith("@") ? 2 : 1)
+    .join("/")
+}
+
+/**
+ * Every runtime dependency the components import, read from their source, for Vite to
+ * pre-bundle before the first story runs. Without it Vite finds a dependency only when a story
+ * first imports it, re-optimises mid-run and reloads the page, which fails the story tests on a
+ * cold cache. Reading the imports keeps the list in step with the components.
+ */
+function getRuntimeImports() {
+  const { dependencies = {}, peerDependencies = {} } = JSON.parse(
+    readFileSync(join(PACKAGE_DIR, "package.json"), "utf8"),
+  ) as Record<"dependencies" | "peerDependencies", Record<string, string> | undefined>
+  const packages = new Set([...Object.keys(dependencies), ...Object.keys(peerDependencies)])
+  const specifiers = new Set<string>()
+
+  for (const file of readdirSync(join(PACKAGE_DIR, "src"), { recursive: true, encoding: "utf8" })) {
+    if (!/\.tsx?$/.test(file) || /\.(test|stories)\.tsx?$/.test(file)) continue
+    const source = readFileSync(join(PACKAGE_DIR, "src", file), "utf8")
+    for (const [, specifier = ""] of source.matchAll(IMPORT_PATTERN)) {
+      if (packages.has(getPackageName(specifier))) specifiers.add(specifier)
+    }
+  }
+
+  return [...specifiers].sort()
 }
 
 export default defineMain({
@@ -25,6 +63,10 @@ export default defineMain({
     // Tailwind runs as a product's Vite build runs it, so `preview.css` compiles the package's
     // stylesheet the same way a product's entry does.
     plugins: [...(config.plugins ?? []), tailwindcss()],
+    optimizeDeps: {
+      ...config.optimizeDeps,
+      include: [...(config.optimizeDeps?.include ?? []), ...getRuntimeImports()],
+    },
     build: {
       ...config.build,
       rolldownOptions: {
