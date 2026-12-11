@@ -14,7 +14,7 @@ const meta = preview.meta({
 
 export const Default = meta.story({
   play: async ({ canvas, userEvent }) => {
-    const day = canvas.getByRole("button", { name: /\b10 March 2026/ })
+    const day = canvas.getByRole("button", { name: /, 10 March 2026/ })
     await userEvent.click(day)
     await expect(day.closest("[role=gridcell]")).toHaveAttribute("aria-selected", "true")
   },
@@ -35,7 +35,7 @@ function RangeCalendar() {
 export const Range = meta.story({
   render: () => <RangeCalendar />,
   play: async ({ canvas, userEvent }) => {
-    const day = canvas.getByRole("button", { name: /\b25 March 2026/ })
+    const day = canvas.getByRole("button", { name: /, 25 March 2026/ })
     await userEvent.click(day)
     await expect(day.closest("[role=gridcell]")).toHaveAttribute("aria-selected", "true")
   },
@@ -47,9 +47,9 @@ export const DisabledDays = meta.story({
     disabled: [{ before: new Date("2026-03-03T00:00:00Z") }, { dayOfWeek: [0, 6] }],
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: /\b2 March 2026/ })).toBeDisabled()
-    await expect(canvas.getByRole("button", { name: /\b7 March 2026/ })).toBeDisabled()
-    await expect(canvas.getByRole("button", { name: /\b4 March 2026/ })).toBeEnabled()
+    await expect(canvas.getByRole("button", { name: /, 2 March 2026/ })).toBeDisabled()
+    await expect(canvas.getByRole("button", { name: /, 7 March 2026/ })).toBeDisabled()
+    await expect(canvas.getByRole("button", { name: /, 4 March 2026/ })).toBeEnabled()
   },
 })
 

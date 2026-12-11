@@ -5,12 +5,11 @@ import {
   DateLib,
   DayPicker,
   type ChevronProps,
+  type DateLibOptions,
   type DayButtonProps,
   type DayPickerProps,
-  type Labels,
+  type Modifiers,
 } from "react-day-picker"
-
-type LabelDayButton = Labels["labelDayButton"]
 import { ChevronLeftIcon, ChevronRightIcon } from "../lib/icons"
 import { cn } from "../lib/variants"
 
@@ -80,7 +79,12 @@ function DayButton({ day: _day, modifiers, className, ...props }: DayButtonProps
  * reads "February 23rd", and a name that holds "23rd" but not the "23" on the button breaks
  * WCAG 2.5.3, so a voice user who says "click 23" reaches nothing.
  */
-function labelDayButton(...[date, modifiers, options, dateLib]: Parameters<LabelDayButton>) {
+function labelDayButton(
+  date: Date,
+  modifiers: Modifiers,
+  options?: DateLibOptions,
+  dateLib?: DateLib,
+) {
   let label = (dateLib ?? new DateLib(options)).format(date, "EEEE, d MMMM yyyy")
   if (modifiers.today) label = `Today, ${label}`
   if (modifiers.selected) label = `${label}, selected`

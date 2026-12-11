@@ -58,7 +58,7 @@ export const Default = meta.story({
     await expect(trigger).toHaveTextContent("Pick a date")
     await userEvent.click(trigger)
     await expectCalendar()
-    await userEvent.click(screen.getByRole("button", { name: /\b20 March 2026/ }))
+    await userEvent.click(screen.getByRole("button", { name: /, 20 March 2026/ }))
     await expect(args.onChange).toHaveBeenCalledWith("2026-03-20")
     await expect(trigger).toHaveTextContent("Mar 20, 2026")
   },
@@ -72,7 +72,7 @@ export const Bounded = meta.story({
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: /^Launch date/ }))
     await expectCalendar()
-    await expect(screen.getByRole("button", { name: /\b2 March 2026/ })).toBeDisabled()
+    await expect(screen.getByRole("button", { name: /, 2 March 2026/ })).toBeDisabled()
   },
 })
 

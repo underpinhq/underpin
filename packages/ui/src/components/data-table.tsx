@@ -603,7 +603,7 @@ export function DataTable<TData extends RowData>({
   )
 
   const firstLoad = loading && rows.length === 0
-  const dimmed = loading && rows.length > 0
+  const stale = loading && rows.length > 0
   const loadingMore = infinite?.isLoadingMore === true && rows.length > 0
 
   const footer =
@@ -655,7 +655,7 @@ export function DataTable<TData extends RowData>({
           ))}
         </TableHeader>
         {/* Stale rows mute their text rather than fade, so they stay readable at 4.5:1. */}
-        <TableBody className={cn(dimmed && "*:*:text-ink-muted")}>
+        <TableBody className={cn(stale && "*:*:text-ink-muted")}>
           {firstLoad
             ? Array.from({ length: skeletonRows }, (_, index) => (
                 <TableSkeletonRow key={index} size={size} index={index} />
