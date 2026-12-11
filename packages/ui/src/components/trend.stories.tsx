@@ -1,0 +1,46 @@
+import { formatNumber } from "../../.storybook/fixtures"
+import preview from "../../.storybook/preview"
+import { Trend } from "./trend"
+
+/** The figures read in English, whatever the machine's language. */
+const meta = preview.meta({
+  component: Trend,
+  args: { change: 0.06, locale: "en-US" },
+})
+
+export const Default = meta.story()
+
+export const Down = meta.story({ args: { change: -0.12 } })
+
+/** A change that rounds to zero reads as a result, in the full ink. */
+export const NoChange = meta.story({ args: { change: 0.004 } })
+
+/** One decimal turns the same small move into a figure with an arrow. */
+export const Precision = meta.story({ args: { change: 0.004, precision: 1 } })
+
+/** For a figure where down is good, such as a bounce rate. */
+export const Inverted = meta.story({ args: { change: -0.08, invert: true } })
+
+/** From tenfold up the change reads as a multiplier. */
+export const Multiplier = meta.story({ args: { change: 23.7 } })
+
+export const CustomFormat = meta.story({
+  args: { change: 0.25, format: magnitude => `${formatNumber(Math.round(magnitude * 100))} pts` },
+})
+
+/** Sized by the text around it, so it fits a stat's label row and a heading alike. */
+export const Sizes = meta.story({
+  render: args => (
+    <div className="flex flex-col gap-2">
+      <span className="text-xs">
+        Visitors <Trend {...args} />
+      </span>
+      <span className="text-sm">
+        Visitors <Trend {...args} />
+      </span>
+      <span className="text-2xl">
+        Visitors <Trend {...args} />
+      </span>
+    </div>
+  ),
+})
