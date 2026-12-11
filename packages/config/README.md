@@ -5,8 +5,6 @@
 
 Shared linter configurations and release tooling for TypeScript projects.
 
-Renamed from `@dirstack/kodeks`, whose last version is 1.11.0. `@underpin/config` continues its 1.x line: replace the package name in your `package.json` and in every config path that names it. The CLI is now `underpin`, and `kodeks` still works as a second name for it. The config file is now `underpin.release.json`, and a repository that only has `kodeks.release.json` keeps working. The workflows moved from `dirstack/kodeks` to `underpinhq/underpin`. Calls pinned to a `dirstack/kodeks` commit keep working, and new pins name a commit here.
-
 `@underpin/config` provides reusable, opinionated configurations for maintaining consistent code quality across TypeScript projects, plus an `underpin` CLI that releases npm packages with Changesets: from a single-package repository, a public monorepo, or a private monorepo through a public mirror.
 
 ## Usage
@@ -398,7 +396,7 @@ jobs:
       mirror-deploy-key: ${{ secrets.MIRROR_DEPLOY_KEY }}
 ```
 
-The sync workflow runs the `@underpin/config` range from the monorepo's root `package.json` (or the `@dirstack/kodeks` range, when only that name is listed), without installing the monorepo's dependencies. Inputs: `mirror-repository` (required), `mirror-branch` (default `main`), `kodeks-version`, `commit-message`, and `lockfile-command` (empty skips the lockfile refresh). The version workflow accepts `bun-version`, `bun-version-file`, `install-command`, `version-command` (default `bunx changeset version`) and `title`.
+The sync workflow runs the `@underpin/config` range from the monorepo's root `package.json`, without installing the monorepo's dependencies. Inputs: `mirror-repository` (required), `mirror-branch` (default `main`), `kodeks-version`, `commit-message`, and `lockfile-command` (empty skips the lockfile refresh). The version workflow accepts `bun-version`, `bun-version-file`, `install-command`, `version-command` (default `bunx changeset version`) and `title`.
 
 GitHub starts no workflows for a pull request opened with the default `GITHUB_TOKEN`, so CI does not run on the "Version Packages" pull request. To run CI on it, pass a GitHub App token or a fine-grained token as the `github-token` secret of the version workflow.
 
