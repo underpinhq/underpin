@@ -1,0 +1,15 @@
+// The Storybook at https://ui.kulp.in: a Worker that only serves the static build. The
+// `deploy-storybook` job in `ci.yml` deploys it after `bun run build-storybook`.
+{
+  "$schema": "https://unpkg.com/wrangler@4.168.0/config-schema.json",
+  "name": "underpin-ui-storybook",
+  "compatibility_date": "2026-11-24",
+  "assets": {
+    "directory": "./storybook-static",
+  },
+  // Cloudflare creates the DNS record for a custom domain. `wrangler deploy` replaces every route
+  // of the Worker with this list.
+  "routes": [{ "pattern": "ui.kulp.in", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+}
