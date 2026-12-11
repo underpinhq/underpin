@@ -1,5 +1,15 @@
 # @underpin/ui
 
+## 3.1.0
+
+### Minor Changes
+
+- `SideDrawer` takes a `label`, the panel's name for screen readers ("Menu" by default), and renders a close button inside the panel. The button stays hidden until the keyboard focuses it, and lets touch screen reader users leave the drawer. `Shell` names its drawer "Menu". ([9088881](https://github.com/underpinhq/underpin/commit/9088881b9f49e80b2950858514ebb23bc9a8aa62))
+
+### Patch Changes
+
+- `ConfirmDialog` and `ConfirmItemDialog` no longer show a close button in the header. They close only through Cancel, Escape or the action. ([f3b8fb5](https://github.com/underpinhq/underpin/commit/f3b8fb5dd8995474b5c6521cb993c385d086805b))
+
 ## 3.0.0
 
 ### Major Changes
