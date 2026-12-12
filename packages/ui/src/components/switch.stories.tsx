@@ -1,4 +1,4 @@
-import { expect, fn, waitFor } from "storybook/test"
+import { expect, fn } from "storybook/test"
 import preview from "../../.storybook/preview"
 import { cn } from "../lib/variants"
 import { Switch } from "./switch"
@@ -43,26 +43,3 @@ export const Disabled = meta.story({
 })
 
 export const DisabledChecked = meta.story({ args: { disabled: true, defaultChecked: true } })
-
-/** The thumb travels from right to left in a right-to-left layout. */
-export const RightToLeft = meta.story({
-  args: { defaultChecked: true },
-  decorators: [
-    Story => (
-      <div dir="rtl">
-        <Story />
-      </div>
-    ),
-  ],
-  play: async ({ canvas, userEvent }) => {
-    const control = canvas.getByRole("switch")
-    const thumb = control.firstElementChild
-    function inset() {
-      if (!thumb) throw new Error("Missing thumb")
-      return thumb.getBoundingClientRect().left - control.getBoundingClientRect().left
-    }
-    await expect(inset()).toBeCloseTo(2)
-    await userEvent.click(control)
-    await waitFor(() => expect(inset()).toBeCloseTo(18))
-  },
-})

@@ -154,7 +154,6 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
   an embedded action. A one-line textarea starts at the same height and grows up to 320px.
   Phone sign-in fields, submit buttons and their loading placeholders use 40px.
 - A label toggles its checkbox, switch or radio. Keep help links outside the label.
-  In a right-to-left layout, mirror switches, joined edges and directional arrows together.
 - Leave 12px at each edge of a narrow viewport around a popover. Wrap long labels in chart
   tooltips and shortcut lists. Keep values and key combinations together where they fit.
   Command results start at 32px, with muted details at full opacity. Toast titles use 13/18.

@@ -37,25 +37,6 @@ export const Default = meta.story({
   },
 })
 
-/** The arrows follow the reading direction, including the pair shown on a phone. */
-export const RightToLeft = meta.story({
-  decorators: [
-    Story => (
-      <div dir="rtl">
-        <Story />
-      </div>
-    ),
-  ],
-  play: async ({ canvas }) => {
-    const next = canvas.getByRole("button", { name: "Next page" })
-    const previous = canvas.getByRole("button", { name: "Previous page" })
-    await expect(next.getBoundingClientRect().left).toBeLessThan(
-      previous.getBoundingClientRect().left,
-    )
-    await expect(next.getBoundingClientRect().left).toBeGreaterThanOrEqual(0)
-  },
-})
-
 export const FirstPage = meta.story({
   args: { page: 1 },
   play: async ({ canvas }) => {

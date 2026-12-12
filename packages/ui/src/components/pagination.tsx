@@ -193,7 +193,7 @@ export function Pagination({
                   variant="secondary"
                   size="sm"
                   aria-label={labels.firstPage}
-                  prefix={<ChevronsLeftIcon className="rtl:rotate-180" />}
+                  prefix={<ChevronsLeftIcon />}
                   disabled={loading || first}
                   className="max-sm:hidden"
                   onClick={() => onPageChange(1)}
@@ -205,7 +205,7 @@ export function Pagination({
                   variant="secondary"
                   size="sm"
                   aria-label={labels.previousPage}
-                  prefix={<ChevronLeftIcon className="rtl:rotate-180" />}
+                  prefix={<ChevronLeftIcon />}
                   disabled={loading || first}
                   className="max-sm:rounded-s-md! max-sm:border-s!"
                   onClick={() => onPageChange(page - 1)}
@@ -214,7 +214,7 @@ export function Pagination({
                   variant="secondary"
                   size="sm"
                   aria-label={labels.nextPage}
-                  prefix={<ChevronRightIcon className="rtl:rotate-180" />}
+                  prefix={<ChevronRightIcon />}
                   disabled={loading || last}
                   className="max-sm:rounded-e-md!"
                   onClick={() => onPageChange(page + 1)}
@@ -223,7 +223,7 @@ export function Pagination({
                   variant="secondary"
                   size="sm"
                   aria-label={labels.lastPage}
-                  prefix={<ChevronsRightIcon className="rtl:rotate-180" />}
+                  prefix={<ChevronsRightIcon />}
                   disabled={loading || last}
                   className="max-sm:hidden"
                   onClick={() => onPageChange(pageCount)}

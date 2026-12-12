@@ -4,11 +4,10 @@ const FADE = 12
 const CHOICES = '[role="tab"], [role="radio"]'
 
 function watchRow(row: HTMLElement) {
-  let min = 0
   let max = 0
 
   function fade() {
-    const left = row.scrollLeft > min + 1
+    const left = row.scrollLeft > 1
     const right = row.scrollLeft < max - 1
     row.style.maskImage =
       left || right
@@ -19,7 +18,7 @@ function watchRow(row: HTMLElement) {
   function reveal(choice: HTMLElement) {
     // Leave room for both fades unless the label needs that space.
     const inset = Math.min(FADE, Math.max(0, (row.clientWidth - choice.offsetWidth) / 2))
-    const start = Math.max(min, choice.offsetLeft - inset)
+    const start = Math.max(0, choice.offsetLeft - inset)
     const end = Math.min(max, choice.offsetLeft + choice.offsetWidth - row.clientWidth + inset)
     if (row.scrollLeft > start) row.scrollLeft = start
     else if (row.scrollLeft < end) row.scrollLeft = end
@@ -29,15 +28,12 @@ function watchRow(row: HTMLElement) {
   function refresh() {
     const overflow = row.scrollWidth - row.clientWidth
     if (overflow <= 0 || getComputedStyle(row).overflowX === "visible") {
-      if (min !== max) row.style.maskImage = ""
-      min = max = 0
+      if (max > 0) row.style.maskImage = ""
+      max = 0
       return
     }
 
-    // scrollLeft runs from a negative value to zero in a right-to-left row.
-    const rtl = getComputedStyle(row).direction === "rtl"
-    min = rtl ? -overflow : 0
-    max = rtl ? 0 : overflow
+    max = overflow
     const active = row.querySelector<HTMLElement>(
       '[role="tab"][aria-selected="true"], [role="radio"][aria-checked="true"]',
     )
@@ -46,7 +42,7 @@ function watchRow(row: HTMLElement) {
   }
 
   function focus(event: FocusEvent) {
-    if (min !== max && event.target instanceof HTMLElement && event.target.matches(CHOICES)) {
+    if (max > 0 && event.target instanceof HTMLElement && event.target.matches(CHOICES)) {
       reveal(event.target)
     }
   }
