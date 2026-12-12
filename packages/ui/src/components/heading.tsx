@@ -39,10 +39,12 @@ function Heading({ className, as, render, size, ...props }: HeadingProps) {
   })
 }
 
+/** @deprecated Use `<Heading size="h5" />`. Keep any explicit `size` or `as` overrides. */
 function H5(props: HeadingProps) {
   return <Heading size="h5" {...props} />
 }
 
+/** @deprecated Use `<Heading size="h6" />`. Keep any explicit `size` or `as` overrides. */
 function H6(props: HeadingProps) {
   return <Heading size="h6" {...props} />
 }

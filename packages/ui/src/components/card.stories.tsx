@@ -2,8 +2,10 @@ import { fn } from "storybook/test"
 import { StoryLink } from "../../.storybook/components"
 import { withStoryWidth } from "../../.storybook/decorators"
 import preview from "../../.storybook/preview"
+import { FileIcon } from "../lib/icons"
 import { Button } from "./button"
 import { Card, CardFooter, CardHeader, CardPanel } from "./card"
+import { EmptyState } from "./empty-state"
 
 const meta = preview.meta({
   component: Card,
@@ -17,6 +19,19 @@ const meta = preview.meta({
 })
 
 export const Default = meta.story()
+
+/** `EmptyState` supplies its own padding, so place it directly inside the card. */
+export const WithEmptyState = meta.story({
+  args: {
+    children: (
+      <EmptyState
+        icon={<FileIcon />}
+        title="No reports yet"
+        description="Reports you save from the dashboard show up here."
+      />
+    ),
+  },
+})
 
 export const Panels = meta.story({
   args: {

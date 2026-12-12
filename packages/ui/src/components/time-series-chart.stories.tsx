@@ -48,6 +48,7 @@ export const Default = meta.story({
   },
 })
 
+/** See [ChartTooltipContent](?path=/docs/components-chart--docs) for the comparison markers and figures. */
 export const ComparedPeriod = meta.story({
   args: {
     data: DAILY_VISITORS,

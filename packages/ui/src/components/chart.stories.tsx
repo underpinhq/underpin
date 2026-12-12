@@ -24,6 +24,7 @@ const meta = preview.meta({
   },
 })
 
+/** Import `ChartTooltipContent` from `@underpin/ui/chart` for custom plots. `TimeSeriesChart` already renders it. */
 export const Default = meta.story()
 
 export const ComparedPeriod = meta.story({

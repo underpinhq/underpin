@@ -56,6 +56,9 @@ const calloutIcons: Record<Tone, IconComponent> = {
 
 type CalloutProps = Omit<ComponentProps<typeof Stack>, "prefix" | "suffix"> &
   VariantProps<typeof calloutVariants> & {
+    /** Renders one paragraph with `CalloutText`. Children take precedence. */
+    message?: string
+
     /** Defaults to the tone’s icon. */
     prefix?: ReactNode
 
@@ -69,7 +72,16 @@ type CalloutProps = Omit<ComponentProps<typeof Stack>, "prefix" | "suffix"> &
   }
 
 /** Highlights a note, warning or result alongside the content it concerns. */
-function Callout({ children, className, tone, prefix, suffix, live, ...props }: CalloutProps) {
+function Callout({
+  message,
+  children,
+  className,
+  tone,
+  prefix,
+  suffix,
+  live,
+  ...props
+}: CalloutProps) {
   const ToneIcon = calloutIcons[tone ?? "neutral"]
 
   return (
@@ -81,7 +93,7 @@ function Callout({ children, className, tone, prefix, suffix, live, ...props }: 
       {...props}
     >
       {slot(prefix ?? <ToneIcon />, { className: calloutIconVariants({ tone }) })}
-      {children}
+      {children ?? (message != null && <CalloutText>{message}</CalloutText>)}
       {slot(suffix, { className: "shrink-0 self-center" })}
     </Stack>
   )

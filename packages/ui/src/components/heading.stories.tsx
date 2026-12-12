@@ -1,9 +1,8 @@
 import preview from "../../.storybook/preview"
-import { H5, H6, Heading } from "./heading"
+import { Heading } from "./heading"
 
 const meta = preview.meta({
   component: Heading,
-  subcomponents: { H5, H6 },
   args: { children: "Visitors this month" },
 })
 
@@ -16,8 +15,8 @@ export const Sizes = meta.story({
       <Heading {...args} size="h2" />
       <Heading {...args} size="h3" />
       <Heading {...args} size="h4" />
-      <H5 {...args} />
-      <H6 {...args} />
+      <Heading {...args} size="h5" />
+      <Heading {...args} size="h6" />
     </div>
   ),
 })

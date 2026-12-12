@@ -1,7 +1,9 @@
+import { useState } from "react"
 import { expect, fn, screen, waitFor } from "storybook/test"
 import { drawSiteIcon, SITES } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { Favicon } from "./favicon"
+import { Label } from "./label"
 import {
   Select,
   SelectContent,
@@ -70,6 +72,74 @@ export const Open = meta.story({
     await userEvent.click(screen.getByRole("option", { name: "Team" }))
     await expect(args.onValueChange).toHaveBeenCalledWith("team", expect.anything())
     await expect(trigger).toHaveTextContent("Team")
+  },
+})
+
+/** Use one map for the trigger label and the flat list. Use `SelectField` inside a form. */
+export const FlatList = meta.type<{ args: { onBlur: () => void } }>().story({
+  args: { defaultValue: undefined, onBlur: fn() },
+  parameters: {
+    docs: {
+      source: {
+        code: `import { useState } from "react"
+import { Label } from "@underpin/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@underpin/ui/select"
+
+const plans = { free: "Free", pro: "Pro", team: "Team" }
+
+export function PlanPicker({ onBlur }: { onBlur: () => void }) {
+  const [plan, setPlan] = useState<string | null>("pro")
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor="plan">Plan</Label>
+      <Select items={plans} value={plan} onValueChange={setPlan}>
+        <SelectTrigger id="plan" onBlur={onBlur}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {Object.entries(plans).map(([value, label]) => (
+            <SelectItem key={value} value={value}>{label}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  )
+}`,
+      },
+    },
+  },
+  render: function Render({ onBlur, onValueChange, ...args }) {
+    const [plan, setPlan] = useState<string | null>("pro")
+
+    return (
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="plan">Plan</Label>
+        <Select
+          {...args}
+          value={plan}
+          onValueChange={(value, details) => {
+            setPlan(value)
+            onValueChange?.(value, details)
+          }}
+        >
+          <SelectTrigger id="plan" onBlur={onBlur}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>{PLAN_ITEMS}</SelectContent>
+        </Select>
+      </div>
+    )
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    const trigger = canvas.getByRole("combobox", { name: "Plan" })
+    await userEvent.click(trigger)
+    await expectList()
+    await userEvent.click(screen.getByRole("option", { name: "Free" }))
+    await expect(args.onValueChange).toHaveBeenCalledWith("free", expect.anything())
+    await expect(trigger).toHaveTextContent("Free")
+    await userEvent.tab()
+    await expect(args.onBlur).toHaveBeenCalled()
   },
 })
 

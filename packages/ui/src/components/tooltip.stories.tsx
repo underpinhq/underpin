@@ -91,7 +91,10 @@ export const Empty = meta.story({
   args: { tooltip: undefined },
 })
 
-/** Use the panel alone when a chart handles positioning. */
+/**
+ * Use the panel alone when a chart handles positioning. For a marker beside each series,
+ * see [ChartTooltipContent](?path=/docs/components-chart--docs).
+ */
 export const Panel = meta.story({
   args: { variant: "rich" },
   render: args => (
