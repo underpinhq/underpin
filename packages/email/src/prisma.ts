@@ -6,13 +6,12 @@ import type {
   EmailDeliveryUpdate,
 } from "./delivery.js"
 
-// A row as Prisma returns it. The `status` column may be an enum or a `String`.
+// Prisma accepts an enum or a `String` for `status`.
 export interface PrismaEmailDeliveryRow extends Omit<EmailDeliveryRecord, "status"> {
   status: string
 }
 
-// The methods the store calls on the model, such as `db.emailDelivery`. A generated Prisma
-// delegate fits as is, so the package never imports `@prisma/client`.
+// Pass a generated model delegate such as `db.emailDelivery`.
 export interface PrismaEmailDeliveryDelegate {
   create(args: { data: EmailDeliveryCreate }): PromiseLike<PrismaEmailDeliveryRow>
   findUnique(args: { where: { dedupeKey: string } }): PromiseLike<PrismaEmailDeliveryRow | null>
@@ -27,8 +26,7 @@ export interface PrismaEmailDeliveryDelegate {
 
 const STATUSES = new Set<string>(["pending", "sending", "sent", "failed", "skipped"])
 
-// Prisma's error code for a unique constraint violation. Checked by shape, because each app has
-// its own generated client class.
+// Match by code because each app generates its own Prisma error class.
 const UNIQUE_VIOLATION = "P2002"
 
 function isUniqueViolation(error: unknown): boolean {
@@ -43,9 +41,7 @@ function toRecord(row: PrismaEmailDeliveryRow): EmailDeliveryRecord {
   return { ...row, status: row.status as EmailDeliveryStatus }
 }
 
-// The delivery table over a Prisma model. Every write is a compare-and-set: `create` relies on
-// the unique `dedupeKey`, and `update` matches the expected `status` and `attempts`, so of two
-// workers racing for one row only one wins.
+// Requires a unique `dedupeKey`. Updates check both `status` and `attempts` to prevent races.
 export function createPrismaEmailDeliveryStore(
   delegate: PrismaEmailDeliveryDelegate,
 ): EmailDeliveryStore {
@@ -54,7 +50,6 @@ export function createPrismaEmailDeliveryStore(
       try {
         return toRecord(await delegate.create({ data }))
       } catch (error) {
-        // Another call created the row for this key first.
         if (isUniqueViolation(error)) {
           return
         }

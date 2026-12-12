@@ -18,13 +18,11 @@ export type {
 export { createChuteTransport } from "./chute-transport.js"
 export type { ChuteOptions, ChuteTransportOptions } from "./chute-transport.js"
 
-// The client's calls plus the transport, both for one workspace.
 export interface Chute extends ChuteClient {
   transport: EmailTransport
 }
 
-// One Chute workspace for the mailer and the settings page. The key needs the `send` scope for
-// the transport and the `contacts` scope for the client.
+// Use one workspace key with both `send` and `contacts` scopes.
 export function createChute(options: ChuteTransportOptions): Chute {
   return { ...createChuteClient(options), transport: createChuteTransport(options) }
 }

@@ -10,9 +10,7 @@ interface CapturedRequest {
 const ENDPOINT_ENV = "AWS_ENDPOINT_URL_SESV2"
 const credentials = { accessKeyId: "test-access-key", secretAccessKey: "test-secret-key" }
 
-// Each test controls where the SDK can find a region, so the machine's AWS setup never leaks in.
-// Without a region in the environment or the config files, the SDK asks the EC2 instance
-// metadata service, which answers on some CI runners.
+// Local AWS settings and EC2 metadata on some CI runners can supply an unexpected region.
 const REGION_ENV: Record<string, string | undefined> = {
   AWS_REGION: undefined,
   AWS_DEFAULT_REGION: undefined,

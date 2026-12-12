@@ -276,7 +276,6 @@ describe("createChuteClient", () => {
   describe("subscribe", () => {
     const subscribePath = "/v1/workspaces/open%20alternative/contacts/subscribe"
 
-    // Sends one signup that Chute answers as suppressed, for tests that only read the request.
     function sendSignup(input: ChuteSubscribeInput) {
       responses.push({
         status: 200,
