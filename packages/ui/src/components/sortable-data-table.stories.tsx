@@ -1,18 +1,26 @@
 import { useState } from "react"
 import { expect, fn } from "storybook/test"
 import { formatNumber, SITES, type Site } from "../../.storybook/fixtures"
+import { expectOpen } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { createDataTableColumnHelper } from "../lib/data-table-state"
 import { PlusCircleIcon } from "../lib/icons"
 import { matchesMedia } from "../lib/media"
 import { Button } from "./button"
-import { DataTableRowLink } from "./data-table"
+import { createDataTableActionsColumn, DataTableRowLink } from "./data-table"
+import { MenuItem } from "./menu"
 import {
   DataTableDragHandle,
   SortableDataTable,
   type SortableDataTableProps,
 } from "./sortable-data-table"
-import { TableCell, TableIdentityCell, TableMessage, TableNumberCell } from "./table"
+import {
+  TableActionsMenu,
+  TableCell,
+  TableIdentityCell,
+  TableMessage,
+  TableNumberCell,
+} from "./table"
 
 const helper = createDataTableColumnHelper<Site>()
 
@@ -90,6 +98,29 @@ export const Default = meta.story({
     await expect(args.onMove).toHaveBeenCalledWith(0, 1)
     const [, first] = canvas.getAllByRole("row")
     await expect(first).toHaveTextContent("Northwind")
+  },
+})
+
+export const RowActions = Default.extend({
+  args: {
+    columns: helper.columns([
+      ...COLUMNS,
+      createDataTableActionsColumn<Site>(site => (
+        <TableActionsMenu label={`Actions for ${site.name}`}>
+          <MenuItem>Rename</MenuItem>
+        </TableActionsMenu>
+      )),
+    ]),
+  },
+  play: async context => {
+    const { args, canvas, userEvent } = context
+    const trigger = canvas.getByRole("button", { name: "Actions for Acme" })
+    trigger.focus()
+    await userEvent.keyboard("{ArrowDown}")
+    await expectOpen("menu", "Actions for Acme")
+    await expect(args.onMove).not.toHaveBeenCalled()
+    await userEvent.keyboard("{Escape}")
+    await Default.play(context)
   },
 })
 

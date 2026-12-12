@@ -6,6 +6,7 @@ import {
   type Column,
   type ColumnDef,
   type ColumnVisibilityState,
+  type DisplayColumnDef,
   FlexRender,
   functionalUpdate,
   type Header,
@@ -34,6 +35,7 @@ import {
   changeDataTableState,
   clampPage,
   DATA_TABLE_FEATURES,
+  type DataTableColumnMeta,
   type DataTableFeatures,
   type DataTableState,
   DEFAULT_PER_PAGE,
@@ -53,6 +55,7 @@ import { Menu, MenuCheckboxItem, MenuContent, MenuTrigger } from "./menu"
 import { Pagination, PaginationInfinite, type PaginationLabels } from "./pagination"
 import {
   Table,
+  TableActionsCell,
   TableBody,
   TableCheckboxCell,
   type TableColumn,
@@ -183,6 +186,35 @@ export interface DataTableProps<TData extends RowData> extends Pick<
   size?: TableRowProps["size"]
   format?: (value: number) => string
   labels?: Partial<DataTableLabels>
+}
+
+interface DataTableActionsColumnOptions {
+  id?: string
+  enableHiding?: boolean
+  meta?: DataTableColumnMeta
+}
+
+/**
+ * Renders each record’s actions in a `TableActionsCell`. Return null to leave a row’s cell empty.
+ * The `menu` column reserves 3.5rem at the end and skips the loading placeholder.
+ * Set `meta.label` to replace “Actions” in the hidden heading and column picker.
+ * The picker lists the column when you supply a label or start it hidden, unless you override
+ * `enableHiding`.
+ */
+export function createDataTableActionsColumn<TData extends RowData>(
+  renderActions: (record: TData) => ReactNode,
+  { id = "menu", meta = {}, enableHiding }: DataTableActionsColumnOptions = {},
+): DisplayColumnDef<DataTableFeatures, TData> {
+  const customLabel = meta.label?.trim() ?? ""
+  const label = customLabel || "Actions"
+
+  return {
+    id,
+    enableHiding: enableHiding ?? (meta.hidden === true || !!customLabel),
+    header: () => <span className="sr-only">{label}</span>,
+    meta: { align: "end", width: "3.5rem", skeleton: false, ...meta, label },
+    cell: ({ row }) => <TableActionsCell>{renderActions(row.original)}</TableActionsCell>,
+  }
 }
 
 interface SelectionValue {

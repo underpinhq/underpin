@@ -2,6 +2,7 @@ import { useState } from "react"
 import { expect, fn, waitFor } from "storybook/test"
 import { withRouter } from "../../.storybook/decorators"
 import { formatNumber, SITES, type Site } from "../../.storybook/fixtures"
+import { expectOpen } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import {
   createDataTableColumnHelper,
@@ -10,10 +11,22 @@ import {
 } from "../lib/data-table-state"
 import { PlusCircleIcon } from "../lib/icons"
 import { Button } from "./button"
-import { DataTable, DataTableRowLink, type DataTableProps } from "./data-table"
+import {
+  createDataTableActionsColumn,
+  DataTable,
+  DataTableRowLink,
+  type DataTableProps,
+} from "./data-table"
+import { MenuItem } from "./menu"
 import { RouterRowLink } from "./router"
 import { SearchInput } from "./search-input"
-import { TableCell, TableIdentityCell, TableMessage, TableNumberCell } from "./table"
+import {
+  TableActionsMenu,
+  TableCell,
+  TableIdentityCell,
+  TableMessage,
+  TableNumberCell,
+} from "./table"
 import { TableToolbar } from "./table-toolbar"
 
 const helper = createDataTableColumnHelper<Site>()
@@ -176,6 +189,41 @@ export const RowLinks = meta.story({
       "href",
       "/sites/site_1",
     )
+  },
+})
+
+/** Pass the row menu to `createDataTableActionsColumn`. Return null for records without actions. */
+export const RowActions = meta.story({
+  args: {
+    columns: helper.columns([
+      ...COLUMNS,
+      createDataTableActionsColumn<Site>(site =>
+        site.archived ? null : (
+          <TableActionsMenu label={`Actions for ${site.name}`}>
+            <MenuItem>Rename</MenuItem>
+            <MenuItem>Archive</MenuItem>
+          </TableActionsMenu>
+        ),
+      ),
+    ]),
+    getRowHref: site => `#${site.id}`,
+  },
+  play: async ({ canvas, userEvent }) => {
+    const heading = canvas.getByRole("columnheader", { name: "Actions" })
+    const trigger = canvas.getByRole("button", { name: "Actions for Acme" })
+    const cell = trigger.closest("td")
+    if (!cell) throw new Error("Missing actions cell")
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+    await expect(heading.getBoundingClientRect().width).toBe(3.5 * rem)
+    await expect(cell.getBoundingClientRect().width).toBe(3.5 * rem)
+    canvas.getByRole("link", { name: "Acme" }).focus()
+    await userEvent.tab()
+    await expect(trigger).toHaveFocus()
+    await expect(trigger).toBeVisible()
+    await userEvent.keyboard("{Enter}")
+    await expectOpen("menu", "Actions for Acme")
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(trigger).toHaveFocus())
   },
 })
 
