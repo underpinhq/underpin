@@ -31,7 +31,7 @@ const TEXT_STYLES = [
   { name: "text/figure", step: "figure", weight: "Semi Bold", tracking: "figure" },
   { name: "badge/sm", step: "2xs", weight: "Medium" },
   { name: "badge/md", step: "xs", weight: "Medium" },
-  { name: "badge/lg", step: "sm", weight: "Medium" },
+  { name: "badge/lg", step: "copy", weight: "Medium" },
   { name: "mono/xs", step: "xs", weight: "Regular", mono: true },
 ]
 

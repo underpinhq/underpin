@@ -4,7 +4,7 @@ import { listAxeViolations, registerDom, render } from "../test-dom"
 registerDom()
 
 function getDot() {
-  const dot = document.querySelector<HTMLElement>("[data-badge] > span")
+  const dot = document.querySelector<HTMLElement>("[data-badge] > span > [aria-hidden=true]")
   if (!dot) throw new Error("No dot")
   return dot
 }
@@ -70,6 +70,26 @@ describe("Badge", () => {
 
     expect(document.querySelector(".animate-ping")).not.toBeNull()
 
+    await view.unmount()
+  })
+
+  test("reserves the same space for a static and a pulsing dot beside a suffix", async () => {
+    const { Badge } = await import("./badge")
+    const view = await render(
+      <div>
+        <Badge dot suffix={<svg />}>
+          Live
+        </Badge>
+        <Badge dot pulse suffix={<svg />}>
+          Live
+        </Badge>
+      </div>,
+    )
+
+    const [still, live] = document.querySelectorAll("span:has(> svg)")
+    expect(still?.firstElementChild?.className).toContain("size-3")
+    expect(live?.firstElementChild?.className).toBe(still?.firstElementChild?.className)
+    expect(live?.lastElementChild?.getAttribute("class")).toContain("-me-0.5")
     await view.unmount()
   })
 
