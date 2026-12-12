@@ -1,4 +1,4 @@
-import { describe, expect, mock, test } from "bun:test"
+import { describe, expect, expectTypeOf, mock, test } from "bun:test"
 import type { ComponentProps } from "react"
 import {
   click,
@@ -22,22 +22,9 @@ async function submitForm() {
   })
 }
 
-async function loadForm() {
-  const { createFormHook } = await import("@tanstack/react-form")
-  const form = await import("./form")
-  const { useAppForm } = createFormHook({
-    fieldContext: form.fieldContext,
-    formContext: form.formContext,
-    fieldComponents: form.fieldComponents,
-    formComponents: form.formComponents,
-  })
-
-  return { Form: form.Form, useAppForm }
-}
-
 describe("Form fields", () => {
   test("a checkbox shows its error, is marked invalid and takes focus", async () => {
-    const { Form, useAppForm } = await loadForm()
+    const { Form, useAppForm } = await import("./form")
 
     function Terms() {
       const form = useAppForm({
@@ -71,7 +58,7 @@ describe("Form fields", () => {
   })
 
   test("a switch shows its error and is marked invalid", async () => {
-    const { Form, useAppForm } = await loadForm()
+    const { Form, useAppForm } = await import("./form")
 
     function Consent() {
       const form = useAppForm({
@@ -110,7 +97,7 @@ describe("Form fields", () => {
   })
 
   test("a checkbox group keeps the options' order and shows its error", async () => {
-    const { Form, useAppForm } = await loadForm()
+    const { Form, useAppForm } = await import("./form")
     const { act } = await import("react")
     let submitted: string[] = []
 
@@ -158,6 +145,7 @@ describe("Form fields", () => {
     await submitScopes()
 
     const boxes = [...scope.querySelectorAll<HTMLElement>('[role="checkbox"]')]
+    expect(readDescription(boxes[1] as HTMLElement)).toBe("Manage the keys.")
     const fieldset = scope.querySelector("fieldset")
     const message = document.getElementById(fieldset?.getAttribute("aria-describedby") ?? "")
     // Only a legend that comes first names its fieldset.
@@ -181,7 +169,7 @@ describe("Form fields", () => {
   })
 
   test("an unpicked radio-card field shows its error and focuses a card", async () => {
-    const { Form, useAppForm } = await loadForm()
+    const { Form, useAppForm } = await import("./form")
 
     function Plan() {
       const form = useAppForm({
@@ -222,7 +210,7 @@ describe("Form fields", () => {
   })
 
   test("a field under a reason stays reachable, reads the reason and cannot change", async () => {
-    const { Form, useAppForm } = await loadForm()
+    const { Form, useAppForm } = await import("./form")
     const { TooltipProvider } = await import("./tooltip")
     const { act } = await import("react")
     const reason = "Only an admin can change this."
@@ -307,7 +295,7 @@ describe("Form fields", () => {
   })
 
   test("a card under its own reason reads it and cannot be picked, beside one that can", async () => {
-    const { Form, useAppForm } = await loadForm()
+    const { Form, useAppForm } = await import("./form")
     const { TooltipProvider } = await import("./tooltip")
     const { act } = await import("react")
     const reason = "Only an admin can give write access."
@@ -371,7 +359,7 @@ describe("SaveChangesButton", () => {
   test("stays locked with its reason until a field differs from the saved value", async () => {
     const { act, useEffect } = await import("react")
     const { readDescription } = await import("../test-dom")
-    const { Form, useAppForm } = await loadForm()
+    const { Form, useAppForm } = await import("./form")
     const rendered: { form?: { setFieldValue: (field: "name", value: string) => void } } = {}
 
     function Profile() {
@@ -406,9 +394,10 @@ describe("SaveChangesButton", () => {
 })
 
 describe("OtpField", () => {
-  test("labels the code and submits the form once the last slot fills", async () => {
-    const { Form, useAppForm } = await loadForm()
-    const onSubmit = mock()
+  test("submits a pasted code and locks the input while the request is pending", async () => {
+    const { Form, useAppForm } = await import("./form")
+    const pending = Promise.withResolvers<void>()
+    const onSubmit = mock((_code: string) => pending.promise)
 
     function CodeForm() {
       const app = useAppForm({
@@ -439,6 +428,10 @@ describe("OtpField", () => {
     })
 
     expect(onSubmit).toHaveBeenCalledWith("482913")
+    expect(input?.readOnly).toBe(true)
+    expect(input?.getAttribute("aria-busy")).toBe("true")
+    await act(async () => pending.resolve())
+    expect(input?.readOnly).toBe(false)
     expect(await listAxeViolations()).toEqual([])
 
     await view.unmount()
@@ -447,7 +440,7 @@ describe("OtpField", () => {
   test.each(["stack", "rows"] as const)(
     "a text field in %s reads its character count with its description",
     async layout => {
-      const { Form, useAppForm } = await loadForm()
+      const { Form, useAppForm } = await import("./form")
 
       function Seo() {
         const form = useAppForm({ defaultValues: { title: "Figma", description: "" } })
@@ -494,7 +487,7 @@ describe("OtpField", () => {
     ["stack", true],
     ["rows", false],
   ] as const)("a %s field draws the counter on the label line: %s", async (layout, onLabelLine) => {
-    const { Form, useAppForm } = await loadForm()
+    const { Form, useAppForm } = await import("./form")
 
     function Checkout() {
       const form = useAppForm({ defaultValues: { tagline: "Figma" } })
@@ -542,7 +535,7 @@ describe("OtpField", () => {
   })
 
   test("a stack field draws its counter on the label line with no trailing", async () => {
-    const { Form, useAppForm } = await loadForm()
+    const { Form, useAppForm } = await import("./form")
 
     function Note() {
       const form = useAppForm({ defaultValues: { note: "Renewal" } })
@@ -570,7 +563,7 @@ describe("OtpField", () => {
   })
 
   test("a field keeps the caller's own aria-describedby beside its own ids", async () => {
-    const { Form, useAppForm } = await loadForm()
+    const { Form, useAppForm } = await import("./form")
 
     function Seo() {
       const form = useAppForm({ defaultValues: { title: "Figma" } })
@@ -609,5 +602,139 @@ describe("OtpField", () => {
     }
 
     expect(props.label).toBe("Seats")
+  })
+})
+
+describe("useAppForm", () => {
+  test("maps a typed field group to a different name and validates changes after submit", async () => {
+    const { Form, useAppForm, withFieldGroup, withForm } = await import("./form")
+    const submitted = mock()
+    const Name = withFieldGroup({
+      defaultValues: { name: "" },
+      props: { label: "" },
+      render: ({ group, label }) => (
+        <group.AppField name="name">
+          {field => {
+            expectTypeOf(field.state.value).toEqualTypeOf<string>()
+            return <field.TextField label={label} />
+          }}
+        </group.AppField>
+      ),
+    })
+    const defaultValues = { profile: { displayName: "" }, active: true }
+    const Profile = withForm({
+      defaultValues,
+      render: ({ form }) => (
+        <Name form={form} fields={{ name: "profile.displayName" }} label="Display name" />
+      ),
+    })
+
+    function Settings() {
+      const form = useAppForm({
+        defaultValues,
+        validators: {
+          onDynamic: ({ value }) =>
+            value.profile.displayName.length < 3
+              ? { fields: { "profile.displayName": "Enter at least three characters." } }
+              : undefined,
+        },
+        onSubmit: ({ value }) => {
+          expectTypeOf(value).toEqualTypeOf<typeof defaultValues>()
+          submitted(value)
+        },
+      })
+      return (
+        <Form form={form}>
+          <Profile form={form} />
+        </Form>
+      )
+    }
+
+    const view = await render(<Settings />)
+    const input = document.querySelector("input")
+    if (!input) throw new Error("Missing name field")
+    expect(input.name).toBe("profile.displayName")
+    expect(document.querySelector("label")?.textContent).toBe("Display name")
+    await typeInto(input, "A")
+    expect(readDescription(input)).toBe("")
+    await submitForm()
+    expect(readDescription(input)).toBe("Enter at least three characters.")
+    expect(submitted).not.toHaveBeenCalled()
+    await typeInto(input, "Ada")
+    expect(readDescription(input)).toBe("")
+    await submitForm()
+    expect(submitted).toHaveBeenCalledWith({ profile: { displayName: "Ada" }, active: true })
+    await view.unmount()
+  })
+
+  test("keeps a server field error through blur and retries with the same value", async () => {
+    const { Form, useAppForm } = await import("./form")
+    const { act } = await import("react")
+    const requests: string[] = []
+
+    function Profile() {
+      const form = useAppForm({
+        defaultValues: { name: "Ada" },
+        validators: { onDynamic: () => undefined },
+        onSubmit: ({ value, formApi }) => {
+          requests.push(value.name)
+          if (requests.length === 1) {
+            formApi.setErrorMap({ onDynamic: { form: undefined, fields: { name: "Name taken." } } })
+          }
+        },
+      })
+      return (
+        <Form form={form}>
+          <form.AppField name="name">{field => <field.TextField label="Name" />}</form.AppField>
+        </Form>
+      )
+    }
+
+    const view = await render(<Profile />)
+    const input = document.querySelector("input")
+    if (!input) throw new Error("Missing name field")
+    await submitForm()
+    await act(async () => input.blur())
+    expect(readDescription(input)).toBe("Name taken.")
+    await submitForm()
+    expect(requests).toEqual(["Ada", "Ada"])
+    expect(readDescription(input)).toBe("")
+    await view.unmount()
+  })
+
+  test("keeps the caller's validation timing and submit validator", async () => {
+    const { revalidateLogic } = await import("@tanstack/react-form")
+    const { Form, useAppForm } = await import("./form")
+    const submitted = mock()
+
+    function Profile() {
+      const form = useAppForm({
+        defaultValues: { name: "" },
+        validationLogic: revalidateLogic({ mode: "change" }),
+        validators: {
+          onDynamic: ({ value }) =>
+            value.name.length < 2 ? { fields: { name: "Too short." } } : undefined,
+          onSubmit: ({ value }) => (value.name === "Admin" ? "Reserved name." : undefined),
+        },
+        onSubmit: submitted,
+      })
+      return (
+        <Form form={form}>
+          <form.FormError />
+          <form.AppField name="name">{field => <field.TextField label="Name" />}</form.AppField>
+        </Form>
+      )
+    }
+
+    const view = await render(<Profile />)
+    const input = document.querySelector("input")
+    if (!input) throw new Error("Missing name field")
+    await typeInto(input, "A")
+    expect(readDescription(input)).toBe("Too short.")
+    await typeInto(input, "Admin")
+    await submitForm()
+    expect(document.querySelector('[role="alert"]')?.textContent).toBe("Reserved name.")
+    expect(submitted).not.toHaveBeenCalled()
+    await view.unmount()
   })
 })

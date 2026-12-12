@@ -1,7 +1,7 @@
 "use client"
 
 import { mergeProps } from "@base-ui/react/merge-props"
-import { createFormHookContexts } from "@tanstack/react-form"
+import { createFormHook, createFormHookContexts, revalidateLogic } from "@tanstack/react-form"
 import {
   cloneElement,
   type ComponentProps,
@@ -13,6 +13,7 @@ import {
   useId,
 } from "react"
 import { formatIdList } from "../lib/aria"
+import { ChoiceLabel } from "../lib/choice-label"
 import { descriptionClasses } from "../lib/classes"
 import { cn } from "../lib/variants"
 import { Button } from "./button"
@@ -41,7 +42,7 @@ import {
 import { Switch } from "./switch"
 import { Textarea } from "./textarea"
 
-/** Pass both contexts and component maps to TanStack Form's `createFormHook` once per app. */
+/** Use these contexts with `createFormHook` to register custom components. */
 export const { fieldContext, formContext, useFieldContext, useFormContext } =
   createFormHookContexts()
 
@@ -563,8 +564,9 @@ export function CheckboxField({ label, description, className }: CheckboxFieldPr
 
   return (
     <div className={cn("flex flex-col gap-0.5 self-start", className)}>
-      <label className="flex cursor-pointer items-start gap-2">
+      <label htmlFor={`${id}-checkbox`} className="flex cursor-pointer items-start gap-2">
         <Checkbox
+          id={`${id}-checkbox`}
           checked={field.state.value}
           aria-labelledby={id}
           aria-describedby={formatIdList(!!description && descriptionId, message && messageId)}
@@ -574,16 +576,11 @@ export function CheckboxField({ label, description, className }: CheckboxFieldPr
           onBlur={field.handleBlur}
         />
 
-        <span className="flex min-w-0 flex-col gap-0.5">
+        <ChoiceLabel descriptionId={descriptionId} description={description}>
           <span id={id} className="text-sm">
             {label}
           </span>
-          {description && (
-            <span id={descriptionId} className={descriptionClasses}>
-              {description}
-            </span>
-          )}
-        </span>
+        </ChoiceLabel>
       </label>
 
       <FieldMessage id={messageId} message={message} className="pl-6" />
@@ -643,8 +640,13 @@ export function CheckboxGroupField({
           const optionId = `${id}-${option.value}`
 
           return (
-            <label key={option.value} className="flex cursor-pointer items-start gap-2">
+            <label
+              key={option.value}
+              htmlFor={`${optionId}-checkbox`}
+              className="flex cursor-pointer items-start gap-2"
+            >
               <Checkbox
+                id={`${optionId}-checkbox`}
                 checked={field.state.value.includes(option.value)}
                 aria-labelledby={`${optionId}-label`}
                 aria-describedby={option.description ? `${optionId}-description` : undefined}
@@ -654,19 +656,17 @@ export function CheckboxGroupField({
                 onBlur={field.handleBlur}
               />
 
-              <span className="flex min-w-0 flex-col gap-0.5">
+              <ChoiceLabel
+                descriptionId={`${optionId}-description`}
+                description={option.description}
+              >
                 <span className="flex flex-wrap items-center gap-1.5">
                   <span id={`${optionId}-label`} className="text-sm">
                     {option.label}
                   </span>
                   {option.badge}
                 </span>
-                {option.description && (
-                  <span id={`${optionId}-description`} className={descriptionClasses}>
-                    {option.description}
-                  </span>
-                )}
-              </span>
+              </ChoiceLabel>
             </label>
           )
         })}
@@ -865,3 +865,31 @@ export const fieldComponents = {
   RadioCardField,
 }
 export const formComponents = { SubmitButton, SaveChangesButton, FormError }
+
+type AppFormHook = ReturnType<typeof createFormHook<typeof fieldComponents, typeof formComponents>>
+
+const formHook: AppFormHook = /* @__PURE__ */ createFormHook({
+  fieldContext,
+  formContext,
+  fieldComponents,
+  formComponents,
+})
+
+/**
+ * Registers all fields and form actions. By default, `validators.onDynamic` runs on submit,
+ * then on every change. Pass `validationLogic` to change the timing.
+ */
+// oxlint-disable-next-line func-style -- Keep TanStack's inferred validator and submit types.
+export const useAppForm: AppFormHook["useAppForm"] = options =>
+  formHook.useAppForm({
+    validationLogic: revalidateLogic(),
+    ...options,
+    // TanStack needs a submit validator to clear a previous setErrorMap({ onSubmit }) on retry.
+    validators: { onSubmit: () => undefined, ...options.validators } as typeof options.validators,
+  })
+
+/** Reuses fields across forms. Map the group's names to each form's values with `fields`. */
+export const withFieldGroup: AppFormHook["withFieldGroup"] = formHook.withFieldGroup
+
+/** Splits a form into components that share the same values and field names. */
+export const withForm: AppFormHook["withForm"] = formHook.withForm
