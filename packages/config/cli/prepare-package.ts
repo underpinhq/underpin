@@ -20,8 +20,7 @@ export interface PackageJson {
 
 const WORKSPACE_PROTOCOL = "workspace:"
 
-// Files every published package ships from its own directory. There is no fallback to the
-// repository root, whose license may differ from the license of the public packages.
+// Never fall back to the repository root. Its license may differ from the package's.
 const COPIED_FILES = ["README.md", "LICENSE"]
 
 function stripSourcePrefix(value: string): string {
@@ -58,10 +57,8 @@ function rewriteFilePath(value: string, extension: string): string {
   return withExtension(normalized, extension)
 }
 
-// Rewrites a condition object such as `{ "react-server": "./src/server.ts", default: ... }`.
-// Paths outside ./src already point at published files and stay as they are. With a sibling
-// `types` condition, a source path becomes the built JavaScript file; without one, it gets
-// its own `types` and `import` pair.
+// Paths outside `./src` already point to published files.
+// Without a shared `types` condition, each source condition gets its own `types` and `import` pair.
 function rewriteConditions(conditions: Record<string, unknown>): Record<string, unknown> {
   const hasTypes = typeof conditions.types === "string"
 
@@ -97,8 +94,6 @@ export function rewriteExport(value: unknown): unknown {
   }
 }
 
-// Finds the file a rewritten export resolves to by default, following `import`, then
-// `default`, through nested conditions.
 function getDefaultTarget(value: unknown, condition: "types" | "import"): string | undefined {
   if (typeof value === "string") return condition === "import" ? value : undefined
   if (!isRecord(value)) return
@@ -110,7 +105,6 @@ function getDefaultTarget(value: unknown, condition: "types" | "import"): string
   }
 }
 
-// A subpath map has keys starting with "."; anything else is the root export on its own.
 function isSubpathMap(exports: unknown): exports is Record<string, unknown> {
   return isRecord(exports) && Object.keys(exports).some(key => key.startsWith("."))
 }
@@ -129,9 +123,8 @@ function getEntryFields(rootExport: unknown): Record<string, string | undefined>
   return { main: entry, module: entry, types: entry && getDefaultTarget(rootExport, "types") }
 }
 
-// `main`, `module` and `types` follow the root export, and are dropped when there is none.
-// Without `exports`, a `main` under ./src is rewritten like a root export, and any other
-// `main` already points at a published file, so the fields stay as they are.
+// With `exports`, only a root export supplies `main`, `module` and `types`.
+// Otherwise, preserve existing entries unless `main` points into `./src`.
 function findEntryFields(
   packageJson: PackageJson,
   distExports: unknown,
@@ -148,8 +141,7 @@ function findEntryFields(
   )
 }
 
-// Follows the pnpm and Bun publish rules: `workspace:*` pins the exact version,
-// `workspace:^` and `workspace:~` keep the range operator, anything else drops the prefix.
+// Match Bun and pnpm when publishing `workspace:` ranges.
 export function resolveWorkspaceRange(range: string, version: string): string {
   const specifier = range.slice(WORKSPACE_PROTOCOL.length)
 
@@ -211,7 +203,6 @@ export function generateDistManifest(
     publishConfig: Object.keys(publishConfig).length ? publishConfig : undefined,
   }
 
-  // Drop the keys that resolved to nothing so they are absent rather than `undefined`.
   for (const key of [
     "main",
     "module",
@@ -227,7 +218,6 @@ export function generateDistManifest(
   return distPackage
 }
 
-// Every manifest field that can hold a `workspace:` range.
 const DEPENDENCY_FIELDS = [
   "dependencies",
   "peerDependencies",
@@ -235,17 +225,13 @@ const DEPENDENCY_FIELDS = [
   "devDependencies",
 ] as const
 
-/** True when any dependency field of a manifest still holds a `workspace:` range. */
 export function hasWorkspaceRange(packageJson: PackageJson): boolean {
   return DEPENDENCY_FIELDS.some(field =>
     Object.values(packageJson[field] ?? {}).some(range => range.startsWith(WORKSPACE_PROTOCOL)),
   )
 }
 
-/**
- * The manifest with every `workspace:` range replaced by the sibling's version, for a package
- * that publishes from its own directory instead of a prepared `dist`.
- */
+/** Resolve all dependency fields for packages that publish from their own directory. */
 export function resolveManifestWorkspaceRanges(
   packageJson: PackageJson,
   workspaceVersions: Map<string, string>,
@@ -267,7 +253,6 @@ function hasWorkspaceDependency(packageJson: PackageJson): boolean {
   )
 }
 
-// Maps each sibling package's name to its version, so `workspace:` ranges can be pinned.
 export async function getWorkspaceVersions(packageDirectory: string): Promise<Map<string, string>> {
   const parentDirectory = path.dirname(packageDirectory)
   const entries = await readdir(parentDirectory, { withFileTypes: true })

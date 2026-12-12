@@ -4,8 +4,7 @@ import baseConfig from "./oxlint-base.ts"
 export default defineConfig({
   extends: [baseConfig],
 
-  // `ignorePatterns` is not inherited through `extends`, so it is repeated here
-  // for consumers that spread this config.
+  // Repeat the globs because `extends` skips `ignorePatterns`.
   ignorePatterns: ["**/*.gen.ts", "**/.generated/**"],
 
   plugins: ["nextjs"],
@@ -16,8 +15,7 @@ export default defineConfig({
 
   overrides: [
     {
-      // Next.js framework files must use default exports and may use function
-      // declarations, both required by the framework's file conventions.
+      // Next.js expects default exports for pages and layouts.
       files: [
         "**/app/**/{page,layout,loading,error,global-error,not-found,template,default,route,sitemap,robots,manifest,opengraph-image,twitter-image,icon,apple-icon}.{ts,tsx,js,jsx}",
         "**/pages/**/*.{ts,tsx,js,jsx}",

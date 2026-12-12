@@ -4,8 +4,7 @@ import baseConfig from "./oxlint-base.ts"
 export default defineConfig({
   extends: [baseConfig],
 
-  // `ignorePatterns` is not inherited through `extends`, so it is repeated here
-  // for consumers that spread this config.
+  // Repeat the globs because `extends` skips `ignorePatterns`.
   ignorePatterns: ["**/*.gen.ts", "**/.generated/**"],
 
   overrides: [

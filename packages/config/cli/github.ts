@@ -1,7 +1,7 @@
 import { GITHUB_API_URL } from "./env.ts"
 
 export interface GitHubClient {
-  repository: string // Repository slug, as `owner/name`.
+  repository: string // `owner/name`
   token: string
 }
 
@@ -11,7 +11,7 @@ export interface GitHubRelease {
   prerelease: boolean
 }
 
-// Accepts the SSH and HTTPS remote forms GitHub hands out.
+// Accept both SSH and HTTPS remotes.
 export function parseGitHubRepository(remoteUrl: string): string | undefined {
   const match = remoteUrl.trim().match(/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?\/?$/)
 
@@ -53,9 +53,8 @@ export async function hasGitHubCommit(client: GitHubClient, sha: string): Promis
   )
 }
 
-// Creating the release also creates its tag on `commit` when the tag does not exist yet.
-// `make_latest: "legacy"` lets GitHub pick the latest release by version, so a backport or
-// a recovered older release never takes the latest badge from a newer one.
+// GitHub creates missing tags at `commit`. Use `make_latest: "legacy"`
+// so backports and recovered releases don't take the latest badge.
 export async function createGitHubRelease(
   client: GitHubClient,
   release: GitHubRelease,
