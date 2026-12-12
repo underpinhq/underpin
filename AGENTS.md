@@ -8,7 +8,7 @@ Every package is developed here, by pull request, and so are the root files (thi
 
 `packages/ui` (`@underpin/ui`) was developed in Highseat up to 2.38.0 and synced here. It moved with its git history: `git log --follow` and `git blame` on a UI file reach the Highseat commits. Its rules for components, tokens, building and changeset notes are in `packages/ui/AGENTS.md`, and its design rules in `packages/ui/DESIGN.md`.
 
-Highseat, Wend and the other products install `@underpin/ui` from npm, so a UI change reaches them through a release and a version bump in each product.
+Highseat, Slype and the other products install `@underpin/ui` from npm, so a UI change reaches them through a release and a version bump in each product.
 
 ## Trying an unreleased UI build in a product
 

@@ -6,7 +6,7 @@
 
 1. Highseat's local ClickHouse gave every distinct `(browser, os, device_type)` combination in its `events` table: 381 combinations.
 2. The `events` table stores no raw user agent, so the strings come from public test corpora: 71,462 distinct user agents.
-3. `ua-parser-js` 2.0.10, the version Highseat and Wend run today, parsed each one. A user agent became a case when its names match a stored combination. Each combination got at most two cases, picked by a hash of the string. A stored name that no combination case covered got one more case on its own.
+3. `ua-parser-js` 2.0.10 parsed each one. A user agent became a case when its names match a stored combination. Each combination got at most two cases, picked by a hash of the string. A stored name that no combination case covered got one more case on its own.
 4. The expected names are the stored ones. `ua-parser-js` 2.x is AGPL-licensed, so it ran only outside this repository, to pick the cases, and is no dependency here.
 
 ## Sources
