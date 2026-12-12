@@ -1,8 +1,4 @@
-/**
- * The logo for each browser name `parseUserAgent` from `@underpin/analytics/user-agent` returns,
- * keyed by the lowercase name: the parser keeps the case a user agent writes, so "chrome" and
- * "Chrome" both occur. A name missing here gets the generic browser glyph.
- */
+// `parseUserAgent` preserves case, so normalize names to lowercase for lookup.
 const BROWSER_LOGOS: Record<string, string> = {
   brave: "brave",
   chrome: "chrome",
@@ -30,10 +26,7 @@ const BROWSER_LOGOS: Record<string, string> = {
   ucbrowser: "uc",
 }
 
-/**
- * Names other tools store for the same browsers, such as rows imported from Plausible. They are
- * not parser names, so they sit apart from {@link BROWSER_LOGOS}.
- */
+// Tools like Plausible store names that `parseUserAgent` never returns.
 const IMPORTED_BROWSER_NAMES: Record<string, string> = {
   "chrome mobile": "chrome",
   "firefox mobile": "firefox",
@@ -41,21 +34,16 @@ const IMPORTED_BROWSER_NAMES: Record<string, string> = {
   "samsung browser": "samsung-internet",
   "yandex browser": "yandex",
   "uc browser": "uc",
-  // Tor Browser sends a plain Firefox user agent, so only an imported row names it.
+  // Tor Browser identifies itself as Firefox, so only imports name it.
   tor: "tor",
 }
 
-/**
- * Finds the logo of a browser.
- * @param name - A browser name, as `parseUserAgent` returns it.
- * @returns The logo's key, or undefined for a browser without one.
- */
+/** Returns the logo key for a `parseUserAgent` or imported name, or `undefined` if unknown. */
 export function findBrowserLogo(name: string): string | undefined {
   const key = name.trim().toLowerCase()
   return BROWSER_LOGOS[key] ?? IMPORTED_BROWSER_NAMES[key]
 }
 
-/** The operating system marks this package draws. */
 export type OsMark =
   | "apple"
   | "android"
@@ -69,7 +57,7 @@ export type OsMark =
   | "freebsd"
   | "playstation"
 
-// Checked in order, so a more specific name comes before the family it belongs to.
+// First match wins. Put specific names before their families.
 const OS_PATTERNS: [mark: OsMark, pattern: RegExp][] = [
   ["apple", /^(?:macos|mac os|ios|ipados|watchos|visionos)\b/i],
   ["chrome", /^(?:chrome os|chromium os|chromecast)\b/i],
@@ -87,19 +75,12 @@ const OS_PATTERNS: [mark: OsMark, pattern: RegExp][] = [
   ],
 ]
 
-/**
- * Finds the mark of an operating system.
- * @param name - An OS name, as `parseUserAgent` returns it.
- * @returns The mark, or undefined for an OS without one.
- */
+/** Returns the mark for a `parseUserAgent` system name or `undefined` if none matches. */
 export function findOsMark(name: string): OsMark | undefined {
   return OS_PATTERNS.find(([, pattern]) => pattern.test(name.trim()))?.[0]
 }
 
-/**
- * The device types `parseUserAgent` returns. Each has a glyph of its own, except "embedded", which
- * `DeviceIcon` draws with the desktop glyph.
- */
+/** Device types returned by `parseUserAgent`. */
 export const DEVICE_TYPES: readonly string[] = [
   "desktop",
   "mobile",

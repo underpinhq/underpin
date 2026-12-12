@@ -4,18 +4,15 @@ import { useBrowserLogo, useFlag } from "./images.js"
 import { DEVICE_TYPES, findOsMark } from "./names.js"
 
 interface IconProps {
-  /** The width and height in pixels. Defaults to 16. */
+  /** Width in pixels (default 16). Icons are square except for 4:3 flags. */
   size?: number
   className?: string
-  /**
-   * An accessible name. Without one the icon is decorative (`aria-hidden`), which suits an icon
-   * beside its own label.
-   */
+  /** Accessible name. Omit for decorative icons beside a visible label. */
   title?: string
 }
 
 interface FallbackProps {
-  /** Rendered instead of the package's own glyph when there is no image, such as your own icon. */
+  /** Replaces the default glyph when the image is unavailable. */
   fallback?: ReactNode
 }
 
@@ -23,7 +20,7 @@ function getAccessibilityProps(title: string | undefined) {
   return title ? { role: "img", "aria-label": title } : { "aria-hidden": true }
 }
 
-/** Lucide writes SVG attributes in kebab case. React wants camel case for the multi-word ones. */
+// React expects camelCase for Lucide's kebab-case SVG attributes.
 function toReactAttributes(attributes: Record<string, string>): Record<string, string> {
   return Object.fromEntries(
     Object.entries(attributes).map(([key, value]) => [
@@ -37,7 +34,6 @@ interface LineGlyphProps extends IconProps {
   name: string
 }
 
-/** A stroked 24×24 glyph from Lucide, in the current text color. */
 function LineGlyph({ name, size = 16, className, title }: LineGlyphProps) {
   const elements = LINE_GLYPHS[name] ?? []
 
@@ -69,10 +65,7 @@ interface PlaceholderProps {
   title?: string
 }
 
-/**
- * A space of the icon's size, so a row keeps its layout while an image loads. With a `title` it
- * keeps the icon's accessible name.
- */
+// Reserve space and keep the accessible name while the image loads.
 function Placeholder({ width, height, className, title }: PlaceholderProps) {
   return (
     <span
@@ -88,7 +81,6 @@ interface DataImageProps extends PlaceholderProps {
   onError?: () => void
 }
 
-/** An image that loads lazily. It is decorative unless it has a `title`. */
 function DataImage({ src, width, height, className, title, onError }: DataImageProps) {
   return (
     <img
@@ -105,14 +97,11 @@ function DataImage({ src, width, height, className, title, onError }: DataImageP
 }
 
 export interface BrowserIconProps extends IconProps, FallbackProps {
-  /** A browser name, as `parseUserAgent` returns it: "Chrome", "Mobile Safari". */
+  /** Browser name from `parseUserAgent`, such as "Mobile Safari". */
   name: string | null | undefined
 }
 
-/**
- * A browser's logo, or a browser-window glyph for a browser without one. Each logo is its own
- * module, so a page loads only the logos it shows.
- */
+/** Loads the logo on demand, with a browser window glyph as the fallback. */
 export function BrowserIcon({
   name,
   size = 16,
@@ -134,11 +123,11 @@ export function BrowserIcon({
 }
 
 export interface OsIconProps extends IconProps, FallbackProps {
-  /** An OS name, as `parseUserAgent` returns it: "macOS", "Android". */
+  /** Operating system from `parseUserAgent`, such as "macOS". */
   name: string | null | undefined
 }
 
-/** An operating system's mark in the current text color, or a desktop glyph for an OS without one. */
+/** Draws the mark in the current text color. Unknown systems get a desktop glyph. */
 export function OsIcon({ name, size = 16, className, title, fallback }: OsIconProps): ReactNode {
   const mark = name ? findOsMark(name) : undefined
   const paths = mark ? OS_MARKS[mark] : undefined
@@ -165,11 +154,11 @@ export function OsIcon({ name, size = 16, className, title, fallback }: OsIconPr
 }
 
 export interface DeviceIconProps extends IconProps {
-  /** A device type, as `parseUserAgent` returns it: "desktop", "mobile", "tablet". */
+  /** Device type from `parseUserAgent`, such as "tablet". */
   type: string | null | undefined
 }
 
-/** A device type's glyph in the current text color. An unknown type gets the desktop glyph. */
+/** Draws in the current text color. Embedded and unknown devices use the desktop glyph. */
 export function DeviceIcon({ type, size = 16, className, title }: DeviceIconProps): ReactNode {
   const name = type && DEVICE_TYPES.includes(type) && type !== "embedded" ? type : "desktop"
 
@@ -177,14 +166,11 @@ export function DeviceIcon({ type, size = 16, className, title }: DeviceIconProp
 }
 
 export interface FlagProps extends IconProps, FallbackProps {
-  /** An ISO 3166-1 alpha-2 code, any case. Empty for a visit with no country. */
+  /** ISO 3166-1 alpha-2 code in either case. Leave empty for an unknown country. */
   code: string | null | undefined
 }
 
-/**
- * A 4:3 country flag from flag-icons, `size` pixels wide. A globe stands in for a missing code or
- * a code without a flag. Each flag is its own module, so a page loads only the flags it shows.
- */
+/** Loads a 4:3 flag on demand. Missing or unknown codes get a globe. */
 export function Flag({ code, size = 16, className, title, fallback }: FlagProps): ReactNode {
   const flag = useFlag(code)
   const height = Math.round((size * 3) / 4)
@@ -201,17 +187,15 @@ export function Flag({ code, size = 16, className, title, fallback }: FlagProps)
 }
 
 export interface FaviconProps extends IconProps, FallbackProps {
-  /** The site's domain, such as "example.com". */
+  /** Required even for a fixed `src`. Pass a hostname such as "example.com". */
   domain: string | null | undefined
   /**
-   * Your own favicon endpoint, as a URL or a function of the domain, such as
-   * ``domain => `/api/favicon/${domain}` ``. Serve it from your origin with
-   * `@underpin/favicon`: this component never builds a third-party URL.
+   * Serve icons from your own endpoint with `@underpin/favicon`, for example
+   * ``domain => `/api/favicon/${domain}` ``. `Favicon` never builds a third-party URL.
    */
   src: string | ((domain: string) => string)
 }
 
-/** The favicon URL for a domain, or an empty string without a domain. */
 function getFaviconUrl(domain: string | null | undefined, src: FaviconProps["src"]): string {
   if (!domain) {
     return ""
@@ -220,7 +204,7 @@ function getFaviconUrl(domain: string | null | undefined, src: FaviconProps["src
   return typeof src === "function" ? src(domain) : src
 }
 
-/** A site's favicon from your own endpoint, or a globe when it has none or fails to load. */
+/** Shows a globe if the domain or URL is empty or the favicon fails to load. */
 export function Favicon({
   domain,
   src,
