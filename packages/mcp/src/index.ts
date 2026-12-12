@@ -5,7 +5,7 @@ import {
   McpServer,
 } from "@modelcontextprotocol/server"
 
-/** Every hint is required, because a client reads a missing `destructiveHint` as true. */
+/** Clients treat an omitted `destructiveHint` as true. */
 export interface ToolAnnotations {
   readOnlyHint: boolean
   destructiveHint: boolean
@@ -13,11 +13,12 @@ export interface ToolAnnotations {
   openWorldHint: boolean
 }
 
-/** One tool: what `tools/list` shows, and what a call runs. It declares no `outputSchema`. */
+/** Omit `outputSchema` to keep `tools/list` small. */
 export interface McpTool {
   name: string
   title?: string
   description?: string
+  /** The endpoint lists this schema but leaves validation to the tool or its route. */
   inputSchema: Record<string, unknown>
   annotations: ToolAnnotations
   call: (args: Record<string, unknown>, signal: AbortSignal) => Promise<CallToolResult>
@@ -27,15 +28,15 @@ export interface McpEndpointOptions<Session> {
   info: { name: string; version: string }
   instructions: (session: Session) => string
   tools: (session: Session) => McpTool[] | Promise<McpTool[]>
-  /** Runs on each server before its tools are registered, as a call tracker needs. */
+  /** Attach call tracking here before the server registers tools. */
   onServer?: (server: McpServer, session: Session) => void | Promise<void>
   onError?: (error: Error) => void
 }
 
-/** Answers one MCP request for a caller whose credential was checked. */
+/** Authenticate the caller before passing the session. */
 export type McpEndpoint<Session> = (request: Request, session: Session) => Promise<Response>
 
-/** A failure as a tool's answer: the code, one line per issue, the row's id, when to retry. */
+/** Formats one line per issue. Pass `retryAfter` in seconds. */
 export function formatToolError(
   code: string,
   message: string,
@@ -43,7 +44,7 @@ export function formatToolError(
 ): CallToolResult {
   const lines = [`${code}: ${message}`]
   for (const issue of (Array.isArray(issues) ? issues : []) as { path: []; message: string }[]) {
-    // An issue about the input as a whole has an empty path, so `||` rather than `??`.
+    // An empty path refers to the whole input.
     // oxlint-disable-next-line typescript/prefer-nullish-coalescing
     lines.push(`- ${issue.path.join(".") || "input"}: ${issue.message}`)
   }
@@ -52,24 +53,22 @@ export function formatToolError(
   return { isError: true, content: [{ type: "text", text: lines.join("\n") }] }
 }
 
-/** A refusal in the JSON-RPC shape an MCP client reads, 401 unless `init` says otherwise. */
+/** Returns a JSON-RPC error with HTTP status 401 by default. */
 export function refuse(message: string, init: ResponseInit = {}): Response {
   const body = { jsonrpc: "2.0", error: { code: -32_000, message }, id: null }
   return Response.json(body, { status: 401, ...init })
 }
 
-/** One stateless handler for every protocol version, with a server per request and caller. */
+/** Creates a stateless handler with a fresh server per request, including legacy requests. */
 export function createMcpEndpoint<Session>(
   options: McpEndpointOptions<Session>,
 ): McpEndpoint<Session> {
   const { info, instructions, tools, onServer, onError } = options
 
-  // The route validates every argument, so a tool skips a second check of its input.
   const passThrough = {
     getValidator: () => (data: unknown) => ({ valid: true, data, errorMessage: undefined }),
   } as never
-  // The factory gets the `authInfo` passed to `fetch` on both protocol paths, so it holds the
-  // session.
+  // Both protocol versions forward `authInfo` to the server factory.
   const handler = createMcpHandler(
     async ({ authInfo }) => {
       const session = authInfo?.extra?.session as Session

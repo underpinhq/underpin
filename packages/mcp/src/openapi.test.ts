@@ -28,7 +28,6 @@ function operation(operationId: string, extra: Record<string, unknown> = {}) {
 const site = [path("site")]
 const goal = [path("site"), path("id")]
 
-/** A small API shaped like a real one: reports, a list, saves, a delete and a hidden route. */
 const DOCUMENT = {
   openapi: "3.1.0",
   info: { title: "Test", version: "1.0.0" },
@@ -97,7 +96,6 @@ const REPORTS = {
   parameters: { site: text, period: text, filter: text },
 }
 
-/** A fetch that answers `body` with `init`, or what `respond` makes, and records each request. */
 function answer(body: unknown = {}, init: ResponseInit = {}, respond?: (r: Request) => Response) {
   const requests: Request[] = []
   async function fetchApi(request: Request) {
@@ -219,7 +217,7 @@ describe("createOpenApiTools", () => {
     expect(save.findRoute({ site: "a.com" })?.operationId).toBe("createGoal")
     expect(save.findRoute({ site: "a.com", id: null })?.operationId).toBe("createGoal")
     expect(save.findRoute({ site: "a.com", id: "g" })?.operationId).toBe("updateGoal")
-    // An empty id reaches the update, which refuses it, rather than creating a second row.
+    // An empty id must fail validation to avoid creating a duplicate.
     expect(save.findRoute({ site: "a.com", id: "" })?.operationId).toBe("updateGoal")
     expect(save.inputSchema.required).toEqual(["site"])
     expect(Object.keys(properties).toSorted()).toEqual([
