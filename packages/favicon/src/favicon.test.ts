@@ -15,7 +15,6 @@ const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0
 const ICO = new Uint8Array([0x00, 0x00, 0x01, 0x00, 1, 0])
 const SVG = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"><script/></svg>')
 
-/** A fake `downloadPublicUrl` that records each URL and answers with a body or an error. */
 function fakeDownload(respond: (url: string) => Uint8Array | Error) {
   const urls: string[] = []
 
@@ -84,7 +83,7 @@ describe("directProvider", () => {
   })
 
   test("refuses a host on a private address", async () => {
-    // The real download: localhost resolves to loopback, which the address check refuses.
+    // Use the real downloader to exercise its loopback check.
     expect(await directProvider().find("localhost")).toBeNull()
   })
 
