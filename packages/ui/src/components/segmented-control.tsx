@@ -3,6 +3,7 @@
 import { Radio as RadioPrimitive } from "@base-ui/react/radio"
 import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group"
 import { createContext, isValidElement, type JSX, memo, use, useState } from "react"
+import { useChoiceScroll } from "../lib/choice-scroll"
 import {
   SEGMENTED_INDICATOR_BOX,
   SEGMENTED_UNMEASURED_KEY,
@@ -45,6 +46,7 @@ function SegmentedControl<Value>({
   // Followed here only to know when to measure again; Base UI still owns the value.
   const [uncontrolled, setUncontrolled] = useState(defaultValue)
   const ref = useSegmentedIndicator(value ?? uncontrolled)
+  useChoiceScroll(ref)
 
   const slots = segmentedVariants({ variant, size })
 

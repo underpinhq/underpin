@@ -1,6 +1,6 @@
 import { expect, fn } from "storybook/test"
 import preview from "../../.storybook/preview"
-import { PlusIcon, SettingsIcon } from "../lib/icons"
+import { MoreIcon, PlusIcon, SettingsIcon } from "../lib/icons"
 import { Button } from "./button"
 
 const meta = preview.meta({
@@ -50,7 +50,7 @@ export const DangerSecondary = meta.story({
 
 export const Sizes = meta.story({
   render: args => (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <Button {...args} size="xs" />
       <Button {...args} size="sm" />
       <Button {...args} size="md" />
@@ -83,5 +83,46 @@ export const Disabled = meta.story({
   args: { disabled: true },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: "Save changes" })).toBeDisabled()
+  },
+})
+
+/** Standard icons follow the button. An explicitly sized icon keeps its own dimensions. */
+export const IconSizes = meta.story({
+  render: args => (
+    <div className="flex flex-col items-start gap-2">
+      {(["xs", "sm", "md", "lg"] as const).map(size => (
+        <div key={size} className="flex flex-wrap items-center gap-2">
+          <Button {...args} size={size} prefix={<PlusIcon />}>
+            New site
+          </Button>
+          <Button size={size} variant="secondary" prefix={<MoreIcon />} aria-label="More" />
+          <Button size={size} prefix={<PlusIcon />} isPending>
+            Adding
+          </Button>
+          <Button size={size} isPending>
+            Saving
+          </Button>
+        </div>
+      ))}
+      <Button
+        size="lg"
+        prefix={<PlusIcon size={18} />}
+        suffix={<SettingsIcon className="size-5" />}
+      >
+        Custom icons
+      </Button>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    for (const name of ["New site", "More", "Adding", "Saving"]) {
+      const buttons = canvas.getAllByRole("button", { name })
+      await expect(buttons.map(button => button.querySelector("svg")?.clientWidth)).toEqual([
+        12, 14, 14, 16,
+      ])
+    }
+    const custom = canvas.getByRole("button", { name: "Custom icons" })
+    await expect([...custom.querySelectorAll("svg")].map(icon => icon.clientWidth)).toEqual([
+      18, 20,
+    ])
   },
 })

@@ -1,7 +1,7 @@
 "use client"
 
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip"
-import { type ComponentProps, Fragment, type ReactElement, type ReactNode } from "react"
+import { type ComponentProps, type ReactElement, type ReactNode } from "react"
 import { tooltipAnimationClasses, tooltipLabelClasses, tooltipSurfaceClasses } from "../lib/classes"
 import { cn } from "../lib/variants"
 
@@ -27,17 +27,17 @@ export function TooltipFigures({
     <>
       {title && <div className="font-medium break-words">{title}</div>}
       {figures.length > 0 && (
-        <div className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
+        <div className="mt-1.5 flex flex-col gap-1">
           {figures.map((figure, index) => (
-            <Fragment key={index}>
-              <span className={tooltipLabelClasses}>{figure.label}</span>
-              {/* The figures carry the weight and the labels are muted, so the eye runs down
-                  the numbers and reads a label only where it stops. A figure never wraps: the
-                  label beside it gives way instead. */}
-              <span className="text-right font-medium tabular-nums whitespace-nowrap">
+            <div key={index} className="flex flex-wrap items-start gap-x-6 gap-y-0.5">
+              <span className={cn(tooltipLabelClasses, "min-w-0 flex-[1_1_6ch] wrap-anywhere")}>
+                {figure.label}
+              </span>
+              {/* Leave six characters for the label. An unusually wide value gets its own line. */}
+              <span className="ms-auto max-w-full text-right font-medium wrap-anywhere tabular-nums">
                 {figure.value}
               </span>
-            </Fragment>
+            </div>
           ))}
         </div>
       )}

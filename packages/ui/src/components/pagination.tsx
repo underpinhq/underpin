@@ -28,7 +28,7 @@ function getPageRange(page: number, perPage: number, total: number) {
  * end. 48px, so the pager's 28px buttons sit 10px from each edge.
  */
 const BAND_CLASSES =
-  "flex h-12 shrink-0 items-center justify-between gap-4 border-t border-edge-subtle pr-3 pl-5 text-ink-muted text-xs tabular-nums"
+  "flex h-12 shrink-0 items-center justify-between gap-4 border-t border-edge-subtle pe-3 ps-4 md:ps-5 text-ink-muted text-xs tabular-nums"
 
 /** Figures in the band are ink, the words around them muted. */
 const FIGURE_CLASSES = "text-ink"
@@ -207,7 +207,7 @@ export function Pagination({
                   aria-label={labels.previousPage}
                   prefix={<ChevronLeftIcon />}
                   disabled={loading || first}
-                  className="max-sm:rounded-l-md! max-sm:border-l!"
+                  className="max-sm:rounded-s-md! max-sm:border-s!"
                   onClick={() => onPageChange(page - 1)}
                 />
                 <Button
@@ -216,7 +216,7 @@ export function Pagination({
                   aria-label={labels.nextPage}
                   prefix={<ChevronRightIcon />}
                   disabled={loading || last}
-                  className="max-sm:rounded-r-md!"
+                  className="max-sm:rounded-e-md!"
                   onClick={() => onPageChange(page + 1)}
                 />
                 <Button

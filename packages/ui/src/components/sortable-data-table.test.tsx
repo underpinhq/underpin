@@ -119,16 +119,13 @@ function findCopy(name: string) {
   return document.querySelector(`[role="list"][aria-label="${name}"]`)
 }
 
-/**
- * The cells the table's gutter classes reach, found with the selectors Tailwind writes for them:
- * `[&_<selector>]:pl-7` becomes `<table> <selector>`.
- */
+/** Message cells do not inherit the extra padding reserved for grips. */
 function getGutterCells(table: Element): (Element | null)[] {
-  const selectors = [...table.classList]
-    .map(name => /^\[&_(.+)\]:pl-7$/.exec(name)?.[1])
-    .filter(selector => selector !== undefined)
-    .map(selector => `:scope ${selector.replaceAll("_", " ")}`)
-  return selectors.flatMap(selector => [...table.querySelectorAll(selector)])
+  expect(table.classList.contains("[--table-start:--spacing(6)]")).toBe(true)
+  expect(table.classList.contains("md:[--table-start:--spacing(7)]")).toBe(true)
+  return [
+    ...table.querySelectorAll('[role="row"] > :first-child, [role="listitem"] > :first-child'),
+  ].filter(cell => cell.classList.contains("first:ps-(--table-start)"))
 }
 
 /**

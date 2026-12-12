@@ -38,10 +38,11 @@ export function AuthCard({
 }: AuthCardProps) {
   return (
     <Card className="w-full max-w-96 shadow-overlay">
-      {/* A phone gets 40px buttons and inputs, a finger's width. */}
+      {/* Enlarge the sign-in fields and actions on phones. Leave embedded controls,
+          hidden form values and the invisible input over code slots alone. */}
       <CardPanel
         size="lg"
-        className="flex flex-col gap-6 max-md:[&_button]:h-10 max-md:[&_input]:py-3"
+        className="flex flex-col gap-6 max-md:[&_button:is([type=submit],.h-control,.h-9):not(.aspect-square)]:h-10 max-md:[&_input.bg-field:not([type=hidden])]:h-10"
       >
         <header className="flex flex-col items-center gap-4 text-center">
           {icon && <div className={cn(iconTileClasses, "size-10")}>{icon}</div>}

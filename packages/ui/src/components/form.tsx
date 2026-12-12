@@ -554,8 +554,8 @@ interface SwitchFieldProps {
 
 /**
  * A switch with its label and one line of consequence beside it, bound to a boolean field.
- * Its own frame rather than `Field`: a switch sits at the end of its label's line in every
- * layout, and Base UI renders it as a `<span role="switch">`, which `<label for>` cannot address.
+ * Base UI puts the supplied id on the input beside the visible switch. Point the label
+ * there so pressing its text toggles the setting and links in the description stay separate.
  */
 export function SwitchField({ label, description, className, children }: SwitchFieldProps) {
   const field = useFieldContext<boolean>()
@@ -568,9 +568,9 @@ export function SwitchField({ label, description, className, children }: SwitchF
     <div className={cn("flex flex-col gap-3", className)}>
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <span id={id} className="font-medium text-sm">
+          <label id={id} htmlFor={`${id}-switch`} className="cursor-pointer font-medium text-sm">
             {label}
-          </span>
+          </label>
           {description && (
             <span id={descriptionId} className={descriptionClasses}>
               {description}
@@ -580,6 +580,7 @@ export function SwitchField({ label, description, className, children }: SwitchF
         </div>
 
         <Switch
+          id={`${id}-switch`}
           checked={field.state.value}
           aria-labelledby={id}
           aria-describedby={formatIdList(!!description && descriptionId, message && messageId)}

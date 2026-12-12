@@ -16,24 +16,25 @@ export type MediaTileStatus = "ready" | "waiting" | "uploading" | "error"
 const mediaTile = variants({
   slots: {
     root: [
-      "group/media relative isolate aspect-video overflow-hidden rounded-lg bg-fill",
+      "@container/media group/media relative isolate aspect-video overflow-hidden rounded-lg bg-fill",
       // The 2px focus ring around the whole tile while it or one of its actions has keyboard
       // focus, as on a row.
       "has-focus-visible:outline-2 has-focus-visible:-outline-offset-1 has-focus-visible:outline-focus",
     ],
     media: "absolute inset-0 size-full object-cover",
-    play: "absolute top-1/2 left-1/2 flex size-9 -translate-1/2 items-center justify-center rounded-full bg-media-shade text-media-ink [&_svg]:size-4",
+    play: "absolute top-1/2 left-1/2 flex size-9 @max-[10rem]/media:size-7 -translate-1/2 items-center justify-center rounded-full bg-media-shade text-media-ink [&_svg]:size-4",
     caption:
       "absolute inset-x-0 bottom-0 flex h-9 items-end bg-linear-to-b from-transparent to-media-shade px-2.5 pb-2 text-xs text-media-ink",
     shade:
       "pointer-events-none absolute inset-0 bg-ink/8 opacity-0 transition-opacity duration-150 ease-out group-hover/media:opacity-100",
-    badges: "absolute top-2 left-2 flex items-start gap-1",
+    header: "pointer-events-none absolute inset-x-2 top-2 flex items-start justify-between gap-1",
+    badges: "flex min-w-0 items-start gap-1 [&>*]:min-w-0",
     badge: "text-ink",
     veil: mediaVeilClasses,
     // Shown while the tile is hovered or holds focus, and always on a touch screen, which has no
     // hover to reveal it.
     actions: [
-      "absolute top-2 right-2 flex items-center gap-1 opacity-0 transition-opacity duration-150 ease-out",
+      "pointer-events-auto z-10 ms-auto flex shrink-0 items-center gap-1 opacity-0 transition-opacity duration-150 ease-out",
       "group-hover/media:opacity-100 group-focus-within/media:opacity-100 pointer-coarse:opacity-100",
     ],
   },
@@ -104,8 +105,8 @@ export function MediaTile({
   status = "ready",
   message,
   onRetry,
-  cover,
-  capture,
+  cover = false,
+  capture = false,
   provider,
   actions,
   coverLabel = "Cover",
@@ -123,7 +124,9 @@ export function MediaTile({
     uploading: uploadingLabel,
   }
   const veilMessage = message ?? statusLabels[status]
-  const hasBadges = [cover, capture, provider].some(Boolean)
+  const hasLabel = cover || capture
+  const hasBadges = hasLabel || Boolean(provider)
+  const moveProvider = hasLabel && Boolean(provider)
   const imageAlt = alt ?? (typeof caption === "string" ? caption : "")
 
   return (
@@ -137,31 +140,52 @@ export function MediaTile({
         </span>
       )}
 
-      {caption && (
-        <div className={styles.caption()}>
-          <span className="truncate">{caption}</span>
+      {status === "ready" && <div className={styles.shade()} />}
+
+      {/* Reserve the actions even before hover. On a narrow video, a second badge
+          moves below the play button to the start of the caption. */}
+      {(hasBadges || Boolean(actions)) && (
+        <div className={styles.header()}>
+          {hasBadges && (
+            <div className={styles.badges()}>
+              {cover && (
+                <Badge tone="brand" variant="solid" size="sm">
+                  <span className="truncate">{coverLabel}</span>
+                </Badge>
+              )}
+              {capture && (
+                <Badge variant="outline" size="sm" className={styles.badge()}>
+                  <span className="truncate">{captureLabel}</span>
+                </Badge>
+              )}
+              {provider && (
+                <Badge
+                  variant="outline"
+                  size="sm"
+                  className={styles.badge({
+                    className: moveProvider && "@max-[14rem]/media:hidden",
+                  })}
+                >
+                  <span className="truncate">{provider}</span>
+                </Badge>
+              )}
+            </div>
+          )}
+          {actions && <div className={styles.actions()}>{actions}</div>}
         </div>
       )}
 
-      {status === "ready" && <div className={styles.shade()} />}
-
-      {hasBadges && (
-        <div className={styles.badges()}>
-          {cover && (
-            <Badge tone="brand" variant="solid" size="sm">
-              {coverLabel}
-            </Badge>
-          )}
-          {capture && (
-            <Badge variant="outline" size="sm" className={styles.badge()}>
-              {captureLabel}
-            </Badge>
-          )}
-          {provider && (
-            <Badge variant="outline" size="sm" className={styles.badge()}>
-              {provider}
-            </Badge>
-          )}
+      {(Boolean(caption) || moveProvider) && (
+        <div className={styles.caption({ className: !caption && "@min-[14rem]/media:hidden" })}>
+          <span className="truncate">
+            {moveProvider && (
+              <span className="@min-[14rem]/media:hidden">
+                {provider}
+                {caption && " · "}
+              </span>
+            )}
+            {caption}
+          </span>
         </div>
       )}
 
@@ -182,8 +206,6 @@ export function MediaTile({
       )}
 
       <div className={mediaEdgeClasses} />
-
-      {actions && <div className={styles.actions()}>{actions}</div>}
     </div>
   )
 }

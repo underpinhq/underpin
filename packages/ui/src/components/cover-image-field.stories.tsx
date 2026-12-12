@@ -9,7 +9,7 @@ const meta = preview.meta({
   // The field takes the width it is given, at the social card's ratio.
   decorators: [
     Story => (
-      <div className="w-120">
+      <div className="w-120 max-w-[calc(100vw-2rem)]">
         <Story />
       </div>
     ),

@@ -9,7 +9,14 @@ import {
   type ReactNode,
   use,
 } from "react"
-import { AlertIcon, ArrowDownIcon, ArrowUpIcon, FilterIcon, RefreshIcon } from "../lib/icons"
+import {
+  AlertIcon,
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ChevronsUpDownIcon,
+  FilterIcon,
+  RefreshIcon,
+} from "../lib/icons"
 import { cn, variants, type VariantProps } from "../lib/variants"
 import { Button } from "./button"
 import { Checkbox } from "./checkbox"
@@ -81,6 +88,7 @@ const tableVariants = variants({
     container: "@container relative",
     table: [
       "grid w-full text-control text-ink",
+      "[--table-start:--spacing(4)] md:[--table-start:--spacing(5)]",
       "grid-cols-(--table-columns) @2xl:grid-cols-(--table-columns-md) @4xl:grid-cols-(--table-columns-lg) @6xl:grid-cols-(--table-columns-xl)",
       // A sticky header pushes the sticky group headings down by its own height.
       "has-[>[data-sticky]]:[--table-header-height:--spacing(10)]",
@@ -121,7 +129,7 @@ const tableRowVariants = variants({
   variants: {
     size: {
       /** 32px, for a feed or a dense list. */
-      compact: "h-8",
+      compact: "h-8 min-h-[var(--compact-row-min,0px)]",
       /** 44px, a one-line row. */
       default: "h-11",
       /** 52px, for a two-line name cell. */
@@ -136,14 +144,18 @@ const tableRowVariants = variants({
 
 const tableCellVariants = variants({
   base: [
-    "flex min-w-0 items-center gap-2 px-2 first:pl-5 last:pr-5",
+    "flex min-w-0 items-center gap-2 px-2 first:ps-(--table-start) last:pe-5",
+    // The first visible cell keeps the leading inset if the columns before it drop out.
+    "@max-6xl:[&:nth-child(1_of_:not([data-priority=lowest]))]:ps-(--table-start)",
+    "@max-4xl:[&:nth-child(1_of_:not([data-priority=low]):not([data-priority=lowest]))]:ps-(--table-start)",
+    "@max-2xl:[&:nth-child(1_of_:not([data-priority]))]:ps-(--table-start)",
     // The trailing inset goes to the last cell still shown: a hidden cell after it stays the
     // `:last-child`. Below 1152px that is a cell followed only by `lowest` ones, below 896px one
     // followed only by `low` and `lowest` ones, below 672px one followed only by cells with a
     // priority.
-    "@max-6xl:[&:not(:has(~:not([data-priority=lowest])))]:pr-5",
-    "@max-4xl:[&:not(:has(~:not([data-priority=low]):not([data-priority=lowest])))]:pr-5",
-    "@max-2xl:[&:not(:has(~:not([data-priority])))]:pr-5",
+    "@max-6xl:[&:not(:has(~:not([data-priority=lowest])))]:pe-5",
+    "@max-4xl:[&:not(:has(~:not([data-priority=low]):not([data-priority=lowest])))]:pe-5",
+    "@max-2xl:[&:not(:has(~:not([data-priority])))]:pe-5",
   ],
 
   variants: {
@@ -320,7 +332,7 @@ export interface TableHeadProps extends Omit<ComponentProps<"th">, "align">, Tab
 
 /**
  * A column name, in the control weight. A sortable column is a button, with the arrow of its
- * order while the table is sorted by it; unsorted, it looks like any other name.
+ * order while the table is sorted by it. Hover or focus reveals which other columns can sort.
  */
 export function TableHead({
   align,
@@ -332,7 +344,7 @@ export function TableHead({
   ...props
 }: TableHeadProps) {
   const sorted = sort === "ascending" || sort === "descending"
-  const Arrow = sort === "ascending" ? ArrowUpIcon : ArrowDownIcon
+  const Arrow = sorted ? (sort === "ascending" ? ArrowUpIcon : ArrowDownIcon) : ChevronsUpDownIcon
 
   return (
     <th
@@ -350,11 +362,17 @@ export function TableHead({
       {onSort ? (
         <button
           type="button"
-          className="inline-flex min-w-0 cursor-pointer items-center gap-1 rounded-xs hover:text-ink-secondary"
+          className="group/sort inline-flex h-9 min-w-0 cursor-pointer items-center gap-1 rounded-xs hover:text-ink-secondary"
           onClick={onSort}
         >
           <span className="truncate">{children}</span>
-          {sorted && <Arrow className="size-3 shrink-0" />}
+          <Arrow
+            className={cn(
+              "size-3 shrink-0",
+              !sorted &&
+                "text-ink-muted opacity-0 group-hover/sort:opacity-100 group-focus/sort:opacity-100",
+            )}
+          />
         </button>
       ) : (
         children
@@ -781,7 +799,7 @@ export function TableCheckboxCell({
       onCheckedChange={onCheckedChange}
     />
   )
-  const classes = cn("pr-0 first:pl-4", className)
+  const classes = cn("pe-0 first:ps-4!", className)
 
   if (header) {
     const { align, priority, ...headProps } = props
@@ -834,7 +852,7 @@ export function TableGroupHeader({ className, children, ...props }: TableGroupHe
         role={list ? "heading" : "rowheader"}
         aria-level={list ? 3 : undefined}
         scope={list ? undefined : "rowgroup"}
-        className="col-span-full flex items-center px-5 text-left font-medium text-ink-secondary text-xs"
+        className="col-span-full flex items-center px-4 md:px-5 text-left font-medium text-ink-secondary text-xs"
       >
         {children}
       </Heading>

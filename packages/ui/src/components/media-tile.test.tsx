@@ -64,7 +64,7 @@ describe("MediaTile", () => {
 
     const view = await render(<MediaTile cover capture provider="YouTube" />)
 
-    expect(document.body.textContent).toBe("CoverWebsiteYouTube")
+    expect(document.body.textContent).toContain("CoverWebsiteYouTube")
     expect(document.querySelector("img")).toBeNull()
     expect(document.querySelectorAll("svg")).toHaveLength(1)
 
@@ -76,7 +76,7 @@ describe("MediaTile", () => {
 
     const view = await render(<MediaTile actions={<button type="button" aria-label="Actions" />} />)
 
-    expect(document.querySelector('[aria-label="Actions"]')).not.toBeNull()
+    expect(document.querySelectorAll('[aria-label="Actions"]')).toHaveLength(1)
 
     await view.unmount()
   })

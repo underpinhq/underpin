@@ -34,6 +34,7 @@ export const LongText = meta.story({
 })
 
 export const Sizes = meta.story({
+  args: { rows: 1 },
   render: args => (
     <div className="flex flex-col gap-2">
       <Textarea {...args} size="sm" />

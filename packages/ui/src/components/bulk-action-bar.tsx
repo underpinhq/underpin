@@ -1,9 +1,10 @@
 "use client"
 
-import type { ComponentProps, ReactNode } from "react"
-import { CancelIcon } from "../lib/icons"
+import { type ComponentProps, type ReactNode, useLayoutEffect, useRef, useState } from "react"
+import { CancelIcon, MoreIcon } from "../lib/icons"
 import { cn } from "../lib/variants"
 import { Button } from "./button"
+import { Popover, PopoverContent, PopoverTrigger } from "./popover"
 
 interface BulkActionBarProps extends Omit<ComponentProps<"section">, "children"> {
   /** How many rows are selected. The bar shows while there is at least one. */
@@ -38,6 +39,41 @@ export function BulkActionBar({
   children,
   ...props
 }: BulkActionBarProps) {
+  const bar = useRef<HTMLDivElement>(null)
+  const actions = useRef<HTMLDivElement>(null)
+  const caption = useRef<HTMLSpanElement>(null)
+  const inlineWidth = useRef(0)
+  const [collapsed, setCollapsed] = useState(false)
+
+  // Remember the width of the actions while they are in the popup. Measuring a second
+  // copy would mount the caller's buttons and any dialogs they open twice.
+  useLayoutEffect(() => {
+    const row = bar.current
+    const available = row?.parentElement
+    const group = actions.current
+    const title = caption.current
+    if (!row || !available || !group || !title) {
+      setCollapsed(false)
+      return
+    }
+
+    function measure() {
+      if (!row || !available || !group || !title) return
+      if (!collapsed) inlineWidth.current = group.offsetWidth
+      const clipped = title.scrollWidth - title.clientWidth
+      const required = row.offsetWidth - group.offsetWidth + inlineWidth.current + clipped
+      setCollapsed(inlineWidth.current > 0 && required > available.clientWidth)
+    }
+
+    measure()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(measure)
+    observer.observe(available)
+    observer.observe(row)
+    observer.observe(group)
+    return () => observer.disconnect()
+  }, [count, collapsed, children, label])
+
   return (
     <>
       {/* Mounted while nothing is selected too: a screen reader skips the text a live region
@@ -49,23 +85,56 @@ export function BulkActionBar({
         <section
           aria-label={ariaLabel}
           className={cn(
-            "fixed bottom-6 left-[calc(50%+var(--shell-inset-start,0px)/2)] rtl:left-[calc(50%-var(--shell-inset-start,0px)/2)] z-40 flex max-w-[calc(100vw-var(--shell-inset-start,0px)-2rem)] -translate-x-1/2 items-center gap-2 rounded-xl border border-edge-float bg-overlay p-1.5 shadow-overlay",
+            "fixed bottom-6 left-[calc(50%+var(--shell-inset-start,0px)/2)] rtl:left-[calc(50%-var(--shell-inset-start,0px)/2)] pointer-events-none z-40 flex w-full max-w-[calc(100vw-var(--shell-inset-start,0px)-2rem)] -translate-x-1/2 justify-center",
             "fade-in-0 slide-in-from-bottom-2 animate-in duration-150 ease-out-expo",
             className,
           )}
           {...props}
         >
-          <span className="flex h-7 shrink-0 items-center gap-1 rounded-md border border-edge border-dashed pr-0.5 pl-2.5 font-medium text-control text-ink tabular-nums">
-            {label}
-            <Button
-              variant="ghost"
-              size="xs"
-              aria-label={clearLabel}
-              prefix={<CancelIcon />}
-              onClick={onClear}
-            />
-          </span>
-          <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto">{children}</div>
+          <div
+            ref={bar}
+            className="pointer-events-auto flex w-max max-w-full shrink-0 items-center gap-2 rounded-xl border border-edge-float bg-overlay p-1.5 shadow-overlay"
+          >
+            <span className="flex h-7 min-w-0 items-center gap-1 rounded-md border border-edge border-dashed pe-0.5 ps-2.5 font-medium text-control text-ink tabular-nums">
+              <span ref={caption} className="truncate">
+                {label}
+              </span>
+              <Button
+                variant="ghost"
+                size="xs"
+                className="shrink-0"
+                aria-label={clearLabel}
+                prefix={<CancelIcon />}
+                onClick={onClear}
+              />
+            </span>
+            <div ref={actions} className="flex shrink-0 items-center gap-0.5">
+              {collapsed ? (
+                <Popover>
+                  <PopoverTrigger
+                    render={
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label="Selection actions"
+                        prefix={<MoreIcon />}
+                      />
+                    }
+                  />
+                  <PopoverContent
+                    aria-label="Selection actions"
+                    side="top"
+                    align="end"
+                    className="flex w-max min-w-[min(10rem,var(--available-width))] flex-col gap-0.5 p-1 [&>button]:justify-start"
+                  >
+                    {children}
+                  </PopoverContent>
+                </Popover>
+              ) : (
+                children
+              )}
+            </div>
+          </div>
         </section>
       )}
     </>

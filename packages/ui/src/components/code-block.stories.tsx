@@ -14,7 +14,7 @@ const meta = preview.meta({
   // A block fills its container, so each story gives it the width of a dialog's body.
   decorators: [
     Story => (
-      <div className="w-96">
+      <div className="w-96 max-w-[calc(100vw-2rem)]">
         <Story />
       </div>
     ),
