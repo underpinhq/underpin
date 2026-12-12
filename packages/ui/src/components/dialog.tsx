@@ -399,6 +399,37 @@ function DialogClose(props: ComponentProps<typeof Button>) {
   return <DialogPrimitive.Close render={<Button variant="secondary" {...props} />} />
 }
 
+export interface FormDialogBodyProps {
+  title: ReactNode
+  description?: ReactNode
+  children: ReactNode
+  /** Pass a submit button owned by the surrounding form. */
+  submit: ReactElement
+  cancelLabel?: string
+}
+
+/** Place inside a form in DialogContent so the fields and footer share one submit handler. */
+export function FormDialogBody({
+  title,
+  description,
+  children,
+  submit,
+  cancelLabel = "Cancel",
+}: FormDialogBodyProps) {
+  return (
+    <>
+      <DialogBody>
+        <DialogHeader title={title} description={description} />
+        {children}
+      </DialogBody>
+      <DialogFooter>
+        <DialogClose type="button">{cancelLabel}</DialogClose>
+        {submit}
+      </DialogFooter>
+    </>
+  )
+}
+
 const sidePopup = [
   "relative flex h-full w-70 touch-none flex-col border-r bg-canvas shadow-drawer outline-none",
   "[transform:translateX(var(--drawer-swipe-movement-x))]",

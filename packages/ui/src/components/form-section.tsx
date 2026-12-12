@@ -1,6 +1,7 @@
 import { useRender } from "@base-ui/react/use-render"
 import type { ReactNode } from "react"
 import { cn } from "../lib/variants"
+import { Card } from "./card"
 import { SectionHeader } from "./section-header"
 
 type FormSectionProps = Omit<useRender.ComponentProps<"section">, "title"> & {
@@ -65,4 +66,13 @@ export function FormSection({
       ...props,
     },
   })
+}
+
+/** Wraps a settings section in a card. Pass `render` to change the section into a form. */
+export function FormCard(props: FormSectionProps) {
+  return (
+    <Card>
+      <FormSection {...props} />
+    </Card>
+  )
 }

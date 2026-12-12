@@ -1,29 +1,34 @@
+import { useId } from "react"
+import { expect, fn } from "storybook/test"
+import { withStoryWidth } from "../../.storybook/decorators"
 import { NORTHWIND } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { Button } from "./button"
 import { Card } from "./card"
 import { DetailRow } from "./detail-row"
-import { FormSection } from "./form-section"
+import { FormCard, FormSection } from "./form-section"
 import { Input } from "./input"
 import { Label } from "./label"
 import { Switch } from "./switch"
 
 function SiteRows() {
+  const name = useId()
+  const domain = useId()
   return (
     <>
       <DetailRow
         density="form"
-        label={<Label htmlFor="section-site-name">Name</Label>}
+        label={<Label htmlFor={name}>Name</Label>}
         description="Shown in reports and emails."
       >
-        <Input id="section-site-name" defaultValue={NORTHWIND.name} />
+        <Input id={name} defaultValue={NORTHWIND.name} />
       </DetailRow>
       <DetailRow
         density="form"
-        label={<Label htmlFor="section-site-domain">Domain</Label>}
+        label={<Label htmlFor={domain}>Domain</Label>}
         description="Where the tracking script runs."
       >
-        <Input id="section-site-domain" defaultValue={NORTHWIND.domain} />
+        <Input id={domain} defaultValue={NORTHWIND.domain} />
       </DetailRow>
       <DetailRow
         density="form"
@@ -38,18 +43,18 @@ function SiteRows() {
 
 const meta = preview.meta({
   component: FormSection,
+  subcomponents: { FormCard },
   args: {
     title: "General",
     description: "The site’s name and where it runs.",
     children: <SiteRows />,
   },
-  decorators: [
-    Story => (
-      <Card className="w-160 max-w-story">
-        <Story />
-      </Card>
-    ),
-  ],
+  decorators: [withStoryWidth("w-160")],
+  render: args => (
+    <Card>
+      <FormSection {...args} />
+    </Card>
+  ),
 })
 
 export const Default = meta.story({})
@@ -68,3 +73,24 @@ export const WithActions = meta.story({
 
 /** Omit the section title when the page heading already names the section. */
 export const Untitled = meta.story({ args: { title: undefined, description: undefined } })
+
+export const AsForm = meta.type<{ args: { onSave: () => void } }>().story({
+  args: { onSave: fn(), footer: <Button type="submit">Save changes</Button> },
+  render: ({ onSave, ...args }) => (
+    <FormCard
+      {...args}
+      render={
+        <form
+          onSubmit={event => {
+            event.preventDefault()
+            onSave()
+          }}
+        />
+      }
+    />
+  ),
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }))
+    await expect(args.onSave).toHaveBeenCalledOnce()
+  },
+})

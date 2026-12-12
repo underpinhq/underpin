@@ -1,18 +1,11 @@
 import type { ComponentProps, ReactNode } from "react"
-import { Card } from "./card"
-import { FormSection } from "./form-section"
+import { FormCard } from "./form-section"
 
-export interface DangerZoneCardProps extends ComponentProps<typeof FormSection> {
+export interface DangerZoneCardProps extends ComponentProps<typeof FormCard> {
   children: ReactNode
 }
 
 /** Groups destructive actions in settings. Explain each consequence in its `DangerRow`. */
-export function DangerZoneCard({ title = "Danger zone", children, ...props }: DangerZoneCardProps) {
-  return (
-    <Card>
-      <FormSection title={title} {...props}>
-        {children}
-      </FormSection>
-    </Card>
-  )
+export function DangerZoneCard({ title = "Danger zone", ...props }: DangerZoneCardProps) {
+  return <FormCard title={title} {...props} />
 }
