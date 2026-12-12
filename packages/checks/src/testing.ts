@@ -7,10 +7,6 @@ export interface Fixture {
   cleanup(): void
 }
 
-/**
- * Writes the files into a new temporary git repository and stages them, since the
- * `git grep` checks read only tracked files.
- */
 export function createFixture(files: Record<string, string>): Fixture {
   const root = mkdtempSync(join(tmpdir(), "underpin-checks-"))
 
@@ -20,6 +16,7 @@ export function createFixture(files: Record<string, string>): Fixture {
   }
 
   Bun.spawnSync(["git", "init", "-q"], { cwd: root })
+  // `git grep` only sees tracked files.
   Bun.spawnSync(["git", "add", "-A"], { cwd: root })
 
   return {

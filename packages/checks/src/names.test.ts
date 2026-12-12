@@ -137,8 +137,7 @@ describe("checkNames", () => {
     const PROJECTS = ["packages/a/tsconfig.json", "packages/b/tsconfig.json"]
 
     it("should judge a file by its own project after another project read its imports", () => {
-      // Without strict null checks `users.get(id)` returns `string`, so only the strict
-      // project's getUser may return undefined.
+      // Only the strict project infers `string | undefined` for `users.get(id)`.
       const root = setup({
         "packages/a/tsconfig.json": getTsconfig(false, ["../shared"]),
         "packages/b/tsconfig.json": getTsconfig(true, ["src"]),

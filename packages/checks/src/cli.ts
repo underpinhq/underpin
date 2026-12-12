@@ -33,9 +33,6 @@ Exit codes: 0 when every check passes, 1 on findings, 2 on any other error, such
 an unknown check, a config error or a failed git command.
 `
 
-/**
- * Runs one check, naming it in a failure that is not a finding.
- */
 async function runCheck(name: string, check: Check, context: CheckContext) {
   try {
     return await check.run(context)
@@ -48,9 +45,6 @@ async function runCheck(name: string, check: Check, context: CheckContext) {
   }
 }
 
-/**
- * Runs the CLI and returns its exit code.
- */
 export async function main(args: string[]): Promise<number> {
   const { values, positionals } = parseArgs({
     args,
@@ -133,10 +127,6 @@ export async function main(args: string[]): Promise<number> {
   return failed ? 1 : 0
 }
 
-/**
- * The bin entry. Every failure that is not a finding exits with 2, so CI tells a broken
- * setup apart from code that fails a check. A known error prints only its message.
- */
 export async function run(): Promise<void> {
   try {
     process.exitCode = await main(process.argv.slice(2))

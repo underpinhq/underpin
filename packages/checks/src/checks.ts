@@ -5,13 +5,13 @@ import type { GrepSearch } from "./grep.js"
 import { grep, toJavaScriptPattern } from "./grep.js"
 
 export interface CheckContext {
-  root: string // The directory of the config file. Every path is relative to it.
+  root: string // All paths are relative to the config directory.
   config: ChecksConfig
 }
 
 export interface CheckResult {
   findings: Finding[]
-  summary?: string // What the check covered, such as the number of files it read.
+  summary?: string
 }
 
 export interface Check {
@@ -69,7 +69,7 @@ const GREP_PRESETS: Record<"intl" | "colors" | "hosts" | "radius", GrepPreset> =
     message: "colour literal: use a design token",
   },
   hosts: {
-    // The match runs to the end of the URL, so an `allow` pattern for a host overlaps it.
+    // Match the full URL so `allow` can overlap the host.
     pattern: "https?://[[:alnum:]][^[:space:]\"'`<>()]*",
     paths: SOURCE_FILES,
     message: "absolute URL: load nothing from a third-party host",
@@ -81,17 +81,10 @@ const GREP_PRESETS: Record<"intl" | "colors" | "hosts" | "radius", GrepPreset> =
   },
 }
 
-/**
- * Escapes a literal string for an extended regular expression.
- */
 function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)
 }
 
-/**
- * Builds the alternatives a comment must not hold: an issue ID, a pull request number or
- * an agent marker.
- */
 function buildCommentAlternatives(options: CommentsCheckOptions) {
   const alternatives: string[] = []
   const prefixes = options.prefixes ?? []
@@ -107,18 +100,11 @@ function buildCommentAlternatives(options: CommentsCheckOptions) {
   return alternatives.join("|")
 }
 
-/**
- * Builds the `git grep` pattern for an issue ID, a pull request number or an agent marker
- * inside a comment.
- */
 export function buildCommentsPattern(options: CommentsCheckOptions): string {
   return `${COMMENT_START}.*(${buildCommentAlternatives(options)})`
 }
 
-/**
- * Builds the JavaScript pattern of each issue ID, pull request number or agent marker in
- * a comment, without the comment start, so `allow` applies to each one.
- */
+// Look behind each match so `allow` can exempt one marker without hiding the next.
 function buildCommentsMatches(options: CommentsCheckOptions): string {
   const start = toJavaScriptPattern(COMMENT_START)
 
@@ -177,7 +163,6 @@ const checks: Record<BuiltInCheckName, Check> = {
   radius: presetCheck("radius"),
   names: {
     async run(context) {
-      // The TypeScript compiler loads only when this check runs.
       const { checkNames } = await import("./names.js")
 
       return checkNames(context.root, context.config.names ?? {})
@@ -185,7 +170,6 @@ const checks: Record<BuiltInCheckName, Check> = {
   },
   imports: {
     async run(context) {
-      // Without entry modules the check would pass while checking nothing.
       if (!context.config.imports) {
         throw new ConfigError("The imports check needs `imports.entries` in the config.")
       }
@@ -197,9 +181,6 @@ const checks: Record<BuiltInCheckName, Check> = {
   },
 }
 
-/**
- * Returns the check with this name: a built-in one, or one from the config's `custom` map.
- */
 export function findCheck(name: string, config: ChecksConfig): Check | undefined {
   if (Object.hasOwn(checks, name)) {
     return checks[name as BuiltInCheckName]
@@ -227,9 +208,6 @@ export function findCheck(name: string, config: ChecksConfig): Check | undefined
   }
 }
 
-/**
- * Lists the checks the config turns on, built-in ones first, in a stable order.
- */
 export function getConfiguredChecks(config: ChecksConfig): string[] {
   const builtIn = BUILT_IN_CHECKS.filter(name => config[name] !== undefined)
 
