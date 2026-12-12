@@ -1,7 +1,3 @@
-/**
- * Utility functions for generating random values.
- */
-
 const DIGITS = "0123456789"
 const LETTERS_AND_DIGITS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
@@ -9,12 +5,8 @@ const LETTERS_AND_DIGITS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ
 const MAX_RANDOM_BYTES = 65_536
 
 /**
- * Picks `length` characters from `alphabet` with a cryptographically secure source.
- * Bytes at or above the largest multiple of the alphabet size are discarded, because
- * `byte % size` would otherwise favor the first characters.
- * @param alphabet - The characters to pick from, at most 256.
- * @param length - The number of characters.
- * @returns The random characters.
+ * Use at most 256 characters. Reject the uneven tail of the byte range
+ * so `byte % alphabet.length` gives each character the same probability.
  */
 function getRandomCharacters(alphabet: string, length: number) {
   const target = Math.floor(length)
@@ -36,42 +28,24 @@ function getRandomCharacters(alphabet: string, length: number) {
 }
 
 /**
- * Returns a random string of letters and digits.
- * Uses `crypto.getRandomValues` with rejection sampling, so every character is equally
- * likely and the output is suitable for tokens.
- * @param length - The desired length of the random string. Defaults to 16.
- * @returns A random string of letters and digits.
+ * Generates tokens of equally likely letters and digits with `crypto.getRandomValues`.
+ * Defaults to 16 characters.
  */
 export function getRandomString(length = 16): string {
   return getRandomCharacters(LETTERS_AND_DIGITS, length)
 }
 
-/**
- * Generates a random integer between the specified minimum and maximum values (inclusive).
- * @param min - The minimum value for the random number.
- * @param max - The maximum value for the random number.
- * @returns A random integer between the specified minimum and maximum values.
- */
+/** Picks an integer between `min` and `max`, inclusive, using `Math.random`. */
 export function getRandomNumber(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min
 }
 
-/**
- * Generates a random string of digits.
- * Uses `crypto.getRandomValues` with rejection sampling, so every digit is equally
- * likely and the output is suitable for tokens and one-time codes.
- * @param length - The number of digits.
- * @returns A random string of digits.
- */
+/** Uses `crypto.getRandomValues` for one-time codes. Each digit is equally likely. */
 export function getRandomDigits(length: number): string {
   return getRandomCharacters(DIGITS, length)
 }
 
-/**
- * Returns a random element from an array, or `undefined` if the array is empty.
- * @param array - The array to get a random element from.
- * @returns A random element from the array, or `undefined` if it is empty.
- */
+/** Returns `undefined` for an empty array. */
 export function getRandomElement<T>(array: readonly T[]): T | undefined {
   return array[Math.floor(Math.random() * array.length)]
 }

@@ -1,34 +1,21 @@
-/**
- * Utility functions for working with strings.
- */
-
 import slugifyString from "@sindresorhus/slugify"
 import { compact } from "../array/array.js"
 import { createBoundedCache } from "../internal/cache.js"
 
-/**
- * Uppercases the first character in the `string`.
- * @param string - The string to uppercase the first character of.
- * @returns The string with the first character in uppercase.
- */
+/** Uppercases the first character and leaves the rest unchanged. */
 export function ucFirst(string: string): string {
   if (typeof string !== "string") return ""
 
   return `${string.charAt(0).toUpperCase()}${string.slice(1)}`
 }
 
-/**
- * Lowercases the first character in the `string`.
- * @param string - The string to lowercase the first character of.
- * @returns The string with the first character in lowercase.
- */
+/** Lowercases the first character and leaves the rest unchanged. */
 export function lcFirst(string: string): string {
   if (typeof string !== "string") return ""
 
   return `${string.charAt(0).toLowerCase()}${string.slice(1)}`
 }
 
-/** Options for {@link truncate}. */
 export interface TruncateOptions {
   /** The text that marks the cut. It counts toward the length. Defaults to "…". */
   ellipsis?: string
@@ -39,22 +26,14 @@ export interface TruncateOptions {
 // Created on first use, so importing the module has no side effects.
 let segmenter: Intl.Segmenter | undefined
 
-/**
- * Splits text into user-perceived characters, so an emoji or an accented letter is never cut apart.
- */
 function toGraphemes(text: string) {
   segmenter ??= new Intl.Segmenter()
   return Array.from(segmenter.segment(text), ({ segment }) => segment)
 }
 
 /**
- * Shortens plain text to at most `length` characters, ending with an ellipsis when it was cut.
- * Runs of whitespace and newlines become single spaces first. Characters are counted as the
- * reader sees them, so an emoji counts as one and is never split.
- * @param text - The text to shorten. `null` and `undefined` count as empty.
- * @param length - The maximum length of the result, including the ellipsis.
- * @param options - The ellipsis, and whether to cut between words.
- * @returns The text, shortened when it is longer than `length`.
+ * Collapses whitespace and treats nullish input as empty. The length includes
+ * the ellipsis and counts whole characters, so an emoji stays intact.
  * @example
  * truncate("The quick brown fox jumps", 15) // "The quick…"
  * truncate("The quick brown fox jumps", 15, { wordBoundary: false }) // "The quick brow…"
@@ -75,33 +54,26 @@ export function truncate(
   const room = length - marker.length
   let cut = characters.slice(0, room).join("")
 
-  // Back up to the last space, unless the cut already falls between two words.
   if (wordBoundary && characters[room] !== " ") {
     const lastSpace = cut.lastIndexOf(" ")
     if (lastSpace > 0) cut = cut.slice(0, lastSpace)
   }
 
-  // Drop spaces and punctuation left before the ellipsis. A loop rather than /[\s,;:]+$/, which
-  // backtracks in quadratic time on long runs of punctuation.
+  // A trailing punctuation regex can backtrack quadratically on long runs.
   let end = cut.length
   while (end > 0 && " ,;:".includes(cut[end - 1]!)) end--
 
   return `${cut.slice(0, end)}${ellipsis}`
 }
 
-/** Options for {@link slugify}. */
 export interface SlugifyOptions {
   /** Split camelCase words, so "HelloWorld" becomes "hello-world". Defaults to false. */
   decamelize?: boolean
 }
 
 /**
- * Converts a string into a slug. "#" becomes "sharp" and "+" becomes "plus".
- * @param input - The string to slugify.
- * @param options - Whether to split camelCase words.
- * @returns The slugified string.
+ * Replaces `#` with `sharp` and `+` with `plus`. Keeps camelCase words together by default.
  * @example
- * slugify("Hello World") // "hello-world"
  * slugify("HelloWorld", { decamelize: true }) // "hello-world"
  */
 export function slugify(input: string, { decamelize = false }: SlugifyOptions = {}): string {
@@ -115,17 +87,13 @@ export function slugify(input: string, { decamelize = false }: SlugifyOptions = 
 }
 
 /**
- * Gets the uppercase initials of each word in a string. Counts by code point, so an emoji or
- * another character outside the Basic Multilingual Plane stays whole.
- * @param value - The string to get the initials from.
- * @param limit - The maximum number of initials to return. 0 means no limit.
- * @returns The initials from the string.
+ * Takes the first Unicode code point of each word and uppercases it.
+ * Treats one or two code points as initials already. A limit of 0 keeps them all.
  */
 export function getInitials(value?: string | null, limit = 0): string {
   const trimmed = (value ?? "").trim()
   const characters = Array.from(trimmed)
 
-  // Two characters or fewer are treated as initials already.
   const initials =
     characters.length <= 2
       ? characters.map(character => character.toUpperCase())
@@ -134,36 +102,26 @@ export function getInitials(value?: string | null, limit = 0): string {
   return (limit > 0 ? initials.slice(0, limit) : initials).join("")
 }
 
-/** Options for {@link joinAsSentence}. */
 export interface JoinAsSentenceOptions {
   /** "and" lists (default) or "or" lists. */
   type?: "conjunction" | "disjunction"
-  /** BCP 47 locale for the list's words and punctuation. Defaults to "en-US", like formatNumber and formatDate. */
+  /** BCP 47 locale for words and punctuation. Defaults to `en-US`. */
   locale?: string
-  /** Show at most this many items; the rest collapse into one trailing item. No limit by default. */
+  /** Collapse extra items only when at least two would be hidden. No limit by default. */
   limit?: number
-  /** The trailing item for the collapsed rest. Defaults to `${count} more`. */
+  /** Labels the hidden items. Defaults to `${count} more`. */
   formatRest?: (count: number) => string
 }
 
 const getCachedListFormat = /* @__PURE__ */ createBoundedCache<Intl.ListFormat>()
 
 /**
- * Joins strings into a sentence with `Intl.ListFormat`, such as "a, b, and c".
- * The locale sets the words and punctuation, and each item is kept whole, so items may contain commas.
- * `en-US` adds a serial comma before the last item; pass `locale: "en-GB"` for "a, b and c".
- * Formatters are cached by locale and type.
- * @param items - The strings to join.
- * @param options - The list type, locale, item limit and rest label.
- * @returns The joined sentence, or an empty string for no items.
+ * Uses `Intl.ListFormat` to keep items containing commas intact. An empty list returns `""`.
  * @example
  * joinAsSentence(["a", "b", "c"]) // "a, b, and c"
  * joinAsSentence(["a", "b", "c"], { locale: "en-GB" }) // "a, b and c"
  * joinAsSentence(["a", "b"], { type: "disjunction" }) // "a or b"
- *
- * // A limit collapses the rest into one item, but never hides a single item
  * joinAsSentence(["a", "b", "c", "d"], { limit: 2 }) // "a, b, and 2 more"
- * joinAsSentence(["a", "b", "c"], { limit: 2 }) // "a, b, and c"
  */
 export function joinAsSentence(
   items: readonly string[],
@@ -182,7 +140,6 @@ export function joinAsSentence(
   const shown = Math.max(0, limit)
   const hidden = items.length - shown
 
-  // "1 more" is never shorter than the item it hides, so only collapse two or more items.
   if (hidden < 2) return formatter.format(items)
 
   return formatter.format([...items.slice(0, shown), formatRest(hidden)])
@@ -197,14 +154,9 @@ const xmlEntities: Record<string, string> = {
 }
 
 /**
- * Escapes the five XML special characters (`&`, `<`, `>`, `"` and `'`) as entities.
- * The result is safe in an XML or HTML text node and in a quoted attribute value,
- * and a parser reads it back as the original string.
- * @param value - The raw text, such as a URL in a sitemap.
- * @returns The text with each special character replaced by its entity.
+ * Escapes `&`, `<`, `>` and both quotes for XML or HTML text and quoted attributes.
  * @example
  * escapeXml("https://example.com/?a=1&b=2") // "https://example.com/?a=1&amp;b=2"
- * escapeXml(`<a title="Tom's">`) // "&lt;a title=&quot;Tom&apos;s&quot;&gt;"
  */
 export function escapeXml(value: string): string {
   return value.replace(/[&<>"']/g, character => xmlEntities[character] ?? character)

@@ -9,13 +9,11 @@ import {
   pluralize,
 } from "./format"
 
-// Whitespace/separator characters Intl.NumberFormat inserts, shared across the currency tests.
 const NBSP = "\u00A0" // Non-breaking space (thousands separator / after a currency code)
 const NNBSP = "\u202F" // Narrow no-break space (French locale)
-const SWISS_SEPARATOR = "'" // Swiss thousands separator, normalized to a plain apostrophe
+const SWISS_SEPARATOR = "'"
 
-// de-CH's grouping glyph varies by ICU build (U+2019 on full ICU, U+0027 on some Bun builds);
-// normalize it so the assertion checks the formatting, not the glyph.
+// ICU builds use either a straight or curly apostrophe for Swiss grouping.
 function normalizeApostrophe(value: string) {
   return value.replace(/’/g, "'")
 }
@@ -70,19 +68,15 @@ describe("formatCurrency", () => {
   })
 
   it("strips trailing zero fractions across currency decimal counts", () => {
-    // 2-decimal: strip whole, keep partial.
     expect(formatCurrency(1000)).toBe("$1,000")
     expect(formatCurrency(1000.5)).toBe("$1,000.50")
-    // JPY has no decimals, so there is no fraction to strip.
     expect(formatCurrency(1500, { currency: "JPY" })).toBe("¥1,500")
-    // BHD has 3 decimals: all three zeros are stripped when whole, and kept otherwise.
     expect(formatCurrency(1000, { currency: "BHD", locale: "en-US" })).toBe(`BHD${NBSP}1,000`)
     expect(formatCurrency(1000.5, { currency: "BHD", locale: "en-US" })).toBe(`BHD${NBSP}1,000.500`)
   })
 
   it("forwards currency-specific Intl options", () => {
     expect(formatCurrency(1000, { currencyDisplay: "code" })).toBe(`USD${NBSP}1,000`)
-    // Callers can opt out of the trailing-zero stripping.
     expect(formatCurrency(1000, { trailingZeroDisplay: "auto" })).toBe("$1,000.00")
   })
 
