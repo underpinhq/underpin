@@ -174,6 +174,16 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
   and its chart are one `PerformanceCard`: the selected figure is the series drawn under it,
   and the card's range control is the page's, in its header.
 
+## Component copy
+
+Match the library component’s default content and optional layers to code. Hide unused
+descriptions without leaving a gap. Keep action labels, error recovery and warnings about
+what people could lose. Check existing overrides when changing a default.
+
+Use one or two sentences in a Figma description to explain when to use the component or how
+to choose between variants. Include the export name when it differs. Keep implementation
+details in code and replace obsolete notes when a component changes.
+
 ## Copy in mocks
 
 Code owns the words, and they change with every release, so a frame never tracks the live copy.

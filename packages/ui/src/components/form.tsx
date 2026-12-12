@@ -41,26 +41,17 @@ import {
 import { Switch } from "./switch"
 import { Textarea } from "./textarea"
 
-/**
- * Form primitives over TanStack Form. An app wires them up once with `createFormHook`:
- *
- *     const { useAppForm } = createFormHook({ fieldContext, formContext, fieldComponents, formComponents })
- *
- * and then writes `<form.AppField name="email">{field => <field.TextField label="Email" />}</form.AppField>`
- * inside a `<Form form={form}>`. The field components read the field they belong to from context,
- * so a call site names the field once, on `AppField`.
- */
-
+/** Pass both contexts and component maps to TanStack Form's `createFormHook` once per app. */
 export const { fieldContext, formContext, useFieldContext, useFormContext } =
   createFormHookContexts()
 
-/**
- * `stack` puts the label above a full-width control, for dialogs and single-column pages;
- * `rows` puts the label and its description beside the control, for a `divide-y` settings body.
- */
+/** Use `stack` for labels above controls and `rows` for labels beside them. */
 export type FieldLayout = "stack" | "rows"
 
-/** What a control needs to be the field's: its id, the aria links to the copy under it, and blur. */
+/**
+ * Apply these props to the focusable control so it receives the field's label, messages and blur
+ * handler.
+ */
 export interface FieldControlProps {
   id: string
   name: string
@@ -70,14 +61,14 @@ export interface FieldControlProps {
   onBlur: () => void
 }
 
-/** A validator's error as text. Standard Schema issues are objects; a plain validator returns a string. */
+// Standard Schema returns issue objects, while plain validators can return strings.
 function errorMessage(error: unknown) {
   if (typeof error === "string") return error
   if (error && typeof error === "object" && "message" in error) return String(error.message)
   return
 }
 
-/** The error a touched field shows, for a field that renders its own control and message. */
+/** Returns the first validation error after the field has been touched. */
 export function fieldError(meta: { isTouched: boolean; errors: unknown[] }) {
   if (!meta.isTouched) return
   return meta.errors.map(errorMessage).find(Boolean)
@@ -89,11 +80,7 @@ interface FieldMessageProps {
   className?: string
 }
 
-/**
- * A field's validation error, under its control. Not a live region: the message is in the
- * control's `aria-describedby`, so it is read when the submit moves focus there, and a live role
- * would fire one alert per invalid field.
- */
+// aria-describedby reads the error on focus. A live region would announce every error at once.
 function FieldMessage({ id, message, className }: FieldMessageProps) {
   if (!message) return null
 
@@ -104,7 +91,6 @@ function FieldMessage({ id, message, className }: FieldMessageProps) {
   )
 }
 
-/** A field's character counter: the counter's own props, without the id and value the field sets. */
 export type FieldCounterProps = Omit<CharacterCounterProps, "id" | "value">
 
 export interface FieldProps {
@@ -112,39 +98,26 @@ export interface FieldProps {
   description?: ReactNode
   isRequired?: boolean
   layout?: FieldLayout
-  /** Classes for the whole field; a width set here constrains the control, which fills it. */
   className?: string
-  /** Extra classes for the label, e.g. `sr-only` where the row around the control already names it. */
+  /** Use `sr-only` when the surrounding row already names the field. */
   labelClassName?: string
-  /** An item at the end of the label's line: an `InlineAction`, a badge. */
   trailing?: ReactNode
-  /** Extra classes for the value column in `rows` layout, e.g. `sm:items-end`. */
+  /** Applies to the value column in the `rows` layout. */
   valueClassName?: string
   /**
-   * Why the control cannot be used: read with it, and shown above it on hover and focus. A
-   * control handed over as an element gets it through `DisabledReason`; a text field also needs
-   * `readOnly`, which the typed fields set. A function child wraps its own control.
+   * Explains why the control is disabled. A render function must apply `DisabledReason` itself and
+   * set `readOnly` on text fields.
    */
   disabledReason?: string
-  /**
-   * Counts the characters of a text field against a limit, "39 / 60", at the end of the label's
-   * line, or of the line under the control in the `rows` layout. The control reads it
-   * with its description. It never stops the typing: a validator decides whether a value past
-   * the limit saves.
-   */
+  /** Counts characters against a limit. Use a validator to enforce the limit. */
   counter?: FieldCounterProps
-  /**
-   * The control: an element the field's id and aria attributes are merged onto, or a function
-   * handed them to put on the element that should carry them.
-   */
+  /** Pass an element or a function that applies the supplied props to the focusable control. */
   children: ReactElement<FieldControlProps> | ((control: FieldControlProps) => ReactNode)
 }
 
 /**
- * One labelled field in whichever frame the form asked for: label, control, description, and
- * the first validation error, with the label's `htmlFor` and the control's `aria-describedby`
- * and `aria-invalid` wired the same way in both layouts. In `stack` the error takes the
- * description's place, worded as the fix, so the line under the control never doubles up.
+ * Connects a control to its label, description and first validation error. In the default `stack`
+ * layout, the error replaces the description.
  */
 export function Field({
   label,
@@ -164,12 +137,9 @@ export function Field({
   const descriptionId = `${id}-description`
   const messageId = `${id}-message`
   const counterId = `${id}-counter`
-  // Only a touched field shows its error, so one a switch has just revealed starts clean; a
-  // submit touches every field, which is when the whole form's errors appear.
   const message = fieldError(field.state.meta)
-  // In `rows` the description sits beside the label, so an error never replaces it.
+  // Keep the description beside the label when an error appears under the control.
   const showsDescription = !!description && (layout === "rows" || !message)
-  // The `rows` layout keeps the counter under the control.
   const countsOnLabel = !!counter && layout === "stack"
 
   const controlProps: FieldControlProps = {
@@ -193,7 +163,6 @@ export function Field({
         {cloneElement(
           children,
           mergeProps(controlProps, children.props, {
-            // The caller's own ids join the field's rather than replace them.
             "aria-describedby": formatIdList(
               controlProps["aria-describedby"],
               children.props["aria-describedby"],
@@ -221,14 +190,13 @@ export function Field({
     <Label
       htmlFor={id}
       isRequired={isRequired}
-      // On a shared line the label's own `self-start` would break the baseline alignment.
+      // Override the label's self-start to keep trailing content on its baseline.
       className={cn(hasLabelLine && "self-baseline", labelClassName)}
     >
       {label}
     </Label>
   )
   if (hasLabelLine) {
-    // Baselines keep the counter and `trailing` on the label's first line when a long label wraps.
     labelNode = (
       <div className="flex items-baseline justify-between gap-2">
         {labelNode}
@@ -284,10 +252,8 @@ export function Field({
 
 type FrameProps = Omit<FieldProps, "children" | "counter">
 
-/** The frame of a field that holds free text, the one kind a character counter fits. */
 type TextFrameProps = FrameProps & Pick<FieldProps, "counter">
 
-/** Splits a field component's props into the `Field` frame's and the control's. */
 function splitFrame<T extends TextFrameProps>({
   label,
   description,
@@ -319,7 +285,7 @@ function splitFrame<T extends TextFrameProps>({
 type TextFieldProps = TextFrameProps &
   Omit<ComponentProps<typeof Input>, "value" | "onChange" | "id" | "name" | "className">
 
-/** A `Field` around an `Input` bound to a string field. */
+/** Binds a single line of text to a string field. */
 export function TextField(props: TextFieldProps) {
   const [frame, control] = splitFrame(props)
   const field = useFieldContext<string>()
@@ -339,7 +305,7 @@ export function TextField(props: TextFieldProps) {
 type TextareaFieldProps = TextFrameProps &
   Omit<ComponentProps<typeof Textarea>, "value" | "onChange" | "id" | "name" | "className">
 
-/** A `Field` around a `Textarea` bound to a string field. */
+/** Binds multiline text to a string field. */
 export function TextareaField(props: TextareaFieldProps) {
   const [frame, control] = splitFrame(props)
   const field = useFieldContext<string>()
@@ -359,7 +325,7 @@ export function TextareaField(props: TextareaFieldProps) {
 type NumberFieldProps = FrameProps &
   Omit<ComponentProps<typeof NumberInput>, "value" | "onValueChange" | "id" | "name" | "className">
 
-/** A `Field` around a `NumberInput` bound to a number field; `nullable` for one that may be null. */
+/** Binds a numeric input to a number field. Use `nullable` to allow a null value. */
 export function NumberField(props: NumberFieldProps) {
   const [frame, control] = splitFrame(props)
   const field = useFieldContext<number | null | undefined>()
@@ -379,10 +345,7 @@ export function NumberField(props: NumberFieldProps) {
 type OtpFieldProps = FrameProps &
   Omit<ComponentProps<typeof OtpInput>, "value" | "onValueChange" | "id" | "name" | "className">
 
-/**
- * A `Field` around an `OtpInput` bound to a string field. The code is read-only in muted ink
- * while the form submits, so `submitOnComplete` can send it the moment the last slot fills.
- */
+/** Binds a one-time code to a string field and prevents edits during submission. */
 export function OtpField(props: OtpFieldProps) {
   const [frame, control] = splitFrame(props)
   const field = useFieldContext<string>()
@@ -405,31 +368,23 @@ export function OtpField(props: OtpFieldProps) {
   )
 }
 
-/** A run of items under one optional heading, drawn apart from the next by a separator. */
+/** Groups related options under an optional heading. */
 export interface SelectFieldGroup {
   label?: string
-  /** Value to label. */
   items: Record<string, string>
 }
 
 interface SelectFieldProps extends FrameProps {
-  /**
-   * Value to label, one flat list. The trigger shows the label of the selected value. Pass
-   * `groups` instead to draw the list in sections.
-   */
+  /** Maps values to labels. Use `groups` to divide options into sections. */
   items?: Record<string, string>
   groups?: SelectFieldGroup[]
-  /** Why an item cannot be chosen, by value: it stays in the list, disabled, with the reason. */
+  /** Maps disabled values to the reasons shown beside them. */
   reasons?: Record<string, string>
-  /** Something to draw before an item's label, like a glyph for the value. */
   prefix?: (value: string) => ReactNode
   placeholder?: string
 }
 
-/**
- * A `Field` around a `Select` bound to a string field, one item per entry of `items`, or per
- * entry of each of the `groups`.
- */
+/** Binds a single selection to a string field. */
 export function SelectField({
   items,
   groups,
@@ -440,7 +395,6 @@ export function SelectField({
 }: SelectFieldProps) {
   const field = useFieldContext<string>()
   const sections = groups ?? [{ items: items ?? {} }]
-  // Every value to its label, whichever section it sits in: the trigger reads it from here.
   const labels = Object.assign({}, ...sections.map(section => section.items))
 
   function item(value: string, label: string) {
@@ -464,7 +418,7 @@ export function SelectField({
           items={labels}
           value={field.state.value}
           readOnly={!!frame.disabledReason}
-          // Base UI reports a cleared selection as null; a select with no empty item never clears.
+          // Ignore Base UI’s null value when the select has no empty option.
           onValueChange={value => value !== null && field.handleChange(value)}
           onOpenChange={open => !open && onBlur()}
         >
@@ -491,13 +445,12 @@ export function SelectField({
 type DateFieldProps = FrameProps &
   Pick<DatePickerProps, "min" | "max" | "placeholder" | "formatDay" | "disabled" | "clearable">
 
-// Every form hook registers `DateField`, so a direct import would put the calendar and its
-// popover on every page with a form, sign-in included. It loads when a date field first renders.
+// Load the calendar only on forms with a date field.
 const DatePicker = lazy(() =>
   import("./date-picker").then(module => ({ default: module.DatePicker })),
 )
 
-/** A `Field` around a `DatePicker` bound to a "YYYY-MM-DD" string field. */
+/** Stores a date as a YYYY-MM-DD string. */
 export function DateField({
   min,
   max,
@@ -512,8 +465,7 @@ export function DateField({
   return (
     <Field {...frame}>
       {({ name: _name, ...control }) => (
-        // The fallback is the picker's own trigger, so nothing moves when the calendar arrives.
-        // `inert` rather than `disabled`, which would dim it for that moment.
+        // An inert trigger keeps its size and colour while the calendar loads.
         <Suspense
           fallback={
             <DatePickerTrigger
@@ -548,14 +500,13 @@ interface SwitchFieldProps {
   label: ReactNode
   description?: ReactNode
   className?: string
-  /** What the switch turns on, e.g. the password field itself. Rendered only while it is on. */
+  /** Appears only while the switch is on. */
   children?: ReactNode
 }
 
 /**
- * A switch with its label and one line of consequence beside it, bound to a boolean field.
- * Base UI puts the supplied id on the input beside the visible switch. Point the label
- * there so pressing its text toggles the setting and links in the description stay separate.
+ * Binds a switch to a boolean field. The label toggles the switch and links in the description
+ * stay independent.
  */
 export function SwitchField({ label, description, className, children }: SwitchFieldProps) {
   const field = useFieldContext<boolean>()
@@ -602,11 +553,7 @@ interface CheckboxFieldProps {
   className?: string
 }
 
-/**
- * A checkbox before its label, bound to a boolean field. The row is a `<label>`, so a click on
- * the text toggles the box; the description and the error sit under the label text, not under
- * the box. Use it for an option of a one-off action; a setting that stays on is a `SwitchField`.
- */
+/** Binds a checkbox to a boolean field. Clicking the label toggles the checkbox. */
 export function CheckboxField({ label, description, className }: CheckboxFieldProps) {
   const field = useFieldContext<boolean>()
   const id = useId()
@@ -639,7 +586,6 @@ export function CheckboxField({ label, description, className }: CheckboxFieldPr
         </span>
       </label>
 
-      {/* Indented by the box and its gap, so it lines up with the label text. */}
       <FieldMessage id={messageId} message={message} className="pl-6" />
     </div>
   )
@@ -649,7 +595,6 @@ export interface CheckboxGroupOption {
   value: string
   label: ReactNode
   description?: ReactNode
-  /** After the label on its line, such as a warning that the option is for people only. */
   badge?: ReactNode
 }
 
@@ -660,12 +605,7 @@ interface CheckboxGroupFieldProps {
   className?: string
 }
 
-/**
- * Any number of options out of a short list, bound to a `string[]` field, one checkbox row per
- * option with a line of consequence under its label. The array keeps the options' order, so a
- * value reads the same whichever box was ticked first. One option on or off is a
- * `CheckboxField`, one choice out of a few a `RadioCardField`.
- */
+/** Stores selected values in option order, regardless of which checkbox was checked first. */
 export function CheckboxGroupField({
   label,
   description,
@@ -673,7 +613,6 @@ export function CheckboxGroupField({
   className,
 }: CheckboxGroupFieldProps) {
   const field = useFieldContext<string[]>()
-  // Names the option rows and the lines under the legend.
   const id = useId()
   const descriptionId = `${id}-description`
   const messageId = `${id}-message`
@@ -687,8 +626,7 @@ export function CheckboxGroupField({
   }
 
   return (
-    // A block fieldset with the legend as its first child: a legend anywhere else is an ordinary
-    // element and leaves the group without a name.
+    // Keep the legend first so it names the group.
     <fieldset
       aria-describedby={formatIdList(!!description && descriptionId, message && messageId)}
       className={cn("min-w-0", className)}
@@ -744,7 +682,7 @@ export interface RadioCardOption {
   label: ReactNode
   description?: ReactNode
   badge?: ReactNode
-  /** Why this card alone cannot be chosen, as `disabledReason` says it for all of them. */
+  /** Explains why this option is disabled. */
   disabledReason?: string
 }
 
@@ -753,19 +691,13 @@ interface RadioCardFieldProps {
   description?: ReactNode
   options: RadioCardOption[]
   className?: string
-  /**
-   * Why the cards cannot be chosen: they stay reachable and cannot be picked, and each one reads
-   * the reason and shows it above itself on hover and focus.
-   */
+  /** Disables all options and announces the reason when each receives focus. */
   disabledReason?: string
-  /** Under the cards, e.g. a note that holds for every choice. */
+  /** Appears below the options. */
   children?: ReactNode
 }
 
-/**
- * A choice out of a few cards, bound to a string field, for choices that each need a sentence
- * to tell apart. Two plain states are a `SwitchField`, a long list a `SelectField`.
- */
+/** Selects one card and stores its string value. Use cards when each option needs a description. */
 export function RadioCardField({
   label,
   description,
@@ -819,7 +751,6 @@ export function RadioCardField({
   )
 }
 
-/** The part of a `useAppForm` result the `Form` element needs: the provider and the submit. */
 export interface SubmittableForm {
   AppForm: ComponentType<{ children?: ReactNode }>
   validate: (cause: "submit") => unknown
@@ -830,10 +761,7 @@ interface FormProps extends Omit<ComponentProps<"form">, "onSubmit"> {
   form: SubmittableForm
 }
 
-/**
- * The control to focus for the first invalid field: the marked element itself, or for a group
- * that cannot take focus (a radio group), the control inside it the Tab key would reach.
- */
+// An invalid group may delegate focus to its selected control.
 function findInvalidControl(form: HTMLFormElement) {
   const invalid = form.querySelector<HTMLElement>('[aria-invalid="true"]')
   if (!invalid) return
@@ -842,13 +770,8 @@ function findInvalidControl(form: HTMLFormElement) {
 }
 
 /**
- * The `<form>` element of a TanStack form: provides the form to the components inside it,
- * validates the whole form and hands submit to `handleSubmit`, then moves focus to the first
- * invalid control. Browser validation is off, since the form's own validators own the messages.
- *
- * The explicit `validate` matters: `handleSubmit` runs the form-level validators (where a
- * schema lives) only once every field is valid, so while one error stands a field revealed
- * since the last submit would never get its own.
+ * Submits a TanStack form and focuses the first invalid control. Form validators supply the
+ * messages.
  */
 export function Form({ form: { AppForm, validate, handleSubmit }, ...props }: FormProps) {
   return (
@@ -860,6 +783,7 @@ export function Form({ form: { AppForm, validate, handleSubmit }, ...props }: Fo
           event.preventDefault()
           event.stopPropagation()
           const element = event.currentTarget
+          // handleSubmit skips schema validation while other errors remain, hiding new field errors.
           void Promise.resolve(validate("submit"))
             .then(() => handleSubmit())
             .then(() => findInvalidControl(element)?.focus())
@@ -881,15 +805,10 @@ export function SubmitButton({ isPending = false, ...props }: ComponentProps<typ
 }
 
 interface SaveChangesButtonProps extends Omit<ComponentProps<typeof Button>, "disabled"> {
-  /** Why the button is locked while every field still holds its saved value. */
   unchangedReason?: string
 }
 
-/**
- * A settings form's submit, locked with a reason until a field differs from its default value,
- * which a settings form sets to what is saved. Shows the form's pending state like
- * `SubmitButton`.
- */
+/** Keeps the submit button disabled until a field differs from its default value. */
 export function SaveChangesButton({
   unchangedReason = "No changes to save.",
   children = "Save changes",
@@ -914,7 +833,7 @@ interface FormErrorProps {
   className?: string
 }
 
-/** The error the last submit left on the form as a whole, if any. Field errors show on their fields. */
+/** Shows the last submission error for the whole form. */
 export function FormError({ className }: FormErrorProps) {
   const form = useFormContext()
 
@@ -931,7 +850,7 @@ export function FormError({ className }: FormErrorProps) {
   )
 }
 
-/** The sets `createFormHook` takes, so an app registers every primitive in one line. */
+/** Register these fields and `formComponents` with `createFormHook`. */
 export const fieldComponents = {
   Field,
   TextField,

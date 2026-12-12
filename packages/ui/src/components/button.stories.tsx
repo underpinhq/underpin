@@ -15,10 +15,7 @@ export const Default = meta.story({
   },
 })
 
-/**
- * Proves the preview loaded the package's stylesheet: a primary button's fill is the ink token,
- * read at runtime from an element painted with that token.
- */
+// Check a token value to catch a missing stylesheet in the preview.
 export const CssCheck = meta.story({
   play: async ({ canvas, canvasElement }) => {
     await expect(
@@ -86,7 +83,7 @@ export const Disabled = meta.story({
   },
 })
 
-/** Standard icons follow the button. An explicitly sized icon keeps its own dimensions. */
+/** Explicit icon sizes override the button’s default. */
 export const IconSizes = meta.story({
   render: args => (
     <div className="flex flex-col items-start gap-2">

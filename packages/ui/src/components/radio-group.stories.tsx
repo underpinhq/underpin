@@ -77,7 +77,6 @@ function PlanCards() {
   )
 }
 
-/** Each choice as a card with what it means. A card that cannot be picked says why. */
 export const Cards = meta.story({
   args: { defaultValue: "cookieless", "aria-label": "Tracking" },
   render: args => (

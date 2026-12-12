@@ -1,7 +1,7 @@
+import { withStoryWidth } from "../../.storybook/decorators"
 import preview from "../../.storybook/preview"
 import { SearchPreview } from "./search-preview"
 
-/** The preview fills the width it is given, so each story gives it a form column's width. */
 const meta = preview.meta({
   component: SearchPreview,
   args: {
@@ -11,21 +11,14 @@ const meta = preview.meta({
     description:
       "A hand-picked list of design tools for product teams, from wireframes to handoff, with pricing and the open source alternatives for each.",
   },
-  decorators: [
-    Story => (
-      <div className="w-140 max-w-[calc(100vw-2rem)]">
-        <Story />
-      </div>
-    ),
-  ],
+  decorators: [withStoryWidth("w-140")],
 })
 
 export const Default = meta.story()
 
-/** No description: the title and the URL alone. */
 export const WithoutDescription = meta.story({ args: { description: undefined } })
 
-/** The title stops after one line and the description after two. */
+/** Titles truncate after one line and descriptions after two. */
 export const LongText = meta.story({
   args: {
     title:
@@ -35,5 +28,5 @@ export const LongText = meta.story({
   },
 })
 
-/** Text that is not an absolute URL shows as it was given. */
+/** Relative URLs appear exactly as supplied. */
 export const RelativeUrl = meta.story({ args: { url: "/categories/design-tools" } })

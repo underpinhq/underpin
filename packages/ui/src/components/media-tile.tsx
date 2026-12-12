@@ -7,18 +7,12 @@ import { variants } from "../lib/variants"
 import { Badge } from "./badge"
 import { Button } from "./button"
 
-/**
- * Where a tile's media is in its upload: `ready` shows it, `waiting` is queued behind other
- * uploads, `uploading` is on its way, `error` failed and says why.
- */
 export type MediaTileStatus = "ready" | "waiting" | "uploading" | "error"
 
 const mediaTile = variants({
   slots: {
     root: [
       "@container/media group/media relative isolate aspect-video overflow-hidden rounded-lg bg-fill",
-      // The 2px focus ring around the whole tile while it or one of its actions has keyboard
-      // focus, as on a row.
       "has-focus-visible:outline-2 has-focus-visible:-outline-offset-1 has-focus-visible:outline-focus",
     ],
     media: "absolute inset-0 size-full object-cover",
@@ -31,8 +25,7 @@ const mediaTile = variants({
     badges: "flex min-w-0 items-start gap-1 [&>*]:min-w-0",
     badge: "text-ink",
     veil: mediaVeilClasses,
-    // Shown while the tile is hovered or holds focus, and always on a touch screen, which has no
-    // hover to reveal it.
+    // Keep actions visible on touchscreens without hover.
     actions: [
       "pointer-events-auto z-10 ms-auto flex shrink-0 items-center gap-1 opacity-0 transition-opacity duration-150 ease-out",
       "group-hover/media:opacity-100 group-focus-within/media:opacity-100 pointer-coarse:opacity-100",
@@ -50,40 +43,31 @@ const mediaTile = variants({
 })
 
 type MediaTileProps = ComponentProps<"div"> & {
-  /** The image's URL: the upload, its local preview while it uploads, or a video's thumbnail. */
+  /** Accepts an image URL, local preview or video thumbnail. */
   src?: string | null
 
   /** The image's text alternative. Defaults to the caption when that is plain text. */
   alt?: string
 
-  /** Shown over a gradient at the foot of the tile. */
   caption?: ReactNode
 
-  /** Where the media is in its upload. */
   status?: MediaTileStatus
 
-  /**
-   * What the veil says: the reason an upload failed (a file too large, a wrong type, a failed
-   * download, video lookup or capture). Waiting and Uploading have their own default.
-   */
+  /** Explains a failed upload. Waiting and uploading have default messages. */
   message?: ReactNode
 
-  /** Draws a Retry button under an error's message. */
+  /** Shows a retry button when the upload fails. */
   onRetry?: () => void
 
-  /** Marks the tile as the gallery's cover. */
   cover?: boolean
 
-  /** Marks the image as a capture of the website, which a Recapture action can refresh. */
+  /** Identifies a website screenshot that can be recaptured. */
   capture?: boolean
 
-  /** Draws the play button and this provider's badge (YouTube, Vimeo, Loom) for a video. */
+  /** Shows a play button and the video provider's badge. */
   provider?: string
 
-  /**
-   * The controls at the top right, shown on hover and focus: usually one secondary `xs` icon
-   * button opening the tile's menu (Edit caption, Make cover, Move earlier, Move later, Remove).
-   */
+  /** Controls in the top corner, such as a menu for editing or removing the item. */
   actions?: ReactNode
 
   coverLabel?: string
@@ -94,9 +78,8 @@ type MediaTileProps = ComponentProps<"div"> & {
 }
 
 /**
- * One item of a gallery field: an image, a capture of a website or a video, 16:9. A tile that is
- * not ready draws a veil over the local preview with its status, and an error adds the reason
- * and Retry. The tile only draws: uploading, ordering and the menu stay with the app.
+ * Shows a gallery image, website capture or video thumbnail with its upload status. The app
+ * handles uploads and ordering.
  */
 export function MediaTile({
   src,
@@ -142,8 +125,7 @@ export function MediaTile({
 
       {status === "ready" && <div className={styles.shade()} />}
 
-      {/* Reserve the actions even before hover. On a narrow video, a second badge
-          moves below the play button to the start of the caption. */}
+      {/* Reserve room for actions before hover so video badges stay in place. */}
       {(hasBadges || Boolean(actions)) && (
         <div className={styles.header()}>
           {hasBadges && (
@@ -189,8 +171,7 @@ export function MediaTile({
         </div>
       )}
 
-      {/* Mounted for the tile's whole life with only its text changing, so a screen reader
-          announces each new status. The veil's own copy of the text is hidden from it. */}
+      {/* Keep the live region mounted so screen readers announce status changes. */}
       <output className="sr-only">{status === "ready" ? "" : veilMessage}</output>
 
       {status !== "ready" && (
@@ -234,24 +215,17 @@ const mediaAddTile = variants({
 })
 
 type MediaAddTileProps = useRender.ComponentProps<"button"> & {
-  /** What a click does. */
   label?: ReactNode
 
-  /** What the field takes, under the label. */
   hint?: ReactNode
 
-  /** Files are held over the tile: it turns to the brand tint and reads `dropLabel`. */
+  /** Shows `dropLabel` while files hover over the tile. */
   dragOver?: boolean
 
   dropLabel?: ReactNode
 }
 
-/**
- * The tile that adds media: the last tile of a gallery, and the whole field while it is empty. A
- * dashed target that opens the app's menu or file picker on a click (pass the menu's trigger as
- * `render`), and turns to the brand tint while files are held over it (`dragOver`). Dropping and
- * uploading stay with the app.
- */
+/** Opens a file picker or menu from a gallery. Handle file drops and uploads in the app. */
 export function MediaAddTile({
   label = "Add media",
   hint,
@@ -263,9 +237,7 @@ export function MediaAddTile({
 }: MediaAddTileProps) {
   const styles = mediaAddTile({ dragOver })
 
-  // `data-drag-over` sits outside `mergeProps`, whose button props type has no room for a custom
-  // data attribute. `type` defaults to "button" on a real button, so a tile in a form never
-  // submits it.
+  // Keep custom data attributes outside mergeProps because its button type excludes them.
   return useRender({
     defaultTagName: "button",
     render,

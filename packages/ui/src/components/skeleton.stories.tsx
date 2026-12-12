@@ -8,7 +8,6 @@ const meta = preview.meta({
 
 export const Default = meta.story()
 
-/** A row of a list while it loads: an icon, a title and a figure. */
 export const Row = meta.story({
   render: () => (
     <div aria-busy className="flex w-80 items-center gap-3">
@@ -22,7 +21,7 @@ export const Row = meta.story({
   ),
 })
 
-/** Inside a paragraph, as a `span`. */
+/** Use a `span` inside a paragraph. */
 export const Inline = meta.story({
   render: () => (
     <p aria-busy className="text-copy text-ink-secondary">

@@ -1,10 +1,10 @@
+import { withStoryWidth } from "../../.storybook/decorators"
 import preview from "../../.storybook/preview"
 import { Badge } from "./badge"
 import { Button } from "./button"
 import { CopyFact, FactList, FactsCard } from "./facts-card"
 import { RelativeTime } from "./relative-time"
 
-/** A card for a detail page's side column, so each story gives it that column's 360px. */
 const meta = preview.meta({
   component: FactsCard,
   subcomponents: { FactList, CopyFact },
@@ -22,13 +22,7 @@ const meta = preview.meta({
       ["Created", <RelativeTime key="Created" date="2026-01-14T09:30:00Z" />],
     ],
   },
-  decorators: [
-    Story => (
-      <div className="w-90 max-w-[calc(100vw-2rem)]">
-        <Story />
-      </div>
-    ),
-  ],
+  decorators: [withStoryWidth("w-90")],
 })
 
 export const Default = meta.story()
@@ -47,7 +41,7 @@ export const WithActions = meta.story({
   },
 })
 
-/** A missing value reads as a dash, and a long one cuts off with an ellipsis. */
+/** Missing values appear as a dash. Long values truncate. */
 export const MissingValues = meta.story({
   args: {
     facts: [
@@ -58,7 +52,6 @@ export const MissingValues = meta.story({
   },
 })
 
-/** A machine value in mono, with its copy button. */
 export const CopyValues = meta.story({
   args: {
     title: "Keys",
@@ -72,13 +65,9 @@ export const CopyValues = meta.story({
   },
 })
 
-/** With no facts, the card holds its heading alone. */
+/** The heading remains when there are no facts. */
 export const Empty = meta.story({ args: { facts: [], description: "No facts recorded yet." } })
 
-/**
- * The plain list under a detail page's side column: each value right after its label, with no
- * card around it.
- */
 export const PlainList = meta.story({
   args: {
     facts: [

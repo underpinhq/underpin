@@ -16,7 +16,6 @@ const meta = preview.meta({
   args: { name: "Ada Lovelace", size: "xl" },
 })
 
-/** No image: the initials from `name`. */
 export const Default = meta.story()
 
 export const WithImage = meta.story({
@@ -27,7 +26,6 @@ export const WithImage = meta.story({
   },
 })
 
-/** The initials replace an image that fails to load. */
 export const BrokenImage = meta.story({
   args: { src: BROKEN_IMAGE },
   play: async ({ canvas }) => {
@@ -35,7 +33,7 @@ export const BrokenImage = meta.story({
   },
 })
 
-/** One initial below 24px, where two would touch the edge. */
+/** Avatars below 24px show a single initial. */
 export const Sizes = meta.story({
   render: args => (
     <div className="flex items-center gap-3">
@@ -46,10 +44,9 @@ export const Sizes = meta.story({
   ),
 })
 
-/** A site, workspace or brand is a rounded square, with a hairline edge. */
 export const Square = Sizes.extend({ args: { name: "Northwind", shape: "square", src: LOGO } })
 
-/** Padding around a logo drawn on transparency, from `lg` up. */
+/** Inset padding starts at `lg`. */
 export const Inset = meta.story({
   args: { name: "Northwind", shape: "square", src: LOGO, inset: true, size: "3xl" },
 })
@@ -69,7 +66,7 @@ export const Group = meta.story({
   },
 })
 
-/** Only the first few of a longer list, with `total` naming how many there are in all. */
+/** Pass `total` when only part of the list has loaded. */
 export const GroupWithTotal = meta.story({
   render: args => (
     <AvatarGroup size={args.size} max={3} total={16} label="Used by 16 people">

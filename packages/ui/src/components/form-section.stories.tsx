@@ -43,10 +43,9 @@ const meta = preview.meta({
     description: "The site’s name and where it runs.",
     children: <SiteRows />,
   },
-  // A section is a card's body, at the width of a settings page.
   decorators: [
     Story => (
-      <Card className="w-160 max-w-[calc(100vw-2rem)]">
+      <Card className="w-160 max-w-story">
         <Story />
       </Card>
     ),
@@ -55,10 +54,8 @@ const meta = preview.meta({
 
 export const Default = meta.story({})
 
-/** The save button on the band under the rows. */
 export const WithFooter = meta.story({ args: { footer: <Button>Save changes</Button> } })
 
-/** An action at the end of the title line. */
 export const WithActions = meta.story({
   args: {
     actions: (
@@ -69,5 +66,5 @@ export const WithActions = meta.story({
   },
 })
 
-/** No heading, for a section the page header above already names. */
+/** Omit the section title when the page heading already names the section. */
 export const Untitled = meta.story({ args: { title: undefined, description: undefined } })

@@ -20,7 +20,6 @@ const meta = preview.meta({
     onChange: fn(),
     "aria-label": "View",
   },
-  // The picker is controlled, so the story holds its value and still reports each change.
   render: function Render(args) {
     const [value, setValue] = useStoryValue(args.value)
 
@@ -37,7 +36,7 @@ const meta = preview.meta({
   },
 })
 
-/** The default view writes `undefined`, so the URL drops `?view=`. */
+/** The default view returns `undefined` so the URL can omit `view`. */
 export const Default = meta.story({
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("radio", { name: "Referrers" }))
@@ -47,13 +46,12 @@ export const Default = meta.story({
   },
 })
 
-/** Inside a card. */
 export const Plain = meta.story({
   args: { variant: "plain", size: "sm" },
   globals: { backgrounds: { value: "surface" } },
 })
 
-/** A narrow row shows which side has more views. Arrow keys move the view into sight. */
+/** Use the arrow keys to bring off-screen views into focus. */
 export const Narrow = meta.story({
   args: { value: "countries" },
   decorators: [

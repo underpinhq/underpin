@@ -21,7 +21,6 @@ export const Default = meta.story({
   ),
 })
 
-/** A label with arrow buttons after it, as a range picker draws its steps. */
 export const WithIconButtons = meta.story({
   render: args => (
     <ButtonGroup {...args}>
@@ -34,7 +33,6 @@ export const WithIconButtons = meta.story({
   ),
 })
 
-/** A disabled member keeps its edge, so the group stays one shape. */
 export const DisabledMember = meta.story({
   render: args => (
     <ButtonGroup {...args}>
@@ -47,10 +45,7 @@ export const DisabledMember = meta.story({
   ),
 })
 
-/**
- * A last member under `DisabledReason`, which renders a hidden reason beside the button. The
- * group finds its ends among the buttons, so the last one still rounds its right corners.
- */
+/** The hidden reason leaves the last button’s outer corners rounded. */
 export const WithDisabledReason = meta.story({
   render: args => (
     <ButtonGroup {...args}>

@@ -7,16 +7,9 @@ import { interactiveVariants } from "../lib/interactive"
 import { slot } from "../lib/slot"
 import { cn, variants, type VariantProps } from "../lib/variants"
 
-// The shared chrome without its edge or cursor, which the button gates on its own variants.
 const buttonInteractiveClasses = interactiveVariants({ interactive: false })
 
-/**
- * A press nudges a raised button (primary, or bordered) down 1px, keeping its fill and shadow. A
- * flat button has no shadow to sit on, so it stays put. A fixed 1px rather than a scale, which
- * would re-rasterise the label on every frame. It goes down at twice the speed it comes back. The
- * `::after` strip stays over the row the button left, or a press on its top pixel would release
- * outside it and lose the click. A member of a `ButtonGroup` stays in line with the group.
- */
+// Keep the original top pixel clickable with `::after` when a press moves the button down.
 const buttonPressClasses = [
   "ui-pressed:ui-standalone:duration-75 ui-pressed:ui-standalone:translate-y-px",
   "ui-pressed:ui-standalone:after:absolute ui-pressed:ui-standalone:after:inset-x-0 ui-pressed:ui-standalone:after:-top-0.5 ui-pressed:ui-standalone:after:h-0.5",
@@ -25,8 +18,7 @@ const buttonPressClasses = [
 const buttonVariants = variants({
   base: [
     buttonInteractiveClasses,
-    // Lifted while hovered or focused, so its focus outline runs over a neighbour's edge in a
-    // `ButtonGroup` or a toolbar.
+    // Keep focus outlines above neighbouring buttons.
     "group/button inline-flex items-center justify-center font-medium text-start rounded-md hover:z-10 focus-visible:z-10",
     "text-control",
     "relative transition-[color,background-color,border-color,box-shadow,translate] duration-150 ease-out-expo",
@@ -34,10 +26,7 @@ const buttonVariants = variants({
 
   variants: {
     variant: {
-      // The open look holds while the button's menu or popover is open (Base UI sets the
-      // trigger's `aria-expanded`), so the trigger reads as the thing that opened it. Not
-      // `data-popup-open`: a tooltip sets that too, and a button would look open under its tooltip.
-      // The same look on hover rides `interactive`, below.
+      // Use `aria-expanded` because tooltips also set `data-popup-open`.
       primary:
         "bg-ink text-ink-inverse shadow-resting aria-expanded:bg-ink/90 aria-expanded:shadow-none",
       secondary:
@@ -45,8 +34,6 @@ const buttonVariants = variants({
       soft: "bg-fill text-ink-secondary aria-expanded:bg-fill-strong aria-expanded:text-ink",
       ghost: "text-ink-secondary aria-expanded:bg-fill-subtle aria-expanded:text-ink",
     },
-    // What the action means, apart from how loud it is. Danger is for a loss: a primary danger
-    // button confirms one, a secondary danger button starts one from a page.
     tone: {
       neutral: "",
       danger: "",
@@ -54,8 +41,6 @@ const buttonVariants = variants({
     bordered: {
       true: "border border-edge-strong shadow-resting aria-expanded:ui-standalone:border-edge-solid aria-expanded:ui-standalone:shadow-none",
     },
-    // A fixed height and no vertical padding, so a button lines up with the inputs, pickers
-    // and triggers beside it whatever it holds: the control scale in `styles.css`.
     size: {
       xs: "h-6 px-2 gap-1 text-xs rounded",
       sm: "h-7 px-2 gap-1.5",
@@ -68,9 +53,7 @@ const buttonVariants = variants({
   },
 
   compoundVariants: [
-    // A disabled button fades its label and icons to half strength but keeps its fill and edge, so
-    // a disabled member of a `ButtonGroup` still draws its part of the outline. On its own it also
-    // goes flat. A pending button keeps its colour, since it is busy rather than unavailable.
+    // Keep disabled borders opaque so grouped buttons share an even edge.
     {
       variant: ["secondary", "soft", "ghost"],
       class: [
@@ -78,8 +61,6 @@ const buttonVariants = variants({
         "aria-disabled:*:opacity-50 aria-disabled:ui-standalone:shadow-none",
       ],
     },
-    // A disabled primary button goes flat and grey instead: ink at half strength reads as a
-    // dimmed slab, while the fill reads as a button that is not ready yet.
     {
       variant: "primary",
       class: [
@@ -87,9 +68,6 @@ const buttonVariants = variants({
         "aria-disabled:bg-fill aria-disabled:text-ink-muted aria-disabled:shadow-none",
       ],
     },
-    // Only a button that does something answers the pointer. A reading drawn as a button, with
-    // `interactive` off, keeps its resting look under the cursor. A press keeps the hover look and
-    // adds no colour of its own.
     {
       variant: "primary",
       interactive: true,
@@ -101,9 +79,6 @@ const buttonVariants = variants({
       class:
         "hover:not-disabled:not-aria-disabled:bg-fill-subtle hover:not-disabled:not-aria-disabled:text-ink",
     },
-    // A bordered button's edge darkens under the pointer, as a field's and a checkbox's do. Not in
-    // a `ButtonGroup`, where a member shares its left edge with the one before it, so a darker
-    // edge would stop short on that side: a member answers with its fill alone.
     {
       bordered: true,
       interactive: true,
@@ -140,7 +115,6 @@ const buttonVariants = variants({
   },
 })
 
-// A labelled button draws its icon 2px closer to the outer edge. A square centres it.
 const buttonSquareClasses = "px-0 aspect-square"
 
 function affixClasses(element: ReactNode, size: keyof typeof buttonIconSizes, square: boolean) {
@@ -154,26 +128,19 @@ function affixClasses(element: ReactNode, size: keyof typeof buttonIconSizes, sq
   )
 }
 
-/**
- * Hidden while a button with no leading icon is pending, so only the spinner reads as content. A
- * button with one keeps its label, since the spinner takes the icon's place.
- */
 const buttonPendingClasses = "group-data-pending/button:text-transparent"
 
 export type ButtonProps = Omit<useRender.ComponentProps<"button">, "size" | "prefix"> &
   VariantProps<typeof buttonVariants> & {
-    /**
-     * If set to `true`, the button will be rendered in the pending state.
-     */
+    /** Disables the button and replaces the leading icon or label with a spinner. */
     isPending?: boolean
 
-    /** The slot to be rendered before the label. */
     prefix?: ReactNode
 
-    /** The slot to be rendered after the label. */
     suffix?: ReactNode
   }
 
+/** Use `type="submit"` to submit forms. Give icon-only buttons an accessible name. */
 function Button({
   children,
   className,
@@ -189,8 +156,7 @@ function Button({
   bordered,
   ...rest
 }: ButtonProps) {
-  // `toArray` drops `false` and `null`, so a label hidden with `{wide && "Label"}` leaves an
-  // icon-only button, square and with nothing beside its icon.
+  // `toArray` skips conditional labels that render as `false` or `null`.
   const square = Children.toArray(children).length === 0
   const leading = prefix && isPending ? <LoadingIcon className="animate-spin" /> : prefix
   const props = mergeProps<"button">(
@@ -207,18 +173,13 @@ function Button({
       }),
       children: (
         <>
-          {/* Absolute, so it takes no room, and first, so the affixes keep their `first:` and
-              `last:` insets while it spins: after the suffix, it would become the last child. */}
+          {/* Keep the spinner first so the suffix still matches `last:`. */}
           {!prefix && !!isPending && (
             <LoadingIcon className={cn("absolute animate-spin", buttonIconSizes[size])} />
           )}
 
           {slot(leading, { className: affixClasses(leading, size, square) })}
 
-          {/* The label keeps its own width, so the button's `justify-*` places it with its
-              icon: centred by default, also in a stretched button, and at the start for a
-              `justify-start` row. Beside a suffix it fills the row instead and pushes the suffix
-              to the far edge, where a trigger's chevron or a date picker's icon belongs. */}
           {!square &&
             slot(isValidElement(children) ? children : <span>{children}</span>, {
               className: cn(
@@ -237,13 +198,7 @@ function Button({
     rest,
   )
 
-  // `data-pending` drives the label and suffix fade; it sits outside `mergeProps`, whose
-  // button props type has no room for a custom data attribute.
-  //
-  // `type` defaults to "button", not HTML's "submit": a Button inside a <form> that never
-  // meant to submit it (a dialog's X, a search field's clear) otherwise does. Callers that
-  // want a submit still say so: `props` spreads last and wins. Only applied when the
-  // element really is a <button>, since `type` means something else on an <a> or a <label>.
+  // A custom render target may interpret `type` differently.
   const isButton = !render
 
   return useRender({

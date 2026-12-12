@@ -10,23 +10,15 @@ import {
 } from "react"
 import { cn } from "../lib/variants"
 
-/**
- * Room a pinned side column keeps in the window: 8px below the page header and 20px above the
- * window's bottom edge.
- */
+// Leave 8px below the header and 20px below the pinned column.
 const STICKY_MARGIN = 28
 
-/** The height a sticky page header publishes on the document, or 0 with none pinned. */
 function getPageHeaderHeight() {
   return (
     Number.parseFloat(document.documentElement.style.getPropertyValue("--page-header-height")) || 0
   )
 }
 
-/**
- * Whether the side column fits the window below the page header, so pinning it never pushes
- * its top out of view. Measured again when the column or the window changes size.
- */
 function useFitsWindow(ref: RefObject<HTMLElement | null>, enabled: boolean) {
   const [fits, setFits] = useState(false)
 
@@ -57,28 +49,19 @@ function useFitsWindow(ref: RefObject<HTMLElement | null>, enabled: boolean) {
 }
 
 export interface DetailLayoutProps extends ComponentProps<"div"> {
-  /**
-   * The record's state, such as whether it is live: the first card of the side column, and on a
-   * phone the first block of the page, above the main column.
-   */
+  /** Appears above the main content on small screens. */
   status?: ReactNode
-  /** The side column's cards, under `status`. On a phone they follow the main column. */
+  /** Appears below the main content on small screens. */
   aside?: ReactNode
-  /**
-   * The foot of the side column, under its last card: the record's ID, Created and Updated as a
-   * `FactList` with `variant="plain"`.
-   */
+  /** Content below the last side card, such as a record ID or timestamps. */
   asideFooter?: ReactNode
-  /**
-   * Keep the side column in view below the page header while the page scrolls, from `lg` up.
-   * It pins only while it fits the window, so a tall column scrolls with the page instead.
-   */
+  /** Pins the side column below the header on large screens when it fits the window. */
   sticky?: boolean
 }
 
 /**
- * A record's detail page below its header: the main column on the left and a 360px side column
- * of `FactsCard`s on the right, from `lg` up. Under `lg` the two stack, with `status` first.
+ * Arranges a record's main content and side cards in two columns. Small screens stack the cards
+ * and show the status first.
  */
 export function DetailLayout({
   status,
@@ -91,7 +74,6 @@ export function DetailLayout({
 }: DetailLayoutProps) {
   const sideRef = useRef<HTMLDivElement>(null)
   const sideFits = useFitsWindow(sideRef, sticky)
-  // A slot left out by a condition holds `false`, which `??` would keep, so test each for truth.
   const hasSide = [status, aside, asideFooter].some(Boolean)
 
   return (
@@ -105,8 +87,6 @@ export function DetailLayout({
     >
       <div className="flex min-w-0 flex-col gap-5 lg:col-start-1 lg:row-start-1">{children}</div>
 
-      {/* Under lg the column dissolves into the grid, so `status` can move above the main
-          column while the rest follows it. */}
       {hasSide && (
         <div
           ref={sideRef}

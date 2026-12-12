@@ -28,94 +28,66 @@ import { Input } from "./input"
 import { Kbd } from "./kbd"
 import { Label } from "./label"
 
-/** The labels a confirmation shows besides its own question, each with an English default. */
 interface ConfirmLabels {
-  /** The dismissing button's label. */
   cancelLabel?: ReactNode
-  /** The warning a typed confirmation shows above its field. */
+  /** Warning above the confirmation field. */
   irreversibleLabel?: ReactNode
-  /** The typed confirmation's field label, given the text to type. */
   formatConfirmTextLabel?: (confirmText: string) => ReactNode
-  /** Why the typed confirmation's button is locked, given the text to type. */
+  /** Explain why the action is unavailable until the text matches. */
   formatConfirmTextReason?: (confirmText: string) => string
 }
 
 export interface ConfirmDialogProps extends ConfirmLabels {
-  /** Controls the dialog. Leave it out with `trigger`, and the dialog keeps its own state. */
+  /** Omit `open` and supply `trigger` for an uncontrolled dialog. */
   open?: boolean
   onOpenChange?: (open: boolean) => void
-  /** The element that opens the dialog, for one not driven by `open`. */
   trigger?: ReactElement
-  /** A question naming what is about to happen, e.g. "Delete this share link?". */
+  /** Ask a specific question, such as “Delete this share link?” */
   title: ReactNode
   description: ReactNode
-  /** The confirming button's label, repeating the question, e.g. "Delete share link". */
+  /** Name the action, such as “Delete share link”. */
   action: ReactNode
-  /**
-   * What has to happen before the action unlocks: a text to type for something that cannot be
-   * undone, or a reason it cannot run yet. Leave it out for an ordinary confirmation.
-   */
+  /** Require typed confirmation or explain why the action is unavailable. */
   confirm?: ConfirmOptions
-  /** The confirming button's meaning: danger for a loss, neutral for an undoable change. */
+  /** Use `danger` for irreversible actions and `neutral` for reversible ones. */
   tone?: ButtonProps["tone"]
   isPending?: boolean
-  /**
-   * More of the dialog's body, under the description, e.g. a note field the action reads. The
-   * dialog is already a form, so this renders fields and never a `<form>` of its own.
-   */
+  /** Add fields directly under the description. The dialog already contains a form. */
   children?: ReactNode
   /**
-   * Runs the action. A returned promise (a `mutateAsync`) shows the button pending and closes
-   * the dialog once it resolves, and the dialog cannot be dismissed until it settles. A rejection
-   * leaves the dialog open and reaches `onError`. Anything else leaves closing to the parent,
-   * through `open`.
+   * Return a promise to prevent dismissal until it settles. Success closes the dialog and
+   * rejection calls `onError`. For synchronous actions, close the dialog yourself.
    */
   onConfirm: () => void | Promise<unknown>
-  /** Reports a rejected `onConfirm`, e.g. in a toast. Close the dialog here to give up. */
+  /** A rejected promise leaves the dialog open for retry. */
   onError?: (error: unknown) => void
 }
 
-/** How typed confirmation text is compared with the text asked for. */
 export type ConfirmMatch = "exact" | "loose"
 
-/** What a confirmation asks for before its action unlocks. */
 export interface ConfirmOptions<Text = string> {
-  /**
-   * The text to type, for something that cannot be undone. The dialog says so and adds the
-   * field.
-   */
+  /** Require users to type this text before an irreversible action. */
   text?: Text
-  /**
-   * How the typed text must match `text`: `exact` (the default), or `loose`, which ignores case
-   * and the spaces around it.
-   */
+  /** Defaults to `exact`. Use `loose` to ignore case and surrounding spaces. */
   match?: ConfirmMatch
-  /**
-   * Reports the typed text on every change, for a server that checks it again: keep the last
-   * value and send it from `onConfirm`. Each opening starts the field empty.
-   */
+  /** Capture the typed text for server validation. The field resets on each opening. */
   onTextChange?: (typed: string) => void
-  /**
-   * Why the action cannot run yet, e.g. a required field in `children` is empty: the button
-   * stays locked with this reason, and Enter does not submit. A text still to type comes first.
-   */
+  /** Blocks submission and explains why. A typed confirmation takes precedence. */
   disabledReason?: string
 }
 
-/** A line of the dialog, fixed or worded from the item. */
 type ItemText<T> = string | ((item: T) => string)
 
 export interface ConfirmItemDialogProps<T> extends ConfirmLabels {
-  /** The list item the confirmation is about; null closes the dialog. */
+  /** Set to `null` to close the dialog. */
   item: T | null
   onClose: () => void
   title: ItemText<T>
   description: (item: T) => ReactNode
   action: ItemText<T>
-  /** What unlocks the action, as on `ConfirmDialog`, with the text fixed or worded from the item. */
+  /** Confirmation text can depend on the selected item. */
   confirm?: ConfirmOptions<ItemText<T>>
   tone?: ButtonProps["tone"]
-  /** Runs the action on the item, typically a `mutateAsync`, as `ConfirmDialog` runs it. */
   onConfirm: (item: T) => Promise<unknown>
   onError?: (error: unknown) => void
 }
@@ -141,18 +113,14 @@ function formatDefaultConfirmTextReason(confirmText: string) {
   return `Type ${confirmText} to confirm.`
 }
 
-/** Touch screens have no keyboard to hint at. */
 const KEY_HINT_CLASSES = "pointer-coarse:hidden"
 
 const CONFIRM_KEYS = "mod+enter"
 const CANCEL_KEYS = "esc"
 
 /**
- * The one confirmation: a question naming the object, the consequence under it, and a button
- * repeating the question. With `confirm.text` it asks for that text to be typed first, behind a
- * warning that the action cannot be undone.
- *
- * An `alertdialog` that closes only through Cancel, Escape or the action. ⌘Enter confirms.
+ * Asks users to confirm an action and explains its consequences. Press Command+Enter on macOS or
+ * Ctrl+Enter elsewhere to confirm.
  */
 export function ConfirmDialog({
   open,
@@ -182,17 +150,14 @@ export function ConfirmDialog({
   const [shownOpen, setShownOpen] = useState(false)
   const isOpen = open ?? ownOpen
   const confirmText = confirm?.text
-  // The typed text comes first: it sits above the fields `children` add.
   const lockedReason =
     confirmText && !isTypedMatch(typed, confirmText, confirm?.match ?? "exact")
       ? formatConfirmTextReason(confirmText)
       : confirm?.disabledReason
   const pending = isPending || isRunning
-  // Counts each opening, closing and unmount. An action outlives the opening it started in when
-  // the parent closes or unmounts the dialog itself, and must not then close or settle anything.
+  // Ignore a previous action’s completion after the dialog closes or reopens.
   const sessionRef = useRef(0)
 
-  // Each opening starts clean, however the last one closed: by a button, or by the parent.
   if (shownOpen !== isOpen) {
     setShownOpen(isOpen)
     if (isOpen) {
@@ -229,7 +194,6 @@ export function ConfirmDialog({
     }
   }
 
-  // The command key alone, not held: a chord with Shift or Option means something else.
   function confirmOnModEnter(event: KeyboardEvent) {
     const modOnly = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
     if (event.key !== "Enter" || event.repeat || !modOnly || event.shiftKey || event.altKey) return
@@ -243,7 +207,6 @@ export function ConfirmDialog({
       open={isOpen}
       disablePointerDismissal
       onOpenChange={(next, details) => {
-        // Escape and Cancel wait for the running action.
         if (!next && (pending || details.reason === "swipe")) return
         setOpen(next)
       }}
@@ -252,20 +215,18 @@ export function ConfirmDialog({
 
       <DialogContent
         role="alertdialog"
-        // Cancel loses nothing, so an alert dialog starts there.
+        // Focus Cancel first to avoid accidental confirmation.
         initialFocus={confirmText ? inputRef : cancelRef}
         dismissible={false}
         hideClose
         onKeyDown={confirmOnModEnter}
       >
-        {/* A form, so Enter in the typed field confirms. A locked button drops its own click, and
-            the guard here covers a submit from anywhere else. */}
+        {/* Guard form submission as well as button clicks to cover Enter in the field. */}
         <form
           noValidate
           className="contents"
           onSubmit={event => {
-            // React bubbles a submit through the portal, so a dialog inside another form would
-            // submit that form too.
+            // React portals bubble submit events to the parent form.
             event.preventDefault()
             event.stopPropagation()
             if (!lockedReason && !pending) void run()
@@ -274,7 +235,6 @@ export function ConfirmDialog({
           <DialogBody>
             <DialogHeader
               title={title}
-              // A name with no spaces must wrap, or it pushes the dialog wider than the screen.
               description={description && <span className="wrap-anywhere">{description}</span>}
             />
 
@@ -315,7 +275,6 @@ export function ConfirmDialog({
             >
               {cancelLabel}
             </DialogClose>
-            {/* The matching text unlocks the button; no validation message, refusing is the guard. */}
             <DisabledReason reason={lockedReason}>
               <Button
                 type="submit"
@@ -342,8 +301,8 @@ export function ConfirmDialog({
 }
 
 /**
- * `ConfirmDialog` for one item of a list: open while `item` is set, its text worded from the
- * item, which stays on screen through the close animation.
+ * Confirms an action on the selected item and keeps its details visible until the dialog finishes
+ * closing.
  */
 export function ConfirmItemDialog<T>({
   item,

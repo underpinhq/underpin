@@ -4,7 +4,6 @@ import { useStoryValue } from "../../.storybook/decorators"
 import preview from "../../.storybook/preview"
 import { SearchInput } from "./search-input"
 
-// Each example holds its own value and still reports changes to Storybook.
 function SearchExample(args: ComponentProps<typeof SearchInput>) {
   const [value, setValue] = useStoryValue(args.value)
 
@@ -28,7 +27,6 @@ const meta = preview.meta({
     placeholder: "Search sites",
     "aria-label": "Search sites",
   },
-  // A field fills its container, so each story gives it the width of a toolbar's search.
   decorators: [
     Story => (
       <div className="w-72">
@@ -46,7 +44,7 @@ export const Default = meta.story({
   },
 })
 
-/** A clear button appears once the field holds a value, and puts focus back in the field. */
+/** Clearing the query returns focus to the input. */
 export const Filled = meta.story({
   args: { value: "northwind" },
   play: async ({ args, canvas, userEvent }) => {
@@ -56,7 +54,6 @@ export const Filled = meta.story({
   },
 })
 
-/** Waits for a pause in the typing before it searches. */
 export const Debounced = meta.story({
   args: { debounce: 300 },
   play: async ({ args, canvas, userEvent }) => {

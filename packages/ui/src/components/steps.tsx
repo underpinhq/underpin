@@ -2,23 +2,12 @@ import type { ComponentProps } from "react"
 import { cn } from "../lib/variants"
 
 type StepsProps = ComponentProps<"div"> & {
-  /**
-   * The step in progress, 1-based. Past `total` every bar reads as done, which is the state
-   * a flow ends on: nothing is in progress any more.
-   */
+  /** Starts at 1. Pass a number above `total` to mark all steps complete. */
   current: number
-
-  /**
-   * The total number of steps.
-   */
   total: number
 }
 
-/**
- * Segmented progress bars for multi-step flows: a done step is the page's ink, the step in
- * progress is a shade lighter and animates in, and the ones ahead are the hairline colour.
- * Screen readers get "Step n of m", announced again whenever the step changes.
- */
+/** Shows progress through a sequence and announces each step to screen readers. */
 export function Steps({ className, current, total, ...props }: StepsProps) {
   return (
     <div className={cn("flex gap-1.5", className)} {...props}>

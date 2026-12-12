@@ -24,7 +24,7 @@ export const FirstStep = meta.story({ args: { current: 1 } })
 
 export const LastStep = meta.story({ args: { current: 4 } })
 
-/** Past the total every bar reads as done. */
+/** Values beyond the total mark every step complete. */
 export const Complete = meta.story({
   args: { current: 5 },
   play: async ({ canvas }) => {

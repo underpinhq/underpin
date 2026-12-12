@@ -18,28 +18,21 @@ export interface DatePickerProps {
   min?: string
   max?: string
 
-  /** Shown on the trigger while nothing is selected. */
   placeholder?: string
 
-  /**
-   * Names the selected "YYYY-MM-DD" day on the trigger. The app supplies it, so the day reads
-   * in the app's own locale and time zone like every other date beside it.
-   */
+  /** Formats the selected YYYY-MM-DD value for the trigger. */
   formatDay: (day: string) => string
 
-  /**
-   * Lets the reader remove the date: a second click on the selected day, or the Clear button
-   * under the calendar. Set it on an optional date; a required one only ever changes.
-   */
+  /** Allows a second click on the selected day or the Clear button to remove the date. */
   clearable?: boolean
 
   id?: string
   disabled?: boolean
-  /** Why the date cannot be changed: the trigger stays focusable, reads it, and never opens. */
+  /** Keeps the trigger focusable so it can announce why the picker is disabled. */
   disabledReason?: string
   className?: string
 
-  /** Labels the trigger for screen readers, for a field with no visible `<label>`. */
+  /** Provide a name when the field has no visible label. */
   "aria-label"?: string
   "aria-describedby"?: string
   "aria-invalid"?: boolean
@@ -47,10 +40,7 @@ export interface DatePickerProps {
   onBlur?: () => void
 }
 
-/**
- * A single date, picked from a calendar in a popover. Replaces `<input type="date">`, whose
- * widget every browser draws its own way and none of them on brand.
- */
+/** Selects one date from a calendar in a popover. */
 export function DatePicker({
   value,
   onChange,
@@ -77,7 +67,6 @@ export function DatePicker({
   }
 
   return (
-    // A trigger under a reason takes the pointer, so a request to open is dropped here too.
     <Popover open={open} onOpenChange={next => setOpen(next && !disabledReason)}>
       <DisabledReason reason={disabledReason}>
         <PopoverTrigger
@@ -99,19 +88,16 @@ export function DatePicker({
         ref={calendarRef}
         align="start"
         initialFocus={initialFocus}
-        // The popup is a dialog, and a dialog needs a name: the calendar has no title of its own.
         aria-label="Choose a date"
         className="w-auto min-w-0 p-4"
       >
         <Calendar
           mode="single"
           required={!clearable}
-          // Not the DOM attribute: it seeds react-day-picker's own focused day, which its arrow
-          // keys move from. `initialFocus` on the popup puts the browser's focus on that same
-          // day; Base UI would otherwise take it to the back arrow and the two would disagree.
+          // Keep the calendar's arrow-key focus in sync with the popover's initial focus.
           // oxlint-disable-next-line jsx-a11y/no-autofocus
           autoFocus
-          // react-day-picker opens on today unless told otherwise; it does not read `selected`.
+          // react-day-picker ignores `selected` when choosing its initial month.
           defaultMonth={selected}
           selected={selected}
           startMonth={before}

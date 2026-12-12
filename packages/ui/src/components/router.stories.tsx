@@ -41,7 +41,6 @@ const COLUMNS = helper.columns([
   }),
 ])
 
-/** The table's params: three sites a page, or five. */
 const TABLE = createDataTableSearch({ perPage: 3, perPageOptions: [3, 5] })
 
 const VIEWS = {
@@ -55,18 +54,12 @@ const VIEWS = {
 
 type View = (typeof VIEWS.options)[number]["value"]
 
-/** The sites a view holds. */
 function filterSites(view: unknown) {
   return view === "paid" ? SITES.filter(site => site.plan !== "Free") : SITES
 }
 
 type SitesTableProps = RouterPagedDataTableProps<Site, View>
 
-/**
- * A route's table: reads the URL the story's router holds, and pages the fixed sites by it as a
- * server would, so a click on the pager changes the URL and the rows together. The `query` arg
- * sets the query's state, and a query still pending or failed answers no rows.
- */
 function SitesTable({ query, ...props }: SitesTableProps) {
   const search = useSearch({ strict: false })
   const { page = 1, perPage = 3 } = TABLE.read(search)
@@ -88,7 +81,6 @@ function SitesTable({ query, ...props }: SitesTableProps) {
   )
 }
 
-/** The view tabs in the page's header, kept in the same URL as the table. */
 function SitesPage(props: SitesTableProps) {
   const search = useSearch({ strict: false })
   const views = { ...VIEWS, counts: { all: SITES.length, paid: filterSites("paid").length } }
@@ -104,10 +96,7 @@ function SitesPage(props: SitesTableProps) {
   )
 }
 
-/**
- * The TanStack Router bindings render inside the shared `withRouter` decorator, which holds a
- * router in memory, so a story's URL never touches the Storybook frame's.
- */
+// The `withRouter` decorator supplies an in-memory router.
 const meta = preview.meta({
   component: RouterPagedDataTable<Site, View>,
   subcomponents: { RouterPagedDataTableTabs, RouterRowLink },
@@ -116,7 +105,7 @@ const meta = preview.meta({
     "aria-label": "Sites",
     columns: COLUMNS,
     table: TABLE,
-    // A required prop with nothing to set: `SitesTable` reads the search params from the route.
+    // `SitesTable` reads the route’s search parameters, so the required prop can stay empty.
     search: {},
     query: { error: null, isPending: false, isPlaceholderData: false, refetch: fn() },
     getRowId: site => site.id,
@@ -127,7 +116,7 @@ const meta = preview.meta({
   parameters: { layout: "padded" },
 })
 
-/** The pager writes the page to the URL, and the rows follow it. */
+/** Changing pages updates the URL. */
 export const Default = meta.story({
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole("link", { name: "Acme" })).toHaveAttribute(
@@ -139,7 +128,7 @@ export const Default = meta.story({
   },
 })
 
-/** The URL the page opens at picks the page and its size. */
+/** The initial URL sets both the page and the page size. */
 export const StartingPage = meta.story({
   parameters: { router: { path: "/sites?page=2&perPage=5" } },
 })
@@ -147,7 +136,7 @@ export const StartingPage = meta.story({
 export const Views = meta.story({
   args: { views: VIEWS },
   play: async ({ canvas, userEvent }) => {
-    // Five sites are paid, so their second page holds the last two of them.
+    // The second page holds the last two of five paid sites.
     await userEvent.click(canvas.getByRole("tab", { name: /Paid/ }))
     await userEvent.click(canvas.getByRole("button", { name: /next/i }))
     await expect(await canvas.findByRole("link", { name: "Soylent" })).toBeInTheDocument()
@@ -155,7 +144,6 @@ export const Views = meta.story({
   },
 })
 
-/** The view tabs drawn in the page's header, through `RouterPagedDataTableTabs`. */
 export const HeaderTabs = meta.story({ render: args => <SitesPage {...args} /> })
 
 export const Loading = meta.story({

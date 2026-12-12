@@ -41,22 +41,14 @@ import { GripIcon } from "../lib/icons"
 import { cn } from "../lib/variants"
 
 /**
- * What picks an item up. `box`: the whole item for a pointer, after some movement so a click
- * still reaches its links, and the grip for the keyboard, which then drags it with the arrow
- * keys. `handle`: only the grip, for an item full of fields the pointer has to keep. The arrow
- * keys on that grip move the item one place at once, with no pick-up: a dialog stops arrow keys
- * at its popup, short of the document a keyboard drag listens on. `both`: the whole item as in
- * `box`, except that a finger on the grip lifts it after 2px of movement rather than a long
- * press, and the arrow keys on the grip move it one place, as in `handle`.
+ * Use `box` to drag the whole item or `handle` to keep fields interactive. With `both`, touching
+ * the grip skips the long press. Arrow keys move one step in `handle` and `both` modes.
  */
 export type SortableActivator = "box" | "handle" | "both"
 
-/** What a `SortableList` tells the items inside it. */
 interface SortableListSettings {
   activator: SortableActivator
-  /** Whether a lifted copy follows the pointer while the item stays behind as its slot. */
   lifted: boolean
-  /** Moves the item one place up (-1) or down (1), for the arrow keys on a stepping grip. */
   step: (id: string, offset: -1 | 1) => void
 }
 
@@ -66,27 +58,20 @@ const SortableListContext = createContext<SortableListSettings>({
   step: () => {},
 })
 
-/**
- * The lifted copy's flight into the slot it was dropped on, while the item's own box waits
- * hidden there. It reaches the new slot only when the drop and the new order render together.
- */
+// The drop animation needs the reordered items in the same render as the drop.
 const DROP_ANIMATION: DropAnimation = {
   duration: 250,
   easing: "cubic-bezier(0.2, 0, 0, 1)",
   sideEffects: defaultDropAnimationSideEffects({ styles: { active: { opacity: "0" } } }),
 }
 
-/** Marks the grip, so a finger that starts on it skips the long press the whole item waits for. */
 const GRIP_ATTRIBUTE = "data-sortable-grip"
 
 function isOnGrip(event: Event) {
   return event.target instanceof Element && event.target.closest(`[${GRIP_ATTRIBUTE}]`) !== null
 }
 
-/**
- * The finger for a `both` list. On the grip it lifts the item after 2px of movement, so a tap
- * stays a tap; anywhere else it waits for the long press, so a swipe still scrolls.
- */
+// A short movement threshold keeps taps intact and skips the long press on the grip.
 class GripTouchSensor extends TouchSensor {
   constructor(props: PointerSensorProps) {
     const options = isOnGrip(props.event)
@@ -96,11 +81,6 @@ class GripTouchSensor extends TouchSensor {
   }
 }
 
-/**
- * Keeps a row that moves itself on its column and inside its parent element, so it never slides
- * over the label above the list or the button below it. The parent is the list's own box: a
- * caller wraps the rows in one.
- */
 function keepInList({ transform, draggingNodeRect, containerNodeRect }: Parameters<Modifier>[0]) {
   if (!draggingNodeRect || !containerNodeRect) return { ...transform, x: 0 }
   const top = containerNodeRect.top - draggingNodeRect.top
@@ -108,43 +88,31 @@ function keepInList({ transform, draggingNodeRect, containerNodeRect }: Paramete
   return { ...transform, x: 0, y: clamp(transform.y, top, bottom) }
 }
 
-/**
- * Animates the items that make room, but not the one just dropped under a lifted copy, which
- * would slide in from its old slot while the copy flies into its new one.
- */
+// Only animate neighbours while the overlay returns to its slot.
 function animateUnderLiftedCopy(args: Parameters<AnimateLayoutChanges>[0]) {
   if (args.wasDragging) return false
   return defaultAnimateLayoutChanges(args)
 }
 
 interface SortableListProps {
-  /** Every item's id, in the order the items show. */
+  /** Pass IDs in display order. */
   ids: string[]
-  /** Whether the items stack as rows or wrap as a grid. */
   layout: "list" | "grid"
-  /** What an item is called in what the screen reader hears: "site", "step". */
+  /** Singular term for screen reader announcements, such as “step”. */
   noun: string
-  /** What the screen reader names the item at an index. */
+  /** Accessible name for the item at each index. */
   describe: (index: number) => string | undefined
   activator: SortableActivator
-  /** No item moves while true, and the handles stop answering. */
   disabled?: boolean
-  /**
-   * The copy that follows the pointer, while the item's own box stays behind as its slot.
-   * Without one, the item itself moves.
-   */
+  /** A copy that follows the pointer. Omit to move the item itself. */
   renderOverlay?: (index: number) => ReactNode
   onMove: (from: number, to: number) => void
   children: ReactNode
 }
 
 /**
- * Lets the reader drag a list into their own order. A pointer that picks up a whole item does so
- * once it moves 6px, so a click still reaches the item's links, and a finger after a 250ms
- * press, so a swipe still scrolls. A grip in a `handle` list, and a finger on the grip in a
- * `both` list, picks its item up after 2px, since the grip does nothing else.
- * The keyboard always starts from the grip: in a `box` list it drags the item, in the others it
- * moves the item one place per arrow key. Each item reads its part through `useSortableItem`.
+ * Lets users reorder a list or grid by dragging or using the keyboard. Call `useSortableItem` in
+ * each item.
  */
 export function SortableList({
   ids,
@@ -158,9 +126,8 @@ export function SortableList({
   children,
 }: SortableListProps) {
   const [activeId, setActiveId] = useState<string>()
-  // What the screen reader hears after an arrow key moves a grip's item.
   const [stepped, setStepped] = useState("")
-  // Whether the whole item takes a pointer, and whether the arrow keys drag it rather than step.
+  // Dialogs intercept arrow keys before a document-level drag listener can receive them.
   const box = activator !== "handle"
   const keyboardDrags = activator === "box"
   const keyboard = useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
@@ -206,9 +173,7 @@ export function SortableList({
       sensors={sensors}
       collisionDetection={closestCenter}
       modifiers={layout === "list" && !renderOverlay ? [keepInList] : undefined}
-      // In the body rather than in place, so a `divide-y` list draws no line above the screen
-      // reader's hidden text. A server render has no body, and dnd-kit draws its live
-      // region only once mounted.
+      // Keep the live region outside the list so it does not pick up a divider.
       accessibility={{
         announcements,
         container: typeof document === "undefined" ? undefined : document.body,
@@ -250,10 +215,7 @@ export function SortableList({
   )
 }
 
-/**
- * One item's part in a `SortableList`: the props for the box that moves (`box`) and for its grip
- * (`handle`, which `DragHandle` takes as `sortable`), and whether it is the one being dragged.
- */
+/** Spread `box` on the item and pass the hook result to `DragHandle` as `sortable`. */
 export function useSortableItem(id: string) {
   const { activator, lifted, step } = use(SortableListContext)
   const {
@@ -303,21 +265,18 @@ export function useSortableItem(id: string) {
 export type SortableItem = ReturnType<typeof useSortableItem>
 
 interface DragHandleProps {
-  /** What the grip moves, for the screen reader: "Reorder Pricing". */
+  /** Name the action and item, for example “Reorder Pricing”. */
   label: string
-  /** The item's part from `useSortableItem`; without one the grip draws but does nothing. */
+  /** Pass `undefined` on an overlay to keep its grip inactive. */
   sortable: SortableItem | undefined
   className?: string
-  /** A press that ends without a drag, by pointer, finger or key. */
   onClick?: MouseEventHandler<HTMLButtonElement>
-  /** A press with another button than the main one, such as a middle click. */
   onAuxClick?: MouseEventHandler<HTMLButtonElement>
 }
 
 /**
- * The grip that moves its item, by the keyboard always, by the pointer in a list whose
- * `activator` is `handle`, and by the finger in a `handle` or `both` list. A phone sheet leaves
- * a drag that starts on it alone, rather than taking it as a swipe to close.
+ * Gives a sortable item a keyboard control. Dragging the grip in a phone sheet keeps the sheet
+ * open.
  */
 export function DragHandle({ label, sortable, className, onClick, onAuxClick }: DragHandleProps) {
   return (

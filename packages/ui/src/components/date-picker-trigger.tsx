@@ -10,12 +10,7 @@ export type DatePickerTriggerProps = Omit<ComponentProps<"button">, "value" | "c
   Pick<VariantProps<typeof inputVariants>, "size"> &
   Pick<DatePickerProps, "value" | "placeholder" | "formatDay">
 
-/**
- * The date picker's trigger, kept apart from the calendar so a form can show it while the
- * picker itself still loads. It holds a value, so it is a field like a select's trigger, with
- * the field's ground and edge, rather than a button: in a form it sits flush with the inputs
- * around it. A toolbar's period picker runs a command instead and stays a `Button`.
- */
+/** Displays the selected date while the calendar loads or stays closed. */
 export function DatePickerTrigger({
   value,
   placeholder = "Pick a date",
@@ -41,9 +36,7 @@ export function DatePickerTrigger({
           className,
         ),
       })}
-      // An `aria-label` would replace the date the trigger shows, so the spoken name carries
-      // both: the label, then the day as `formatDay` writes it ("Launch date, Mar 20, 2026"). A
-      // voice user says the words they see.
+      // Keep the visible date in the accessible name when a label overrides it.
       aria-label={ariaLabel && `${ariaLabel}, ${text}`}
       {...props}
     >

@@ -5,14 +5,7 @@ interface CollapseProps extends ComponentProps<"div"> {
   open: boolean
 }
 
-/**
- * Content grown to its own height or folded to nothing, animated both ways. It stays mounted
- * so closing animates too, and the `0fr`/`1fr` grid row is what makes an unknown height
- * animatable at all. It is `inert` while folded, since zero height hides it from the eye and
- * nothing else. Reduced motion keeps the fade and snaps the height. The clipping box reaches
- * one pixel past the content on every side, since a focus outline is drawn past a control's box
- * and a flush clip would cut it off.
- */
+/** Expands content to its natural height. Closed content stays mounted and becomes inert. */
 export function Collapse({ open, className, children, ...props }: CollapseProps) {
   return (
     <div

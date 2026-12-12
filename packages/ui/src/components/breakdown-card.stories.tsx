@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { expect, fn } from "storybook/test"
 import { StoryLink } from "../../.storybook/components"
+import { withStoryWidth } from "../../.storybook/decorators"
 import { formatNumber, PAGES, type Source, SOURCES } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { ArrowUpRightIcon, MoreIcon } from "../lib/icons"
@@ -18,7 +19,6 @@ import { ErrorState } from "./error-state"
 import { InlineAction } from "./inline-action"
 import { ViewPicker } from "./view-picker"
 
-/** The ranked rows a breakdown card holds. */
 function Rows({ rows }: { rows: Source[] }) {
   const max = Math.max(...rows.map(row => row.visitors))
 
@@ -45,7 +45,6 @@ const VIEWS = [
   { value: "pages", label: "Pages" },
 ] as const
 
-/** Views enough to overflow a phone-width tab row. */
 const MANY_VIEWS = [
   { value: "sources", label: "Sources" },
   { value: "pages", label: "Pages" },
@@ -55,15 +54,11 @@ const MANY_VIEWS = [
 
 interface TabbedCardProps extends BreakdownCardProps {
   views?: readonly { value: string; label: string }[]
-  /** Adds a last tab that acts on its own, as one that opens a menu of further views does. */
   onMore?: () => void
   scroll?: boolean
 }
 
-/**
- * A card whose tab row switches its body, as a dashboard's breakdown does: the tabs name the
- * body as the panel they control.
- */
+// The active tab labels the panel outside the tabs root.
 function TabbedCard({ views = VIEWS, onMore, scroll, ...props }: TabbedCardProps) {
   const [view, setView] = useState("sources")
   const panel = useBreakdownPanel()
@@ -96,12 +91,11 @@ function TabbedCard({ views = VIEWS, onMore, scroll, ...props }: TabbedCardProps
   )
 }
 
-/** The decorator sets the width of a dashboard's half-width column. */
 const meta = preview.meta({
   component: BreakdownCard,
   subcomponents: { BreakdownCardTabs, BreakdownCardTab },
   args: { title: "Top sources", children: <Rows rows={SOURCES} /> },
-  decorators: [Story => <div className="w-md max-w-[calc(100vw-2rem)]">{Story()}</div>],
+  decorators: [withStoryWidth("w-md")],
 })
 
 export const Default = meta.story()
@@ -116,7 +110,6 @@ export const WithActions = meta.story({
   },
 })
 
-/** The tab row in the header switches the body between views. */
 export const WithTabs = meta.story({
   args: { title: "Traffic" },
   render: args => <TabbedCard {...args} />,
@@ -128,10 +121,7 @@ export const WithTabs = meta.story({
   },
 })
 
-/**
- * A tab after the views that acts on its own, through `BreakdownCardTab`, which ties it to the
- * panel the row switches.
- */
+/** Use `BreakdownCardTab` to connect a custom trigger to the shared panel. */
 export const WithTabMenu = meta
   .type<{ args: { onMore: () => void; scroll?: boolean; views?: TabbedCardProps["views"] } }>()
   .story({
@@ -147,7 +137,7 @@ export const WithTabMenu = meta
     },
   })
 
-/** On a phone a `scroll` row slides sideways instead of wrapping under the title. */
+/** Use `scroll` on phones to keep the tabs on one line. */
 export const ScrollingTabs = WithTabMenu.extend({
   args: { scroll: true, views: MANY_VIEWS },
   decorators: [Story => <div className="w-72">{Story()}</div>],
@@ -155,7 +145,6 @@ export const ScrollingTabs = WithTabMenu.extend({
   play: undefined,
 })
 
-/** A view switcher pinned to the top of the body, through the card's own `tabs`. */
 export const WithBodyTabs = meta.story({
   render: function Render(args) {
     const [view, setView] = useState<"sources" | "pages">("sources")
@@ -197,7 +186,7 @@ export const WithFooter = meta.story({
   },
 })
 
-/** A body that draws its own edges takes no padding. */
+/** Remove body padding when rows supply their own spacing. */
 export const Flush = meta.story({
   args: {
     flush: true,

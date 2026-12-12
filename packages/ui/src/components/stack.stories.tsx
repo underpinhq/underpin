@@ -30,9 +30,8 @@ export const Sizes = meta.story({
   ),
 })
 
-/** Without `wrap` the items stay on one line and run past the box's edge. */
 export const NoWrap = meta.story({
-  // The box scrolls, so it is a region the keyboard can focus and scroll.
+  // Make the scroll region focusable for keyboard users.
   args: {
     wrap: false,
     className: "w-56 overflow-x-auto",

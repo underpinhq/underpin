@@ -24,27 +24,21 @@ import { ComboboxFooter, ComboboxKeyHint } from "./combobox"
 import { Dialog, DialogContent } from "./dialog"
 import { ShortcutKeys } from "./shortcut-keys"
 
-/** The menu's words, each a prop so a product can translate them. */
 export interface CommandMenuLabels {
-  /** The dialog's accessible name and the search line's placeholder. */
+  /** Names the dialog and supplies the search placeholder. */
   title: string
-  /** The search line's own name, read when it takes focus. */
+  /** Accessible name for the search field. */
   search: string
-  /** Shown while nothing matches the query: a fixed line, or one written from the query. */
   empty: string | ((query: string) => string)
-  /** Shown while `loading` and nothing has arrived yet. */
   loading: string
-  /** Shown when `error` is `true`: the search behind `results` failed. */
   error: string
   close: string
-  /** The footer's hints. */
   navigate: string
   open: string
-  /** The section the opening shortcut is listed under in the shortcuts dialog. */
+  /** Section in the shortcuts dialog. */
   shortcutGroup: string
 }
 
-/** What the empty line reads from. */
 interface EmptyLineState {
   query: string
   loading: boolean
@@ -59,91 +53,70 @@ interface CommandMenuContextValue {
 interface CommandMenuDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** The groups the list renders, as given: filter them yourself, as `CommandMenu` does. */
+  /** Filter groups before passing them to the dialog. */
   items: readonly CommandMenuOptionGroup[]
-  /** The query. Left out, the menu keeps its own. It clears once the menu has closed. */
+  /** Omit to let the menu manage the query and clear it after closing. */
   query?: string
   onQueryChange?: (query: string) => void
-  /** The dialog's accessible name, also the shortcut's name in the shortcuts dialog. */
+  /** Names the dialog and its shortcut. */
   label: string
-  /**
-   * The key that opens the menu from anywhere on the page, `mod+k` by default, or `false` for a
-   * page that opens the menu some other way.
-   */
+  /** Defaults to `mod+k`. Pass `false` to disable the shortcut. */
   shortcut?: string | false
-  /** The section the shortcut is listed under in the shortcuts dialog. */
   shortcutGroup?: string
-  /**
-   * The link a row with an `href` renders, such as a router's (`<RouterRowLink />` from
-   * `@underpin/ui/router`); it receives the `href`. Defaults to a plain `<a>`.
-   */
+  /** Pass a router link to receive each row’s `href`. Defaults to `<a>`. */
   renderLink?: ReactElement<ComponentProps<"a">>
-  /** The search line, the list, the empty line and the footer. */
   children: ReactNode
 }
 
 interface CommandMenuInputProps extends AutocompletePrimitive.Input.Props {
-  /** While results load: a spinner takes the search glyph's place. */
   loading?: boolean
-  /** The name of the X that closes the menu on a touch screen. */
+  /** Accessible name for the close button on touch screens. */
   closeLabel?: string
 }
 
 interface CommandMenuItemProps extends Omit<AutocompletePrimitive.Item.Props, "prefix"> {
-  /** Where the row goes. Rendered as a link, through the menu's `renderLink`. */
+  /** Uses the menu’s `renderLink`. */
   href?: string
-  /**
-   * A 16px glyph before the label. A 20px avatar or favicon also fits: it overhangs the glyph
-   * column by 2px on each side, so the labels still line up.
-   */
+  /** Fits a 16px icon or 20px avatar. */
   prefix?: ReactNode
-  /** Quieter text right after the label, such as a site's domain. */
+  /** Secondary text beside the label, such as a domain. */
   detail?: ReactNode
-  /** The row's end: a hint, a badge, a `CommandMenuShortcut`. */
   suffix?: ReactNode
 }
 
 interface CommandMenuHintProps extends ComponentProps<"span"> {}
 
 interface CommandMenuShortcutProps {
-  /** The keys, such as `"mod+1"`. A label only: register the key itself with `useShortcut`. */
+  /** Displays the keys. Register the shortcut separately with `useShortcut`. */
   keys: string
 }
 
 interface CommandMenuFooterProps extends ComponentProps<"div"> {
-  /** The hints' words, English by default. */
   labels?: Partial<Pick<CommandMenuLabels, "navigate" | "open" | "close">>
 }
 
 export interface CommandMenuProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** The rows the menu holds, filtered by the query as the reader types: navigation, actions. */
+  /** Filters rows by label, detail and keywords as users type. */
   groups: readonly CommandMenuOptionGroup[]
-  /**
-   * Rows found for the query elsewhere, such as a server search, shown after the matches as
-   * given. Filter them yourself from `query`.
-   */
+  /** Appends results after local matches. Filter these yourself using `query`. */
   results?: readonly CommandMenuOptionGroup[]
-  /** The query, for a menu that loads `results` from it. Left out, the menu keeps its own. */
+  /** Control the query to fetch results as users type. */
   query?: string
   onQueryChange?: (query: string) => void
-  /** While `results` load: a spinner leads the search line, and an empty list says so. */
+  /** Shows a spinner and a loading message when the list is empty. */
   loading?: boolean
   /**
-   * The search behind `results` failed, such as a server error or an ended session. `true` says
-   * `labels.error`, a string says itself. It hides `results` and takes the empty line's place,
-   * so a failed search never reads as "No results". `loading` still wins while a retry runs.
+   * Hides stale results. Use `true` for `labels.error` or pass a message. `loading` takes
+   * precedence.
    */
   error?: boolean | string
-  /**
-   * The key that opens the menu from anywhere on the page, `mod+k` by default. Pass the same
-   * key to `RailSearch`'s `keys`, or `false` for a page that opens the menu some other way.
-   */
+  /** Defaults to `mod+k`. Match `RailSearch`’s `keys` or pass `false` to disable the shortcut. */
   shortcut?: string | false
-  /** The link a row with an `href` renders, as in `CommandMenuDialog`. */
+  /** Pass a router link to receive each row’s `href`. Defaults to `<a>`. */
   renderLink?: ReactElement<ComponentProps<"a">>
-  /** The menu's words, English by default. */
+  /** Overrides the English labels. */
   labels?: Partial<CommandMenuLabels>
 }
 
@@ -159,12 +132,10 @@ const COMMAND_MENU_LABELS: CommandMenuLabels = {
   shortcutGroup: "General",
 }
 
-/** Modifiers that make a key a chord, which typing in a field never produces by accident. */
 const CHORD_MODIFIERS = ["mod", "ctrl", "alt", "meta"]
 
 const CommandMenuContext = createContext<CommandMenuContextValue | null>(null)
 
-/** Whether a key string holds a modifier, so it may fire while the reader types in a field. */
 function isChord(keys: string) {
   return keys
     .toLowerCase()
@@ -172,7 +143,6 @@ function isChord(keys: string) {
     .some(part => CHORD_MODIFIERS.includes(part.trim()))
 }
 
-/** The empty list's line: the loading label, the error, or the empty label for the query. */
 function formatEmpty(labels: CommandMenuLabels, { query, loading, error }: EmptyLineState) {
   if (loading) return labels.loading
   if (error) return error === true ? labels.error : error
@@ -186,11 +156,8 @@ function useCommandMenu() {
 }
 
 /**
- * The menu itself: a dialog pinned near the top that wears a popup's surface, holding a search
- * line over a list. The arrows move through the rows, Enter opens the highlighted one and Escape
- * closes the menu. The first row stays highlighted as the query changes. On a phone it is a
- * sheet. Compose it from `CommandMenuInput`, `CommandMenuList`, `CommandMenuEmpty` and
- * `CommandMenuFooter`, or take `CommandMenu`, which composes them from data.
+ * Compose a custom menu from a search field, list, empty state and footer. Arrow keys move the
+ * highlight and Enter selects a row.
  */
 function CommandMenuDialog({
   open,
@@ -212,13 +179,12 @@ function CommandMenuDialog({
     onQueryChange?.(next)
   }
 
-  // A hook cannot be skipped, so a menu with no shortcut registers a disabled one.
   useShortcut({
     keys: shortcut === false ? "mod+k" : shortcut,
     label,
     group: shortcutGroup,
     enabled: shortcut !== false,
-    // A chord such as ⌘K opens the menu from a field too; a single key would fire while typing.
+    // Single keys would open the menu while the user types.
     enableOnFormTags: shortcut !== false && isChord(shortcut),
     handler: () => onOpenChange(true),
   })
@@ -227,7 +193,7 @@ function CommandMenuDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      // The query clears once the menu is gone, so the list holds still while it fades.
+      // Clear after closing so results stay in place during the fade.
       onOpenChangeComplete={isOpen => {
         if (!isOpen) setQuery("")
       }}
@@ -236,8 +202,6 @@ function CommandMenuDialog({
         hideClose
         instant
         aria-label={label}
-        // A popup's surface rather than a dialog's: the menu is a dropdown with a search line. The
-        // `sm:` prefix leaves the phone's sheet, which opens under `sm`, with its own.
         className="flex flex-col overflow-hidden sm:max-w-140 sm:border-edge-float sm:bg-overlay sm:shadow-overlay"
       >
         <CommandMenuContext value={{ close: () => onOpenChange(false), renderLink }}>
@@ -251,7 +215,7 @@ function CommandMenuDialog({
             keepHighlight
             itemToStringValue={(item: CommandMenuOption) => item.label}
             onValueChange={(next, details) => {
-              // A picked row would fill the search line with its label as the menu closes.
+              // Prevent the selected label from replacing the query as the menu closes.
               if (details.reason !== "item-press") setQuery(next)
             }}
           >
@@ -263,7 +227,6 @@ function CommandMenuDialog({
   )
 }
 
-/** The search line: a glyph, the field, and on a touch screen an X that closes the menu. */
 function CommandMenuInput({
   loading = false,
   closeLabel = COMMAND_MENU_LABELS.close,
@@ -278,15 +241,12 @@ function CommandMenuInput({
         <SearchIcon aria-hidden className="size-4 shrink-0" />
       )}
       <AutocompletePrimitive.Input
-        // No focus ring, as in `ComboboxSearch`: the focus stays here while the menu is open and
-        // the keys move the highlight from here, so a ring would mark nothing.
         className={cn(
           "h-12 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted",
           className,
         )}
         {...props}
       />
-      {/* Escape closes the menu where a keyboard is, as the footer says; a touch screen gets an X. */}
       <DialogPrimitive.Close
         aria-label={closeLabel}
         className="relative flex shrink-0 cursor-pointer rounded-sm text-ink-muted after:absolute after:-inset-2 hover:text-ink pointer-fine:hidden"
@@ -297,7 +257,6 @@ function CommandMenuInput({
   )
 }
 
-/** The scrolling list of groups, 4px apart. */
 function CommandMenuList({ className, ...props }: AutocompletePrimitive.List.Props) {
   return (
     <AutocompletePrimitive.List
@@ -310,12 +269,11 @@ function CommandMenuList({ className, ...props }: AutocompletePrimitive.List.Pro
   )
 }
 
-/** A run of rows; pass its `items` and render them through a `CommandMenuCollection`. */
+/** Render each group’s `items` through `CommandMenuCollection`. */
 function CommandMenuGroup(props: AutocompletePrimitive.Group.Props) {
   return <AutocompletePrimitive.Group {...props} />
 }
 
-/** The muted heading above a group's rows. */
 function CommandMenuGroupLabel({ className, ...props }: AutocompletePrimitive.GroupLabel.Props) {
   return (
     <AutocompletePrimitive.GroupLabel
@@ -325,16 +283,11 @@ function CommandMenuGroupLabel({ className, ...props }: AutocompletePrimitive.Gr
   )
 }
 
-/** Renders a group's items, one call of its child function per item. */
 function CommandMenuCollection(props: AutocompletePrimitive.Collection.Props) {
   return <AutocompletePrimitive.Collection {...props} />
 }
 
-/**
- * One row, 32px: the `prefix` glyph, the label (`children`), a quieter `detail`, then the
- * `suffix`. A row with an `href` is a link through the menu's `renderLink`; any row closes the
- * menu once picked, after its own `onClick`. `disabled` fades it, and Enter there does nothing.
- */
+/** Runs `onClick` before closing the menu. Supply `href` for navigation. */
 function CommandMenuItem({
   href,
   prefix,
@@ -354,18 +307,16 @@ function CommandMenuItem({
   return (
     <AutocompletePrimitive.Item
       render={link}
-      // The arrows move through the rows, so Tab leaves the search line instead of walking them.
+      // Arrow keys move through rows, so Tab can leave the search field.
       tabIndex={-1}
-      // Merged outside `variants`, which cannot take Base UI's state-function `className`.
       className={cn(popupItemClasses, "min-h-8 w-full scroll-my-2 gap-2.5 px-3 py-1.5", className)}
-      // Enter clicks the highlighted row, so a link opens through the router's own handler.
+      // Let the router handle Enter as a link click.
       onClick={event => {
         onClick?.(event)
         close()
       }}
       {...props}
     >
-      {/* A 16px box centring its content, so a 20px avatar overhangs it evenly on every side. */}
       {prefix != null && (
         <span className="flex size-4 shrink-0 items-center justify-center text-ink-muted [:where(&>svg)]:size-4">
           {prefix}
@@ -373,7 +324,7 @@ function CommandMenuItem({
       )}
       <span className="flex min-w-0 flex-1 items-baseline gap-2">
         <span className="min-w-0 truncate">{children}</span>
-        {/* The detail gives way first: it shrinks a hundred times faster than the label. */}
+        {/* Shrink the detail first to preserve the label. */}
         {detail != null && (
           <span className="min-w-0 shrink-100 truncate text-ink-muted">{detail}</span>
         )}
@@ -383,10 +334,7 @@ function CommandMenuItem({
   )
 }
 
-/**
- * Muted text at a row's end, such as a type or a count. A flex row, so a small node in it (a
- * badge) centres on the row instead of sitting on the text's baseline and growing the row.
- */
+/** Use for a type or count at the end of a row. */
 function CommandMenuHint({ className, ...props }: CommandMenuHintProps) {
   return (
     <span
@@ -399,12 +347,11 @@ function CommandMenuHint({ className, ...props }: CommandMenuHintProps) {
   )
 }
 
-/** A row's shortcut, the letters alone; a touch screen has no keys, so it shows none. */
+/** Hides keyboard shortcuts on touch screens. */
 function CommandMenuShortcut({ keys }: CommandMenuShortcutProps) {
   return <ShortcutKeys keys={keys} variant="plain" className="pointer-coarse:hidden" />
 }
 
-/** The line shown while the list is empty: nothing matches, or results are still on the way. */
 function CommandMenuEmpty({ className, ...props }: AutocompletePrimitive.Empty.Props) {
   return (
     <AutocompletePrimitive.Empty
@@ -414,7 +361,7 @@ function CommandMenuEmpty({ className, ...props }: AutocompletePrimitive.Empty.P
   )
 }
 
-/** The strip under the list naming the arrows, Enter and Escape. A touch screen has none. */
+/** Shows navigation keys on devices with a fine pointer. */
 function CommandMenuFooter({ labels: labelsProp, className, ...props }: CommandMenuFooterProps) {
   const labels = { ...COMMAND_MENU_LABELS, ...labelsProp }
 
@@ -433,11 +380,8 @@ function CommandMenuFooter({ labels: labelsProp, className, ...props }: CommandM
 }
 
 /**
- * The "Search or jump to…" menu `RailSearch` opens, composed from data: groups of rows, each a
- * place to go (`href`) or an action (`onSelect`). The query filters `groups` by label, detail and
- * keywords. `results` come from the product for the query (a server search), with `loading`
- * while they arrive and `error` when the search fails. `mod+k` opens it from anywhere on the
- * page. For rows data cannot describe, compose `CommandMenuDialog` and its parts instead.
+ * Search links and actions from the keyboard with `mod+k`. Use `CommandMenuDialog` for custom
+ * rows.
  */
 function CommandMenu({
   open,
@@ -455,7 +399,7 @@ function CommandMenu({
   const labels = { ...COMMAND_MENU_LABELS, ...labelsProp }
   const [ownQuery, setOwnQuery] = useState("")
   const query = queryProp ?? ownQuery
-  // A failed search's results belong to an earlier query, so they leave with the error.
+  // Discard earlier results when a new search fails.
   const found = error ? [] : results
   const visible = [...filterCommandGroups(groups, query), ...found].filter(
     group => group.items.length > 0,

@@ -21,8 +21,7 @@ const emptyStateVariants = variants({
         action: "mt-1",
       },
       inline: {
-        // No horizontal padding: an inline state always sits inside a panel, card or dialog
-        // that already pads its own content, and a second inset reads as an indent.
+        // The parent supplies horizontal padding.
         root: "py-5",
         title: "text-ink-muted text-sm",
         action: "mt-3",
@@ -35,7 +34,6 @@ const emptyStateVariants = variants({
   },
 
   compoundVariants: [
-    // The block at the scale of a short list: a 36px tile with an 18px glyph, a wider sentence.
     {
       variant: "block",
       size: "sm",
@@ -58,8 +56,7 @@ type EmptyStateProps = Omit<ComponentProps<"div">, "title"> &
   }
 
 /**
- * The one empty state. `block` fills a card or list with a centered icon, title and
- * description, `sm` for one inside a short list; `inline` is a single muted line inside a
+ * Shows what to do when a list or card is empty. Use `sm` for short lists or `inline` inside a
  * form section.
  */
 export function EmptyState({

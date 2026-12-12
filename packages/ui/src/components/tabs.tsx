@@ -7,21 +7,11 @@ import { interactiveVariants } from "../lib/interactive"
 import { type SegmentedStyle, segmentedVariants } from "../lib/segmented"
 import { cn, variants, type VariantProps } from "../lib/variants"
 
-/**
- * Tabs that switch a panel: each `TabsTrigger` shows its `TabsPanel`, and a screen reader
- * announces the pair. A row that picks a value and shows nothing of its own is a
- * `SegmentedControl`.
- */
+/** Switches between related panels. Match each `TabsTrigger` to a `TabsPanel` by `value`. */
 const Tabs = TabsPrimitive.Root
 
-/**
- * The content of one tab, rendered while its trigger is active and labelled by it. Give it the
- * `value` of its `TabsTrigger`.
- */
+/** Shows the active tab’s content and takes its accessible name from the trigger. */
 const TabsPanel = TabsPrimitive.Panel
-
-// The parts below merge `className` outside the variants call, unlike everywhere else: Base UI
-// types it as a function of the part's own state too, which `variants` cannot take.
 
 type TabsVariant = SegmentedStyle["variant"] | "underline"
 
@@ -35,19 +25,8 @@ const TabsVariantContext = createContext<TabsStyle>({
   size: "md",
 })
 
-/**
- * The view tabs above a table: a row of labels on a hairline, the chosen one in ink over a 2px
- * ink underline that slides to it. Each label may carry a `TabsCount`. The size does not apply:
- * every tab is 36px, so the row reads as part of the page rather than a control. A row wider
- * than its box scrolls sideways rather than wrapping.
- */
 const UNDERLINE_CLASSES = {
-  // A row wider than its box (a phone) scrolls sideways, with no bar under the hairline. The
-  // pixel above and below keeps the focus ring, drawn a pixel outside a tab, out of the clip.
-  // The hairline is an inset shadow, not a border: a border sits outside the scroll clip, so
-  // the underline could only stack above it. Inside the box, the underline covers it instead.
-  // A parent that draws its own line on the same row (a pinned `SectionHeader`) sets
-  // `--tabs-edge` to transparent, so two translucent lines never stack into a darker one.
+  // Leave room for the focus ring inside the horizontal scroll area.
   root: "relative flex items-center gap-5 overflow-x-auto py-px shadow-[inset_0_-1px_0_var(--tabs-edge,var(--color-edge))] [scrollbar-width:none]",
   indicator: [
     "absolute bottom-0 left-0 h-0.5 bg-ink",
@@ -61,10 +40,6 @@ const UNDERLINE_CLASSES = {
   ),
 }
 
-/**
- * Sliding highlight that tracks the active tab via Base UI's --active-tab-* CSS variables.
- * Rendered automatically by TabsList, so every tab group shares one pill.
- */
 function TabsIndicator({ className, ...props }: TabsPrimitive.Indicator.Props) {
   const { variant, size } = use(TabsVariantContext)
 
@@ -86,10 +61,11 @@ function TabsIndicator({ className, ...props }: TabsPrimitive.Indicator.Props) {
 
 type TabsListProps = TabsPrimitive.List.Props &
   Omit<VariantProps<typeof segmentedVariants>, "variant"> & {
-    /** `underline` for the view tabs above a table. */
+    /** Defaults to `segmented`. Use `underline` for views above a table. */
     variant?: TabsVariant
   }
 
+/** Groups the tab triggers and scrolls the active tab into view. */
 function TabsList({
   className,
   children,
@@ -120,7 +96,7 @@ function TabsList({
   )
 }
 
-// Memoised: a tab row re-renders with its card, and its triggers rarely change with it.
+/** Opens the panel with the same `value`. */
 const TabsTrigger = memo(function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
   const { variant, size } = use(TabsVariantContext)
 
@@ -157,8 +133,8 @@ const tabsCountVariants = variants({
 type TabsCountProps = ComponentProps<"span"> & VariantProps<typeof tabsCountVariants>
 
 /**
- * The row count after a view tab's label, formatted by the caller. `warning` or `danger` marks
- * a count that needs attention (Needs review 3, Reported 2).
+ * Shows a formatted count after a tab label. Use `warning` or `danger` for counts that need
+ * attention.
  */
 function TabsCount({ tone, className, ...props }: TabsCountProps) {
   return <span className={tabsCountVariants({ tone, className })} {...props} />

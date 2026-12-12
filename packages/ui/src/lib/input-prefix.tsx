@@ -29,10 +29,8 @@ interface InputPrefixFrameProps {
 }
 
 /**
- * Draws the prefix over the start of the input and sets `--input-prefix` on the input to the
- * prefix's width with its start padding, read after layout and kept current as the font or the
- * text changes. Until it is read (on the server, before hydration) an estimate from its length
- * stands in, close enough that the value does not jump far when the real width lands.
+ * Reserves the prefix width through `--input-prefix`. An estimate prevents a large shift before
+ * the first measurement.
  */
 export function InputPrefixFrame({ prefix, inset, className, children }: InputPrefixFrameProps) {
   const ref = useRef<HTMLSpanElement>(null)

@@ -13,18 +13,13 @@ import { showTooltip, Tooltip } from "./tooltip"
 
 type BaseUIEvent = SyntheticEvent & { preventBaseUIHandler?: () => void }
 
-/**
- * Stops the handler a Base UI trigger runs after this one. A menu or a select opens on
- * mousedown or an arrow key, not only on a click.
- */
+// Base UI can open a menu on mousedown or arrow keys before a click.
 function stopBaseUI(event: BaseUIEvent) {
   event.preventBaseUIHandler?.()
 }
 
 /**
- * What a control needs to carry its reason: the id for its `Tooltip`, its `aria-describedby`
- * with the reason added, the hidden element holding the reason, and a pointer-up handler that
- * opens the tooltip on a tap, for a control kept `disabled`, which never turns a tap into a click.
+ * Connects a control's tooltip and hidden reason while preserving existing `aria-describedby` IDs.
  */
 export function useDisabledReason(reason: string | undefined, describedBy?: string) {
   const id = useId()
@@ -47,19 +42,15 @@ export function useDisabledReason(reason: string | undefined, describedBy?: stri
 }
 
 interface DisabledReasonProps {
-  /** Why the control cannot run. Left empty, the control renders as it is. */
+  /** Omit to leave the control enabled. */
   reason?: string
   side?: ComponentProps<typeof Tooltip>["side"]
   children: ReactElement<{ "aria-describedby"?: string }>
 }
 
 /**
- * Keeps a control that cannot run in place and says why. The control takes `aria-disabled`
- * instead of `disabled`, so it still takes focus and the pointer: a screen reader reads the
- * reason through `aria-describedby`, a pointer or a keyboard focus gets it in a tooltip, and a
- * tap opens the tooltip too. A click, or the Enter or Space that becomes one, does nothing
- * while the reason stands, a link or a Base UI trigger included. A text field under a reason
- * also needs `readOnly`, which only its own component can set.
+ * Keeps a disabled control focusable and explains why on hover, focus or tap. Set `readOnly` on
+ * text fields to prevent edits.
  */
 export function DisabledReason({ reason, side = "top", children }: DisabledReasonProps) {
   const { triggerId, describedBy, reasonText } = useDisabledReason(

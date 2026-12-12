@@ -1,4 +1,5 @@
 import { expect } from "storybook/test"
+import { withStoryWidth } from "../../.storybook/decorators"
 import preview from "../../.storybook/preview"
 import { KeyIcon } from "../lib/icons"
 import { Button } from "./button"
@@ -8,14 +9,7 @@ const meta = preview.meta({
   component: Callout,
   subcomponents: { CalloutText },
   args: { children: <CalloutText>Reports update every hour.</CalloutText> },
-  // A callout fills its container, so each story gives it the width of a form column.
-  decorators: [
-    Story => (
-      <div className="w-96 max-w-[calc(100vw-2rem)]">
-        <Story />
-      </div>
-    ),
-  ],
+  decorators: [withStoryWidth("w-96")],
 })
 
 export const Default = meta.story({
@@ -39,12 +33,10 @@ export const Danger = meta.story({
   args: { tone: "danger", children: <CalloutText>This cannot be undone.</CalloutText> },
 })
 
-/** Any glyph in the tone icon's place. */
 export const CustomIcon = meta.story({
   args: { prefix: <KeyIcon />, children: <CalloutText>Keys are shown only once.</CalloutText> },
 })
 
-/** One trailing action, centred on the callout's height. */
 export const WithAction = meta.story({
   args: {
     tone: "warning",
@@ -57,7 +49,7 @@ export const WithAction = meta.story({
   },
 })
 
-/** A callout shown in answer to an action announces itself: `assertive` for a failure. */
+/** Use `assertive` for urgent failures that should interrupt speech. */
 export const LiveAssertive = meta.story({
   args: {
     tone: "danger",
@@ -69,7 +61,7 @@ export const LiveAssertive = meta.story({
   },
 })
 
-/** `polite` for a confirmation: announced once the reader’s current speech ends. */
+/** Use `polite` for confirmations that can wait for a pause in speech. */
 export const LivePolite = meta.story({
   args: {
     tone: "success",

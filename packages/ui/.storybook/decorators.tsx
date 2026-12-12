@@ -14,17 +14,21 @@ import { TooltipProvider } from "../src/components/tooltip"
 type DecoratorArgs = Parameters<Decorator>
 type RenderStory = () => ReactNode
 
-/** Renders the story, read on every render so a changed arg reaches the route. */
+export function withStoryWidth(width: string): Decorator {
+  return Story => (
+    <div className={`max-w-story ${width}`}>
+      <Story />
+    </div>
+  )
+}
+
+// Read the current args inside the route on every render.
 const StoryContext = createContext<RenderStory>(() => null)
 
 function StoryRoute() {
   return use(StoryContext)()
 }
 
-/**
- * Renders the story at every path of a TanStack Router held in memory, starting at `path`. A
- * link the story follows changes the router's location, not the Storybook frame's.
- */
 function createStoryRouter(path: string) {
   return createRouter({
     routeTree: createRootRoute({ component: StoryRoute, notFoundComponent: StoryRoute }),
@@ -44,24 +48,15 @@ function StoryRouter({ story, path }: { story: RenderStory; path: string }) {
 
 interface RouterParameters {
   router?: {
-    /** The URL the router starts at, with its search params: "/sites?page=2". */
     path?: string
   }
 }
 
-/** Resolves on the next frame. */
 function nextFrame() {
   return new Promise(resolve => requestAnimationFrame(resolve))
 }
 
-/**
- * Waits, after a story's `play`, for every popup it closed to leave the page. Base UI marks a
- * part that is still fading out with `data-ending-style` and removes it only once its exit
- * animation ends, a few frames after the close. The accessibility check would otherwise read it
- * half gone: a list that has lost the field that names it, a dialog mid-exit. The preview lists
- * this before the accessibility addon, so it runs first. A popup still leaving after a second
- * is left to the check.
- */
+// Run before accessibility checks so Base UI can unmount closing popups and their labels.
 export function settleAnimations() {
   return definePreviewAddon({
     async afterEach() {
@@ -75,32 +70,23 @@ export function settleAnimations() {
   })
 }
 
-/** Types the `router` parameter on every story. The preview lists it with its addons. */
 export function routerParameters() {
   return definePreviewAddon<{ parameters: RouterParameters }>({})
 }
 
-/**
- * For a component that needs TanStack Router: a router link, or state kept in the URL's search
- * params. A story sets the starting URL with `parameters: { router: { path: "/sites?page=2" } }`.
- */
+/** Set router.path to start at a specific URL, including search params. */
 export function withRouter(Story: DecoratorArgs[0], { parameters }: DecoratorArgs[1]) {
   const { router }: RouterParameters = parameters
   return <StoryRouter story={Story} path={router?.path ?? "/"} />
 }
 
-/** Highseat's root provider: a short wait, and a second in which the next tooltip opens at once. */
 const TOOLTIP_PROVIDER_PROPS = {
   delay: 250,
   closeDelay: 0,
   timeout: 1000,
 } satisfies ComponentProps<typeof TooltipProvider>
 
-/**
- * The one tooltip provider a product mounts at its root, which holds the popup every `Tooltip`
- * and disabled reason opens. A docs page renders many stories in one document and its container
- * holds the provider there, since the popup's handle takes a single root per document.
- */
+// Docs mount one provider per page because the popup handle needs a single root.
 export function withTooltips(Story: DecoratorArgs[0], { viewMode }: DecoratorArgs[1]) {
   if (viewMode === "docs") return <Story />
 
@@ -111,7 +97,6 @@ export function withTooltips(Story: DecoratorArgs[0], { viewMode }: DecoratorArg
   )
 }
 
-/** The docs page's container, holding the docs page's one tooltip provider. */
 export function TooltipDocsContainer({ children, ...props }: ComponentProps<typeof DocsContainer>) {
   return (
     <DocsContainer {...props}>
@@ -120,12 +105,7 @@ export function TooltipDocsContainer({ children, ...props }: ComponentProps<type
   )
 }
 
-/**
- * The value a story holds for a controlled field: it follows each change the field reports, and
- * starts again from the `value` arg whenever the Controls panel changes it. Storybook's
- * `useArgs` writes back to the args, but its update never re-renders the story under the
- * story tests, so a field driven by it ignores typing there.
- */
+// Under the test runner useArgs does not rerender on input. Reset local state when Controls change.
 export function useStoryValue<Value>(value: Value) {
   const [current, setCurrent] = useState(value)
   const [seen, setSeen] = useState(value)

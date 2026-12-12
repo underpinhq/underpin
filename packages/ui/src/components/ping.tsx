@@ -11,8 +11,6 @@ const pingVariants = variants({
       warning: "text-warning",
       danger: "text-danger",
       neutral: "text-ink-muted",
-      // The product's accent, for a state the brand owns rather than a status (a feature
-      // turned on, the current plan).
       brand: "text-brand",
     } satisfies Record<Tone | "brand", string>,
     size: {
@@ -20,9 +18,7 @@ const pingVariants = variants({
       md: "size-2",
       lg: "size-2.5",
     },
-    /**
-     * An outline in the surface colour, for a dot laid over an image or another element.
-     */
+    /** Adds a surface-coloured outline for use over images. */
     outline: {
       true: "outline-2 outline-surface",
     },
@@ -36,22 +32,14 @@ const pingVariants = variants({
 
 type PingProps = ComponentProps<"span"> &
   VariantProps<typeof pingVariants> & {
-    /**
-     * Glow: a soft, slow pulse around the dot, for a status that is live right now. It
-     * overflows the box by half the dot size, so layout stays the size of the dot itself.
-     */
+    /** Pulses beyond the dot's bounds without changing its layout size. */
     animate?: boolean
 
-    /**
-     * Names the dot for a screen reader, for a dot whose status no text beside it states.
-     * Without it the dot is hidden from assistive tech, since its colour alone says nothing.
-     */
+    /** Give a standalone dot an accessible name. Omit when nearby text describes the status. */
     label?: string
   }
 
-/**
- * A status dot: solid fill, optionally glowing, optionally outlined against what it sits on.
- */
+/** Marks a status with a coloured dot. Use `animate` for live activity. */
 export function Ping({
   className,
   tone,

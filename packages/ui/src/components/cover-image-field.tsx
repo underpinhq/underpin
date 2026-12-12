@@ -6,43 +6,34 @@ import { cn } from "../lib/variants"
 import { Button } from "./button"
 import { MediaAddTile } from "./media-tile"
 
-/** The social card's shape, 1200 × 630, held at any width. */
 const COVER_RATIO_CLASSES = "aspect-[1.91/1]"
 
-/** The empty target while a first file uploads: solid and still, with its plus hidden. */
 const ADD_TARGET_UPLOADING_CLASSES =
   "cursor-progress border-solid border-edge-subtle bg-fill hover:bg-fill [&>svg]:hidden"
 
 type CoverImageFieldProps = Omit<ComponentProps<"div">, "onBlur"> & {
-  /** The cover's URL, or its local preview while it uploads. Without it the field is empty. */
+  /** Image URL or local preview during upload. */
   src?: string | null
 
-  /** The image's text alternative. */
   alt?: string
 
-  /**
-   * The file is on its way: the preview is veiled, or the empty target reads `uploadingLabel`.
-   * Every control stays in place, disabled, so focus never drops out of the field.
-   */
+  /** Disables controls without moving focus while the file uploads. */
   uploading?: boolean
 
-  /** Files are held over the empty field: it turns to the brand tint. */
+  /** Highlights the empty field during a drag. */
   dragOver?: boolean
 
-  /** A click on the empty field: open the app's file picker. */
+  /** Open the file picker for an empty field. */
   onAdd?: () => void
 
-  /** Replace, on a filled field: open the file picker again. */
   onReplace?: () => void
 
-  /** Remove, on a filled field. Focus moves to the empty target that takes the image's place. */
+  /** Focus returns to the empty field after removal. */
   onRemove?: () => void
 
-  /** Disables every control in the field. */
   disabled?: boolean
 
-  // What a `Field` hands its control, put on the field's first control (the empty target, or
-  // Replace), so the label focuses it and the description and error are read with it.
+  // `Field` targets the first available control, either Add or Replace.
   "aria-describedby"?: string
   "aria-invalid"?: boolean
   "aria-required"?: boolean
@@ -56,11 +47,7 @@ type CoverImageFieldProps = Omit<ComponentProps<"div">, "onBlur"> & {
 }
 
 /**
- * A single image field for a post or page cover, at the 1.91:1 social card ratio across the width
- * it is given. Empty, it is a dashed target that a click or a drop fills; filled, it shows the
- * image with Replace and Remove; uploading, it veils the local preview. Put it in a `Field`, which
- * draws the label, the hint and the error. Picking, dropping and uploading stay with the app: pass
- * `onDragOver` and `onDrop` to the field itself.
+ * Previews a cover image at a 1.91:1 ratio. Handle file selection, drops and uploads in your app.
  */
 export function CoverImageField({
   src,
@@ -84,11 +71,9 @@ export function CoverImageField({
   className,
   ...props
 }: CoverImageFieldProps) {
-  // Set by Remove, read once by the empty target as it mounts in the image's place.
   const isRefocusing = useRef(false)
 
-  // Each control is named by its own words rather than the field's label, so what a screen reader
-  // says matches what the button shows. The label still focuses the first one.
+  // Use each button’s visible text for its accessible name.
   const control = {
     id,
     disabled,
@@ -113,8 +98,7 @@ export function CoverImageField({
 
   return (
     <div className={cn("relative w-full", className)} {...props}>
-      {/* Mounted for the field's whole life with only its text changing, so the upload is
-          announced as it starts. */}
+      {/* Keep the live region mounted so screen readers announce the start of an upload. */}
       <output className="sr-only">{uploading ? uploadingLabel : ""}</output>
 
       {src ? (

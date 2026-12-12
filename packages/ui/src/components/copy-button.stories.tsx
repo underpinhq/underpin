@@ -3,10 +3,7 @@ import { expectTooltip } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { CopyButton } from "./copy-button"
 
-/**
- * The clipboard's `writeText`, replaced before each story, so a copy never depends on the test
- * browser's permissions, and the failed state can be shown on purpose.
- */
+// Stub clipboard writes so the story runs without clipboard permission.
 let writeText: MockInstance<Clipboard["writeText"]>
 
 const meta = preview.meta({
@@ -18,7 +15,6 @@ const meta = preview.meta({
   },
 })
 
-/** Icon-only, with a tooltip. */
 export const Default = meta.story({
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Copy to clipboard" }))
@@ -37,7 +33,6 @@ export const WithLabel = meta.story({
   },
 })
 
-/** The browser refused the copy. */
 export const Failed = meta.story({
   args: { label: "Copy key" },
   beforeEach() {

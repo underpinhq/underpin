@@ -6,30 +6,17 @@ import { AREA_FADE } from "../lib/time-series"
 import { cn } from "../lib/variants"
 
 export type SparklineProps = Omit<ComponentProps<"div">, "children"> & {
-  /** One figure per step along the line, in order. */
   data: number[]
-  /**
-   * Series colour; one of the `--color-chart-*` tokens.
-   */
+  /** Defaults to the first chart colour. */
   color?: string
-  /**
-   * Line weight in px.
-   */
   strokeWidth?: number
-  /**
-   * Whether the line wipes in when the element enters the page. Off by default: a line on a
-   * page people return to all day would redraw on every visit.
-   */
+  /** Animate the line on entry. Off by default. */
   animated?: boolean
 }
 
-/**
- * The drawing box. The SVG stretches it to whatever size its class gives, and the stroke keeps
- * its width through `vectorEffect`, so the box's proportions never show.
- */
 const WIDTH = 100
 const HEIGHT = 32
-/** Half a stroke at the box's top and bottom, so a line at either end is not cut in half. */
+// Leave room for the stroke at the extremes.
 const INSET = 1
 
 interface Plotted {
@@ -48,10 +35,8 @@ const LINE = line<Plotted>()
   .curve(curveMonotoneX)
 
 /**
- * A trend at a glance: the smooth gradient area of `TimeSeriesChart` with no axes, grid,
- * tooltip or hover, filling whatever box it is given. Plain SVG rather than a chart, so the
- * pages that list sites never load the chart runtime for it. Purely a picture, so it takes no
- * pointer events and whatever sits under it stays clickable.
+ * Shows a trend without axes or tooltips. Include the figures alongside the chart for screen
+ * readers.
  */
 export function Sparkline({
   data,
@@ -72,12 +57,7 @@ export function Sparkline({
   }))
 
   return (
-    <div
-      // Decorative: the figures it sketches are printed beside it.
-      aria-hidden
-      className={cn("pointer-events-none h-16 w-full", className)}
-      {...props}
-    >
+    <div aria-hidden className={cn("pointer-events-none h-16 w-full", className)} {...props}>
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         preserveAspectRatio="none"

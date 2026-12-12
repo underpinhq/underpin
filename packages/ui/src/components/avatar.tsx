@@ -13,15 +13,9 @@ import {
 import { labelImage } from "../lib/aria"
 import { variants, type VariantProps } from "../lib/variants"
 
-/**
- * How long the initials wait for an image before they show, so a photo that loads quickly never
- * flashes the initials first. An avatar with no image shows them at once.
- */
+// Delay initials to avoid a flash when the photo loads quickly.
 const FALLBACK_DELAY = 600
 
-/**
- * The corner radius of a square avatar at each size.
- */
 const AVATAR_RADIUS = {
   xs: "[--avatar-radius:var(--radius-xs)]",
   sm: "[--avatar-radius:var(--radius-sm)]",
@@ -32,12 +26,10 @@ const AVATAR_RADIUS = {
   "3xl": "[--avatar-radius:var(--radius-xl)]",
 }
 
-/** A hairline edge inside the box: an outline draws over the artwork instead of shrinking it. */
+// An outline keeps the artwork at full size.
 const edgeClasses = "outline outline-edge-subtle -outline-offset-1"
 
-// From `lg` up, each size sets the padding of an inset avatar (`--avatar-inset`). An inset image
-// takes the frame's radius minus that padding, so its corners stay concentric with the frame's. The
-// fallback is absolutely placed, so its fill covers the whole frame, padding included.
+// The image radius shrinks by the inset to follow the frame.
 const avatar = variants({
   slots: {
     root: "relative flex shrink-0 select-none overflow-clip",
@@ -69,24 +61,17 @@ const avatar = variants({
       },
     },
 
-    /** A person is a circle. A site, workspace, tool or brand is a rounded square. */
     shape: {
       circle: { root: "rounded-full", image: "rounded-full" },
       square: { root: "rounded-(--avatar-radius)" },
     },
 
-    /**
-     * Keeps the edge of a white logo visible on a white page. On by default for squares only: a
-     * photo needs no edge, and circular initials sit on a fill that already shows the shape.
-     */
+    /** Defaults to `true` for square logos so white edges stay visible. */
     outline: {
       true: { root: edgeClasses },
     },
 
-    /**
-     * Padding around the image, for a favicon or logo drawn on transparency that would otherwise
-     * touch the edge. Sizes below `lg` have no room for it and draw the image edge to edge.
-     */
+    /** Adds padding around the image at `lg` and above. */
     inset: {
       true: {
         root: "p-(--avatar-inset,0px)",
@@ -102,7 +87,7 @@ type AvatarVariants = VariantProps<typeof avatar>
 type AvatarSize = NonNullable<AvatarVariants["size"]>
 type AvatarShape = NonNullable<AvatarVariants["shape"]>
 
-/** The sizes that show one initial: below 24px, two letters would touch the edge. */
+// Below 24px, only one initial fits.
 const ONE_INITIAL: AvatarSize[] = ["xs", "sm"]
 
 interface AvatarGroupContextValue {
@@ -115,43 +100,26 @@ type AvatarProps = Omit<AvatarPrimitive.Root.Props, "className" | "children"> &
   Omit<AvatarVariants, "size" | "shape"> & {
     className?: string
 
-    /**
-     * The image's URL. When absent, only the fallback renders.
-     */
+    /** Omit to show the fallback immediately. */
     src?: string | null
 
-    /**
-     * The person's or the thing's display name. Its initials are the default fallback.
-     */
+    /** Supplies the initials for the fallback. */
     name: string
 
-    /**
-     * 16px (`xs`) to 48px (`3xl`). Inside an `AvatarGroup` it defaults to the group's size,
-     * otherwise to `md` (24px).
-     */
+    /** Defaults to the group size or `md` (24px). */
     size?: AvatarSize
 
-    /**
-     * `circle` for a person, `square` for a site, workspace, tool or brand. Inside an `AvatarGroup` it is always `circle`.
-     */
+    /** Use `circle` for people and `square` for logos. Groups always use circles. */
     shape?: AvatarShape
 
-    /**
-     * Replaces the initials derived from `name`.
-     */
+    /** Replaces the initials derived from `name`. */
     fallback?: ReactNode
 
-    /**
-     * Names the avatar for a screen reader, for one with no visible name beside it. Without it
-     * the avatar is hidden from assistive tech, since the initials would only repeat the name.
-     */
+    /** Provide a label if no name appears beside the avatar. Otherwise screen readers skip it. */
     label?: string
   }
 
-/**
- * A person's photo or a thing's logo, with initials while it loads or when there is none. One
- * size scale for both, from 16px (`xs`) to 48px (`3xl`).
- */
+/** Shows a photo or logo with initials as a fallback. */
 function Avatar({
   src,
   name,
@@ -194,10 +162,7 @@ function Avatar({
   )
 }
 
-// Each avatar but the last has a notch cut where the next one overlaps it (the rules in
-// `styles.css`), so the gap reads on any background with no ring in the surface colour. The item's
-// padding (`--avatar-gap`) is the width of that gap. Each overlaps the one before it by about 30% of
-// its width. Later avatars sit on top, so the row reads in reading order.
+// The overlap mask in `styles.css` cuts a notch for the next avatar.
 const avatarGroup = variants({
   slots: {
     root: "isolate flex items-center",
@@ -243,33 +208,22 @@ const avatarGroup = variants({
 })
 
 type AvatarGroupProps = Omit<ComponentProps<"div">, "children"> & {
-  /** The avatars, in order. Only the first `max` are drawn. */
   children: ReactNode
 
-  /** The size of every avatar in the group. Defaults to `md` (24px). */
+  /** Defaults to `md` (24px). */
   size?: AvatarSize
 
-  /** How many avatars to draw before the rest collapse into the count. Defaults to 4. */
+  /** Shows up to four avatars by default, then a count of the rest. */
   max?: number
 
-  /**
-   * How many there are in all, when `children` holds only the first few of a longer list. The
-   * count reads the difference: 16 in all with 4 drawn is "+12".
-   */
+  /** Supply the full count when `children` contains only part of the list. */
   total?: number
 
-  /**
-   * Names the whole row for a screen reader ("Used by 16 tools"). Without it the row is hidden
-   * from assistive tech, as a summary of names the page already lists.
-   */
+  /** Screen readers skip the group unless you provide a label. */
   label?: string
 }
 
-/**
- * A row of overlapping avatars, then "+N" for the rest: the people on a team, the tools in a
- * category. Each avatar takes the group's size unless it sets its own, and is always a circle:
- * a favicon shows in a circle too.
- */
+/** Overlaps avatars and shows a count for anyone who does not fit. */
 function AvatarGroup({
   children,
   size = "md",

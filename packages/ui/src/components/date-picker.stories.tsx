@@ -8,28 +8,22 @@ import { DatePickerTrigger } from "./date-picker-trigger"
 
 const dayFormat = dateFormat("en-US", { dateStyle: "medium", timeZone: "UTC" })
 
-/** Names a "YYYY-MM-DD" day in US English, as an app's own formatter would. */
 function formatDay(day: string) {
   return dayFormat.format(new Date(`${day}T00:00:00Z`))
 }
 
-/**
- * The preview fixes the clock at noon UTC on 3 March 2026, so the calendar opens on March. The
- * calendar renders in a portal: query it through `screen`.
- */
+// The preview clock puts the calendar in March 2026.
 const meta = preview.meta({
   component: DatePicker,
   subcomponents: { DatePickerTrigger },
   args: { value: "", onChange: fn(), formatDay, "aria-label": "Launch date" },
   decorators: [
-    // A field fills its container, so each story gives it the width of a form column.
     Story => (
       <div className="w-56">
         <Story />
       </div>
     ),
   ],
-  // The picker is controlled, so the story holds its value and still reports each change.
   render: function Render(args) {
     const [value, setValue] = useStoryValue(args.value)
 
@@ -46,7 +40,7 @@ const meta = preview.meta({
   },
 })
 
-/** Waits for the calendar to finish its entry animation, which starts transparent. */
+// The calendar starts transparent, so wait for the entrance animation.
 async function expectCalendar() {
   const grid = await screen.findByRole("grid")
   await waitFor(() => expect(grid).toBeVisible())
@@ -66,7 +60,6 @@ export const Default = meta.story({
 
 export const Filled = meta.story({ args: { value: "2026-03-20" } })
 
-/** Days before `min` and after `max` cannot be picked. */
 export const Bounded = meta.story({
   args: { value: "2026-03-10", min: "2026-03-03", max: "2026-03-31" },
   play: async ({ canvas, userEvent }) => {
@@ -76,7 +69,6 @@ export const Bounded = meta.story({
   },
 })
 
-/** An optional date offers Clear under the calendar. */
 export const Clearable = meta.story({
   args: { value: "2026-03-20", clearable: true },
   play: async ({ args, canvas, userEvent }) => {
@@ -96,7 +88,7 @@ export const Disabled = meta.story({
   },
 })
 
-/** Stays focusable, says why in a tooltip, and never opens. */
+/** The trigger stays focusable so users can discover why the picker is unavailable. */
 export const DisabledReason = meta.story({
   args: { value: "2026-03-20", disabledReason: "The launch date is locked once a site is live." },
   play: async ({ canvas, userEvent }) => {
@@ -106,7 +98,7 @@ export const DisabledReason = meta.story({
   },
 })
 
-/** The trigger alone, as a form shows it while the picker itself still loads. */
+/** Render the trigger while the calendar loads. */
 export const Trigger = meta.story({
   args: { value: "2026-03-20" },
   render: args => (

@@ -5,7 +5,6 @@ import { DetailLayout } from "./detail-layout"
 import { CopyFact, FactList, FactsCard } from "./facts-card"
 import { RelativeTime } from "./relative-time"
 
-/** A stand-in for a main column card, its height set so the layout's columns read. */
 function Panel({ title, className }: { title: string; className?: string }) {
   return (
     <Card className={className}>
@@ -17,7 +16,6 @@ function Panel({ title, className }: { title: string; className?: string }) {
   )
 }
 
-/** A record's detail page below its header, so each story fills the frame. */
 const meta = preview.meta({
   component: DetailLayout,
   args: {
@@ -72,12 +70,11 @@ const meta = preview.meta({
 
 export const Default = meta.story()
 
-/** With no side column, the main column takes the whole width. */
 export const MainOnly = meta.story({
   args: { status: undefined, aside: undefined, asideFooter: undefined },
 })
 
-/** The side column stays in view while the page scrolls, as long as it fits the window. */
+/** The sidebar stays in view only when it fits the viewport. */
 export const Sticky = meta.story({
   args: {
     sticky: true,
@@ -90,7 +87,7 @@ export const Sticky = meta.story({
   },
 })
 
-/** Under `lg` the columns stack, with `status` first and the rest of the side column last. */
+/** Below `lg`, status moves above the main content and remaining details follow it. */
 export const Phone = meta.story({
   globals: { viewport: { value: "mobile1", isRotated: false } },
 })

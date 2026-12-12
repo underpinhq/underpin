@@ -15,7 +15,6 @@ const THEMES = [
   { value: "system", label: "System", icon: <ComputerIcon /> },
 ]
 
-/** The billing intervals as options, with `disabled` set on the one named. */
 function renderIntervals(disabled?: string) {
   return INTERVALS.map(({ value, label }) => (
     <SegmentedControlItem key={value} value={value} disabled={value === disabled}>
@@ -40,7 +39,7 @@ export const Default = meta.story({
   },
 })
 
-/** No track and no edge, for a view switcher inside a card. */
+/** Use `plain` for a view switcher inside a card. */
 export const Plain = meta.story({ args: { variant: "plain" } })
 
 export const Sizes = meta.story({
@@ -55,7 +54,7 @@ export const Sizes = meta.story({
   ),
 })
 
-/** Options named by `aria-label` alone are drawn as squares. */
+/** Give each icon-only option an `aria-label`. */
 export const IconOnly = meta.story({
   args: { defaultValue: "system", "aria-label": "Theme" },
   render: args => (

@@ -41,13 +41,8 @@ import UnfoldMoreIcon from "@hugeicons/core-free-icons/UnfoldMoreIcon"
 import type { ComponentProps } from "react"
 import { icon } from "./icon"
 
-// The glyphs the package's own components render, published as `@underpin/ui/icons` so an app
-// draws the same concept with the same glyph and name. A glyph joins this set when a component
-// here needs it, or when three products draw it for the same concept; any other glyph stays in
-// the app's own icon module.
-//
-// Each glyph comes from its own module: the package root re-exports every Hugeicons glyph, which a
-// dev server cannot tree-shake.
+// Share glyphs used by library components or by three products for the same concept. Import
+// individual modules so development builds skip the full set.
 
 export const AlertIcon = icon(Alert02Icon, "AlertIcon")
 export const AlertCircleIcon = icon(AlertCircleDef, "AlertCircleIcon")
@@ -92,15 +87,10 @@ export const SettingsIcon = icon(Settings02Icon, "SettingsIcon")
 export const SunIcon = icon(Sun03Icon, "SunIcon")
 
 interface SidebarIconProps extends ComponentProps<"svg"> {
-  /** Fills the panel's left pane, for the toggle of a drawer that is open. */
   open?: boolean
 }
 
-/**
- * The phone shell's drawer toggle: an outlined panel whose left pane is filled in both states,
- * wide while the drawer is open and narrowed to a bar while it is closed. Hand drawn, since
- * Hugeicons' free set has no panel glyph in this style.
- */
+/** Shows the phone drawer’s state by widening the panel when open. */
 export function SidebarIcon({ open, ...props }: SidebarIconProps) {
   return (
     <svg
@@ -116,8 +106,6 @@ export function SidebarIcon({ open, ...props }: SidebarIconProps) {
       {...props}
     >
       <rect x="3" y="4" width="18" height="16" rx="4.5" />
-      {/* The pane keeps its left edge, its height and its fill in both states, so opening the
-          drawer only widens it. `rx` clamps itself to half the width at the narrow end. */}
       <rect
         x="6.25"
         y="7.5"

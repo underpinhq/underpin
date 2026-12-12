@@ -1,22 +1,15 @@
 import { fn } from "storybook/test"
+import { withStoryWidth } from "../../.storybook/decorators"
 import { NORTHWIND } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { DangerRow } from "./danger-row"
 import { DangerZoneCard } from "./danger-zone-card"
 
-/** The card holds one `DangerRow` per action, each confirming through its own handler. */
 const meta = preview.type<{ args: { onReset: () => void; onDelete: () => void } }>().meta({
   component: DangerZoneCard,
-  // The rows are built in `render`, around the handlers.
   args: { children: undefined, onReset: fn(), onDelete: fn() },
   parameters: { controls: { exclude: ["children"] } },
-  decorators: [
-    Story => (
-      <div className="w-160 max-w-[calc(100vw-2rem)]">
-        <Story />
-      </div>
-    ),
-  ],
+  decorators: [withStoryWidth("w-160")],
   render: ({ onReset, onDelete, ...args }) => (
     <DangerZoneCard {...args}>
       <DangerRow

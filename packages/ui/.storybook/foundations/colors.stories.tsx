@@ -10,13 +10,12 @@ const meta = preview.meta({
     docs: {
       description: {
         component:
-          "Every colour token from `src/tokens.json`, in light and dark side by side. A component uses the token that names its job. The button beside a name copies its CSS variable. The swatches follow the Theme panel. The printed values and the descriptions, which come from the stylesheet's comments, describe the default theme.",
+          "Choose a token by its role. Swatches follow the Theme panel, while printed values describe the default theme. Use the copy button for the CSS variable.",
       },
     },
   },
 })
 
-/** Each swatch is painted with the live CSS variable, so a token that does not resolve fails. */
 async function expectSwatchesPainted(root: HTMLElement, names: string[]) {
   // An element with no background, read the way the browser reports transparent.
   const probe = document.createElement("div")
@@ -33,7 +32,6 @@ async function expectSwatchesPainted(root: HTMLElement, names: string[]) {
   }
 }
 
-/** The surfaces, ink, fills, edges and the rest, each group under the comment that explains it. */
 export const Semantic = meta.story({
   render: () => <SemanticColors />,
   play: async ({ canvasElement }) => {
@@ -42,7 +40,7 @@ export const Semantic = meta.story({
   },
 })
 
-/** Brand and the states. Each has a solid, `-ink` for text, `-subtle` for a tint, `-edge` around the tint and `-on` for text on the solid. */
+/** Use `-ink` for text, `-subtle` for a tint, `-edge` around the tint and `-on` for text on a solid. */
 export const Roles = meta.story({
   render: () => <RoleColors />,
   play: async ({ canvasElement }) => {
@@ -51,7 +49,7 @@ export const Roles = meta.story({
   },
 })
 
-/** The primitives under every neutral token. A component never uses a step directly. */
+/** Use semantic tokens in components. The gray ramp defines their underlying colours. */
 export const Gray = meta.story({
   name: "Gray ramp",
   render: () => <GrayRamp />,
@@ -65,10 +63,7 @@ export const Gray = meta.story({
 
 const SUCCESS = TOKENS.colors.find(token => token.name === "color/success")
 
-/**
- * The Theme panel's choices as a story sets them: a blue gray at three times the chroma, and the
- * success green as the brand. Left off the docs page, whose stories share one `<html>`.
- */
+// Theme overrides affect the whole document, so keep this example off the shared docs page.
 export const CustomTheme = meta.story({
   name: "Custom theme",
   tags: ["!autodocs"],
@@ -91,10 +86,6 @@ export const CustomTheme = meta.story({
   },
 })
 
-/**
- * Not a page: proves the three stories above show every colour token in `tokens.json` once, and
- * that each role holds its solid and every variant. Hidden from the sidebar and the docs page.
- */
 export const Coverage = meta.story({
   tags: ["!autodocs", "!dev"],
   render: () => <p className="text-copy text-ink-muted">Every colour token sits on one page.</p>,

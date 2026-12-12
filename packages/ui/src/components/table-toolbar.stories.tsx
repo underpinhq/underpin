@@ -23,7 +23,6 @@ const REGIONS: TableFacetOption[] = [
   { value: "us", label: "United States" },
 ]
 
-/** A facet filter that holds its own chosen values, as a table's state would. */
 function Facet({
   initial = [],
   ...props
@@ -46,7 +45,6 @@ function Search() {
   )
 }
 
-/** The row above a table, so each story gives it a table's width. */
 const meta = preview.meta({
   component: TableToolbar,
   subcomponents: { TableFacetFilter, TableFilterChip },
@@ -81,7 +79,6 @@ export const Default = meta.story({
   },
 })
 
-/** A filter with a value is a raised surface with the value, or a count of values, in a pill. */
 export const ActiveFilters = meta.story({
   args: {
     activeFilters: 2,
@@ -94,7 +91,7 @@ export const ActiveFilters = meta.story({
   },
 })
 
-/** A filter with a relation: field, relation and value each open a menu. */
+/** The field, relation and value each open a separate menu. */
 export const FilterChips = meta.story({
   args: {
     children: (
@@ -119,17 +116,16 @@ export const FilterChips = meta.story({
   },
 })
 
-/** The search alone, with the pickers at the end. */
 export const SearchOnly = meta.story({ args: { children: undefined } })
 
-/** On a phone the search fills its own row and the filters fold into one Filters button. */
+/** On phones, filters collapse into one button below the search field. */
 export const Phone = ActiveFilters.extend({
   globals: { viewport: { value: "mobile1", isRotated: false } },
 })
 
 const host = "staging.northwind-international.example.org"
 
-/** A long domain gives up room before the field, relation and remove button do. */
+/** Long values truncate before the field name or controls. */
 export const LongFilter = meta.story({
   render: () => (
     <div className="w-72 max-w-full">
@@ -161,7 +157,7 @@ export const LongFilter = meta.story({
   },
 })
 
-/** The full value of a read-only filter is available on focus and tap. */
+/** Focus or tap the filter to read its full value. */
 export const ReadOnlyValue = meta.story({
   render: () => (
     <div className="w-60 max-w-full">

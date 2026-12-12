@@ -7,15 +7,13 @@ const meta = preview.meta({
     layout: "padded",
     docs: {
       description: {
-        component:
-          "The spacing steps and the corner radii, from `src/tokens.json`. A part inset into its parent takes the next radius down, so the corners nest.",
+        component: "For nested corners, use the next smaller radius on the inner element.",
       },
     },
   },
 })
 
-/** The steps the library draws with, and `control`, the height of a medium control. */
+/** The `control` step matches the height of a medium control. */
 export const Spacing = meta.story({ render: () => <SpacingBlock /> })
 
-/** Each radius on a box, with its value in pixels. */
 export const Radius = meta.story({ render: () => <RadiusBlock /> })

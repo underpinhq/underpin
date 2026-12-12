@@ -24,10 +24,6 @@ import {
   MenuTrigger,
 } from "./menu"
 
-/**
- * Each story opens its menu with the page, so it shows without a click. The popup renders in a
- * portal: query it through `screen`.
- */
 const meta = preview.meta({
   component: Menu,
   subcomponents: {
@@ -49,7 +45,7 @@ const meta = preview.meta({
   },
   args: { defaultOpen: true, onOpenChange: fn() },
   parameters: {
-    // An open menu covers the docs page, so each story renders in its own frame there.
+    // Isolate open menus so they cannot cover other stories.
     docs: { story: { inline: false, iframeHeight: "360px" } },
   },
 })
@@ -78,7 +74,6 @@ function SiteMenu(args: ComponentProps<typeof Menu>) {
   )
 }
 
-/** A disabled row keeps its reason, and a danger row its tone. */
 export const Default = meta.story({
   render: args => <SiteMenu {...args} />,
   play: async () => {
@@ -89,10 +84,7 @@ export const Default = meta.story({
   },
 })
 
-/**
- * Checkbox and radio rows, in groups under their labels. The key printed beside a row picks it,
- * as a click would, and a checkbox row leaves the menu open.
- */
+/** Press the key beside an option to select it. Checkbox rows keep the menu open. */
 export const Choices = meta.story({
   render: function Render(args) {
     const [columns, setColumns] = useState({ visitors: true, bounce: false })
@@ -134,7 +126,7 @@ export const Choices = meta.story({
   },
   play: async ({ userEvent }) => {
     const menu = await expectOpen("menu", "View options")
-    // Focused directly: a docs page's frame for the story does not have focus to give the menu.
+    // Focus the item explicitly because the docs frame may lack keyboard focus.
     menu.focus()
     await userEvent.keyboard("b")
     await expect(screen.getByRole("menuitemcheckbox", { name: /Bounce rate/ })).toHaveAttribute(
@@ -145,7 +137,6 @@ export const Choices = meta.story({
   },
 })
 
-/** A segmented row of short choices under range presets, and a header with its own action. */
 export const Segmented = meta.story({
   render: function Render(args) {
     const [bucket, setBucket] = useState("day")
@@ -184,12 +175,10 @@ export const Segmented = meta.story({
   },
 })
 
-/** `ActionsMenu` keeps its own open state, so its stories click the trigger to open it. */
 const actionsMenu = meta.type<{
   args: Pick<ComponentProps<typeof ActionsMenu>, "label" | "placement">
 }>()
 
-/** The "…" menu of a list row: a quiet ghost trigger. */
 export const Actions = actionsMenu.story({
   args: { label: `Actions for ${NORTHWIND.domain}` },
   parameters: { controls: { include: ["label", "placement"] } },
@@ -210,7 +199,7 @@ export const Actions = actionsMenu.story({
   },
 })
 
-/** In a page header, after the page's primary action: a secondary button as tall as it. */
+/** Use the secondary trigger beside a page’s primary action. */
 export const PageActions = Actions.extend({
   args: { label: "More actions", placement: "page" },
 })

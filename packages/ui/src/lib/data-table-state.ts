@@ -15,40 +15,22 @@ import type { DataTableSort, DataTableState } from "./data-table-types"
 
 export type { DataTableSort, DataTableState } from "./data-table-types"
 
-/**
- * The model behind `DataTable`: its react-table features, the meta a column carries, and the
- * state the app owns. The package never reads the URL: an app keeps `DataTableState` in its
- * router's search params (TanStack Router, nuqs) and hands it back on every change.
- */
-
-/** What a column tells the table about its own head and cells. */
 export interface DataTableColumnMeta {
-  /** Figures read from the end. */
   align?: "start" | "end"
-  /** The column's grid track: `minmax(0,1fr)` (the default) for the name, `6rem` for a figure. */
+  /** Defaults to `minmax(0,1fr)`. Use a fixed width for numeric columns. */
   width?: string
-  /**
-   * Where the column gives way as the table narrows: `medium` below 672px, `low` below 896px,
-   * `lowest` below 1152px.
-   */
+  /** Hide below 672px for `medium`, 896px for `low` or 1152px for `lowest`. */
   priority?: TableColumnPriority
-  /**
-   * Turns the column's name into a button that sorts by it. The first click sorts ascending, or
-   * descending for `"descending"` (a figure, a date read newest first); the next flips it.
-   */
+  /** `true` sorts ascending first. Use `descending` to reverse the first sort. */
   sortable?: boolean | "ascending" | "descending"
-  /** Whether a skeleton row draws a stand-in here. Off for an actions column. */
+  /** Set to `false` to skip this column in loading rows. */
   skeleton?: boolean
-  /** The column's name in the column picker, for a column whose header is not a string. */
+  /** Column picker name for a non-string header. */
   label?: string
-  /**
-   * Hidden until the reader shows it from the Columns menu: a column most readers skip, such
-   * as a link or an id. The reader's choice wins over it, and a `storageKey` keeps that choice.
-   */
+  /** Hide by default until the user overrides the setting in the column picker. */
   hidden?: boolean
 }
 
-/** The react-table features every `DataTable` registers. */
 export const DATA_TABLE_FEATURES = tableFeatures({
   rowSortingFeature,
   rowSelectionFeature,
@@ -58,16 +40,11 @@ export const DATA_TABLE_FEATURES = tableFeatures({
 
 export type DataTableFeatures = typeof DATA_TABLE_FEATURES
 
-/**
- * The column helper for a `DataTable` of `TData` rows. A column's `cell` returns one of the
- * table's cell parts (`TableCell`, `TableIdentityCell`, `TableNumberCell`…), which take the
- * column's `align` and `priority` from its meta.
- */
+/** Return a table cell component from `cell` to inherit the column’s alignment and priority. */
 export function createDataTableColumnHelper<TData extends RowData>() {
   return createColumnHelper<DataTableFeatures, TData>()
 }
 
-/** The page size of a paged table whose state names none. */
 export const DEFAULT_PER_PAGE = 25
 
 function isSameSort(one: DataTableSort | undefined, other: DataTableSort | undefined) {
@@ -84,10 +61,7 @@ function isSameFilters(one: DataTableState["filters"], other: DataTableState["fi
   })
 }
 
-/**
- * The state after a change, under the paging rules: a new sort, search, filter or page size
- * starts over on page 1, since the page the reader was on no longer holds the same rows.
- */
+/** Restarts on page 1 when the sort, search, filters or page size change. */
 export function changeDataTableState(
   state: DataTableState,
   change: Partial<DataTableState>,
@@ -102,25 +76,19 @@ export function changeDataTableState(
   return restarts ? { ...next, page: 1 } : next
 }
 
-/** How many pages `total` rows fill. An empty table still has its one page. */
+/** An empty table still has one page. */
 export function getPageCount(total: number, perPage: number) {
   return Math.max(1, countPages(total, perPage))
 }
 
-/**
- * The page a table shows for the one its state asks for: page 1 for a page before it, the last
- * page for one past the end (a stale link, rows deleted since).
- */
+/** Keeps stale page numbers within the current page range. */
 export function clampPage(page: number, pageCount: number) {
   return clamp(Math.floor(page), 1, pageCount)
 }
 
-/**
- * A key that changes whenever the rows a table holds stop being the same set: a new page, sort,
- * search or filter. A selection covers one such set.
- */
+/** Identifies the current rows so the table can clear a selection when the row set changes. */
 export function formatRowSetKey({ page, perPage, sort, search, filters }: DataTableState) {
-  // Sorted, so the same filters in another order make the same key, as `isSameFilters` reads them.
+  // Match `isSameFilters` even when the filters arrive in a different order.
   const filterKey = Object.entries(filters ?? {})
     .filter(([, values]) => values.length > 0)
     .map(([field, values]) => [field, values.toSorted()])
@@ -133,11 +101,7 @@ function formatStorageKey(storageKey: string) {
   return `underpin:data-table:${storageKey}:columns`
 }
 
-/**
- * The visibility each column starts with: hidden for a column whose meta says `hidden`. Ids
- * follow react-table's own rule: the `id`, else the accessor key with dots as underscores, else
- * a string header.
- */
+/** Reads hidden defaults using the same column IDs as TanStack Table. */
 export function getDefaultColumnVisibility<TData extends RowData>(
   columns: readonly ColumnDef<DataTableFeatures, TData, unknown>[],
 ) {
@@ -160,10 +124,7 @@ export function getDefaultColumnVisibility<TData extends RowData>(
   return visibility
 }
 
-/**
- * The reader's choices in `visibility`: the columns shown or hidden against their default. A
- * column the reader left alone follows its default, so a later change to the default reaches it.
- */
+/** Store only overrides so untouched columns follow future defaults. */
 export function getColumnVisibilityChoices(
   visibility: ColumnVisibilityState,
   defaults: ColumnVisibilityState,
@@ -173,10 +134,7 @@ export function getColumnVisibilityChoices(
   )
 }
 
-/**
- * The columns the reader showed or hid on this table, saved in this browser. Empty when the
- * reader made no choice.
- */
+/** Returns an empty object when saved choices are missing, invalid or inaccessible. */
 export function readColumnVisibility(storageKey: string): ColumnVisibilityState {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(formatStorageKey(storageKey)) ?? "{}")
@@ -192,10 +150,7 @@ export function readColumnVisibility(storageKey: string): ColumnVisibilityState 
   }
 }
 
-/**
- * Saves the reader's choices, as `getColumnVisibilityChoices` gives them. A browser that blocks
- * storage keeps them for the visit.
- */
+/** Saves column overrides when the browser allows local storage. */
 export function writeColumnVisibility(storageKey: string, choices: ColumnVisibilityState) {
   try {
     localStorage.setItem(formatStorageKey(storageKey), JSON.stringify(choices))

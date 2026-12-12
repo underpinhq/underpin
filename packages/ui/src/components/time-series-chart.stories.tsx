@@ -10,25 +10,19 @@ import {
 import preview from "../../.storybook/preview"
 import { type TimeSeriesNote, TimeSeriesChart, TimeSeriesChartSkeleton } from "./time-series-chart"
 
-/** The daily visits alone, with no compared period, sales or refunds. */
 const VISITS = DAILY_VISITS.map(({ date, value, partial }) => ({ date, value, partial }))
 
-/** Notes pinned to days of the visits, two of them on the same day. */
 const NOTES: TimeSeriesNote[] = [
   { date: new Date("2026-02-10T00:00:00Z"), text: "Launch post went out", author: "Ana" },
   { date: new Date("2026-02-24T00:00:00Z"), text: "Pricing page redesign shipped" },
   { date: new Date("2026-02-24T00:00:00Z"), text: "Newsletter sent", author: "Sam" },
 ]
 
-/** A rate in whole percent points, as the bounce rate reads. */
 function formatRate(value: number) {
   return `${formatNumber(value)}%`
 }
 
-/**
- * Every story draws the same 30 days up to the preview's fixed date, so the axis and the
- * figures read the same on every run.
- */
+// Use the preview clock to keep the 30-day window stable.
 const meta = preview.meta({
   component: TimeSeriesChart,
   subcomponents: { TimeSeriesChartSkeleton },
@@ -41,7 +35,7 @@ const meta = preview.meta({
   parameters: { layout: "padded" },
 })
 
-/** The chart loads its code on demand, so a story waits for the plot to replace the skeleton. */
+// The chart loads on demand, so wait for the plot to replace its skeleton.
 async function findPlot(canvasElement: HTMLElement) {
   await waitFor(() => expect(canvasElement.querySelector("svg[role]")).not.toBeNull(), {
     timeout: 5000,
@@ -64,7 +58,7 @@ export const LinearCurve = meta.story({ args: { curve: "linear" } })
 
 export const Colored = meta.story({ args: { color: "var(--color-chart-3)" } })
 
-/** Sales as bars behind the visitors line, on their own left-hand axis. */
+/** Sales use a separate axis on the left. */
 export const WithBars = meta.story({
   args: {
     data: DAILY_VISITS.map(({ date, value, bar, partial }) => ({ date, value, bar, partial })),
@@ -74,7 +68,6 @@ export const WithBars = meta.story({
   },
 })
 
-/** The bars alone, with the refunds stacked on the days that had any. */
 export const Bars = meta.story({
   args: {
     data: DAILY_VISITS.map(({ date, bar, outline, partial }) => ({
@@ -94,7 +87,7 @@ export const Bars = meta.story({
   },
 })
 
-/** Bars beside the same days of the month before, which draw hatched. */
+/** Hatching marks the comparison period. */
 export const BarsCompared = Bars.extend({
   args: {
     data: DAILY_VISITS.map(({ date, bar, partial }, index) => ({
@@ -119,12 +112,12 @@ export const MultiSeries = meta.story({
   },
 })
 
-/** For a metric that does not add up across days, the legend names the lines alone. */
+/** Omit totals for metrics that cannot be summed across days. */
 export const MultiSeriesWithoutTotals = MultiSeries.extend({ args: { seriesTotals: false } })
 
 export const WithNotes = meta.story({ args: { notes: NOTES } })
 
-/** A rate pinned to 0–100, rather than a rounded top over the data. */
+/** Fix the domain at 0–100 for a percentage. */
 export const FixedDomain = meta.story({
   args: {
     data: VISITS.map(({ date, partial }, index) => ({
@@ -140,26 +133,24 @@ export const FixedDomain = meta.story({
   },
 })
 
-/** A click on a day opens it; the tooltip's foot says so. */
 export const Clickable = meta.story({
   args: { onPointClick: fn(), pointClickHint: "Click to see this day" },
 })
 
-/** The axis runs on to the end of the range, past the last day with data. */
+/** Extend the axis beyond the available data to show the full date range. */
 export const AxisEnd = meta.story({
   args: { data: VISITS.slice(0, 26), axisEnd: new Date("2026-03-04T00:00:00Z") },
 })
 
-/** One day of data draws as a dot, since a line needs two points. */
+/** A single observation appears as a dot. */
 export const SinglePoint = meta.story({ args: { data: VISITS.slice(-1) } })
 
-/** No value labels, for a plot too narrow to give them room. */
+/** Hide value labels to make room for a narrow plot. */
 export const HiddenValueAxis = meta.story({
   args: { hideValueAxis: true },
   decorators: [Story => <div className="w-72">{Story()}</div>],
 })
 
-/** The chart's place while its data or its code loads. */
 export const Loading = meta.story({
   render: ({ className }) => <TimeSeriesChartSkeleton className={className} />,
 })

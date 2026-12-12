@@ -8,7 +8,7 @@ const labelVariants = variants({
 
   variants: {
     isRequired: {
-      // The empty alternative text after the slash keeps a screen reader from reading the star.
+      // Empty alternative text keeps screen readers from announcing the asterisk.
       true: "after:ml-0.5 after:text-danger-ink after:content-['*'_/_'']",
     },
   },
@@ -16,8 +16,12 @@ const labelVariants = variants({
 
 type LabelProps = ComponentProps<"label"> & VariantProps<typeof labelVariants>
 
+/**
+ * Connect a label to a control with `htmlFor`. Set `isRequired` for the asterisk and `required`
+ * on the control for validation.
+ */
 function Label({ className, isRequired, ...props }: LabelProps) {
-  // oxlint-disable-next-line jsx-a11y/label-has-associated-control -- htmlFor is supplied by callers (e.g. FormLabel)
+  // oxlint-disable-next-line jsx-a11y/label-has-associated-control -- Callers supply htmlFor.
   return <label className={labelVariants({ isRequired, className })} {...props} />
 }
 

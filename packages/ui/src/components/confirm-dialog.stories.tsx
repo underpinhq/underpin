@@ -7,10 +7,6 @@ import { ConfirmDialog, ConfirmItemDialog } from "./confirm-dialog"
 import { Label } from "./label"
 import { Textarea } from "./textarea"
 
-/**
- * Each story opens its confirmation with the page, through `open`, so it shows without a click.
- * The popup renders in a portal: query it through `screen`.
- */
 const meta = preview.meta({
   component: ConfirmDialog,
   subcomponents: { ConfirmItemDialog },
@@ -23,12 +19,11 @@ const meta = preview.meta({
     onOpenChange: fn(),
   },
   parameters: {
-    // An open dialog covers the docs page, so each story renders in its own frame there.
+    // Isolate the open dialog so it cannot cover other stories.
     docs: { story: { inline: false, iframeHeight: "420px" } },
   },
 })
 
-/** A confirmation closes only through Cancel, Escape or the action, so its header has no X. */
 async function expectNoHeaderClose() {
   await expect(screen.queryByRole("button", { name: "Close" })).toBeNull()
 }
@@ -42,7 +37,6 @@ export const Default = meta.story({
   },
 })
 
-/** For something nothing brings back: the name is typed before the action unlocks. */
 export const TypedConfirmation = meta.story({
   args: {
     title: "Delete Northwind?",
@@ -58,7 +52,7 @@ export const TypedConfirmation = meta.story({
     }
     await expect(action()).toHaveAttribute("aria-disabled", "true")
 
-    // The button remounts without its reason, so each step finds it again.
+    // Find the button again after its disabled reason disappears and it remounts.
     await enterText(userEvent, screen.getByRole("textbox"), NORTHWIND.domain)
     await expect(action()).not.toHaveAttribute("aria-disabled")
     await userEvent.click(action())
@@ -66,7 +60,6 @@ export const TypedConfirmation = meta.story({
   },
 })
 
-/** A neutral action, for a change that can be undone. */
 export const Neutral = meta.story({
   args: {
     title: "Archive Northwind?",
@@ -79,7 +72,7 @@ export const Neutral = meta.story({
   },
 })
 
-/** A field of its own under the description, with a reason the action waits for it. */
+/** Use `disabledReason` to explain why an extra field blocks confirmation. */
 export const WithFields = meta.story({
   args: {
     title: "Reject this payout?",
@@ -101,12 +94,12 @@ export const WithFields = meta.story({
   },
 })
 
-/** The action is running: the dialog cannot be dismissed until it settles. */
+/** Users cannot dismiss the dialog while the action runs. */
 export const Pending = meta.story({
   args: { isPending: true },
   play: async ({ args, userEvent }) => {
     const dialog = await expectOpen("alertdialog", "Delete this share link?")
-    // Focused directly, so the key reaches the dialog in a docs page's frame too.
+    // Focus the dialog so it receives the key inside the docs frame.
     dialog.focus()
     await userEvent.keyboard("{Escape}")
     await expect(args.onOpenChange).not.toHaveBeenCalled()
@@ -118,7 +111,7 @@ export const Pending = meta.story({
   },
 })
 
-/** Opened by its own trigger, for a dialog not driven by `open`. This one takes a click. */
+/** Pass `trigger` to let the dialog manage its own open state. */
 export const WithTrigger = meta.story({
   args: {
     open: undefined,
@@ -135,10 +128,7 @@ export const WithTrigger = meta.story({
   },
 })
 
-/**
- * `ConfirmItemDialog`, for one item of a list: open while `item` is set, its text worded from the
- * item, which stays on screen through the close.
- */
+/** Clear `item` to close the dialog. */
 export const ForItem = meta.type<{ args: { item: Site | null } }>().story({
   args: { item: NORTHWIND },
   parameters: { controls: { include: ["item", "tone"] } },

@@ -30,10 +30,9 @@ export const Sizes = meta.story({
   ),
 })
 
-/** A status that is live right now. */
 export const Animated = meta.story({ args: { tone: "success", animate: true, size: "lg" } })
 
-/** An outline in the surface colour, for a dot laid over another element. */
+/** Use an outline when the dot overlaps another element. */
 export const Outline = meta.story({
   args: { tone: "success", outline: true, size: "lg", className: "absolute -top-0.5 -right-0.5" },
   render: args => (
@@ -44,7 +43,7 @@ export const Outline = meta.story({
   ),
 })
 
-/** Named for a screen reader, when no text beside it states the status. */
+/** Add a label when no adjacent text conveys the status. */
 export const Labelled = meta.story({
   args: { tone: "success", label: "Online" },
   play: async ({ canvas }) => {

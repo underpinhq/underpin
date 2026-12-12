@@ -17,17 +17,12 @@ const SHORTCUTS: Shortcut[] = [
   { keys: "right", label: "Next period", group: "Date range", handler: fn() },
 ]
 
-/** What a page registers, which the dialog lists. It draws nothing itself. */
 function RegisteredShortcuts() {
   useShortcuts(SHORTCUTS)
   return null
 }
 
-/**
- * The dialog lists whatever shortcuts are mounted, so each story registers a page’s set beside
- * it, and opens it with the page, through `open`. The popup renders in a portal: query it
- * through `screen`.
- */
+// Register shortcuts alongside the dialog because it lists only mounted shortcuts.
 const meta = preview.meta({
   component: ShortcutsDialog,
   args: { open: true, onOpenChange: fn() },
@@ -40,20 +35,21 @@ const meta = preview.meta({
     ),
   ],
   parameters: {
-    // An open dialog covers the docs page, so each story renders in its own frame there.
+    // Isolate open dialogs so they cannot cover other stories.
     docs: { story: { inline: false, iframeHeight: "560px" } },
   },
 })
 
 export const Default = meta.story({
   play: async () => {
-    await expectOpen("dialog", "Keyboard shortcuts")
+    const dialog = await expectOpen("dialog", "Keyboard shortcuts")
+    await expect(dialog).not.toHaveTextContent("Press ? anywhere")
     await expect(screen.getByText("Date range")).toBeInTheDocument()
     await expect(screen.getByText("Previous period")).toBeInTheDocument()
   },
 })
 
-/** The search filters the list by label, group and key. */
+/** Search matches labels, groups and keys. */
 export const Searched = meta.story({
   play: async ({ userEvent }) => {
     await expectOpen("dialog", "Keyboard shortcuts")
@@ -71,7 +67,7 @@ export const NoMatches = meta.story({
   },
 })
 
-/** Under `sm` the dialog opens as a bottom sheet, with no footer band. */
+/** Below `sm`, the dialog opens as a bottom sheet without the footer. */
 export const Phone = meta.story({
   globals: { viewport: { value: "mobile1", isRotated: false } },
 })

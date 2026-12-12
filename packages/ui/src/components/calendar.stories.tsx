@@ -3,10 +3,7 @@ import { expect } from "storybook/test"
 import preview from "../../.storybook/preview"
 import { Calendar, type CalendarRange } from "./calendar"
 
-/**
- * The preview fixes the clock at noon UTC on Tuesday 3 March 2026, so every story opens on
- * March 2026 with the 3rd marked as today.
- */
+// Storybook fixes the clock at noon UTC on 3 March 2026.
 const meta = preview.meta({
   component: Calendar,
   args: { mode: "single" },
@@ -31,7 +28,6 @@ function RangeCalendar() {
   return <Calendar mode="range" numberOfMonths={2} selected={range} onSelect={setRange} />
 }
 
-/** Two months side by side, the days between a range's ends tinted as one band. */
 export const Range = meta.story({
   render: () => <RangeCalendar />,
   play: async ({ canvas, userEvent }) => {
@@ -41,7 +37,6 @@ export const Range = meta.story({
   },
 })
 
-/** Days outside the bounds are greyed out and cannot be picked. */
 export const DisabledDays = meta.story({
   args: {
     disabled: [{ before: new Date("2026-03-03T00:00:00Z") }, { dayOfWeek: [0, 6] }],
@@ -53,7 +48,7 @@ export const DisabledDays = meta.story({
   },
 })
 
-/** Spread across its container, for a single month filling a phone-width sheet. */
+/** Use `fluid` to fill a phone sheet with a single month. */
 export const Fluid = meta.story({
   args: { fluid: true },
   decorators: [

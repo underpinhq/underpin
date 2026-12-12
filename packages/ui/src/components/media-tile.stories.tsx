@@ -9,7 +9,6 @@ const meta = preview.meta({
   component: MediaTile,
   subcomponents: { MediaAddTile },
   args: { src: COVER_IMAGE, caption: "The mountains at dusk" },
-  // A tile is one cell of a gallery grid, as wide as the columns a story sets.
   decorators: [
     (Story, { parameters }) => (
       <div className={parameters.galleryColumns === 2 ? "w-150" : "w-72"}>
@@ -21,7 +20,7 @@ const meta = preview.meta({
 
 export const Default = meta.story({})
 
-/** The gallery’s cover, and the menu trigger shown on hover and focus. */
+/** Hover or focus to reveal the menu trigger. */
 export const Cover = meta.story({
   args: {
     cover: true,
@@ -31,12 +30,10 @@ export const Cover = meta.story({
   },
 })
 
-/** A capture of the website. */
 export const Capture = meta.story({
   args: { src: SCREENSHOT_IMAGE, caption: undefined, alt: NORTHWIND.domain, capture: true },
 })
 
-/** A video: the play button and its provider’s badge. */
 export const Video = meta.story({
   args: { src: SCREENSHOT_IMAGE, caption: "Product tour", provider: "YouTube" },
 })
@@ -50,7 +47,6 @@ export const Uploading = meta.story({
   },
 })
 
-/** A failed upload says why and offers a retry. */
 export const ErrorState = meta.story({
   name: "Error",
   args: { status: "error", message: "The file is over 10 MB.", onRetry: fn() },
@@ -60,7 +56,6 @@ export const ErrorState = meta.story({
   },
 })
 
-/** A gallery's tiles with the add tile last, the tile that adds media and opens the picker. */
 export const AddTile = meta.type<{ args: { dragOver: boolean; onAdd: () => void } }>().story({
   args: { dragOver: false, onAdd: fn() },
   parameters: { galleryColumns: 2 },
@@ -76,7 +71,6 @@ export const AddTile = meta.type<{ args: { dragOver: boolean; onAdd: () => void 
   },
 })
 
-/** Files held over the add tile. */
 export const AddTileDragOver = AddTile.extend({ args: { dragOver: true } })
 
 export const NarrowVideo = Cover.extend({

@@ -13,47 +13,34 @@ import { Button } from "./button"
 import { ButtonGroup } from "./button-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select"
 
-/**
- * 1-based row range shown on the current page, e.g. "26–50 of 42" → { from: 26, to: 42 }.
- */
 function getPageRange(page: number, perPage: number, total: number) {
   if (total === 0) return { from: 0, to: 0 }
   const to = Math.min(page * perPage, total)
-  // A page past the end (a stale link, rows deleted since) reads as the last row, not "51–50".
+  // Clamp stale pages after deletions so the range never starts past the total.
   return { from: Math.min((page - 1) * perPage + 1, to), to }
 }
 
-/**
- * The band under a table's rows: a hairline above, the count at the start, the controls at the
- * end. 48px, so the pager's 28px buttons sit 10px from each edge.
- */
 const BAND_CLASSES =
   "flex h-12 shrink-0 items-center justify-between gap-4 border-t border-edge-subtle pe-3 ps-4 md:ps-5 text-ink-muted text-xs tabular-nums"
 
-/** Figures in the band are ink, the words around them muted. */
 const FIGURE_CLASSES = "text-ink"
 
-/** The figures a count label places, each formatted and styled already. */
 export interface PaginationRange {
   from: ReactNode
   to: ReactNode
   total: ReactNode
 }
 
-/** The figures of the page label. */
 export interface PaginationPage {
   page: ReactNode
   pageCount: ReactNode
 }
 
-/**
- * The words of the paged band, each a prop so a product can translate them. A label that holds
- * figures is a function of them, so a language can put them in its own order.
- */
+/** Override the English labels. Each formatter receives the numbers ready to display. */
 export interface PaginationLabels {
-  /** The count: "Showing 26–50 of 1,204". */
+  /** Full range, such as "Showing 26–50 of 1,204". */
   range: (range: PaginationRange) => ReactNode
-  /** The count on a phone: "26–50 of 1,204". */
+  /** Compact range on small screens. */
   rangeShort: (range: PaginationRange) => ReactNode
   /** "Page 2 of 49". */
   pageOf: (page: PaginationPage) => ReactNode
@@ -93,24 +80,19 @@ interface PaginationProps extends Omit<ComponentProps<"div">, "children"> {
   total: number
   perPage: number
   onPageChange: (page: number) => void
-  /** The page sizes the reader picks from. Left out, the band has no per-page select. */
+  /** Omit to hide the page size selector. */
   perPageOptions?: readonly number[]
   onPerPageChange?: (perPage: number) => void
-  /** While a page loads: every control is disabled, and the caller dims the old rows. */
+  /** Disables all controls while a page loads. */
   loading?: boolean
-  /** Formats each figure in the reader's locale. */
   format?: (value: number) => string
-  /** The band's words, English by default. */
+  /** Labels default to English. */
   labels?: Partial<PaginationLabels>
 }
 
 /**
- * The footer band of a paged table: "Showing 26–50 of 1,204", an optional per-page select,
- * "Page 2 of 49" and the joined first, previous, next and last buttons. A single page keeps the
- * count and drops the page controls, and keeps the per-page select while a smaller size would
- * split the rows; an empty table has no band. On a phone the count drops "Showing", and the
- * per-page select and the first and last buttons go. Presentational and router-agnostic: the
- * caller wires `onPageChange` to its search params.
+ * Shows the visible row range and controls for changing pages. Empty tables hide the footer and
+ * single pages hide navigation.
  */
 export function Pagination({
   page,
@@ -139,8 +121,7 @@ export function Pagination({
   const first = page <= 1
   const last = page >= pageCount
   const hasPages = pageCount > 1
-  // The select shows while another size would page the rows differently: a table of 17 rows at
-  // 25 a page still offers 10. At or under the smallest size, every choice draws one page.
+  // Keep the selector when a smaller page size would split the rows.
   const perPageSelect =
     perPageOptions?.length && onPerPageChange && total > Math.min(...perPageOptions)
       ? { options: perPageOptions, onChange: onPerPageChange }
@@ -198,9 +179,7 @@ export function Pagination({
                   className="max-sm:hidden"
                   onClick={() => onPageChange(1)}
                 />
-                {/* On a phone the first and last buttons are gone, so the inner two take the
-                    group's ends: their outer corners and the left edge the group drops. Marked
-                    important, since the group's rules for its members outrank a member's own. */}
+                {/* The middle buttons need outer corners when the first and last buttons are hidden. */}
                 <Button
                   variant="secondary"
                   size="sm"
@@ -238,12 +217,11 @@ export function Pagination({
 }
 
 interface PaginationInfiniteProps extends Omit<ComponentProps<"div">, "children"> {
-  /** The count at the start, formatted by the caller: "120 of 4,300 events". */
   count: ReactNode
   hasMore: boolean
   loading: boolean
   onLoadMore: () => void
-  /** False after a failed page: a sentinel still on screen would ask for it again at once. */
+  /** Set to `false` after a failed request to prevent automatic retries. */
   enabled?: boolean
   /** How far below the viewport the next page starts loading, in pixels. */
   ahead?: number
@@ -252,9 +230,8 @@ interface PaginationInfiniteProps extends Omit<ComponentProps<"div">, "children"
 }
 
 /**
- * The footer band of a table that loads as it scrolls: the count, then "Loading more…" while the
- * next batch loads and "End of list" once there is none. The band itself is the trigger: the
- * next page loads as it nears the viewport. Pass `onLoadMore` a stable callback.
+ * Loads the next page as the footer approaches the viewport. Keep `onLoadMore` stable between
+ * renders.
  */
 export function PaginationInfinite({
   count,

@@ -13,5 +13,5 @@ const meta = preview.meta({
 
 export const Default = meta.story()
 
-/** Takes the sentence's colour, for fine print. */
+/** Use `muted` to inherit the surrounding text colour. */
 export const Muted = meta.story({ args: { tone: "muted" } })

@@ -44,12 +44,10 @@ const FACET_TRIGGER_CLASSES = cn(
   interactiveVariants(),
   "inline-flex h-control items-center gap-1.5 rounded-md border pr-3 pl-2.5 font-medium text-control text-ink",
   "hover:bg-fill-subtle data-popup-open:bg-fill-subtle [&_svg]:size-3.5",
-  // Empty, it is a dashed outline with no lift; with a value it is a raised surface.
   "border-dashed border-edge",
   "data-active:border-solid data-active:bg-surface data-active:pr-1.5 data-active:shadow-resting",
 )
 
-/** A facet's chosen value, and the folded Filters button's count. */
 const PILL_CLASSES = "inline-flex h-5 items-center rounded-sm bg-fill px-1.5 text-xs"
 
 const CHIP_PART_CLASSES = cn(
@@ -58,9 +56,7 @@ const CHIP_PART_CLASSES = cn(
 )
 
 interface ChipPartProps {
-  /** The menu that changes this part: `MenuItem`s. Left out, the part is plain text. */
   menu?: ReactNode
-  /** Names the part's menu for a screen reader. */
   label: string
   className?: string
   children: ReactNode
@@ -93,8 +89,7 @@ function ChipPart({ menu, label, className, children }: ChipPartProps) {
         <span className={cn("inline-flex min-w-0 items-center px-2", className)}>{content}</span>
       )
     }
-    // A clipped, read-only value can also be inspected by keyboard or touch.
-    // Open after the trigger has handled its default dismissal on click.
+    // Wait for the trigger’s click dismissal before showing the full value.
     return (
       <Tooltip id={id} tooltip={children} className="wrap-anywhere">
         <button
@@ -121,23 +116,18 @@ function ChipPart({ menu, label, className, children }: ChipPartProps) {
 }
 
 interface TableToolbarProps extends Omit<ComponentProps<"div">, "children"> {
-  /** A `SearchInput`, 200px wide; on a phone it fills its own row. */
+  /** Search takes its own row on phones. */
   search?: ReactNode
-  /** The filters. On a phone they fold into one Filters button that opens a sheet. */
   children?: ReactNode
-  /** The sort picker (only for an order no column shows) and the column picker. */
+  /** Reserve for sort and column pickers. */
   end?: ReactNode
-  /** The count on the phone's Filters button. */
   activeFilters?: number
-  /** Adds a Clear button to the phone's sheet, hidden while `activeFilters` is 0. */
+  /** Shows Clear in the phone sheet when at least one filter is active. */
   onClearFilters?: () => void
-  /** The Filters button and sheet title. */
   filtersLabel?: string
-  /** The count as a screen reader hears it. */
+  /** Screen reader announcement for the active filter count. */
   formatActiveFilters?: (count: number) => string
-  /** The sheet's Clear button. */
   clearLabel?: string
-  /** The sheet's Done button. */
   doneLabel?: string
 }
 
@@ -152,7 +142,6 @@ type FoldedFiltersProps = Pick<
   | "children"
 >
 
-/** The phone's Filters button and the sheet it opens. */
 function FoldedFilters({
   activeFilters,
   onClearFilters,
@@ -185,7 +174,6 @@ function FoldedFilters({
           <div className="flex flex-wrap items-center gap-2">{children}</div>
         </DialogBody>
         <DialogFooter>
-          {/* Closing returns focus to the Filters button, which Clear would otherwise unmount. */}
           {onClearFilters && activeFilters !== 0 && (
             <DialogClose onClick={onClearFilters}>{clearLabel}</DialogClose>
           )}
@@ -196,11 +184,7 @@ function FoldedFilters({
   )
 }
 
-/**
- * The row above a table: the search, then the filters, which wrap onto a second row, then the
- * pickers at the end. On a phone the filters fold into one Filters button. Page actions ("New
- * site") belong in the page header, never here.
- */
+/** Groups table search, filters and display options. On phones, filters open in a sheet. */
 export function TableToolbar({
   search,
   children,
@@ -215,7 +199,7 @@ export function TableToolbar({
   ...props
 }: TableToolbarProps) {
   const phone = useBelowSm()
-  // `{show && <Facet />}` leaves `false` behind.
+  // Conditional children can leave `false` entries in the array.
   const hasFilters = Children.toArray(children).length > 0
 
   return (
@@ -241,27 +225,22 @@ export function TableToolbar({
 }
 
 interface TableFacetFilterProps {
-  /** The field: "Category", "Status". */
   label: string
   options: TableFacetOption[]
-  /** The chosen values, empty while the filter is off. */
+  /** Pass an empty array to clear the filter. */
   value: string[]
   onValueChange: (value: string[]) => void
   /**
-   * Whether the reader may pick several values. False for a field the API filters by one value:
-   * the rows are radios, and a pick replaces the chosen value and closes the menu.
+   * Defaults to `true`. Set to `false` to replace the selection and close the menu after each
+   * pick.
    */
   multiple?: boolean
-  /** What the trigger shows for several values. */
   formatSelected?: (count: number) => string
   clearLabel?: string
 }
 
 /**
- * A column filter in the toolbar, 32px like a button. Off, it is a dashed button with a plus;
- * on, it shows the chosen value, or how many are chosen, after a divider. Its menu ticks values
- * on and off, or with `multiple={false}` picks one, and clears the filter. A filter with a
- * relation (is not, contains) is a `TableFilterChip`.
+ * Filters a column by one or more values. Use `TableFilterChip` for conditions such as “contains”.
  */
 export function TableFacetFilter({
   label,
@@ -311,8 +290,7 @@ export function TableFacetFilter({
           <MenuRadioGroup
             value={chosen[0]?.value ?? null}
             onValueChange={(picked: string) => {
-              // Picking the one chosen value again changes nothing, so it writes nothing. A pick
-              // from several values (a hand-edited URL) still narrows them to one.
+              // A hand-edited URL can supply several values even in single-selection mode.
               if (value.length === 1 && value[0] === picked) return
               onValueChange([picked])
             }}
@@ -337,10 +315,8 @@ export function TableFacetFilter({
 
 interface TableFilterChipProps {
   field: ReactNode
-  /** The relation: "is", "is not", "contains", "before". */
   operator: ReactNode
   value: ReactNode
-  /** The items of each part's menu. A part with none is plain text. */
   fieldMenu?: ReactNode
   operatorMenu?: ReactNode
   valueMenu?: ReactNode
@@ -349,10 +325,7 @@ interface TableFilterChipProps {
   className?: string
 }
 
-/**
- * One filter added from the Filter menu: the field, the relation and the value, each opening its
- * own menu, then a cross that removes it. Chips follow the filter buttons and wrap.
- */
+/** Shows a removable filter. Supply menus for the parts users can edit. */
 export function TableFilterChip({
   field,
   operator,

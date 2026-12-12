@@ -3,26 +3,19 @@ import { Card } from "./card"
 import { EmptyState } from "./empty-state"
 
 export interface NotFoundProps {
-  /** A glyph over the title, such as a page or file icon. */
   icon?: ReactNode
   title?: ReactNode
   description?: ReactNode
-  /**
-   * The way out, usually a `Button` rendering the router's link to the home page. The part
-   * imports no router, so the app hands its own link over.
-   */
+  /** A link back to a known page, such as the dashboard. */
   action?: ReactNode
   className?: string
 }
 
-/**
- * The page for a URL no route matches: a card with the icon, the title, a sentence and the way
- * back. An app reports the miss to its analytics in its own not-found route, around this.
- */
+/** Shows a missing page or record with an optional recovery action. */
 export function NotFound({
   icon,
   title = "Page not found",
-  description = "This URL does not match any page.",
+  description,
   action,
   className,
 }: NotFoundProps) {

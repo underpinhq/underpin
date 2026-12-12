@@ -2,10 +2,8 @@ import { useRender } from "@base-ui/react/use-render"
 import { cn } from "../lib/variants"
 
 /**
- * Loading stand-in in the fill, the same colour as a `BarList` bar, so every
- * skeleton across a page reads as one thing. Size it with `className`; pass `render` for a
- * different element, e.g. `render={<span />}` inside a paragraph. Hidden from screen readers:
- * the container it stands in for says it is loading with `aria-busy`.
+ * Size the loading placeholder with `className`. It stays hidden from screen readers, so mark the
+ * loading container with `aria-busy`.
  */
 export function Skeleton({ className, render, ...props }: useRender.ComponentProps<"div">) {
   return useRender({

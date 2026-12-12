@@ -1,51 +1,33 @@
 import type { ReactNode } from "react"
 
-/** One row of a command menu: a place to go or an action to run. */
 export interface CommandMenuOption {
   /** Unique across the whole menu. */
   id: string
-  /** What the row says, and what a query matches. */
   label: string
-  /** Words a query also matches that the label leaves out: "settings" for "Preferences". */
+  /** Additional search terms, such as “settings” for “Preferences”. */
   keywords?: readonly string[]
-  /**
-   * A 16px glyph before the label. A 20px avatar or favicon also fits: it overhangs the glyph
-   * column by 2px on each side, so the labels still line up.
-   */
+  /** Use a 16px icon or a 20px avatar or favicon. */
   icon?: ReactNode
-  /**
-   * Quieter text right after the label, such as a site's domain or a workspace's plan. A query
-   * matches it too.
-   */
+  /** Searchable text after the label. */
   detail?: string
-  /** Muted text at the row's end, such as a domain or a type. */
   hint?: ReactNode
-  /**
-   * A shortcut shown at the row's end, such as `"mod+1"`. It is a label only: register the key
-   * itself with `useShortcut`, so it works with the menu closed.
-   */
+  /** Displays the shortcut only. Register it separately with `useShortcut`. */
   shortcut?: string
-  /** Where the row goes. Rendered as a link, through the menu's `renderLink`. */
+  /** Renders the row as a link through `renderLink`. */
   href?: string
-  /** What the row does, for a row with no `href`. The menu closes after it. */
+  /** Runs an action for a row without `href`, then closes the menu. */
   onSelect?: () => void
-  /**
-   * Shown faded, for a row the reader cannot open right now, such as an action their role
-   * lacks. The highlight can still reach it, as the listbox pattern allows, and Enter does nothing.
-   */
+  /** Keyboard navigation can still highlight disabled rows. Enter has no effect. */
   disabled?: boolean
 }
 
-/** A run of rows under one heading: "Navigate", "Actions", "Tools". */
 export interface CommandMenuOptionGroup {
   /** Unique across the menu. */
   id: string
-  /** The heading above the rows. Left out, the group has none. */
   label?: string
   items: readonly CommandMenuOption[]
 }
 
-/** Text folded for matching: lower case, with accents dropped, so "cafe" finds "Café". */
 function foldText(text: string) {
   return text
     .normalize("NFD")
@@ -53,17 +35,14 @@ function foldText(text: string) {
     .toLowerCase()
 }
 
-/** Whether every word of the query appears in the item's label, detail or keywords. */
+/** Matches all query words across the label, detail and keywords, ignoring case and accents. */
 export function isCommandMatch(item: CommandMenuOption, query: string) {
   const words = foldText(query).split(/\s+/).filter(Boolean)
   const haystack = foldText([item.label, item.detail ?? "", ...(item.keywords ?? [])].join(" "))
   return words.every(word => haystack.includes(word))
 }
 
-/**
- * The groups with only the rows a query matches, in their own order, dropping a group left
- * empty. A blank query keeps every row.
- */
+/** Keeps matching rows in order and removes empty groups. */
 export function filterCommandGroups(groups: readonly CommandMenuOptionGroup[], query: string) {
   if (!query.trim()) return groups.filter(group => group.items.length > 0)
 

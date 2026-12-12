@@ -4,7 +4,6 @@ import { formatNumber } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { Pagination, PaginationInfinite } from "./pagination"
 
-/** The band sits under a table's rows, so each story gives it a table's width and card. */
 const meta = preview.meta({
   component: Pagination,
   subcomponents: { PaginationInfinite },
@@ -63,10 +62,9 @@ export const PerPage = meta.story({
   },
 })
 
-/** One page keeps the count and drops the page controls. */
+/** A single page keeps the count and hides the controls. */
 export const SinglePage = meta.story({ args: { page: 1, pageCount: 1, total: 17 } })
 
-/** While a page loads, every control is disabled. */
 export const Loading = meta.story({
   args: { loading: true, perPageOptions: [10, 25, 50] },
   play: async ({ canvas }) => {
@@ -74,7 +72,7 @@ export const Loading = meta.story({
   },
 })
 
-/** A phone drops "Showing", the per-page select and the first and last buttons. */
+/** Phones omit the page size selector and the first and last buttons. */
 export const Phone = meta.story({
   args: { perPageOptions: [10, 25, 50] },
   globals: { viewport: { value: "mobile1", isRotated: false } },
@@ -87,10 +85,8 @@ export const Phone = meta.story({
   },
 })
 
-/** `PaginationInfinite` takes its own props, so its stories are typed by them. */
 const infinite = meta.type<{ args: ComponentProps<typeof PaginationInfinite> }>()
 
-/** The band of a table that loads as it scrolls, while the next batch loads. */
 export const Infinite = infinite.story({
   args: { count: "120 of 4,300 events", hasMore: true, loading: true, onLoadMore: fn() },
   render: ({ count, hasMore, loading, onLoadMore }) => (
@@ -98,7 +94,6 @@ export const Infinite = infinite.story({
   ),
 })
 
-/** Every batch is in. */
 export const InfiniteEnd = Infinite.extend({
   args: { count: "4,300 events", hasMore: false, loading: false },
 })

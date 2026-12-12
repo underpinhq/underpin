@@ -5,22 +5,13 @@ import { formatKeys, formatSpokenKeys, useIsMac } from "../lib/shortcuts"
 import { cn, variants, type VariantProps } from "../lib/variants"
 
 const kbdVariants = variants({
-  // `font-system`: a key cap is the one place the platform's font beats the brand's, since the
-  // modifier glyphs (⇧ ⌘ ⌥ ⌃) are drawn to match its letterforms and Inter's are not.
-  // A single-key cap is square: its minimum width is its height (the 1.25em line plus
-  // 0.088em above and below), and the 0.22em side padding is what still fits `W`, the widest
-  // letter, inside it (measured), so a column of letter caps lines up. A chord grows wider.
+  // System fonts match the platform's modifier symbols.
   base: "inline-flex min-w-[1.426em] justify-center gap-[0.1em] -my-0.5 px-[0.22em] py-[0.088em] whitespace-nowrap tabular-nums rounded-sm font-system text-xs/tight text-ink-muted",
 
   variants: {
     variant: {
       soft: "bg-fill-subtle",
-      // The letters alone, for the end of a menu row, where a column of caps would outweigh the
-      // labels it annotates. The square minimum width still lines the letters up.
       plain: "",
-      // An outline only, with no fill: a cap sits beside a label in a tooltip, a field or help
-      // text, where a filled box would outweigh the words around it.
-      // Its border adds 2px to the height, so the width takes the same to keep a letter cap square.
       outline: "min-w-[calc(1.426em+2px)] border",
     },
   },
@@ -32,10 +23,7 @@ const kbdVariants = variants({
 
 type KbdProps = ComponentProps<"kbd"> &
   VariantProps<typeof kbdVariants> & {
-    /**
-     * A shortcut's key names, `["mod", "s"]` or `"mod+s"`, drawn per platform (`mod` is ⌘ or Ctrl)
-     * and spoken in full. Overrides the modifier props and `children`.
-     */
+    /** Accepts `"mod+s"` or `["mod", "s"]` and overrides individual modifier props and children. */
     keys?: string | readonly string[]
     /** Draws ⌘ on every platform. Use `keys` for a per-platform key. */
     meta?: boolean
@@ -47,6 +35,7 @@ type KbdProps = ComponentProps<"kbd"> &
     ctrl?: boolean
   }
 
+/** Shows a shortcut. Use `mod` in `keys` for Command on Mac or Ctrl elsewhere. */
 export function Kbd({
   children,
   className,
@@ -64,8 +53,7 @@ export function Kbd({
     keyString === undefined
       ? undefined
       : { parts: formatKeys(keyString, mac), spoken: formatSpokenKeys(keyString, mac) }
-  // Glyphs read as one cluster on the hairline gap ("⇧X"); a modifier spelled out in words,
-  // which is every modifier off a Mac, runs into its key at that gap and needs air.
+  // Spelled-out modifiers need more space than glyphs.
   const spelled = caps?.parts.some(part => part.length > 1)
 
   return (
@@ -90,8 +78,6 @@ export function Kbd({
           {meta && <span>⌘</span>}
           {alt && <span>⌥</span>}
           {ctrl && <span>⌃</span>}
-          {/* `contents`, so parts a caller passes get spaced by the gap above rather than run
-              together inside one box. */}
           {children && <span className="contents">{children}</span>}
         </>
       )}

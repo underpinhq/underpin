@@ -15,13 +15,8 @@ import {
 import { Input } from "./input"
 import { Label } from "./label"
 
-/** The clipboard's `writeText`, replaced before each story, as in `CopyButton`'s. */
 let writeText: MockInstance<Clipboard["writeText"]>
 
-/**
- * A dialog's body and footer, so each story shows it inside a dialog that opens with the page,
- * beside the trigger that would open it. The popup renders in a portal: query it through `screen`.
- */
 const meta = preview.meta({
   component: CopySecret,
   args: {
@@ -32,7 +27,7 @@ const meta = preview.meta({
     onCopied: fn(),
   },
   parameters: {
-    // A story that opens with the page covers the docs page, so each renders in its own frame.
+    // Isolate the open dialog so it cannot cover other stories.
     docs: { story: { inline: false, iframeHeight: "420px" } },
   },
   beforeEach() {
@@ -61,7 +56,6 @@ export const Default = meta.story({
   },
 })
 
-/** What the reader needs beside the secret, under the field. */
 export const WithDetails = meta.story({
   args: {
     children: (
@@ -106,7 +100,7 @@ function CreateKeyDialog(props: Omit<CopySecretProps, "replacing">) {
   )
 }
 
-/** The secret replaces a form inside a dialog that is already open, and fades in. */
+/** Use `replacing` for a secret that appears in an already open dialog. */
 export const Replacing = meta.story({
   render: args => <CreateKeyDialog {...args} />,
   play: async ({ userEvent }) => {

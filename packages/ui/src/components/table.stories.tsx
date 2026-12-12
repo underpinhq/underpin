@@ -37,7 +37,6 @@ import {
   TableTagsCell,
 } from "./table"
 
-/** The site columns: the name, the visitors and the plan, which gives way first. */
 const COLUMNS: TableColumn[] = [
   { width: "minmax(0,1fr)" },
   { width: "7rem", align: "end" },
@@ -69,10 +68,6 @@ function SiteHeader() {
   )
 }
 
-/**
- * `Table` is the presentational grid that `DataTable` builds on: each story composes its parts
- * by hand, as a product does for a table with no state to page or sort.
- */
 const meta = preview.meta({
   component: Table,
   subcomponents: {
@@ -115,10 +110,9 @@ export const Default = meta.story({
   ),
 })
 
-/** A flush table drops the card, for a table inside another card or a dialog. */
+/** Use `flush` inside a card or dialog. */
 export const Flush = Default.extend({ args: { variant: "flush" } })
 
-/** A list draws the same rows with no column names, for records such as members or keys. */
 export const List = meta.story({
   args: { layout: "list" },
   render: args => (
@@ -132,7 +126,7 @@ export const List = meta.story({
   ),
 })
 
-/** The three row heights: compact for a feed, default for one line, identity for two. */
+/** Use compact rows for feeds, default rows for one line and identity rows for two. */
 export const Sizes = meta.story({
   render: args => (
     <Table {...args}>
@@ -167,7 +161,6 @@ const TRAFFIC = [12, 18, 14, 22, 19, 27, 31, 26, 34, 38]
 
 const USAGE = [8_240, 9_480, 1_200]
 
-/** Every cell type, one column each, on rows that open a record. */
 export const CellTypes = meta.story({
   args: { columns: CELL_COLUMNS },
   render: args => (
@@ -232,7 +225,6 @@ export const CellTypes = meta.story({
   ),
 })
 
-/** A meter as a ring, for a narrow column, and in each tone. */
 export const Meters = meta.story({
   args: { columns: [{ width: "minmax(0,1fr)" }, { width: "12rem" }] },
   render: args => (
@@ -263,11 +255,7 @@ export const Meters = meta.story({
   ),
 })
 
-/**
- * Cells rendered by code that knows nothing of their column take its `align` and `priority`
- * from a `TableColumnScope`, as a `DataTable` column's `cell` does. Here the visitors and plan
- * cells set neither, and the scope ends-aligns the figure and hides the plan below 672px.
- */
+/** Cells inherit `align` and `priority` from `TableColumnScope`. */
 export const ColumnScope = meta.story({
   render: args => (
     <Table {...args}>
@@ -295,7 +283,6 @@ export const ColumnScope = meta.story({
   },
 })
 
-/** A sortable column is a button with the arrow of its order. The story holds the order. */
 function SortedTable(args: Parameters<typeof Table>[0]) {
   const [sort, setSort] = useState<"none" | "descending" | "ascending">("none")
   const sites = SITES.slice(0, 5).toSorted((left, right) =>
@@ -350,7 +337,6 @@ export const Sorted = meta.story({
 
 const SELECTION_COLUMNS: TableColumn[] = [{ width: "2.25rem", skeleton: false }, ...COLUMNS]
 
-/** Selected rows take a fill, and an archived row fades all but its checkbox. */
 export const Selection = meta.story({
   args: { columns: SELECTION_COLUMNS },
   render: args => (
@@ -379,7 +365,7 @@ export const Selection = meta.story({
   ),
 })
 
-/** A body per run of rows, each opening with a heading that sticks while its rows show. */
+/** Use a separate body per group to keep its heading visible as the rows scroll. */
 export const Groups = meta.story({
   render: args => (
     <Table {...args}>
@@ -396,7 +382,6 @@ export const Groups = meta.story({
   ),
 })
 
-/** The paged footer band under the rows. */
 export const WithFooter = meta.story({
   args: {
     footer: <Pagination page={1} pageCount={3} perPage={3} total={8} onPageChange={fn()} />,
@@ -413,7 +398,6 @@ export const WithFooter = meta.story({
   ),
 })
 
-/** Five skeleton rows on a first load, one stand-in per column. */
 export const Loading = meta.story({
   render: args => (
     <Table {...args}>
@@ -488,7 +472,7 @@ export const ErrorState = meta.story({
   },
 })
 
-/** When the plan disappears, the name, its placeholder and the page count still line up. */
+/** The first visible column stays aligned with its skeleton and footer when a column hides. */
 export const HiddenFirstColumn = meta.story({
   args: {
     columns: [{ width: "6rem", priority: "medium" }, { width: "1fr" }],

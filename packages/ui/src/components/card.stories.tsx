@@ -1,17 +1,14 @@
 import { fn } from "storybook/test"
 import { StoryLink } from "../../.storybook/components"
+import { withStoryWidth } from "../../.storybook/decorators"
 import preview from "../../.storybook/preview"
 import { Button } from "./button"
 import { Card, CardFooter, CardHeader, CardPanel } from "./card"
 
-/**
- * A card holds its parts, so the stories compose them. The decorator sets a settings column's
- * width.
- */
 const meta = preview.meta({
   component: Card,
   subcomponents: { CardHeader, CardPanel, CardFooter },
-  decorators: [Story => <div className="w-lg max-w-[calc(100vw-2rem)]">{Story()}</div>],
+  decorators: [withStoryWidth("w-lg")],
   args: {
     children: (
       <CardHeader title="Tracking script" description="Add it to every page you want counted." />
@@ -21,7 +18,6 @@ const meta = preview.meta({
 
 export const Default = meta.story()
 
-/** Panels divide with a hairline. */
 export const Panels = meta.story({
   args: {
     children: (
@@ -52,7 +48,6 @@ export const PanelSizes = meta.story({
   },
 })
 
-/** The actions for the card's own body sit in the band under it. */
 export const WithFooter = meta
   .type<{ args: { onCancel: () => void; onSave: () => void } }>()
   .story({
@@ -87,5 +82,4 @@ export const HeaderActions = meta.story({
   },
 })
 
-/** A card that links somewhere lifts under the pointer. */
 export const Linked = meta.story({ args: { render: <StoryLink href="#site" /> } })

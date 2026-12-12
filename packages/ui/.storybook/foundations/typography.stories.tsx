@@ -9,17 +9,14 @@ const meta = preview.meta({
     layout: "padded",
     docs: {
       description: {
-        component:
-          "The type families, the type scale and the tracking values from `src/tokens.json`. Every size carries its line height, so `text-copy` alone is the agreed pair.",
+        component: "Each text size includes its line height. Use `text-copy` for body text.",
       },
     },
   },
 })
 
-/** Each family, named as `tokens.json` names it, set in its own face. */
 export const Families = meta.story({ render: () => <FontFamilies /> })
 
-/** Each text style at its size and line height, in pixels. */
 export const TextStyles = meta.story({
   name: "Text styles",
   render: () => <TextStylesBlock />,
@@ -32,5 +29,5 @@ export const TextStyles = meta.story({
   },
 })
 
-/** Letter spacing, in em, so it scales with the text it sits on. */
+/** Tracking uses em units and scales with the text. */
 export const Tracking = meta.story({ render: () => <TrackingBlock /> })

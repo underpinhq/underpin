@@ -29,7 +29,6 @@ export const Default = meta.story({
   },
 })
 
-/** Rendered as a link to the page a panel summarises. */
 export const AsLink = meta.story({
   args: {
     render: props => <a {...props} href="#reports" />,
@@ -42,5 +41,5 @@ export const AsLink = meta.story({
   },
 })
 
-/** Grows into a 40px target on a touch screen, without changing the strip's height. */
+/** On touch screens the target expands to 40px without increasing the row height. */
 export const TouchTarget = Default.extend({ args: { touchTarget: true } })

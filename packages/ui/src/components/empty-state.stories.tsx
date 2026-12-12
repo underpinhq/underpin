@@ -11,10 +11,9 @@ const meta = preview.meta({
     title: "No reports yet",
     description: "Reports you save from the dashboard show up here.",
   },
-  // A block state fills a card, so each story sits in one.
   decorators: [
     Story => (
-      <Card className="w-120 max-w-[calc(100vw-2rem)]">
+      <Card className="w-120 max-w-story">
         <Story />
       </Card>
     ),
@@ -33,7 +32,7 @@ export const WithAction = meta.story({
   },
 })
 
-/** `sm` is the block at the scale of a short list. */
+/** Use `sm` for short lists. */
 export const Sizes = meta.story({
   render: args => (
     <div className="flex flex-col divide-y">
@@ -43,7 +42,6 @@ export const Sizes = meta.story({
   ),
 })
 
-/** One muted line inside a form section. */
 export const Inline = meta.story({
   args: { variant: "inline", icon: undefined, title: "No API keys yet.", description: undefined },
   decorators: [
@@ -55,7 +53,6 @@ export const Inline = meta.story({
   ],
 })
 
-/** The inline line with an action under it. */
 export const InlineWithAction = Inline.extend({
   args: {
     action: (

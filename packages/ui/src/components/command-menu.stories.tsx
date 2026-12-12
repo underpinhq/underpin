@@ -52,7 +52,6 @@ const GROUPS: CommandMenuOptionGroup[] = [
   },
 ]
 
-/** Sites found for the query, as a server search would return them. */
 const RESULTS: CommandMenuOptionGroup[] = [
   {
     id: "sites",
@@ -68,10 +67,6 @@ const RESULTS: CommandMenuOptionGroup[] = [
   },
 ]
 
-/**
- * Each story opens the menu with the page, through `open`, so it shows without a click. The
- * dialog renders in a portal: query it through `screen`.
- */
 const meta = preview.meta({
   component: CommandMenu,
   subcomponents: {
@@ -89,7 +84,7 @@ const meta = preview.meta({
   },
   args: { open: true, onOpenChange: fn(), groups: GROUPS, onQueryChange: fn() },
   parameters: {
-    // An open menu covers the docs page, so each story renders in its own frame there.
+    // Isolate the open menu so it cannot cover other stories.
     docs: { story: { inline: false, iframeHeight: "520px" } },
   },
 })
@@ -100,7 +95,7 @@ export const Default = meta.story({
   },
 })
 
-/** The query matches labels, details and keywords: "pref" finds the settings row. */
+/** Search includes keywords, so “pref” finds settings. */
 export const Filtered = meta.story({
   play: async ({ args, userEvent }) => {
     await expectOpen("dialog", "Search or jump to…")
@@ -111,7 +106,7 @@ export const Filtered = meta.story({
   },
 })
 
-/** Rows found elsewhere for the query, after the matches. */
+/** Server results follow local matches. */
 export const WithResults = meta.story({
   args: { query: "", results: RESULTS },
   play: async () => {
@@ -122,7 +117,6 @@ export const WithResults = meta.story({
   },
 })
 
-/** Results on their way: a spinner leads the search line. */
 export const Loading = meta.story({
   args: { query: "north", loading: true },
   play: async () => {
@@ -139,7 +133,7 @@ export const Empty = meta.story({
   },
 })
 
-/** The search behind the results failed, so the list never reads as "No results". */
+/** A failed search takes precedence over the empty state. */
 export const ErrorState = meta.story({
   name: "Error",
   args: { query: "north", results: RESULTS, error: true },
@@ -149,7 +143,7 @@ export const ErrorState = meta.story({
   },
 })
 
-/** Under `sm` the menu opens as a bottom sheet. */
+/** Below `sm`, the menu opens as a bottom sheet. */
 export const Phone = meta.story({
   globals: { viewport: { value: "mobile1", isRotated: false } },
 })

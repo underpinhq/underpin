@@ -14,12 +14,11 @@ const meta = preview.meta({
 
 export const Default = meta.story()
 
-/** Without a formatter, the plain digits. */
 export const Unformatted = meta.story({ args: { format: undefined } })
 
 export const Percent = meta.story({ args: { value: 0.42, format: formatPercent } })
 
 export const PrefixAndSuffix = meta.story({ args: { value: 1250, prefix: "$", suffix: "/mo" } })
 
-/** A string renders as it is, such as the dash for a figure with no value. */
+/** Pass a string such as a dash to display a missing value without formatting. */
 export const Empty = meta.story({ args: { value: "—" } })

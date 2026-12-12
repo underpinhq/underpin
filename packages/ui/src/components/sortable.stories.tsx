@@ -6,7 +6,6 @@ import { DragHandle, SortableList, useSortableItem } from "./sortable"
 
 const STEPS = ["Welcome", "Pricing", "Checkout", "Receipt", "Survey"]
 
-/** One step of the list, its grip at the start. */
 function Step({ id, layout }: { id: string; layout: "list" | "grid" }) {
   const sortable = useSortableItem(id)
 
@@ -27,7 +26,6 @@ function Step({ id, layout }: { id: string; layout: "list" | "grid" }) {
 
 type SortableListArgs = Parameters<typeof SortableList>[0]
 
-/** Owns the order as an app does: `onMove` reports a move, and the list gets the new order. */
 function Steps({ ids: initialIds, onMove, ...props }: SortableListArgs) {
   const [ids, setIds] = useState(initialIds)
 
@@ -57,7 +55,6 @@ function Steps({ ids: initialIds, onMove, ...props }: SortableListArgs) {
   )
 }
 
-/** Each story renders through `Steps`, so a move reorders the items. */
 const meta = preview.meta({
   component: SortableList,
   subcomponents: { DragHandle },
@@ -66,7 +63,7 @@ const meta = preview.meta({
     layout: "list",
     noun: "step",
     activator: "handle",
-    // `Steps` replaces both: it names each item by the current order and renders the items.
+    // `Steps` derives item names and positions from the current order.
     describe: () => undefined,
     children: null,
     onMove: fn(),
@@ -74,7 +71,7 @@ const meta = preview.meta({
   render: args => <Steps {...args} />,
 })
 
-/** The grip picks its item up; the arrow keys on it move the item one place. */
+/** Focus a handle and use the arrow keys to reorder items. */
 export const Default = meta.story({
   play: async ({ args, canvas, userEvent }) => {
     const handle = canvas.getByRole("button", { name: "Reorder Welcome" })
@@ -88,13 +85,11 @@ export const Default = meta.story({
   },
 })
 
-/** A pointer picks up the whole item after 6px, and a finger on the grip lifts it at once. */
+/** Dragging the item requires 6px of movement. Touching the handle starts a drag immediately. */
 export const WholeItem = meta.story({ args: { activator: "both" } })
 
-/** Items that wrap as a grid. */
 export const Grid = meta.story({ args: { layout: "grid", activator: "box" } })
 
-/** No item moves, and the grips stop answering. */
 export const Disabled = meta.story({
   args: { disabled: true },
   play: async ({ args, canvas, userEvent }) => {

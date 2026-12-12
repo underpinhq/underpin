@@ -19,69 +19,51 @@ import { ShortcutKeys } from "./shortcut-keys"
 import { Tooltip } from "./tooltip"
 
 export interface RangePickerPreset<T extends string | number> {
-  /** What the row stands for, handed to `onChange`. Unique across every group. */
+  /** Must be unique across all preset groups. */
   value: T
   label: string
-  /**
-   * A single key that picks the row from anywhere on the page, printed beside it: `"D"` or
-   * `"d"`, matched on the character the key produces.
-   */
+  /** A single key that selects this preset from anywhere on the page. */
   shortcut?: string
 }
 
 export interface RangePickerStep {
-  /** The button's accessible name, and its row in the shortcuts dialog: "Earlier period". */
+  /** Accessible name and label in the shortcuts dialog. */
   label: string
-  /** The tooltip: the name of the range a click moves to. */
+  /** Tooltip naming the destination range. */
   target?: ReactNode
-  /** Greys the button out and says why, at a bound: "No data before this period." */
+  /** Explains why the step is unavailable at the range boundary. */
   disabledReason?: string
   onStep: () => void
 }
 
 export interface RangePickerProps<T extends string | number> {
-  /** The picked row, or `undefined` while the range is one no row names. */
+  /** Use `undefined` for a range outside the presets. */
   value: T | undefined
-  /**
-   * The trigger's text: the range's name. Defaults to the picked row's label, so only a range no
-   * row names needs one.
-   */
+  /** Defaults to the selected preset's label. Supply a label for custom ranges. */
   label?: ReactNode
-  /** The menu's rows, in the groups a separator divides. */
+  /** Group presets by placing them in separate arrays. */
   presets: RangePickerPreset<T>[][]
-  /** Runs on every click of a row, the picked one included, so a row can reopen its own panel. */
+  /** Fires even when the selected preset is picked again. */
   onChange: (value: T) => void
-  /** The step back, on `←`. Without it, the control has no arrow buttons. */
+  /** Binds the left arrow key. Omit to hide the arrow buttons. */
   previous?: RangePickerStep
-  /** The step forward, on `→`. */
+  /** Binds the right arrow key. */
   next?: RangePickerStep
-  /** The menu's accessible name, and the section its shortcuts list under. */
+  /** Accessible menu name and shortcut group heading. */
   menuLabel?: string
-  /** Further shortcuts listed in the same section, after the control's own. */
+  /** Extra shortcuts listed after the range controls. */
   shortcuts?: Omit<Shortcut, "group">[]
-  /**
-   * Rows after the presets: a comparison, a bucket-size switch. Start each group with a
-   * `MenuSeparator`.
-   */
+  /** Additional menu rows after the presets. Start each group with a `MenuSeparator`. */
   children?: ReactNode
   onOpenChange?: (open: boolean) => void
-  /**
-   * The height of the trigger and both arrows: `md` (the default) in a page header or toolbar,
-   * `sm` in a card header, beside the small buttons other card headers hold.
-   */
+  /** Defaults to `md`. Use `sm` in a card header. */
   size?: "sm" | "md"
-  /** The whole control, arrows included: a panel that opens from a row lines up with it. */
+  /** Anchors a panel to the entire control, including its arrows. */
   ref?: Ref<HTMLDivElement>
   className?: string
 }
 
-/**
- * A stats page's date range: a menu of preset ranges with optional steps to the previous and
- * next range. It sits in the toolbar under the page header at the default `md` size, or in a card
- * header at `sm`, and the range it picks lives in the URL. Both arrows sit after the label, on
- * the control's fixed right edge: the label changes width on every step, and an arrow before it
- * would drift out from under a cursor clicking repeatedly. An arrow at a bound is greyed out rather than hidden.
- */
+/** Selects a preset date range with optional controls to step back or forward one period. */
 export function RangePicker<T extends string | number>({
   value,
   label,
@@ -177,8 +159,7 @@ export function RangePicker<T extends string | number>({
             <Fragment key={index}>
               {index > 0 && <MenuSeparator />}
 
-              {/* Each group checks its own row; one with nothing picked holds a value no row
-                  has, which keeps it controlled. */}
+              {/* Use an unmatched value to keep unselected groups controlled. */}
               <MenuRadioGroup value={group.some(preset => preset.value === value) ? value : null}>
                 {group.map(preset => (
                   <MenuRadioItem

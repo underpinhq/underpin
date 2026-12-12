@@ -17,7 +17,7 @@ import { useDisabledReason } from "./disabled-reason"
 import { inputVariants } from "./input"
 import { Tooltip } from "./tooltip"
 
-/** Not modal, as a menu is. Base UI's own default is modal. */
+/** Lets users choose one or more options from a list. */
 function Select<Value, Multiple extends boolean | undefined = false>(
   props: SelectPrimitive.Root.Props<Value, Multiple>,
 ) {
@@ -90,12 +90,8 @@ const selectScrollButtonVariants = variants({
 
 type ListName = Pick<ComponentProps<"div">, "aria-label" | "aria-labelledby">
 
-/**
- * The name of the trigger that opens the list `id`: its label's ids, or its `aria-label`. The
- * trigger sets `aria-controls` only once the list is in the page, so on the list's first render
- * it is found by id instead: Base UI 1.9 gives the trigger its root's id and the list the same
- * id with `-list` after it, unless the caller sets the trigger's own `id`.
- */
+// Before `aria-controls` appears, Base UI 1.9 derives the list ID by appending `-list` to the root
+// ID.
 function readTriggerName(id: string): ListName {
   const trigger =
     document.querySelector(`[aria-controls="${CSS.escape(id)}"]`) ??
@@ -111,13 +107,8 @@ function readTriggerName(id: string): ListName {
   return labelIds.length ? { "aria-labelledby": labelIds.join(" ") } : {}
 }
 
-/**
- * The listbox, named as its trigger is. Base UI 1.9 names the trigger but leaves the list it
- * opens without a name, which a screen reader announces as an unnamed list, and it has no prop
- * or hook that hands the list the trigger's label. So the name is read from the page while the
- * list renders, which is safe: the list renders only once it opens, in the browser, after its
- * trigger is in the page. Drop this once Base UI names the list itself.
- */
+// Base UI 1.9 leaves the listbox unnamed. Its trigger is mounted by the time the list opens, so
+// reuse the trigger’s accessible name.
 function NamedList(props: ComponentProps<"div">) {
   return <div {...props} {...(props.id && readTriggerName(props.id))} />
 }
@@ -155,7 +146,6 @@ function SelectContent({
           {...props}
         >
           <SelectScrollUpButton className={selectScrollButtonVariants({ position: "top" })} />
-          {/* The list is the scroller (not the popup), so the scroll arrows can overlay it. */}
           <SelectPrimitive.List
             render={<NamedList />}
             className="max-h-(--available-height) overflow-y-auto overscroll-contain p-1"
@@ -176,16 +166,11 @@ function SelectLabel({ className, ...props }: SelectPrimitive.GroupLabel.Props) 
 interface SelectItemProps extends Omit<SelectPrimitive.Item.Props, "prefix"> {
   prefix?: ReactNode
   /**
-   * Why the option cannot be chosen. It stays in the list, disabled but reachable with the arrow
-   * keys, and the reason is read with it and shown in a tooltip, which a tap opens too.
+   * Explains a disabled option in a tooltip and to screen readers. Arrow keys can still reach it.
    */
   disabledReason?: string
 }
 
-/**
- * One option. The check ends the row in muted ink, as in a menu, so the label keeps the row's
- * inset whether or not the option carries a leading glyph.
- */
 function SelectItem({
   className,
   children,
@@ -201,7 +186,8 @@ function SelectItem({
   return (
     <Tooltip id={reason.triggerId} tooltip={disabledReason} side="left">
       <SelectPrimitive.Item
-        // First, so the caller's description and pointer-up merge with the reason's.
+        // Spread caller props first so the disabled reason can merge its description and pointer
+        // handler.
         {...props}
         label={label ?? (typeof children === "string" ? children : undefined)}
         disabled={disabled === true || !!disabledReason}
@@ -222,8 +208,6 @@ function SelectItem({
 
         <SelectPrimitive.ItemText className="truncate">{children}</SelectPrimitive.ItemText>
 
-        {/* Only the selected row carries the check, so the others give its width to the label;
-            `pl-4` on top of the row's gap keeps a floor between the label and the check. */}
         <span
           aria-hidden
           className="ml-auto hidden shrink-0 pl-4 text-ink-muted group-data-selected/choice:flex"

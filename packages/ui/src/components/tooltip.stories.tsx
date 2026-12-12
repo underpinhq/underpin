@@ -6,10 +6,7 @@ import { Button } from "./button"
 import { Kbd } from "./kbd"
 import { Tooltip, TooltipFigures, TooltipPanel } from "./tooltip"
 
-/**
- * Every tooltip shares one popup, which the app's `TooltipProvider` mounts, as the preview does
- * for every story. Each `play` opens it by hover or focus.
- */
+// The preview mounts one shared `TooltipProvider`.
 const meta = preview.meta({
   component: Tooltip,
   subcomponents: { TooltipFigures, TooltipPanel },
@@ -26,7 +23,6 @@ export const Default = meta.story({
   },
 })
 
-/** Opens on keyboard focus too. */
 export const OnFocus = meta.story({
   args: {
     tooltip: (
@@ -41,7 +37,6 @@ export const OnFocus = meta.story({
   },
 })
 
-/** A sentence of explanation stays on one line up to its ceiling, then wraps left-aligned. */
 export const LongText = meta.story({
   args: {
     tooltip:
@@ -69,7 +64,6 @@ export const Sides = meta.story({
   },
 })
 
-/** A report rather than an explanation: a title over labelled figures. */
 export const Rich = meta.story({
   args: {
     variant: "rich",
@@ -92,12 +86,12 @@ export const Rich = meta.story({
   },
 })
 
-/** No tooltip, no trigger: the child renders as it is. */
+/** An empty tooltip leaves the child unchanged. */
 export const Empty = meta.story({
   args: { tooltip: undefined },
 })
 
-/** The panel alone, for a surface something else positions, such as a chart's hover card. */
+/** Use the panel alone when a chart handles positioning. */
 export const Panel = meta.story({
   args: { variant: "rich" },
   render: args => (

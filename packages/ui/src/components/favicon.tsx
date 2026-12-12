@@ -6,22 +6,13 @@ import { variants, type VariantProps } from "../lib/variants"
 
 type FaviconStatus = "loaded" | "failed"
 
-/**
- * The letter standing in for a missing icon: the first character of the name, past a leading
- * `www.`, so "www.github.com" reads "G". Counted by code point, so an emoji stays whole.
- */
+// Skip www. and read a full Unicode code point for the fallback.
 function formatFaviconLetter(name: string) {
   const [letter = ""] = Array.from(name.trim().replace(/^www\./i, ""))
 
   return letter.toUpperCase()
 }
 
-// The sizes are named after the avatar scale's step for the same box. `xs`, `sm` and `lg` draw the
-// icon at 16px or 20px, the sizes favicons ship at, and `2xl` draws it over its whole 40px tile,
-// for a place where someone judges the icon itself. The image's edge is an inset outline, so it
-// shows only around an icon that loaded and never shrinks the box. In dark mode the image sits on
-// a plate in the ink's near white, because many icons are black on nothing and would vanish on a
-// dark fill.
 const favicon = variants({
   slots: {
     root: "relative flex shrink-0 items-center justify-center",
@@ -35,25 +26,21 @@ const favicon = variants({
 
   variants: {
     size: {
-      // 16px, bare: a breakdown row, a menu item, a field's prefix.
       xs: {
         root: "size-4 rounded-xs",
         image: "size-full",
         letter: "bg-fill text-2xs",
       },
-      // 20px, bare: beside a heading or in a header bar.
       sm: {
         root: "size-5 rounded-xs",
         image: "size-full",
         letter: "bg-fill text-2xs",
       },
-      // 28px tile holding a 16px icon: a table's identity cell, a settings row's leading mark.
       lg: {
         root: "size-7 rounded-md bg-fill",
         image: "size-4",
         letter: "text-xs",
       },
-      // 40px tile the image fills, clipped to its corners: an upload field, a review of the icon.
       "2xl": {
         root: "size-10 rounded-lg bg-fill",
         image: "size-full rounded-[inherit] object-cover",
@@ -74,34 +61,20 @@ const IMAGE_SIZES = { xs: 16, sm: 20, lg: 16, "2xl": 40 } as const
 
 type FaviconProps = Omit<ComponentProps<"span">, "children"> &
   VariantProps<typeof favicon> & {
-    /**
-     * The icon's URL, from your own favicon route or a stored upload. When absent, only the
-     * fallback renders.
-     */
+    /** Omit to show the fallback immediately. */
     src?: string | null
 
-    /**
-     * The site's name or hostname. Its first letter shows while the icon loads, and after it
-     * fails when there is no `fallback`. Without a name nothing shows while it loads.
-     */
+    /** Supplies the initial while the icon loads. A leading `www.` is ignored. */
     name?: string
 
-    /**
-     * Replaces the letter once the icon fails, or when there is no `src` (a globe, a link glyph).
-     */
+    /** Replaces the initial when the icon is missing or fails to load. */
     fallback?: ReactNode
 
-    /**
-     * Names the icon for a screen reader, for one with no visible name beside it. Without it
-     * the icon is hidden from assistive tech, since the letter would only repeat the name.
-     */
+    /** Provide an accessible name when the icon stands alone. Omit for decorative icons. */
     label?: string
   }
 
-/**
- * A site's icon, drawn from the URL you pass. The first letter of `name` stands in while the
- * icon loads. When it fails or there is none, `fallback` takes its place, or the letter stays.
- */
+/** Displays a site's icon with a fallback for missing or broken images. */
 export function Favicon({
   src,
   name = "",
@@ -111,8 +84,7 @@ export function Favicon({
   className,
   ...props
 }: FaviconProps) {
-  // Keyed by URL rather than a flag: a row's site changes under it as data refetches, and a flag
-  // would keep the fallback over the next site's icon.
+  // Track failures by URL so a reused row can load the next site's icon.
   const [status, setStatus] = useState<{ src: string; value: FaviconStatus }>()
   const current = src && status?.src === src ? status.value : undefined
   const isLoaded = current === "loaded"
@@ -123,9 +95,7 @@ export function Favicon({
   const initial = formatFaviconLetter(name)
   const letter = initial ? <span className={styles.letter()}>{initial}</span> : null
 
-  // An image that settled before React attached its listeners (a cached icon, or one that loaded
-  // before a server-rendered page hydrated) fires no event, so its state is read as it mounts.
-  // React calls the ref again on every render, so it stops once this URL has a state.
+  // A cached image may finish before hydration attaches the load and error listeners.
   function readSettled(image: HTMLImageElement | null) {
     if (!image?.complete || !src || status?.src === src) return
     setStatus({ src, value: image.naturalWidth > 0 ? "loaded" : "failed" })

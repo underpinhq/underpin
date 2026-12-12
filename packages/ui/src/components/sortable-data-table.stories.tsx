@@ -16,7 +16,6 @@ import { TableCell, TableIdentityCell, TableMessage, TableNumberCell } from "./t
 
 const helper = createDataTableColumnHelper<Site>()
 
-/** The site columns, the grip placed in the name cell's `leading`. */
 const COLUMNS = helper.columns([
   helper.accessor("name", {
     header: "Site",
@@ -50,7 +49,6 @@ function getSiteName(site: Site) {
   return site.name
 }
 
-/** Owns the order as an app does: `onMove` reports a move, and the table gets the new rows. */
 function SortableSites({ data: initialData, onMove, ...props }: SortableDataTableProps<Site>) {
   const [data, setData] = useState(initialData)
 
@@ -67,7 +65,6 @@ function SortableSites({ data: initialData, onMove, ...props }: SortableDataTabl
   return <SortableDataTable {...props} data={data} onMove={move} />
 }
 
-/** Each story renders through `SortableSites`, so a move reorders the rows. */
 const meta = preview.meta({
   component: SortableDataTable<Site>,
   subcomponents: { DataTableDragHandle },
@@ -85,7 +82,7 @@ const meta = preview.meta({
   parameters: { layout: "padded" },
 })
 
-/** The arrow keys on a grip move its row one place. */
+/** Focus the handle and use the arrow keys to move a row. */
 export const Default = meta.story({
   play: async ({ args, canvas, userEvent }) => {
     canvas.getByRole("button", { name: "Reorder Acme" }).focus()
@@ -96,7 +93,7 @@ export const Default = meta.story({
   },
 })
 
-/** Compact rows reserve a full touch target for each grip on a touch screen. */
+/** Compact rows keep a full touch target for each handle. */
 export const Compact = meta.story({
   args: { size: "compact" },
   play: async ({ canvas }) => {
@@ -110,10 +107,9 @@ export const Compact = meta.story({
   },
 })
 
-/** The grips show only on the row under the pointer or holding focus. */
+/** Handles also appear when a row has keyboard focus. */
 export const HandlesOnHover = meta.story({ args: { handleVisibility: "hover" } })
 
-/** A save in flight: no row moves, and the grips stay quiet. */
 export const Disabled = meta.story({
   args: { disabled: true },
   play: async ({ args, canvas, userEvent }) => {

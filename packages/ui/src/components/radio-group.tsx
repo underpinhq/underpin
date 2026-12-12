@@ -10,22 +10,14 @@ import { cn } from "../lib/variants"
 import { useDisabledReason } from "./disabled-reason"
 import { showTooltip, Tooltip } from "./tooltip"
 
-/**
- * One choice out of a few, each shown at once with what it means. Arrow keys move the choice,
- * as in any radio group. A choice between two states is a `Switch`; a longer list is a
- * `Select`.
- */
+/** Selects one of several visible options. Arrow keys move the selection. */
 function RadioGroup({ className, ...props }: RadioGroupPrimitive.Props) {
   return <RadioGroupPrimitive className={cn("flex flex-col gap-2", className)} {...props} />
 }
 
-/**
- * The 16px round control, raised on `Checkbox`'s strong edge and filled with the brand once
- * chosen. A `RadioCard` keeps its own lighter card edge around it. Base UI renders a
- * `<span role="radio">` beside a hidden input, so a disabled one carries `data-disabled` rather
- * than matching `:disabled`, as with `Checkbox`.
- */
+/** Renders an option inside a `RadioGroup`. */
 function Radio({ className, ...props }: RadioPrimitive.Root.Props) {
+  // Base UI renders a span, so :disabled never matches.
   // Merged outside `variants`, which cannot take Base UI's state-function `className`.
   return (
     <RadioPrimitive.Root
@@ -46,22 +38,13 @@ function Radio({ className, ...props }: RadioPrimitive.Root.Props) {
 
 interface RadioCardProps extends Omit<RadioPrimitive.Root.Props, "children"> {
   label: ReactNode
-  /** What the choice means, under the label. */
   description?: ReactNode
-  /** Beside the label, e.g. a "Default" badge. */
   badge?: ReactNode
-  /**
-   * Why the choice cannot be made. The radio turns read-only rather than disabled, so the arrow
-   * keys still reach it, which they skip on a disabled one; the reason is read with it and shown
-   * in a tooltip, which a tap opens too.
-   */
+  /** Keeps the option reachable by arrow keys so users can hear why it is unavailable. */
   disabledReason?: string
 }
 
-/**
- * A choice as a card: the radio, then its label and what it means. The whole card is the
- * `<label>`, so a click anywhere on it picks the choice; the chosen card takes the fill.
- */
+/** Makes the whole card selectable, including its label and description. */
 function RadioCard({
   label,
   description,
@@ -80,7 +63,7 @@ function RadioCard({
 
   return (
     <Tooltip id={reason.triggerId} tooltip={disabledReason} side="top">
-      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- the radio inside takes the keyboard; the click only opens the reason for a tap */}
+      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- The radio handles keys. A tap opens the reason. */}
       <label
         className={cn(
           "flex cursor-pointer items-start gap-2.5 rounded-lg border bg-surface px-3.5 py-3 transition-colors duration-75",
@@ -93,9 +76,8 @@ function RadioCard({
         )}
         onClick={disabledReason ? () => showTooltip(reason.triggerId) : undefined}
       >
-        {/* The card dims as a whole, so the radio does not dim a second time inside it. */}
         <Radio
-          // First, so the caller's description merges with the card's own and the reason's.
+          // Preserve the caller's description alongside the card description and disabled reason.
           {...props}
           aria-labelledby={id}
           aria-describedby={reason.describedBy}

@@ -24,27 +24,21 @@ function RetryButton({ label, onRetry }: RetryButtonProps) {
 }
 
 export interface ErrorStateProps {
-  /**
-   * `inline`: a card, a section or a dialog that could not load its data, one muted line.
-   * `page`: a route that failed to render, a heading and a sentence at the page's start, for an
-   * app's router error boundary.
-   */
+  /** Use `inline` for a failed section or `page` for an entire route. */
   variant?: "inline" | "page"
   /** Defaults to "Couldn’t load this data" inline and "Something went wrong" on a page. */
   title?: ReactNode
   /** What happened and what to do next, for the `page` variant. */
   description?: ReactNode
-  /** The retry button's label. */
   retryLabel?: ReactNode
-  /** Loads the data again. Left out, the state has no button. */
+  /** Omit to hide the retry button. */
   onRetry?: () => void
   className?: string
 }
 
 /**
- * What a card, a section, a dialog or a whole route shows in place of what it failed to load.
- * Only the page variant is an alert: several cards can fail at once, and an alert from each
- * would interrupt the reader as many times.
+ * Shows a loading error with an optional retry action. Only the page variant announces an alert so
+ * multiple failed sections stay quiet.
  */
 export function ErrorState({
   variant = "inline",
@@ -83,13 +77,12 @@ export function ErrorState({
 
 export interface TableErrorStateProps {
   title?: ReactNode
-  /** What failed, under the title. */
   description?: ReactNode
   retryLabel?: ReactNode
   onRetry: () => void
 }
 
-/** What a table shows in place of the rows it could not load, under its column names. */
+/** Shows a loading error below the table headers. */
 export function TableErrorState({
   title = LOAD_ERROR_TITLE,
   description,

@@ -18,16 +18,12 @@ export const Variants = meta.story({
   ),
 })
 
-/**
- * A shortcut's key names, drawn per platform: `mod` is ⌘ on a Mac and Ctrl elsewhere. A screen
- * reader hears the keys spelled out.
- */
+/** `mod` displays Command on macOS and Ctrl elsewhere. Screen readers hear the full key names. */
 export const Keys = meta.story({ args: { keys: "mod+shift+k" } })
 
-/** The modifier props draw the Mac glyphs on every platform. */
+/** Explicit modifier props use Mac symbols on every platform. */
 export const Modifiers = meta.story({ args: { meta: true, shift: true, children: "P" } })
 
-/** Beside a label in help text. */
 export const InText = meta.story({
   render: args => (
     <p className="text-copy text-ink-secondary">
