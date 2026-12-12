@@ -7,7 +7,6 @@ import { cn, variants, type VariantProps } from "../lib/variants"
 import { Stack } from "./stack"
 
 const calloutVariants = variants({
-  // The edge is in the tone at 20%, the same edge an outline badge draws.
   base: "w-full gap-x-2.5 rounded-lg px-3.5 py-3 text-ink",
 
   variants: {
@@ -24,7 +23,6 @@ const calloutVariants = variants({
   },
 })
 
-/** The icon carries the tone on its own, so the words beside it stay in the page's ink. */
 const calloutIconVariants = variants({
   base: "mt-px size-4 shrink-0 self-start",
 
@@ -42,18 +40,13 @@ const calloutIconVariants = variants({
   },
 })
 
-/**
- * The role for each way a callout is announced. A callout on screen from the start is a note
- * whatever its tone: a live role there would interrupt a screen reader on page load and read the
- * callout twice. Only a callout that appears in answer to an action is live.
- */
+// A live role on initial render can announce the same message twice.
 const calloutRoles = {
   off: "note",
   polite: "status",
   assertive: "alert",
 } as const
 
-/** The outline icon for each tone, from the same set as every other icon in the interface. */
 const calloutIcons: Record<Tone, IconComponent> = {
   neutral: InfoIcon,
   warning: AlertIcon,
@@ -63,20 +56,19 @@ const calloutIcons: Record<Tone, IconComponent> = {
 
 type CalloutProps = Omit<ComponentProps<typeof Stack>, "prefix" | "suffix"> &
   VariantProps<typeof calloutVariants> & {
-    /** The slot to be rendered before the content. Defaults to the tone's own icon. */
+    /** Defaults to the tone’s icon. */
     prefix?: ReactNode
 
-    /** The slot to be rendered after the content, such as a single trailing link. */
     suffix?: ReactNode
 
     /**
-     * Announces the callout when it appears, for one shown in answer to an action: `assertive`
-     * for a failure, `polite` for a confirmation. Leave it off for a callout that renders with
-     * the page.
+     * Use `polite` for confirmations and `assertive` for urgent errors. Omit for messages visible
+     * on page load.
      */
     live?: "polite" | "assertive"
   }
 
+/** Highlights a note, warning or result alongside the content it concerns. */
 function Callout({ children, className, tone, prefix, suffix, live, ...props }: CalloutProps) {
   const ToneIcon = calloutIcons[tone ?? "neutral"]
 

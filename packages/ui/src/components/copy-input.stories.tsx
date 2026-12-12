@@ -2,7 +2,6 @@ import { expect, fn, type MockInstance, spyOn } from "storybook/test"
 import preview from "../../.storybook/preview"
 import { CopyInput } from "./copy-input"
 
-/** The clipboard's `writeText`, replaced before each story, as in `CopyButton`'s. */
 let writeText: MockInstance<Clipboard["writeText"]>
 
 const meta = preview.meta({
@@ -13,7 +12,6 @@ const meta = preview.meta({
     onCopied: fn(),
   },
   decorators: [
-    // A field fills its container, so each story gives it the width of a form column.
     Story => (
       <div className="w-80">
         <Story />
@@ -35,7 +33,7 @@ export const Default = meta.story({
   },
 })
 
-/** The field shows a shorter form, and the button still copies the whole value. */
+/** The button copies the full value even when the field shows a shorter one. */
 export const ShortDisplay = meta.story({
   args: { display: "acme.test/share/9f2c41" },
   play: async ({ canvas, userEvent }) => {
@@ -45,7 +43,7 @@ export const ShortDisplay = meta.story({
   },
 })
 
-/** When the browser refuses the copy, the text is selected for a copy by hand. */
+/** If copying fails, the field selects the text for manual copying. */
 export const Failed = meta.story({
   beforeEach() {
     writeText.mockRejectedValue(new Error("Denied"))

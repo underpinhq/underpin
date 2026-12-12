@@ -9,8 +9,7 @@ describe("NotFound", () => {
 
     const view = await render(<NotFound action={<a href="/">Go home</a>} />)
 
-    expect(document.body.textContent).toContain("Page not found")
-    expect(document.body.textContent).toContain("This URL does not match any page.")
+    expect(document.body.textContent).toBe("Page not foundGo home")
     expect(document.querySelector("a")?.getAttribute("href")).toBe("/")
     expect(await listAxeViolations()).toEqual([])
 

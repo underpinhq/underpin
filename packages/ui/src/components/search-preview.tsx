@@ -10,12 +10,7 @@ function decodeSegment(segment: string) {
   }
 }
 
-/**
- * A page's URL as a search result shows it: the host, then each path segment after a `›`, with
- * the scheme, a leading `www.`, the query and the hash left out, so a category page's URL reads
- * "dirstarter.com › categories › design-tools". Text that is not an absolute URL comes back as it
- * was given.
- */
+/** Formats an absolute URL as a host and path breadcrumb. Returns other strings unchanged. */
 export function formatSearchUrl(url: string) {
   if (!URL.canParse(url)) return url
 
@@ -32,34 +27,22 @@ const searchPreview = variants({
     siteText: "flex min-w-0 flex-col text-xs",
     siteName: "truncate font-medium text-ink",
     url: "truncate text-ink-muted",
-    // One line for the title and two for the description, close to where search engines cut them.
     title: "truncate font-display text-base font-medium tracking-micro text-brand-ink",
     description: "line-clamp-2 text-copy text-ink-secondary",
   },
 })
 
 type SearchPreviewProps = Omit<ComponentProps<"div">, "title"> & {
-  /** The site's name, shown above the URL. */
   site: string
-
-  /** The site's icon URL, as `Favicon` takes it. Without it the site's first letter shows. */
+  /** Falls back to the first letter of the site name. */
   favicon?: string | null
-
-  /** The page's URL. An absolute URL reads as a breadcrumb, through `formatSearchUrl`. */
+  /** Absolute URLs appear as breadcrumbs. */
   url: string
-
-  /** The page's meta title. */
   title: ReactNode
-
-  /** The page's meta description. */
   description?: ReactNode
 }
 
-/**
- * How a page will look in search results, built from its meta title, description and URL: put it
- * under the SEO fields of a form so editors see the result as they type. The title stops after
- * one line and the description after two. It fills the width it is given.
- */
+/** Previews a search result with one line for the title and two for the description. */
 export function SearchPreview({
   site,
   favicon,

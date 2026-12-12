@@ -26,9 +26,8 @@ import { Kbd } from "./kbd"
 import { Tooltip } from "./tooltip"
 
 /**
- * Not modal: the page keeps scrolling under an open menu, and one press outside both closes it
- * and reaches what is underneath, so moving to the next control takes one click. Base UI's own
- * default is modal.
+ * Opens a nonmodal menu. The page can scroll and clicking another control closes the menu and
+ * activates that control.
  */
 function Menu<Payload>(props: MenuPrimitive.Root.Props<Payload>) {
   return <MenuPrimitive.Root modal={false} {...props} />
@@ -43,12 +42,6 @@ interface MenuChoiceTrailingProps {
   shortcut?: ReactNode
 }
 
-/**
- * The end of a checkbox or radio row: a 16px check slot, then the shortcut. Only a checked row
- * takes the slot, so an unchecked label runs up to its shortcut; the shortcuts still line up,
- * since the row ends on them. `pl-4` on top of the row's gap is the floor between the label and
- * the shortcut on the widest row of a menu sized to its content.
- */
 function MenuChoiceTrailing({ indicator, shortcut }: MenuChoiceTrailingProps) {
   return (
     <span
@@ -68,22 +61,17 @@ function MenuChoiceTrailing({ indicator, shortcut }: MenuChoiceTrailingProps) {
   )
 }
 
-/** A row the menu shows but will not run: disabled, or held by a reason. */
 const DISABLED_ROW_SELECTOR = '[data-disabled],[aria-disabled="true"]'
 
 interface MenuContentProps
   extends
     MenuPrimitive.Popup.Props,
     Pick<MenuPrimitive.Positioner.Props, "align" | "side" | "sideOffset"> {
-  /** Names the menu for a screen reader: the popup's accessible name. */
+  /** Accessible name for the popup. */
   label?: string
 }
 
-/**
- * The menu, hanging off its trigger at every width. A menu is a quick pick, so on a phone it
- * opens where the finger already is instead of rising from the bottom edge; only a dialog, which
- * is a task of its own, becomes a sheet.
- */
+/** Positions the menu beside its trigger at every screen size. */
 function MenuContent({
   className,
   sideOffset = POPUP_SIDE_OFFSET,
@@ -105,17 +93,14 @@ function MenuContent({
       >
         <MenuPrimitive.Popup
           aria-label={label}
-          // As wide as the trigger it hangs off, and wider only if a row needs it: a fixed width
-          // leaves dead space after every label and a gulf between a label and its shortcut.
-          // The cap keeps a tall menu inside the room the screen has on its side of the trigger.
+          // Match the trigger width unless a longer label needs more room.
           className={cn(
             popupSurfaceClasses,
             "flex max-h-(--available-height) min-w-[max(10rem,var(--anchor-width))] flex-col overflow-y-auto overscroll-contain p-1 outline-none",
             popoverAnimationClasses,
             className,
           )}
-          // The key printed beside a row picks that row, as a click would, before the typeahead
-          // can read it as the first letter of another row's label.
+          // Handle shortcuts before typeahead interprets them as the start of a label.
           onKeyDownCapture={event => {
             onKeyDownCapture?.(event)
             const row = findShortcutRow(event.currentTarget, event)
@@ -135,12 +120,9 @@ function MenuContent({
 
 interface MenuItemProps extends MenuPrimitive.Item.Props {
   inset?: boolean
-  /** An item that deletes or gives something away, set in the danger tone. */
+  /** Marks a destructive action. */
   danger?: boolean
-  /**
-   * Why the item cannot run. It stays in the menu, disabled but reachable with the arrow keys,
-   * and the reason is read with it and shown in a tooltip, which a tap opens too.
-   */
+  /** Prevents activation but keeps the item reachable by arrow keys so users can hear the reason. */
   disabledReason?: string
 }
 
@@ -157,10 +139,9 @@ function MenuItem({
   const reason = useDisabledReason(disabledReason, props["aria-describedby"])
 
   return (
-    // Beside the menu, so it covers no other row; it flips to the other side without room.
     <Tooltip id={reason.triggerId} tooltip={disabledReason} side="left">
       <MenuPrimitive.Item
-        // First, so the caller's description and pointer-up merge with the reason's.
+        // Merge the caller's description and pointer handler with the disabled reason.
         {...props}
         disabled={disabled === true || !!disabledReason}
         aria-describedby={reason.describedBy}
@@ -190,7 +171,7 @@ function MenuCheckboxItem({
   shortcut,
   ...props
 }: MenuPrimitive.CheckboxItem.Props & {
-  /** A `MenuShortcut` for the item, drawn after the check slot. */
+  /** A `MenuShortcut` after the check mark. */
   shortcut?: ReactNode
 }) {
   return (
@@ -218,7 +199,7 @@ function MenuRadioItem({
   shortcut,
   ...props
 }: MenuPrimitive.RadioItem.Props & {
-  /** A `MenuShortcut` for the item, drawn after the check slot. */
+  /** A `MenuShortcut` after the check mark. */
   shortcut?: ReactNode
 }) {
   return (
@@ -241,12 +222,7 @@ function MenuRadioItem({
 
 const SEGMENTED = segmentedVariants({ size: "xs" })
 
-/**
- * A few short choices on one line, drawn as a segmented row inside a menu row: a chart's bucket
- * size under its range presets. Its options are radio items of the menu, so the arrow keys reach
- * them like any other row and the menu's opening focus never lands on one, which a plain
- * `SegmentedControl` would take. The pill slides between them as it does in that control.
- */
+/** Groups radio options in one row. Arrow keys move between options with the rest of the menu. */
 function MenuSegmentedGroup({ className, children, ...props }: MenuPrimitive.RadioGroup.Props) {
   const ref = useSegmentedIndicator(props.value)
 
@@ -262,7 +238,7 @@ function MenuSegmentedGroup({ className, children, ...props }: MenuPrimitive.Rad
   )
 }
 
-/** One option in a `MenuSegmentedGroup`; its children are its label. Picking it leaves the menu open. */
+/** Selects an option without closing the menu. */
 function MenuSegmentedItem({ className, ...props }: MenuPrimitive.RadioItem.Props) {
   return (
     <MenuPrimitive.RadioItem
@@ -277,17 +253,12 @@ function MenuSegmentedItem({ className, ...props }: MenuPrimitive.RadioItem.Prop
 }
 
 interface MenuGroupHeaderProps {
-  /** The group's heading, drawn as its `MenuGroupLabel`. */
   label: ReactNode
-  /** An icon-only `MenuItem` at the heading's end, the group's own action. */
+  /** An icon-only `MenuItem` beside the heading. */
   action?: ReactNode
 }
 
-/**
- * A section's heading, in the secondary ink so it reads above the muted group labels inside it,
- * with an optional action beside it, such as a plus that adds to the section. The action is a
- * real menu item, so arrow keys reach it; the label stays text alone.
- */
+/** Labels a section of menu groups and optionally adds an action. */
 function MenuGroupHeader({ label, action }: MenuGroupHeaderProps) {
   return (
     <div className="flex items-center gap-1 pr-1">
@@ -316,18 +287,12 @@ function MenuSeparator({ className, ...props }: MenuPrimitive.Separator.Props) {
   return <MenuPrimitive.Separator className={cn(popupSeparatorClasses, className)} {...props} />
 }
 
-/**
- * A muted note under a menu's rows, such as what its choices apply to. Capped so a long note
- * wraps instead of widening the menu.
- */
+/** Adds a note below the menu items. Long notes wrap within the menu. */
 function MenuNote({ className, ...props }: ComponentProps<"p">) {
   return <p className={cn("max-w-60 px-2 py-1.5 text-ink-muted text-xs", className)} {...props} />
 }
 
-/**
- * A row's shortcut: the letters alone, so a column of them does not outweigh the labels. A key
- * written as text is named in `data-shortcut`, so the open menu picks the row when it is pressed.
- */
+/** Displays a shortcut. Pass a string as the child to activate the item with that key. */
 function MenuShortcut({ className, children, ...props }: ComponentProps<typeof Kbd>) {
   return (
     <Kbd
@@ -342,20 +307,16 @@ function MenuShortcut({ className, children, ...props }: ComponentProps<typeof K
 }
 
 interface ActionsMenuProps {
-  /** Names the menu and its trigger for a screen reader: "Actions for figma.com". */
+  /** Accessible name for both the menu and its trigger. */
   label: string
-  /**
-   * Where the menu sits: a list row or a card (`row`, a quiet ghost trigger that grows to finger
-   * size on a touch screen), or a page header after the page's primary action (`page`, a
-   * secondary button as tall as the actions beside it).
-   */
+  /** Use `row` for a list or card and `page` for a page header. */
   placement?: "row" | "page"
-  /** Classes for the trigger, e.g. its place on a card. */
+  /** Applies to the trigger. */
   className?: string
   children: ReactNode
 }
 
-/** The "…" menu of a list row, a card or a page header, aligned to the trigger's end. */
+/** Groups secondary actions in a menu aligned to the end of its trigger. */
 function ActionsMenu({ label, placement = "row", className, children }: ActionsMenuProps) {
   const trigger =
     placement === "row" ? (

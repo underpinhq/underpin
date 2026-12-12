@@ -5,13 +5,9 @@ import { DisabledReason } from "./disabled-reason"
 
 const REASON = "Only owners can delete a site."
 
-/**
- * The control is handed over as a product writes it: disabled while it has a reason
- * (`disabled={!!reason}`), with its own click handler.
- */
+// The caller disables the control whenever a reason is present.
 const meta = preview.type<{ args: { onClick: () => void } }>().meta({
   component: DisabledReason,
-  // The control is built in `render`, around the handler.
   args: { reason: REASON, children: <Button />, onClick: fn() },
   parameters: { controls: { exclude: ["children"] } },
   render: ({ onClick, ...args }) => (
@@ -23,14 +19,14 @@ const meta = preview.type<{ args: { onClick: () => void } }>().meta({
   ),
 })
 
-/** Waits for the tooltip that shows the reason. The reason's own copy stays hidden. */
+// Wait for the visible tooltip. The accessible description stays hidden.
 async function expectReason() {
   await waitFor(() =>
     expect(screen.getAllByText(REASON).find(element => !element.hidden)).toBeVisible(),
   )
 }
 
-/** The control keeps focus and the pointer, and reads the reason with its name. */
+/** Keyboard users can focus the control to hear why it is unavailable. */
 export const Default = meta.story({
   play: async ({ canvas }) => {
     const button = canvas.getByRole("button", { name: "Delete site" })
@@ -39,7 +35,7 @@ export const Default = meta.story({
   },
 })
 
-/** A click shows the reason instead of running the control. */
+/** Clicking shows the reason without running the action. */
 export const Clicked = meta.story({
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Delete site" }))
@@ -48,7 +44,6 @@ export const Clicked = meta.story({
   },
 })
 
-/** With no reason the control renders as it is, and runs. */
 export const NoReason = meta.story({
   args: { reason: undefined },
   play: async ({ args, canvas, userEvent }) => {
@@ -57,7 +52,6 @@ export const NoReason = meta.story({
   },
 })
 
-/** The reason under the control rather than over it. */
 export const Below = meta.story({
   args: { side: "bottom" },
   play: async ({ canvas, userEvent }) => {

@@ -18,13 +18,12 @@ const meta = preview.meta({
     onOpenChange: fn(),
   },
   parameters: {
-    // An open confirmation covers the docs page, so each story renders in its own frame there.
+    // Isolate open confirmations so they cannot cover other stories.
     docs: { story: { inline: false, iframeHeight: "420px" } },
   },
-  // A row sits in a settings card, at the width of a settings page.
   decorators: [
     Story => (
-      <Card className="w-160 max-w-[calc(100vw-2rem)] px-5">
+      <Card className="w-160 max-w-story px-5">
         <Story />
       </Card>
     ),
@@ -33,7 +32,6 @@ const meta = preview.meta({
 
 export const Default = meta.story({})
 
-/** The row's button opens the confirmation. */
 export const Opening = meta.story({
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Delete site…" }))
@@ -42,7 +40,6 @@ export const Opening = meta.story({
   },
 })
 
-/** The confirmation open, asking for the site’s domain before the action unlocks. */
 export const TypedConfirmation = meta.story({
   args: { open: true, confirm: { text: NORTHWIND.domain } },
   play: async () => {
@@ -70,7 +67,7 @@ export const Loading = meta.story({
   },
 })
 
-/** What the button waits for failed to load: a retry takes its place. */
+/** Retry replaces the action if its required data fails to load. */
 export const ErrorState = meta.story({
   name: "Error",
   args: { onRetry: fn(), errorTitle: "Couldn’t load your role" },

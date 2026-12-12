@@ -9,9 +9,11 @@ import {
 } from "../lib/classes"
 import { cn } from "../lib/variants"
 
+/** Opens a panel beside its trigger for related controls or details. */
 const Popover = PopoverPrimitive.Root
 const PopoverTrigger = PopoverPrimitive.Trigger
 
+/** Positions the panel at a custom anchor or the trigger. Long content scrolls. */
 function PopoverContent({
   className,
   align = "center",

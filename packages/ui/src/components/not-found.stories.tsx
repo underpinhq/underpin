@@ -1,4 +1,5 @@
 import { expect, fn } from "storybook/test"
+import { withStoryWidth } from "../../.storybook/decorators"
 import preview from "../../.storybook/preview"
 import { FileIcon } from "../lib/icons"
 import { Button } from "./button"
@@ -6,19 +7,11 @@ import { NotFound } from "./not-found"
 
 const meta = preview.meta({
   component: NotFound,
-  // The page's card fills its column, so each story gives it one.
-  decorators: [
-    Story => (
-      <div className="w-120 max-w-[calc(100vw-2rem)]">
-        <Story />
-      </div>
-    ),
-  ],
+  decorators: [withStoryWidth("w-120")],
 })
 
 export const Default = meta.story({})
 
-/** The app's own way home, usually its router's link, under a glyph and the title. */
 export const WithAction = meta.type<{ args: { onBack: () => void } }>().story({
   args: { icon: <FileIcon />, onBack: fn() },
   render: ({ onBack, ...args }) => (

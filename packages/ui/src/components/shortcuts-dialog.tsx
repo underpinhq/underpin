@@ -15,10 +15,7 @@ interface ShortcutsDialogProps {
   onOpenChange: (open: boolean) => void
 }
 
-/**
- * The one reference list of every shortcut mounted right now, read straight off the registry in
- * `lib/shortcuts`. Nothing to wire: whatever a page registers shows up here, grouped.
- */
+/** Lists active shortcuts and lets people search by action, group or key. */
 export function ShortcutsDialog({ open, onOpenChange }: ShortcutsDialogProps) {
   const groups = useShortcutList()
   const [search, setSearch] = useState("")
@@ -36,7 +33,6 @@ export function ShortcutsDialog({ open, onOpenChange }: ShortcutsDialogProps) {
     }))
     .filter(group => group.shortcuts.length > 0)
 
-  // The search is scoped to one visit: whatever was typed goes when the dialog is dismissed.
   function handleOpenChange(next: boolean) {
     if (!next) setSearch("")
     onOpenChange(next)
@@ -47,18 +43,14 @@ export function ShortcutsDialog({ open, onOpenChange }: ShortcutsDialogProps) {
       <DialogContent
         size="2xl"
         instant
-        // The sheet on a phone is a coarse-pointer surface: focusing the field there throws up
-        // the on-screen keyboard over the list it is meant to filter.
+        // Avoid opening the on-screen keyboard over the list.
         initialFocus={() => (matchesMedia(POINTER_FINE) ? searchRef.current : true)}
       >
-        {/* Sticky rather than a fixed-height scrolling body: a multi-column box with a capped
-            height spills into a THIRD column and scrolls sideways, so the list keeps its natural
-            height, the popup does the scrolling, and the header rides along. */}
+        {/* A fixed height would push extra columns off screen. Let the dialog scroll. */}
         <DialogHeader
           bordered
           className="sticky top-0 z-20 bg-surface"
           title="Keyboard shortcuts"
-          description="Press ? anywhere to open this list."
         />
 
         <div className="border-b bg-surface px-6 py-3">
@@ -96,9 +88,6 @@ export function ShortcutsDialog({ open, onOpenChange }: ShortcutsDialogProps) {
           )}
         </div>
 
-        {/* Desktop only: a sheet closes by its X or a swipe, so a band across its foot would
-            only take room from the list. Sticky like the header, since the popup itself is
-            what scrolls here. */}
         <DialogFooter className="sticky bottom-0 z-20 max-sm:hidden">
           <DialogClose variant="primary">Done</DialogClose>
         </DialogFooter>

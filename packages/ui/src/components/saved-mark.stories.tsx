@@ -9,7 +9,6 @@ const meta = preview.meta({
   args: { saves: 0 },
 })
 
-/** Hidden until the first save. */
 export const Default = meta.story()
 
 function AutosavedSetting() {
@@ -27,7 +26,7 @@ function AutosavedSetting() {
   )
 }
 
-/** Shows for two seconds after each save, and a screen reader hears it once. */
+/** Screen readers announce each save once. The mark stays visible for two seconds. */
 export const AfterSave = meta.story({
   render: () => <AutosavedSetting />,
   play: async ({ canvas, userEvent }) => {

@@ -6,7 +6,6 @@ import { Card, CardHeader } from "./card"
 import { Page } from "./page"
 import { SectionHeader } from "./section-header"
 
-/** A page's header, then its blocks, 20px apart. */
 const meta = preview.meta({
   component: Page,
   args: {
@@ -30,7 +29,7 @@ const meta = preview.meta({
 
 export const Default = meta.story()
 
-/** A single column for forms and settings, centred in the content. */
+/** Use a narrow column for forms and settings. */
 export const Narrow = meta.story({
   args: {
     width: "narrow",

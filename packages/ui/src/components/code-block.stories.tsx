@@ -1,3 +1,4 @@
+import { withStoryWidth } from "../../.storybook/decorators"
 import { NORTHWIND } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { CodeBlock } from "./code-block"
@@ -11,18 +12,10 @@ const SNIPPET = `<script
 const meta = preview.meta({
   component: CodeBlock,
   args: { children: SNIPPET },
-  // A block fills its container, so each story gives it the width of a dialog's body.
-  decorators: [
-    Story => (
-      <div className="w-96 max-w-[calc(100vw-2rem)]">
-        <Story />
-      </div>
-    ),
-  ],
+  decorators: [withStoryWidth("w-96")],
 })
 
-/** A long line scrolls sideways, and the block takes focus so a keyboard can scroll it. */
+/** Focus the block to scroll long lines with the keyboard. */
 export const Default = meta.story({})
 
-/** Long lines wrap instead, for a snippet read and copied whole. */
 export const Wrapped = meta.story({ args: { wrap: true } })

@@ -17,7 +17,7 @@ export const Default = meta.story({
   },
 })
 
-/** A pasted code drops its spaces and dashes. */
+/** Pasting strips spaces and dashes. */
 export const Paste = meta.story({
   play: async ({ args, canvas, userEvent }) => {
     const field = canvas.getByRole("textbox", { name: "Verification code" })
@@ -40,7 +40,6 @@ export const Sizes = meta.story({
   ),
 })
 
-/** A backup code: letters and digits, in groups of four. */
 export const Alphanumeric = meta.story({
   args: {
     length: 8,
@@ -51,12 +50,11 @@ export const Alphanumeric = meta.story({
   },
 })
 
-/** One run with no separator. */
 export const Short = meta.story({ args: { length: 4, defaultValue: "73" } })
 
 export const Invalid = meta.story({ args: { defaultValue: "482913", "aria-invalid": true } })
 
-/** Held read-only in muted ink while the code is checked. */
+/** Keep the code read-only during verification. */
 export const Pending = meta.story({
   args: { defaultValue: "482913", isPending: true },
   play: async ({ canvas }) => {

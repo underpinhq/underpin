@@ -20,14 +20,10 @@ const PRESETS: RangePickerPreset<Range>[][] = [
   [{ value: "all", label: "All time" }],
 ]
 
-/**
- * The menu renders in a portal and opens from its trigger: query it through `screen`. A preset's
- * key picks it from anywhere on the page.
- */
+// Query the portalled menu through `screen`.
 const meta = preview.meta({
   component: RangePicker<Range>,
   args: { value: "7d", presets: PRESETS, onChange: fn() },
-  // The picker is controlled, so the story holds its value and still reports each change.
   render: function Render(args) {
     const [value, setValue] = useStoryValue(args.value)
 
@@ -44,7 +40,7 @@ const meta = preview.meta({
   },
 })
 
-/** Waits for the menu to finish its entry animation, which starts transparent. */
+// The menu starts transparent, so wait for the entrance animation.
 async function expectMenu() {
   const menu = await screen.findByRole("menu")
   await waitFor(() => expect(menu).toBeVisible())
@@ -61,7 +57,7 @@ export const Default = meta.story({
   },
 })
 
-/** A preset's key picks it without opening the menu. */
+/** Preset shortcuts work while the menu is closed. */
 export const Shortcut = meta.story({
   play: async ({ args, userEvent }) => {
     await userEvent.keyboard("y")
@@ -69,7 +65,7 @@ export const Shortcut = meta.story({
   },
 })
 
-/** Steps to the range before and after. A step at a bound is greyed out and says why. */
+/** At either limit, the disabled step explains why it is unavailable. */
 export const WithSteps = meta.story({
   args: {
     value: "month",
@@ -93,7 +89,7 @@ export const WithSteps = meta.story({
   },
 })
 
-/** A range no row names: the trigger shows its own label and no row is checked. */
+/** When no preset matches, the trigger shows the custom range and no row is checked. */
 export const CustomRange = meta.story({
   args: { value: undefined, label: "Mar 2 – Mar 9, 2026" },
   play: async ({ canvas, userEvent }) => {
@@ -105,7 +101,6 @@ export const CustomRange = meta.story({
   },
 })
 
-/** Rows after the presets, such as a comparison. */
 export const WithExtraRows = meta.story({
   args: {
     children: (
@@ -124,7 +119,7 @@ export const WithExtraRows = meta.story({
   },
 })
 
-/** `md` in a page header or toolbar, `sm` in a card header beside its small buttons. */
+/** Use `md` for toolbars and `sm` for card headers. */
 export const Sizes = meta.story({
   args: {
     value: "month",

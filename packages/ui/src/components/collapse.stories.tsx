@@ -29,7 +29,7 @@ const meta = preview.meta({
 
 export const Default = meta.story({})
 
-/** Folded to nothing, and inert, so its field takes no focus. */
+/** Closed content stays mounted and out of the tab order. */
 export const Closed = meta.story({
   args: { open: false },
   play: async ({ canvas }) => {
@@ -39,7 +39,6 @@ export const Closed = meta.story({
   },
 })
 
-/** A toggle above it, for the animation both ways. */
 export const Toggled = meta.story({
   render: function Render(args) {
     const [open, setOpen] = useState(false)

@@ -35,7 +35,6 @@ import { badgeVariants } from "./badge"
 import { inputVariants, passwordManagerAttributes, type PasswordManagerProps } from "./input"
 import { Kbd } from "./kbd"
 
-/** What the chips parts read from the root: the value, its labels, and a way to set it. */
 interface ComboboxValueContext {
   multiple: boolean
   values: readonly unknown[]
@@ -49,13 +48,11 @@ interface ComboboxValueContext {
 
 const ComboboxValueContext = createContext<ComboboxValueContext | null>(null)
 
-/** Base UI's own fallback label: an object's `label`, or the value as text. */
 function readDefaultLabel(value: unknown) {
   if (typeof value === "object" && value !== null && "label" in value) return String(value.label)
   return String(value)
 }
 
-/** The options of a flat list or of a grouped one, whose groups hold theirs under `items`. */
 function flattenItems(items: readonly unknown[] | undefined): unknown[] {
   return (items ?? []).flatMap(item =>
     typeof item === "object" && item !== null && "items" in item && Array.isArray(item.items)
@@ -64,10 +61,7 @@ function flattenItems(items: readonly unknown[] | undefined): unknown[] {
   )
 }
 
-/**
- * The details Base UI hands `onValueChange`, for a change the chips parts make themselves. Built
- * here rather than with Base UI's own factory, which is internal and missing before 1.5.
- */
+// Base UI keeps its change event factory private. Chips need the same cancellation API.
 function createChangeDetails(event: Event): ComboboxPrimitive.Root.ChangeEventDetails {
   let isCanceled = false
   let isPropagationAllowed = false
@@ -92,105 +86,7 @@ function createChangeDetails(event: Event): ComboboxPrimitive.Root.ChangeEventDe
 }
 
 /**
- * A text field that filters a list of options. Use a Combobox when the committed value has to
- * be one of the items and typing only narrows them down; use an Autocomplete when the value is
- * whatever the user typed and the list merely suggests completions.
- *
- * The parts cover two layouts. In the popup layout `ComboboxContent` portals the list and
- * anchors it under the input. In the inline layout the list is already inside someone else's
- * surface (a Popover, a Dialog), so `ComboboxContent` is left out and `ComboboxList` follows
- * `ComboboxInput` directly.
- *
- * With `multiple` on the root the value is a list, and `ComboboxChips` takes the input's place:
- * each picked value is a `ComboboxChip` in the field, ahead of a `ComboboxChipsInput`. Enter on
- * an option toggles it, as in any listbox: a picked option comes off again. A comma adds the
- * highlighted option and never takes one off. Backspace in an empty field removes the last chip,
- * and the arrow keys walk the chips. `autoHighlight` on the root makes the top match the one
- * Enter and a comma add. A `ComboboxCreateItem` offers a term nothing matches (see
- * `@underpin/ui/combobox-create`).
- *
- * A suggested group, counts and a create row, as an admin's tag picker shows them: the create
- * option sits in a group of its own with no label, after the matches.
- *
- * ```tsx
- * const create = findComboboxCreateOption(query, tags.map(tag => tag.name))
- * const groups = [
- *   { value: "Suggested", items: suggested },
- *   { value: "Tags", items: tags },
- *   ...(create ? [{ value: "", items: [create] }] : []),
- * ]
- *
- * <Combobox multiple autoHighlight items={groups} value={picked} inputValue={query}
- *   itemToStringLabel={withComboboxCreateLabel((tag: Tag) => tag.name)}
- *   onInputValueChange={setQuery}
- *   onValueChange={next => {
- *     const { items, create } = splitComboboxCreateValue(next)
- *     setPicked(items)
- *     for (const name of create) createTag(name)
- *   }}>
- *   <ComboboxChips>
- *     {picked.map(tag => <ComboboxChip key={tag.id}>{tag.name}</ComboboxChip>)}
- *     <ComboboxChipsInput aria-label="Tags" />
- *   </ComboboxChips>
- *   <ComboboxContent>
- *     <ComboboxList>
- *       {(group: TagGroup) => (
- *         <ComboboxGroup key={group.value} items={group.items}>
- *           {group.value && <ComboboxGroupLabel>{group.value}</ComboboxGroupLabel>}
- *           <ComboboxCollection>
- *             {(item: Tag | ComboboxCreateOption) =>
- *               isComboboxCreateOption(item) ? (
- *                 <ComboboxCreateItem key="create" value={item}>Create tag “{item.create}”</ComboboxCreateItem>
- *               ) : (
- *                 <ComboboxItem key={item.id} value={item} suffix={item.count}>{item.name}</ComboboxItem>
- *               )
- *             }
- *           </ComboboxCollection>
- *         </ComboboxGroup>
- *       )}
- *     </ComboboxList>
- *     <ComboboxFooter>
- *       <ComboboxKeyHint keys={["↑", "↓"]}>Move</ComboboxKeyHint>
- *       <ComboboxKeyHint keys="↵">Add</ComboboxKeyHint>
- *     </ComboboxFooter>
- *   </ComboboxContent>
- * </Combobox>
- * ```
- *
- * A list opened from a button, such as "Add tools" above a table, puts the field inside the
- * popup: a `ComboboxTrigger` with `variant="button"` renders the `Button`, and a `ComboboxSearch`
- * heads the popup. With
- * `filter={null}` the list shows the server's results as they arrive for the controlled
- * `inputValue`. A `multiple` list ticks each picked row and stays open for the next pick. The
- * status line says the list is searching while the earlier results stay on screen.
- *
- * ```tsx
- * <Combobox multiple items={results} filter={null} value={picked} inputValue={query}
- *   itemToStringLabel={(tool: Tool) => tool.name}
- *   isItemEqualToValue={(item: Tool, value: Tool) => item.id === value.id}
- *   onInputValueChange={setQuery}
- *   onValueChange={setPicked}>
- *   <ComboboxTrigger variant="button"
- *     render={<Button size="sm" variant="secondary" prefix={<PlusIcon />} />}>
- *     Add tools
- *   </ComboboxTrigger>
- *   <ComboboxContent align="end" aria-label="Tools" className="w-72">
- *     <ComboboxSearch aria-label="Search tools" placeholder="Search tools…" />
- *     <ComboboxStatus>{isFetching ? "Searching…" : null}</ComboboxStatus>
- *     <ComboboxEmpty>{isFetching ? null : "No tools match."}</ComboboxEmpty>
- *     <ComboboxList>
- *       {(tool: Tool) => (
- *         <ComboboxItem key={tool.id} value={tool} prefix={<Favicon src={tool.faviconUrl} name={tool.name} size="xs" />}>
- *           {tool.name}
- *         </ComboboxItem>
- *       )}
- *     </ComboboxList>
- *   </ComboboxContent>
- * </Combobox>
- * ```
- *
- * The root is Base UI's. With `multiple` its value and its input's text are held controlled here
- * even when the caller passes only defaults, so the chips parts can read the value and add to it.
+ * Filters a list as users type and accepts one or more options. Use `Autocomplete` for free text.
  */
 function Combobox<Value, Multiple extends boolean | undefined = false, Item = Value>({
   value,
@@ -211,7 +107,7 @@ function Combobox<Value, Multiple extends boolean | undefined = false, Item = Va
     next: Parameters<NonNullable<typeof onValueChange>>[0],
     details: ComboboxPrimitive.Root.ChangeEventDetails,
   ) {
-    // The caller sees the change first, so `details.cancel()` keeps the value, as in Base UI.
+    // Let the caller cancel before updating the selected values.
     onValueChange?.(next, details)
     if (!isControlled && !details.isCanceled) setOwnValue(next)
   }
@@ -248,7 +144,7 @@ function Combobox<Value, Multiple extends boolean | undefined = false, Item = Va
         {...props}
         {...(multiple
           ? {
-              // An empty list keeps Base UI controlled before the first pick.
+              // An empty array keeps Base UI controlled before the first pick.
               value: (current ?? []) as typeof value,
               inputValue: inputValue ?? ownInputValue,
               onValueChange: handleValueChange,
@@ -267,19 +163,18 @@ function Combobox<Value, Multiple extends boolean | undefined = false, Item = Va
   )
 }
 
+/** Pass each group’s `items` here and render them with `ComboboxCollection`. */
 const ComboboxGroup = ComboboxPrimitive.Group
-/** Renders the current value, or a function of it: the chips of an uncontrolled `multiple` field. */
+/** Use a render function to show the chips of an uncontrolled `multiple` field. */
 const ComboboxValue = ComboboxPrimitive.Value
 const ComboboxCollection = ComboboxPrimitive.Collection
 
 interface ComboboxFieldTriggerProps
   extends ComboboxPrimitive.Trigger.Props, Pick<VariantProps<typeof inputVariants>, "size"> {
-  /** Draws the trigger as a field showing the value. The default. */
   variant?: "field"
 }
 
 interface ComboboxButtonTriggerProps extends ComboboxPrimitive.Trigger.Props {
-  /** Leaves the look to the element `render` gives, such as a `Button`. */
   variant: "button"
   size?: never
 }
@@ -287,22 +182,15 @@ interface ComboboxButtonTriggerProps extends ComboboxPrimitive.Trigger.Props {
 type ComboboxTriggerProps = ComboboxFieldTriggerProps | ComboboxButtonTriggerProps
 
 /**
- * The button that opens the list, for a searchable select: the field lives inside the popup and
- * the trigger shows the committed value. Styled as the package's Select trigger, so the two read
- * as one control with and without search.
- *
- * With `variant="button"` it takes the look of the element `render` gives and draws no field box
- * and no chevron: `render={<Button />}` opens the list from a command such as "Add tools", and
- * the popup anchors to that button. It is then a plain button that opens a dialog, named by its
- * text: a combobox role would take no name from the text, and the button holds no value to
- * announce.
+ * Shows the selected value by default. Use `variant="button"` with `render={<Button />}` to open
+ * the popup from an action.
  */
 function ComboboxTrigger(props: ComboboxTriggerProps) {
   if (props.variant === "button") {
     const { variant: _variant, size: _size, ...buttonProps } = props
 
     return (
-      // The rendered element is a button already: the role only replaces Base UI's `combobox`.
+      // The button role lets its text name the trigger instead of exposing an empty combobox.
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
       <ComboboxPrimitive.Trigger role="button" {...buttonProps} />
     )
@@ -327,12 +215,7 @@ function ComboboxTrigger(props: ComboboxTriggerProps) {
   )
 }
 
-/**
- * The text field. Styled as the package's Input, so a combobox sitting next to a plain field in
- * a form row is the same control with a list behind it. The native `size` attribute is dropped
- * in favour of the Input's size variant: a character count is meaningless on a control this
- * package always stretches to its container.
- */
+/** For an inline list, place `ComboboxList` directly after this input and omit `ComboboxContent`. */
 function ComboboxInput({
   className,
   interactive,
@@ -344,7 +227,6 @@ function ComboboxInput({
   PasswordManagerProps) {
   return (
     <ComboboxPrimitive.Input
-      // Merged outside `variants`, which cannot take Base UI's state-function `className`.
       className={cn(inputVariants({ interactive, size }), className)}
       {...passwordManagerAttributes(allowPasswordManager)}
       {...props}
@@ -355,21 +237,12 @@ function ComboboxInput({
 interface ComboboxSearchProps
   extends Omit<ComboboxPrimitive.Input.Props, "size">, PasswordManagerProps {}
 
-/**
- * The search line at the top of a `ComboboxContent`, for a list opened from a `ComboboxTrigger`:
- * a borderless input led by a search glyph, with a hairline under it, as in a command menu. Its
- * glyph and text sit in the column of the rows' prefixes and labels.
- *
- * It draws no focus ring: the focus stays in it for as long as the popup is open, since the
- * keys move the highlight through the rows from here, so a ring would mark nothing. Escape
- * closes the popup and keeps the value.
- */
+/** Place above `ComboboxList` when a trigger opens the popup. Escape keeps the selection. */
 function ComboboxSearch({ className, allowPasswordManager, ...props }: ComboboxSearchProps) {
   return (
     <div className="flex shrink-0 items-center gap-2 border-b px-3 text-ink-muted">
       <SearchIcon aria-hidden className="size-4 shrink-0" />
       <ComboboxPrimitive.Input
-        // Merged outside `variants`, which cannot take Base UI's state-function `className`.
         className={cn(
           "h-9 min-w-0 flex-1 bg-transparent text-control text-ink outline-none placeholder:text-ink-muted pointer-coarse:h-10",
           className,
@@ -382,10 +255,7 @@ function ComboboxSearch({ className, allowPasswordManager, ...props }: ComboboxS
 }
 
 const comboboxChipsVariants = variants({
-  // The field's surface, wrapping its chips onto more rows as they fill it. The padding fits a
-  // 20px chip into the field's height at each size, 28, 32 and 36px, and the input inside adds
-  // the rest of the plain field's inset, so the placeholder sits where an Input's text would.
-  // The ring and the danger edge follow the input inside, which is what takes the focus.
+  // The inner input supplies the remaining inset so the placeholder aligns with a plain field.
   base: [
     "flex cursor-text flex-wrap items-center gap-1",
     "has-[input:focus-visible]:outline-2 has-[input:focus-visible]:-outline-offset-1 has-[input:focus-visible]:outline-focus has-[input:focus-visible]:outline-solid",
@@ -407,15 +277,13 @@ const comboboxChipsVariants = variants({
 })
 
 interface ComboboxChipsAnnouncements {
-  /** What a screen reader hears when a value is added. Defaults to "Added" and its label. */
   added?: (label: string) => string
-  /** What a screen reader hears when a value is removed. Defaults to "Removed" and its label. */
   removed?: (label: string) => string
 }
 
 interface ComboboxChipsProps
   extends ComboboxPrimitive.Chips.Props, VariantProps<typeof comboboxChipsVariants> {
-  /** The sentences a screen reader hears as values come and go, for a product in another language. */
+  /** Override the screen reader messages for added and removed values. */
   announcements?: ComboboxChipsAnnouncements
 }
 
@@ -427,7 +295,7 @@ function announceRemoved(label: string) {
   return `Removed ${label}`
 }
 
-/** The labels in `next` that `previous` lacks, counting a repeated label once per repeat. */
+// Count repeated labels separately so removing one chip announces only one change.
 function subtractLabels(next: readonly string[], previous: readonly string[]) {
   const left = [...previous]
 
@@ -440,13 +308,8 @@ function subtractLabels(next: readonly string[], previous: readonly string[]) {
 }
 
 /**
- * The field of a `multiple` combobox: its chips and, last, a `ComboboxChipsInput`. Styled as the
- * package's Input, so it sits in a form row as one, and a press anywhere in it lands in the
- * input. The popup anchors to the whole field rather than to the input inside, so it lines up
- * with the box however many rows of chips it holds.
- *
- * A visually hidden live region reads out each value added or removed while the field has focus.
- * A value set from outside (a form reset, a load) passes in silence.
+ * For `multiple`, place the chips before `ComboboxChipsInput`. Screen readers announce changes
+ * while the field has focus.
  */
 function ComboboxChips({ className, size, announcements, children, ...props }: ComboboxChipsProps) {
   const context = use(ComboboxValueContext)
@@ -472,12 +335,10 @@ function ComboboxChips({ className, size, announcements, children, ...props }: C
   })
 
   return (
-    // The chips' toolbar role wins over the input group's `group`, so a screen reader stays in
-    // focus mode while the arrow keys walk the chips.
+    // The toolbar role keeps screen readers in focus mode for arrow navigation.
     <ComboboxPrimitive.Chips
       ref={fieldRef}
       data-size={size ?? "md"}
-      // Merged outside `variants`, which cannot take Base UI's state-function `className`.
       className={cn(inputVariants({ size }), comboboxChipsVariants({ size }), className)}
       render={<ComboboxPrimitive.InputGroup />}
       {...props}
@@ -489,18 +350,11 @@ function ComboboxChips({ className, size, announcements, children, ...props }: C
 }
 
 interface ComboboxChipProps extends ComboboxPrimitive.Chip.Props {
-  /**
-   * The value's name, for the remove button ("Remove React"). Defaults to the chip's text, so a
-   * chip whose children are not a plain string (an icon beside the name) needs it.
-   */
+  /** Name the remove button when the chip contains more than plain text. */
   label?: string
 }
 
-/**
- * One picked value in a `ComboboxChips`, with its own remove button. The arrow keys reach it from
- * the input, and Backspace or Delete on it removes it. Drawn as an outline `Badge`. A read-only
- * or disabled field drops the remove button, which would do nothing there.
- */
+/** Use the arrow keys to reach a chip and Backspace or Delete to remove it. */
 function ComboboxChip({ className, children, label, ...props }: ComboboxChipProps) {
   const name = label ?? (typeof children === "string" ? children : undefined)
 
@@ -514,10 +368,8 @@ function ComboboxChip({ className, children, label, ...props }: ComboboxChipProp
 
   return (
     <ComboboxPrimitive.Chip
-      // Base UI copies this to the plain chip div, where it is invalid. The input
-      // carries readOnly and the remove button reports aria-disabled in either locked state.
+      // `aria-readonly` belongs on the input. Base UI also applies it to the chip’s plain div.
       aria-readonly={undefined}
-      // Merged outside `variants`, which cannot take Base UI's state-function `className`.
       className={cn(
         badgeVariants({ tone: "neutral", variant: "outline", size: "md" }),
         "max-w-full gap-1 pe-0.5 font-sans font-normal text-ink data-disabled:text-ink-secondary has-aria-disabled:pe-1.5",
@@ -536,12 +388,7 @@ function ComboboxChip({ className, children, label, ...props }: ComboboxChipProp
   )
 }
 
-/**
- * Adds the option the keyboard has highlighted, as Enter does: a comma ends a value in a list of
- * them. Enter toggles, but a comma only ever adds, so on an option already picked it does
- * nothing rather than take the chip off. With nothing highlighted (no `autoHighlight` on the
- * root, or no match) the comma is typed into the term.
- */
+// Enter toggles an option. A comma can only add it.
 function addHighlightedOnComma(event: KeyboardEvent<HTMLInputElement>) {
   if (event.key !== "," || event.nativeEvent.isComposing) return
 
@@ -554,32 +401,24 @@ function addHighlightedOnComma(event: KeyboardEvent<HTMLInputElement>) {
   if (!highlighted.hasAttribute("data-selected")) highlighted.click()
 }
 
-/**
- * Keeps Escape on a closed list from clearing the field. Base UI empties the value on it, which
- * in a field of chips throws away every pick at a second press meant only to close the list.
- */
+// Without this guard, a second Escape clears all selected chips.
 function keepChipsOnEscape(event: BaseUIEvent<KeyboardEvent<HTMLInputElement>>) {
   if (event.key !== "Escape" || event.currentTarget.getAttribute("aria-expanded") === "true") return
 
   event.preventBaseUIHandler()
 }
 
-/** Whether the value's label reads the term, given in lower case. */
 function isTermOf(context: ComboboxValueContext, value: unknown, term: string) {
   return context.getLabel(value).toLocaleLowerCase() === term
 }
 
 interface PasteOptions {
   creatable: boolean
-  /** The input's `maxLength`, or 0 for none: a longer term could never have been typed. */
+  /** Zero means no limit. */
   maxLength: number
 }
 
-/**
- * The values a pasted list names: each term that an option's label reads (ignoring case) and
- * that is not picked yet, then a create option per remaining term when `creatable`. Terms left
- * over, and any longer than the input takes, go back into the input, so nothing pasted is lost.
- */
+// Leave unmatched and overlong terms in the input so pasting never loses text.
 function resolvePastedTerms(
   context: ComboboxValueContext,
   terms: string[],
@@ -611,23 +450,17 @@ function resolvePastedTerms(
 interface ComboboxChipsInputProps
   extends Omit<ComboboxPrimitive.Input.Props, "size">, PasswordManagerProps {
   /**
-   * Whether a comma adds the highlighted option and a pasted list splits into values. On by
-   * default; turn it off where a value may hold a comma.
+   * By default a comma adds the highlighted option and paste splits lists. Disable for labels
+   * containing commas.
    */
   commaAdds?: boolean
-  /** Whether a pasted term no option matches becomes a create option in the value. */
+  /** Returns unmatched pasted terms as create options for `splitComboboxCreateValue`. */
   creatable?: boolean
 }
 
 /**
- * The text field inside a `ComboboxChips`: no box of its own, since the chips' field is the box,
- * and as wide as the room the chips leave on their last row, but never narrower than a short
- * word. Its placeholder is the empty field's, so a field that holds chips usually passes none.
- *
- * A paste holding commas or line breaks adds each term the label of an option in the root's
- * `items` reads; an option rendered without being in `items` is never matched. With `creatable`
- * the rest arrive as create options for `splitComboboxCreateValue`; without it they stay in the
- * input, after whatever was typed there before the paste.
+ * Matches pasted terms against the root’s `items` by label, ignoring case. Commas and line breaks
+ * separate terms.
  */
 function ComboboxChipsInput({
   className,
@@ -661,7 +494,6 @@ function ComboboxChipsInput({
 
   return (
     <ComboboxPrimitive.Input
-      // Merged outside `variants`, which cannot take Base UI's state-function `className`.
       className={cn(
         "min-w-16 flex-1 bg-transparent px-1.75 py-0.5 text-ink outline-none placeholder:text-ink-muted in-data-[size=sm]:px-1 disabled:cursor-default",
         className,
@@ -679,11 +511,8 @@ function ComboboxChipsInput({
 }
 
 /**
- * The popup the options appear in, for the popup layout only. Holds a `ComboboxList` and,
- * optionally, a `ComboboxSearch` above it, a `ComboboxFooter` below it, and a `ComboboxEmpty` or
- * `ComboboxStatus` beside it. The empty and status lines have to be the list's sibling
- * to know whether it is empty. Sized to at least its anchor, so the popup lines up with
- * the control that opened it but a long label still gets the width it needs.
+ * Wrap the popup list and any search field or footer. Place `ComboboxEmpty` and `ComboboxStatus`
+ * beside the list.
  */
 function ComboboxContent({
   className,
@@ -705,7 +534,6 @@ function ComboboxContent({
         <ComboboxPrimitive.Popup
           className={cn(
             popupSurfaceClasses,
-            // A column, so the list shrinks and scrolls between a search line and a footer.
             "relative z-50 isolate flex max-h-(--available-height) min-w-(--anchor-width) flex-col overflow-hidden outline-none",
             popoverAnimationClasses,
             className,
@@ -720,17 +548,8 @@ function ComboboxContent({
 }
 
 /**
- * The scroller around the items. Takes them as children, or as a function called with each of
- * the root's (filtered) `items`. The second form is what keeps a long list virtual.
- *
- * Renders standalone as well as inside a `ComboboxContent`: with no positioner above it the list
- * registers itself as the anchor, which is how the inline layout works without a `Popup` or a
- * `Positioner`. Nothing sets `--available-height` in that layout, so the height falls back to a
- * fixed cap that keeps the list scrolling inside whatever surface holds it. A Popover's own
- * positioner does set the variable, and it reaches a list inside the popover: give that list a
- * `max-h` of its own, or it grows to the whole room and the popover overflows it by the height
- * of everything else it holds. With nothing to show it drops its padding, so the empty state
- * beside it centres in the popup.
+ * Accepts children or a function for each filtered item. In a popover, set a maximum height that
+ * leaves room for other controls.
  */
 function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
   return (
@@ -744,11 +563,7 @@ function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
   )
 }
 
-/**
- * One option. `prefix` leads the label with a glyph that tells the row apart at a glance,
- * 16px unless the glyph carries a `size-*` class of its own; `suffix` fills the trailing edge, for the count or shortcut that belongs to the row rather
- * than to its label. The selected option ends in a check, as in a `Select`.
- */
+/** Use `prefix` for an icon and `suffix` for a count or shortcut. */
 function ComboboxItem({
   className,
   children,
@@ -764,18 +579,15 @@ function ComboboxItem({
       className={cn(popupItemClasses, "group/choice w-full gap-2 px-2", className)}
       {...props}
     >
-      {/* The default size sits in `:where()`, so a `size-*` class on the glyph itself wins. */}
+      {/* `:where()` lets the icon override its default size. */}
       {prefix != null && (
         <span className="flex shrink-0 text-ink-muted [:where(&>svg)]:size-4">{prefix}</span>
       )}
-      {/* Truncation belongs on a child: `text-overflow` has no effect on a flex container,
-          so the same classes on the item itself clip a long label without an ellipsis. */}
       <span className="truncate">{children}</span>
       {suffix != null && (
         <span className="ml-auto shrink-0 pl-4 text-ink-muted tabular-nums">{suffix}</span>
       )}
-      {/* One auto margin on the row: two would split the free space and strand the suffix
-          halfway along a selected row. */}
+      {/* Two auto margins would split the space and move the suffix away from the check. */}
       <span
         aria-hidden
         className={cn(
@@ -795,18 +607,15 @@ interface ComboboxCreateItemProps extends Omit<
   ComboboxPrimitive.Item.Props,
   "value" | "prefix" | "children"
 > {
-  /** The option `findComboboxCreateOption` built for the typed term. */
+  /** Use the result of `findComboboxCreateOption`. */
   value: ComboboxCreateOption
-  /** The glyph that leads the row. Defaults to a plus. */
+  /** Defaults to a plus icon. */
   prefix?: ReactNode
-  /** The row's label. Defaults to "Create" and the term in quotes. */
+  /** Defaults to “Create” followed by the quoted term. */
   children?: ReactNode
 }
 
-/**
- * The row that creates the typed term, led by a plus. Render it for the create option where the
- * list renders its items, so it takes its place in the keyboard order.
- */
+/** Render the create option inside the list so users can reach it with the keyboard. */
 function ComboboxCreateItem({
   value,
   prefix = <PlusIcon />,
@@ -830,15 +639,13 @@ function ComboboxSeparator({ className, ...props }: ComboboxPrimitive.Separator.
   return <ComboboxPrimitive.Separator className={cn(popupSeparatorClasses, className)} {...props} />
 }
 
-/** Stands in for the list while nothing matches the query; renders nothing when something does. */
 function ComboboxEmpty({ className, ...props }: ComboboxPrimitive.Empty.Props) {
   return <ComboboxPrimitive.Empty className={cn(popupEmptyClasses, className)} {...props} />
 }
 
 /**
- * A line for the state of an asynchronously loaded list, announced politely as it changes. Its
- * element has to stay mounted for screen readers to catch that change, so render it
- * unconditionally and vary its children instead; it collapses to nothing while it has none.
+ * Keep this live region mounted and change its contents as results load. For server searches, set
+ * `filter={null}` on the root.
  */
 function ComboboxStatus({ className, ...props }: ComboboxPrimitive.Status.Props) {
   return <ComboboxPrimitive.Status className={cn(popupEmptyClasses, className)} {...props} />
@@ -846,10 +653,7 @@ function ComboboxStatus({ className, ...props }: ComboboxPrimitive.Status.Props)
 
 interface ComboboxFooterProps extends ComponentProps<"div"> {}
 
-/**
- * The band under the list that names the keys the list answers to, as a row of
- * `ComboboxKeyHint`s. It sits below the list, inside `ComboboxContent`, behind a hairline.
- */
+/** Place keyboard hints below the list inside `ComboboxContent`. */
 function ComboboxFooter({ className, ...props }: ComboboxFooterProps) {
   return (
     <div
@@ -863,11 +667,11 @@ function ComboboxFooter({ className, ...props }: ComboboxFooterProps) {
 }
 
 interface ComboboxKeyHintProps extends ComponentProps<"span"> {
-  /** The key or keys, each drawn as a key cap: `"↵"`, `["↑", "↓"]`. */
+  /** Pass an array to show multiple keys. */
   keys: string | string[]
 }
 
-/** One key and what it does, for a `ComboboxFooter`: "↵ Add", "Esc Close". */
+/** Pairs keys with their action in `ComboboxFooter`. */
 function ComboboxKeyHint({ keys, className, children, ...props }: ComboboxKeyHintProps) {
   return (
     <span className={cn("inline-flex items-center gap-1.5", className)} {...props}>

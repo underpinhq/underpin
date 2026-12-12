@@ -22,7 +22,6 @@ const STATS = [
   { id: "conversion", label: "Conversion", value: 0.028, format: formatPercent, change: 0.31 },
 ]
 
-/** A strip of the first `count` stats, each with its change against last month. */
 function Items({ count, loading }: { count: number; loading?: boolean }) {
   return STATS.slice(0, count).map(stat => (
     <StatStripItem
@@ -37,7 +36,6 @@ function Items({ count, loading }: { count: number; loading?: boolean }) {
   ))
 }
 
-/** The strip lays its items out against its own width, so the stories run on the page's. */
 const meta = preview.meta({
   component: StatStrip,
   subcomponents: { StatStripItem },
@@ -49,10 +47,10 @@ export const Default = meta.story()
 
 export const Three = meta.story({ args: { children: <Items count={3} /> } })
 
-/** Five or six stats need the wider breakpoint before they share one row. */
+/** Five or six figures need the wider breakpoint to fit on one row. */
 export const Wide = meta.story({ args: { row: "wide", children: <Items count={6} /> } })
 
-/** A band of the card it shares with a chart, with no surface of its own. */
+/** Use `track` to share a card with a chart. */
 export const Track = meta.story({
   args: { variant: "track" },
   render: args => (
@@ -65,7 +63,6 @@ export const Track = meta.story({
 
 export const Loading = meta.story({ args: { children: <Items count={4} loading /> } })
 
-/** Items are toggle buttons that pick the chart beside them. */
 export const Selectable = meta.story({
   args: { variant: "track" },
   render: function Render(args) {
@@ -101,7 +98,7 @@ export const Selectable = meta.story({
   },
 })
 
-/** A shortened label keeps its full name for a screen reader. */
+/** Screen readers still get the full label. */
 export const ShortLabel = meta.story({
   args: {
     children: (
@@ -118,7 +115,6 @@ export const ShortLabel = meta.story({
   },
 })
 
-/** The hint folds away, as it does while a range has nothing to compare with. */
 export const HiddenHint = meta.story({
   args: {
     children: (

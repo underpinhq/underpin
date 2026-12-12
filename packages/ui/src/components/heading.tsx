@@ -7,8 +7,6 @@ const headingVariants = variants({
 
   variants: {
     size: {
-      // Balanced: an even last line beats a ragged edge. `h5`/`h6` are label-sized and fit
-      // one line, so they skip the cost.
       h1: "text-3xl text-balance font-semibold md:text-4xl",
       h2: "text-2xl text-balance font-semibold md:text-3xl",
       h3: "text-2xl text-balance",
@@ -25,12 +23,14 @@ const headingVariants = variants({
 
 export type HeadingProps = Omit<useRender.ComponentProps<"h2">, "size"> &
   VariantProps<typeof headingVariants> & {
-    /**
-     * Render as a different element type (h1–h6, span, ...).
-     */
+    /** Overrides the heading level without changing the visual size. */
     as?: ElementType
   }
 
+/**
+ * Renders an h2 with h3 styling by default. Setting `size` also sets the heading level unless
+ * you specify `as`.
+ */
 function Heading({ className, as, render, size, ...props }: HeadingProps) {
   return useRender({
     render,

@@ -22,35 +22,28 @@ export interface DangerRowProps extends Pick<
 > {
   label: ReactNode
   description: ReactNode
-  /** The button's label, which opens the confirmation, e.g. "Delete site…". */
+  /** Opens the confirmation dialog. */
   trigger: ReactNode
-  /** Why the button cannot run, if it cannot. */
+  /** Disables the action and explains why. */
   disabledReason?: string
-  /** What the button waits for is still loading: disabled, with no reason to give. */
+  /** Disables the action until its prerequisites load. */
   isLoading?: boolean
-  /** What the button waits for failed to load: the retry takes the button's place. */
+  /** Replaces the action with a retry button when loading fails. */
   onRetry?: () => void
-  /** The line in the button's place when `onRetry` is set. */
+  /** Shown beside the retry button. */
   errorTitle?: ReactNode
-  /** The retry button's label. */
   retryLabel?: ReactNode
-  /** The confirmation's question, e.g. "Delete Acme?". */
+  /** Ask a specific question, such as “Delete Acme?” */
   title: ReactNode
-  /** The confirmation's consequence, under the question. */
+  /** Describes the consequences in the confirmation dialog. */
   confirmDescription: ReactNode
-  /** The confirming button's label, e.g. "Delete site". */
+  /** Label for the button that confirms the action. */
   action: ReactNode
 }
 
 /**
- * A settings row for an action nothing brings back: the danger button on the right, opening a
- * `ConfirmDialog`. Pass `confirm={{ text }}`, with the object's own name, to have it typed
- * before the action unlocks; without it the confirmation asks once, for what can be brought
- * back another way.
- *
- * Return a promise from `onConfirm` (a `mutateAsync`) and the confirmation closes once it
- * resolves. An action that returns nothing (a `mutate` with `isPending`) never closes it: drive
- * the confirmation with `open` and `onOpenChange` and close it on success.
+ * Asks for confirmation before running a destructive action. Pass `confirm={{ text }}` to require
+ * typing a name.
  */
 export function DangerRow({
   label,

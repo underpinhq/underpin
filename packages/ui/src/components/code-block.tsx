@@ -5,12 +5,7 @@ const codeBlockVariants = variants({
   base: "rounded-lg bg-fill-subtle p-4 font-mono text-xs text-ink-secondary",
 
   variants: {
-    /**
-     * Wrap long lines rather than scroll them: for a snippet read and copied whole, where a line
-     * running off the edge hides part of what is copied, or one that would widen its dialog.
-     * `wrap-anywhere` rather than `break-words`: only it lets a grid or flex parent shrink the
-     * block below its longest unbroken run, such as a URL.
-     */
+    /** Wraps even long URLs inside narrow grids and flex layouts. */
     wrap: {
       true: "whitespace-pre-wrap wrap-anywhere",
       false: "overflow-x-auto",
@@ -25,8 +20,8 @@ const codeBlockVariants = variants({
 interface CodeBlockProps extends ComponentProps<"pre">, VariantProps<typeof codeBlockVariants> {}
 
 /**
- * A block of code to read and copy, in the fill. A block that scrolls sideways
- * takes focus, so a keyboard can scroll it too.
+ * Displays preformatted code. Long lines scroll horizontally by default and support keyboard
+ * scrolling.
  */
 export function CodeBlock({ wrap, className, ...props }: CodeBlockProps) {
   return (

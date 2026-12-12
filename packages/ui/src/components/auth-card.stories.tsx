@@ -35,14 +35,12 @@ const meta = preview.meta({
       </>
     ),
   },
-  // The card fills the column a page gives it, so a story of the card alone gives it one. The
-  // full page brings its own.
   decorators: [
     (Story, { parameters }) =>
       parameters.layout === "fullscreen" ? (
         <Story />
       ) : (
-        <div className="flex w-120 max-w-[calc(100vw-2rem)] justify-center">
+        <div className="flex w-120 max-w-story justify-center">
           <Story />
         </div>
       ),
@@ -51,7 +49,6 @@ const meta = preview.meta({
 
 export const Default = meta.story({})
 
-/** The provider buttons above the form. */
 export const WithProviders = meta.story({
   args: {
     providers: (
@@ -63,7 +60,6 @@ export const WithProviders = meta.story({
   },
 })
 
-/** The last submit failed. */
 export const ErrorState = meta.story({
   name: "Error",
   args: {
@@ -75,7 +71,6 @@ export const ErrorState = meta.story({
   },
 })
 
-/** A step with no form, such as the one after the link is sent, with a glyph over the title. */
 export const WithIcon = meta.story({
   args: {
     icon: <MailIcon />,
@@ -90,7 +85,6 @@ export const WithIcon = meta.story({
   },
 })
 
-/** The workspace an invite opens, in the icon’s place. */
 export const WithMark = meta.story({
   args: {
     mark: <Avatar name={NORTHWIND.name} shape="square" size="3xl" />,
@@ -101,7 +95,6 @@ export const WithMark = meta.story({
   },
 })
 
-/** `AuthCardSkeleton`: the card while it loads, with the circle of the mark or icon it waits for. */
 export const Loading = meta
   .type<{ args: Pick<ComponentProps<typeof AuthCardSkeleton>, "mark"> }>()
   .story({
@@ -111,10 +104,8 @@ export const Loading = meta
     render: ({ mark }) => <AuthCardSkeleton mark={mark} />,
   })
 
-/** The skeleton of a card that loads with no mark or icon. */
 export const LoadingWithoutMark = Loading.extend({ args: { mark: false } })
 
-/** The whole signed-out page, with the logo in a band across the top. */
 export const Page = meta
   .type<{ args: Pick<ComponentProps<typeof AuthPage>, "background"> }>()
   .story({
@@ -123,8 +114,7 @@ export const Page = meta
       <AuthPage
         logo={<span className="font-semibold text-lg">Underpin</span>}
         background={background}
-        // A docs page renders several pages, and a `<main id="main">` each would repeat the id.
-        // A `<main>` without one still holds the card, so its header is not a second banner.
+        // Each example shares the docs page, so avoid duplicate main landmarks and IDs.
         render={<main />}
       >
         <AuthCard {...args} />
@@ -132,7 +122,6 @@ export const Page = meta
     ),
   })
 
-/** A brand wash behind the logo's band, running down under the top of the card. */
 export const PageWithBackground = Page.extend({
   args: {
     background: (
@@ -141,7 +130,7 @@ export const PageWithBackground = Page.extend({
   },
 })
 
-/** A phone gets 40px buttons and fields, a finger’s width. */
+/** Fields and submit buttons grow to 40px on phones. */
 export const Phone = Page.extend({
   globals: { viewport: { value: "mobile1", isRotated: false } },
 })

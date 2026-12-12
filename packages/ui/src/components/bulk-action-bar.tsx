@@ -7,27 +7,19 @@ import { Button } from "./button"
 import { Popover, PopoverContent, PopoverTrigger } from "./popover"
 
 interface BulkActionBarProps extends Omit<ComponentProps<"section">, "children"> {
-  /** How many rows are selected. The bar shows while there is at least one. */
+  /** Hides the bar at zero. */
   count: number
-  /** The selection as text, formatted by the caller. */
+  /** Defaults to the count followed by “selected”. */
   label?: ReactNode
   onClear: () => void
   clearLabel?: string
-  /**
-   * The actions for the selection: small ghost buttons, the destructive one last with
-   * `tone="danger"`.
-   */
+  /** Use small ghost buttons and put destructive actions last with `tone="danger"`. */
   children: ReactNode
 }
 
 /**
- * Floats at the bottom centre of the page while rows are selected: "N selected" with a cross
- * that clears the selection, then the actions for it. It owns the selection count, so the footer
- * band never shows one. A selection covers the current page only.
- *
- * Inside a `Shell` it centres on the content column, past the rail, through the
- * `--shell-inset-start` the shell sets, and on the viewport without one. The inset is logical: in
- * a right-to-left page the rail sits on the right, so the bar moves left instead.
+ * Shows actions for selected rows on the current page. The actions move into a popover when space
+ * runs out.
  */
 export function BulkActionBar({
   count,
@@ -45,8 +37,7 @@ export function BulkActionBar({
   const inlineWidth = useRef(0)
   const [collapsed, setCollapsed] = useState(false)
 
-  // Remember the width of the actions while they are in the popup. Measuring a second
-  // copy would mount the caller's buttons and any dialogs they open twice.
+  // Cache the inline width to avoid mounting a second copy of the actions for measurement.
   useLayoutEffect(() => {
     const row = bar.current
     const available = row?.parentElement
@@ -76,8 +67,7 @@ export function BulkActionBar({
 
   return (
     <>
-      {/* Mounted while nothing is selected too: a screen reader skips the text a live region
-          is born with, so the first selection would go unannounced. */}
+      {/* Mount the empty live region first so screen readers announce the first selection. */}
       <span aria-live="polite" className="sr-only">
         {count > 0 ? label : ""}
       </span>

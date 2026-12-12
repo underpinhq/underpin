@@ -6,7 +6,6 @@ import { NumberInput } from "./number-input"
 const meta = preview.meta({
   component: NumberInput,
   args: { value: 30, onValueChange: fn(), "aria-label": "Retention in days" },
-  // A field fills its container, so each story gives it the width of a form column.
   decorators: [
     Story => (
       <div className="w-48">
@@ -14,7 +13,6 @@ const meta = preview.meta({
       </div>
     ),
   ],
-  // The field is controlled, so the story holds its value and still reports each change.
   render: function Render(args) {
     const [value, setValue] = useStoryValue(args.value)
 
@@ -41,7 +39,6 @@ export const Default = meta.story({
   },
 })
 
-/** Parses whole numbers only, for a count. */
 export const Integer = meta.story({
   args: { integer: true },
   play: async ({ args, canvas, userEvent }) => {
@@ -52,7 +49,7 @@ export const Integer = meta.story({
   },
 })
 
-/** A cleared field yields `null`, for a constraint that a patch clears. */
+/** Clearing the field returns `null`. */
 export const Nullable = meta.story({
   args: { value: 0.5, nullable: true, step: 0.1, "aria-label": "Sample rate" },
   play: async ({ args, canvas, userEvent }) => {

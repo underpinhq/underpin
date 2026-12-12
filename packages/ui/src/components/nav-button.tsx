@@ -12,10 +12,7 @@ type NavButtonShellProps = Omit<ComponentProps<typeof Button>, "variant"> & {
   variant?: NavButtonVariant
 }
 
-/**
- * The nav trigger's frame around any leading mark, for a row that is not an entity. The mark
- * sits in a 20px box, so a 16px glyph and a 20px avatar start the label on the same line.
- */
+/** Aligns a leading icon with avatars in other navigation rows. */
 function NavButtonShell({
   leading,
   variant = "flat",
@@ -40,18 +37,15 @@ function NavButtonShell({
 }
 
 type NavButtonProps = NavButtonShellProps & {
-  /** The row's text, and the name its avatar takes initials from. */
+  /** Supplies the avatar's initials. */
   label: string
   avatar?: string
 
-  /** `circle` for an account, `square` for a site or workspace switcher. Defaults to `circle`. */
+  /** Defaults to `circle` for accounts. Use `square` for sites or workspaces. */
   avatarShape?: AvatarShape
 }
 
-/**
- * Compact nav trigger: a 20px avatar, one line of text and whatever `suffix` the caller
- * passes (usually a chevron). Secondary text belongs in the menu it opens.
- */
+/** Use as a trigger for account or workspace menus in the sidebar. */
 function NavButton({
   avatar,
   avatarShape,
@@ -75,7 +69,6 @@ function NavButtonSkeleton({ variant, avatarShape = "circle", ...props }: NavBut
   return (
     <NavButtonShell
       disabled
-      // The bars are hidden from a screen reader, so the button needs a name of its own.
       aria-label="Loading…"
       variant={variant}
       leading={
@@ -93,15 +86,10 @@ function NavButtonSkeleton({ variant, avatarShape = "circle", ...props }: NavBut
 type NavIdentityProps = ComponentProps<"div"> & {
   name: ReactNode
 
-  /**
-   * The muted second line under the name: an email, a workspace slug.
-   */
   detail: ReactNode
 }
 
-/**
- * Name over a muted detail line — the identity stack a nav menu's items and headers share.
- */
+/** Pairs a name with an email address or workspace slug in a navigation menu. */
 function NavIdentity({ name, detail, className, ...props }: NavIdentityProps) {
   return (
     <div className={cn("flex min-w-0 flex-col", className)} {...props}>

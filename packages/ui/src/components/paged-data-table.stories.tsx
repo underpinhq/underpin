@@ -50,7 +50,6 @@ const COLUMNS = helper.columns([
   }),
 ])
 
-/** The table's search params: three rows a page, or five, the busiest sites first. */
 const TABLE = createDataTableSearch({
   perPageOptions: [3, 5],
   perPage: 3,
@@ -76,7 +75,6 @@ const VIEWS: PagedDataTableViews<View> = {
   counts: { all: 8, pro: 3, free: 3, churned: 0 },
 }
 
-/** A query that has not answered yet, and that each story's state builds on. */
 const IDLE: PagedDataTableQuery<Site> = {
   error: null,
   isPending: false,
@@ -97,14 +95,13 @@ function sortSites(sites: Site[], sort: DataTableSort | undefined) {
   )
 }
 
-/** No site has churned, so that view is always empty. */
+// Keep one view empty to exercise the empty state.
 function isInView(site: Site, view: unknown) {
   if (view === "churned") return false
   if (view === "pro" || view === "free") return site.plan.toLowerCase() === view
   return true
 }
 
-/** Answers a page of `SITES` for the search params, as the API behind a product's table would. */
 function querySites(search: Record<string, unknown>): PagedDataTableQuery<Site>["data"] {
   const state = TABLE.read(search)
   const query = state.search?.toLowerCase() ?? ""
@@ -118,10 +115,6 @@ function querySites(search: Record<string, unknown>): PagedDataTableQuery<Site>[
   return { items: matches.slice(start, start + perPage), total: matches.length }
 }
 
-/**
- * Holds the search params as a product's URL does, and answers the query from them, unless the
- * story's `query` is loading, failed or carries its own rows.
- */
 function SitesPagedTable({
   search: initialSearch,
   onSearchChange,
@@ -166,7 +159,6 @@ function SitesPagedTable({
   )
 }
 
-/** Each story renders through `SitesPagedTable`, so paging, sorting and search respond. */
 const meta = preview.meta({
   component: PagedDataTable<Site, View>,
   subcomponents: { PagedDataTableTabs, DataTableViews },
@@ -214,7 +206,7 @@ export const Default = meta.story({
   },
 })
 
-/** View tabs above the toolbar, each with its count. A new view goes back to page 1. */
+/** Changing views resets pagination to the first page. */
 export const Views = meta.story({
   args: { views: VIEWS },
   play: async ({ canvas, userEvent }) => {
@@ -223,10 +215,7 @@ export const Views = meta.story({
   },
 })
 
-/**
- * The view tabs in the page's `SectionHeader` through `PagedDataTableTabs`, so they pin with the
- * title. The table still reads the view for its empty and filtered messages.
- */
+/** Place `PagedDataTableTabs` in `SectionHeader` to keep the tabs with the title. */
 export const HeaderTabs = meta.story({
   args: { views: VIEWS, tabs: "header" },
   play: async ({ canvas, userEvent }) => {
@@ -235,7 +224,7 @@ export const HeaderTabs = meta.story({
   },
 })
 
-/** Selected rows of the current page, with the bulk action bar. */
+/** Selection applies to the current page. */
 export const Selection = meta.story({
   args: {
     enableRowSelection: true,
@@ -252,10 +241,9 @@ export const Selection = meta.story({
   },
 })
 
-/** A first load: five skeleton rows. */
 export const Loading = meta.story({ args: { query: { ...IDLE, isPending: true } } })
 
-/** The old rows dim while the next page loads. */
+/** Previous rows stay visible as the next page loads. */
 export const LoadingNextPage = meta.story({
   args: {
     query: { ...IDLE, isPlaceholderData: true, data: querySites({}) },
@@ -264,7 +252,6 @@ export const LoadingNextPage = meta.story({
 
 export const Empty = meta.story({ args: { query: { ...IDLE, data: { items: [], total: 0 } } } })
 
-/** A search that matches nothing offers to clear it. */
 export const Filtered = meta.story({
   args: { search: { query: "zzz" } },
   play: async ({ canvas, userEvent }) => {
@@ -282,7 +269,6 @@ export const ErrorState = meta.story({
   },
 })
 
-/** A failed page with the table's own words for the message and the retry. */
 export const CustomError = ErrorState.extend({
   name: "Custom error",
   args: {
@@ -299,12 +285,8 @@ export const CustomError = ErrorState.extend({
   },
 })
 
-/**
- * Bound to TanStack Router's search params through `RouterPagedDataTable`, from the shared
- * `withRouter` decorator, starting on page 2.
- */
 function RouterSitesTable({
-  // The router writes the URL itself, so the meta's spy and starting params stay out.
+  // The router owns the URL, so omit the default parameters and spy.
   onSearchChange: _onSearchChange,
   search: _search,
   ...props

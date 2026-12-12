@@ -21,7 +21,6 @@ import {
   Shell,
 } from "./shell"
 
-/** A product's mark: a tile in the ink colour. */
 const LOGO = <span className="size-5 rounded-sm bg-ink" />
 
 const NAV = (
@@ -45,7 +44,6 @@ const FOOTER = (
   </RailBottom>
 )
 
-/** The page a dashboard route renders inside the shell. */
 const PAGE = (
   <Page>
     <SectionHeader
@@ -66,7 +64,6 @@ interface RailTopRowsProps {
   onSearch: () => void
 }
 
-/** The rail's top: the product's name, the site switcher and the search that opens a menu. */
 function RailTopRows({ onSearch }: RailTopRowsProps) {
   return (
     <>
@@ -84,10 +81,6 @@ function RailTopRows({ onSearch }: RailTopRowsProps) {
   )
 }
 
-/**
- * The shell is a whole window, so every story fills the frame. Left out, `top` is the brand, the
- * switcher and the search, which calls the `onSearch` arg. An area's rail sets `top` to `null`.
- */
 const meta = preview.type<{ args: { onSearch: () => void } }>().meta({
   component: Shell,
   subcomponents: {
@@ -115,7 +108,6 @@ const meta = preview.type<{ args: { onSearch: () => void } }>().meta({
 
 export const Default = meta.story()
 
-/** A brand with no switcher under it, and a hairline before the search. */
 export const BrandOnly = meta.story({
   render: ({ onSearch, ...args }) => (
     <Shell
@@ -130,7 +122,6 @@ export const BrandOnly = meta.story({
   ),
 })
 
-/** A wordmark that spells the product's name, in place of a symbol and a name. */
 export const Wordmark = meta.story({
   args: {
     top: (
@@ -142,7 +133,7 @@ export const Wordmark = meta.story({
   },
 })
 
-/** An area with its own sections, such as settings, in place of the product's rows. */
+/** Use an area for sections with their own navigation, such as settings. */
 export const Area = meta.story({
   args: {
     top: null,
@@ -169,7 +160,6 @@ export const Area = meta.story({
   },
 })
 
-/** An area's rail while its rows load. */
 export const AreaLoading = meta.story({
   args: {
     top: null,
@@ -184,10 +174,7 @@ export const AreaLoading = meta.story({
   },
 })
 
-/**
- * Under `lg` the rail gives way to a bar, with the switcher and the `headerEnd` after the drawer
- * toggle, and the toggle opens the rows in a drawer.
- */
+/** Below `lg`, navigation moves into a drawer. */
 export const Phone = meta.story({
   args: { headerEnd: <Badge size="sm">{formatNumber(3)} live</Badge> },
   globals: { viewport: { value: "mobile1", isRotated: false } },
@@ -204,7 +191,7 @@ export const Phone = meta.story({
   },
 })
 
-/** The product holds the drawer's state, here open, as it is after a menu item opened it. */
+/** Control the drawer when other components need to open it. */
 export const ControlledOpen = Phone.extend({
   args: { open: true },
   play: async () => {

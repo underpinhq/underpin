@@ -11,10 +11,8 @@ export interface LoadMoreOptions {
 }
 
 /**
- * Loads the next page as `sentinel` scrolls into view. The observer is dropped while a page is
- * in flight and set up again after it lands: observing fires straight away for an element
- * already on screen, which is what walks a fast scroll on through page after page. Pass the
- * element through a state setter (`ref={setSentinel}`), so the hook sees it once it mounts.
+ * Pass the sentinel through `ref={setSentinel}`. Re-enabling the observer can load the next page
+ * immediately if the sentinel remains visible.
  */
 export function useLoadMore(sentinel: Element | null, { enabled, onLoad, ahead }: LoadMoreOptions) {
   useEffect(() => {

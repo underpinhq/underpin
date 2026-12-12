@@ -31,7 +31,6 @@ import {
 import { FormSection } from "./form-section"
 import { Input } from "./input"
 
-/** What a product writes once: the form hook with every field and form component registered. */
 const { useAppForm } = createFormHook({
   fieldContext,
   formContext,
@@ -41,12 +40,11 @@ const { useAppForm } = createFormHook({
 
 const PLANS = { free: "Free", pro: "Pro", team: "Team" }
 
-/** Names a "YYYY-MM-DD" day in one fixed locale, as the app's own formatter would. */
 function formatDay(day: string) {
   return dateFormat("en-US", { dateStyle: "medium" }).format(dayToDate(day))
 }
 
-/** Waits out the submit's validation and returns the error read with the field `name`. */
+// Wait for validation before reading the field’s error.
 async function expectFieldError(name: string, message: string) {
   const control = await screen.findByLabelText(name)
   await waitFor(() => expect(control).toHaveAttribute("aria-invalid", "true"))
@@ -55,11 +53,9 @@ async function expectFieldError(name: string, message: string) {
 }
 
 interface SignUpFormProps {
-  /** The error the server sends back for the whole form, after the fields pass. */
   serverError?: string
 }
 
-/** A sign-up form in the `stack` layout, as a dialog or a single-column page lays it out. */
 function SignUpForm({ serverError }: SignUpFormProps) {
   const form = useAppForm({
     defaultValues: { email: "", name: "", plan: "pro", terms: false },
@@ -78,7 +74,7 @@ function SignUpForm({ serverError }: SignUpFormProps) {
   })
 
   return (
-    <Form form={form} className="flex w-96 max-w-[calc(100vw-2rem)] flex-col gap-5">
+    <Form form={form} className="flex w-96 max-w-story flex-col gap-5">
       <form.AppForm>
         <form.FormError />
       </form.AppForm>
@@ -114,7 +110,6 @@ function SignUpForm({ serverError }: SignUpFormProps) {
   )
 }
 
-/** Each story renders a whole form a product would write, so the `Form` controls have nothing to drive. */
 const meta = preview.meta({
   component: Form,
   parameters: { controls: { disable: true } },
@@ -138,7 +133,6 @@ const meta = preview.meta({
 
 export const Default = meta.story({ render: () => <SignUpForm /> })
 
-/** The counter under a text field follows the typing. */
 export const Counting = meta.story({
   render: () => <SignUpForm />,
   play: async ({ canvas, userEvent }) => {
@@ -147,7 +141,7 @@ export const Counting = meta.story({
   },
 })
 
-/** A submit with errors: each field shows its own, and focus moves to the first. */
+/** Focus moves to the first invalid field after submission. */
 export const Invalid = meta.story({
   render: () => <SignUpForm />,
   play: async ({ canvas, userEvent }) => {
@@ -161,7 +155,7 @@ export const Invalid = meta.story({
   },
 })
 
-/** The fields passed and the server refused the whole form: the error sits above them. */
+/** Show a form-level error when the server rejects an otherwise valid submission. */
 export const FormErrorState = meta.story({
   name: "Form error",
   render: () => <SignUpForm serverError="That email already has an account. Sign in instead." />,
@@ -173,7 +167,6 @@ export const FormErrorState = meta.story({
   },
 })
 
-/** A settings form in the `rows` layout, inside a section whose footer holds the save button. */
 function SiteSettingsForm() {
   const form = useAppForm({
     defaultValues: {
@@ -186,7 +179,7 @@ function SiteSettingsForm() {
   })
 
   return (
-    <Card className="w-180 max-w-[calc(100vw-2rem)]">
+    <Card className="w-180 max-w-story">
       <FormSection
         render={<Form form={form} />}
         title="General"
@@ -247,11 +240,11 @@ function SiteSettingsForm() {
   )
 }
 
-/** Locked with a reason until a field differs from what is saved. */
+/** Save becomes available when a field differs from its saved value. */
 export const Rows = meta.story({
   render: () => <SiteSettingsForm />,
   play: async ({ canvas, userEvent }) => {
-    // The button remounts without its reason, so each step finds it again.
+    // Find the button again after its disabled reason disappears and it remounts.
     function save() {
       return canvas.getByRole("button", { name: "Save changes" })
     }
@@ -272,18 +265,16 @@ const TIME_ZONES: SelectFieldGroup[] = [
 ]
 
 interface ProfileFormProps {
-  /** The save is on its way, as a mutation's `isPending` reports it. */
   isPending?: boolean
 }
 
-/** A profile form: a counter on the label's line, a select in sections, and its submit. */
 function ProfileForm({ isPending }: ProfileFormProps) {
   const form = useAppForm({
     defaultValues: { headline: "Analytics for small teams", timeZone: "Europe/Warsaw" },
   })
 
   return (
-    <Form form={form} className="flex w-96 max-w-[calc(100vw-2rem)] flex-col gap-5">
+    <Form form={form} className="flex w-96 max-w-story flex-col gap-5">
       <form.AppField name="headline">
         {field => <field.TextField label="Headline" counter={{ limit: 60 }} />}
       </form.AppField>
@@ -299,10 +290,9 @@ function ProfileForm({ isPending }: ProfileFormProps) {
   )
 }
 
-/** The counter on the label's line keeps the line under the field free, and the select groups its items. */
+/** Placing the counter beside the label leaves room for help text below the field. */
 export const Profile = meta.story({ render: () => <ProfileForm /> })
 
-/** The submit shows the save on its way and takes no second press. */
 export const Pending = meta.story({
   render: () => <ProfileForm isPending />,
   play: async ({ canvas }) => {
@@ -313,7 +303,6 @@ export const Pending = meta.story({
   },
 })
 
-/** A switch, a group of checkboxes and a choice of cards. */
 function NotificationsForm() {
   const form = useAppForm({
     defaultValues: {
@@ -325,7 +314,7 @@ function NotificationsForm() {
   })
 
   return (
-    <Form form={form} className="flex w-120 max-w-[calc(100vw-2rem)] flex-col gap-6">
+    <Form form={form} className="flex w-120 max-w-story flex-col gap-6">
       <form.AppField name="digest">
         {field => (
           <field.SwitchField label="Email digest" description="A summary of every site you own.">
@@ -387,7 +376,6 @@ export const Choices = meta.story({
   },
 })
 
-/** The code from a sign-in email, which submits itself once the last slot fills. */
 function CodeForm() {
   const form = useAppForm({ defaultValues: { code: "" } })
 
@@ -411,7 +399,7 @@ function CodeForm() {
 
 export const Code = meta.story({ render: () => <CodeForm /> })
 
-/** The last slot filled submits the form, with no button to press. */
+/** Filling the last slot submits the form automatically. */
 export const CodeComplete = meta.story({
   render: () => <CodeForm />,
   play: async ({ canvas, userEvent }) => {
@@ -420,12 +408,12 @@ export const CodeComplete = meta.story({
   },
 })
 
-/** Any control in the field’s frame: the field merges its id and aria links onto the element. */
+// The field passes its ID and accessibility attributes to the custom control.
 function CustomFieldForm() {
   const form = useAppForm({ defaultValues: { slug: "northwind" } })
 
   return (
-    <Form form={form} className="w-96 max-w-[calc(100vw-2rem)]">
+    <Form form={form} className="w-96 max-w-story">
       <form.AppField name="slug">
         {field => (
           <field.Field label="Public URL" description="Where the shared dashboard lives.">

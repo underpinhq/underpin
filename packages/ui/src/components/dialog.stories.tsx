@@ -24,10 +24,6 @@ import {
 import { Input } from "./input"
 import { Label } from "./label"
 
-/**
- * Each story opens its dialog with the page, through `defaultOpen`, beside the trigger that would
- * open it. The popup renders in a portal: query it through `screen`.
- */
 const meta = preview.meta({
   component: Dialog,
   subcomponents: {
@@ -40,7 +36,7 @@ const meta = preview.meta({
   },
   args: { defaultOpen: true, onOpenChange: fn() },
   parameters: {
-    // A story that opens with the page covers the docs page, so each renders in its own frame.
+    // Isolate open dialogs so they cannot cover other stories.
     docs: { story: { inline: false, iframeHeight: "480px" } },
   },
 })
@@ -81,7 +77,7 @@ export const Default = meta.story({
   },
 })
 
-/** A header with its own band, for a body that scrolls under it. */
+/** Use a bordered header when content scrolls beneath it. */
 export const BorderedHeader = meta.story({
   render: args => (
     <Dialog {...args}>
@@ -106,7 +102,6 @@ export const BorderedHeader = meta.story({
   },
 })
 
-/** No X: a dialog only its own actions close, such as a confirmation. */
 export const Confirmation = meta.story({
   render: args => (
     <Dialog {...args}>
@@ -133,7 +128,7 @@ export const Confirmation = meta.story({
   },
 })
 
-/** The side panel (`Sheet`): the same root, pinned to the right edge from `sm` up. */
+/** The sheet attaches to the right edge at `sm` and above. */
 export const SidePanel = meta.story({
   render: args => (
     <Sheet {...args}>
@@ -155,12 +150,11 @@ export const SidePanel = meta.story({
   },
 })
 
-/** Under `sm` a dialog opens as a bottom sheet. */
+/** Below `sm`, dialogs open as bottom sheets. */
 export const Phone = Default.extend({
   globals: { viewport: { value: "mobile1", isRotated: false } },
 })
 
-/** Centred in the viewport rather than pinned near its top, for a dialog that never changes height. */
 export const Centered = meta.story({
   render: args => (
     <Dialog {...args}>
@@ -185,7 +179,7 @@ export const Centered = meta.story({
   },
 })
 
-/** A dialog opened from inside another sits a little lower, so the stack shows as a stack. */
+/** Each nested dialog opens slightly lower to keep its parent visible. */
 export const Nested = meta.story({
   render: args => (
     <Dialog {...args}>
@@ -224,7 +218,6 @@ export const Nested = meta.story({
   },
 })
 
-/** The phone’s navigation drawer, sliding in from the left edge over a scrim. */
 export const NavigationDrawer = meta.story({
   render: args => (
     <SideDrawer

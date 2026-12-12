@@ -12,7 +12,6 @@ import {
 
 const PATHS = ["/", "/pricing", "/blog", "/blog/launch-week", "/docs", "/docs/install", "/about"]
 
-/** The goal page field: the input, then the suggestions in a popup. `input` goes to the input. */
 function renderField(
   args: ComponentProps<typeof Autocomplete>,
   input?: ComponentProps<typeof AutocompleteInput>,
@@ -34,10 +33,7 @@ function renderField(
   )
 }
 
-/**
- * The value is whatever the reader types; the list only suggests. The popup renders in a portal:
- * query it through `screen`.
- */
+// Query the portalled suggestions through `screen`.
 const meta = preview.meta({
   component: Autocomplete,
   subcomponents: {
@@ -48,7 +44,6 @@ const meta = preview.meta({
     AutocompleteEmpty,
   },
   args: { items: PATHS, onValueChange: fn() },
-  // A field fills its container, so each story gives it the width of a form column.
   decorators: [
     Story => (
       <div className="w-72">
@@ -59,7 +54,7 @@ const meta = preview.meta({
   render: args => renderField(args),
 })
 
-/** Waits for the suggestions to finish their entry animation, which starts transparent. */
+// Suggestions start transparent, so wait for the entrance animation.
 async function expectList() {
   const list = await screen.findByRole("listbox")
   await waitFor(() => expect(list).toBeVisible())
@@ -80,7 +75,7 @@ export const Default = meta.story({
   },
 })
 
-/** A path no suggestion matches is still a value; the list says so. */
+/** Free text stays valid even when no suggestion matches. */
 export const NoMatches = meta.story({
   play: async ({ canvas, userEvent }) => {
     const input = canvas.getByRole("combobox", { name: "Goal page" })

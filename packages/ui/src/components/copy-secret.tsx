@@ -6,35 +6,24 @@ import { DialogBody, DialogClose, DialogFooter, DialogHeader } from "./dialog"
 export interface CopySecretProps {
   title: ReactNode
   description?: ReactNode
-  /** The field's accessible name, e.g. "API key". */
+  /** Accessible name for the field, such as “API key”. */
   label: string
   value: string
-  /** What the reader needs beside the secret to use it, under the field: a base URL, a warning. */
+  /** Instructions or a warning below the field. */
   children?: ReactNode
-  /**
-   * Fades the secret in. Set it where the secret replaces a form inside a dialog that is
-   * already open; a dialog that opens on the secret animates its own entrance.
-   */
+  /** Animate only when replacing a form in an open dialog. */
   replacing?: boolean
-  /** The closing button's label. */
   doneLabel?: ReactNode
-  /** The copy button's accessible name and tooltip. */
+  /** Accessible name and tooltip for the button. */
   copyLabel?: string
-  /** What the copy button's tooltip reads once the secret is copied. */
   copiedLabel?: ReactNode
-  /** What the copy button's tooltip reads when the browser refused the copy. */
   failedLabel?: ReactNode
-  /** Runs once the copy button put the secret on the clipboard. */
   onCopied?: () => void
 }
 
-/** A short rise over a fade, so the new body reads as the form's next state, not a new page. */
 const REPLACE_CLASSES = "animate-in fade-in-0 slide-in-from-bottom-1 duration-200 ease-out-expo"
 
-/**
- * A dialog's body and footer showing a secret the one time it exists in the clear, such as a
- * new API key, with a copy button and Done to close. Put it inside `DialogContent`.
- */
+/** Lets users copy a secret shown only once, such as a new API key. Place inside `DialogContent`. */
 export function CopySecret({
   title,
   description,

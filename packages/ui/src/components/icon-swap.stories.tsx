@@ -33,11 +33,10 @@ function ThemeToggle() {
   )
 }
 
-/** The marks cross-fade as the state changes, both ways. */
 export const InButton = meta.story({
   render: () => <ThemeToggle />,
   play: async ({ canvas, userEvent }) => {
-    // The mark on show is the one a screen reader is not told to skip.
+    // Only the visible icon is exposed to screen readers.
     const button = canvas.getByRole("button")
     function shown() {
       return button.querySelector('[aria-hidden="false"]')

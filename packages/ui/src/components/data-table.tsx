@@ -66,33 +66,27 @@ import {
   TableSkeletonRow,
 } from "./table"
 
-/** The id of the checkbox column a table with selection opens with. */
 const SELECT_COLUMN_ID = "select"
 
-/** Skeleton rows at the end of the list while the next batch loads. */
 const MORE_ROWS = 3
 
-/** The words of a `DataTable`, each a prop with an English default. */
+/** Override any of the default English labels. */
 export interface DataTableLabels {
   selectAll: string
-  /** The checkbox of one row, named by `getRowLabel`. */
   selectRow: (name: string) => string
-  /** The column picker's button. */
   columns: string
-  /** The count of an infinite table's band, from the formatted number of loaded rows. */
+  /** Receives the formatted count of loaded rows. */
   rowCount: (count: string) => ReactNode
-  /** The bulk action bar's count, from the formatted number of selected rows. */
+  /** Receives the formatted count of selected rows. */
   selected: (count: string) => ReactNode
-  /** Names the bulk action bar for a screen reader. */
+  /** Accessible name for the bulk action bar. */
   selection: string
   clearSelection: string
   loadingMore: ReactNode
   endOfList: ReactNode
-  /** The paged band's words. */
   pagination?: Partial<PaginationLabels>
 }
 
-/** The state of a table that pages, sorts and searches nothing, one object so it stays stable. */
 export type { DataTableChangeOptions } from "../lib/data-table-types"
 
 const STATIC_STATE: DataTableState = {}
@@ -111,40 +105,36 @@ const DATA_TABLE_LABELS: DataTableLabels = {
   endOfList: "End of list",
 }
 
-/** The footer of a table whose rows come a page at a time. Page and page size live in `state`. */
 interface DataTablePages {
   type: "pages"
   /**
-   * Every row the query matches, across all pages. Undefined while no page has arrived (a first
-   * load, a failed page): the table then draws no band and leaves the page as the state asks,
-   * so a failed page keeps its error in place instead of moving the reader to page 1.
+   * Total matching rows. Use `undefined` until the total is known to hide the footer and preserve
+   * the requested page.
    */
   total: number | undefined
-  /** The page sizes the reader picks from. Left out, the band has no per-page select. */
+  /** Omit to hide the page size selector. */
   perPageOptions?: readonly number[]
 }
 
-/** The footer of a table that loads the next batch as its end scrolls into view. */
 interface DataTableInfinite {
   type: "infinite"
   hasMore: boolean
   isLoadingMore: boolean
   /** Asks for the next batch. Pass a stable callback. */
   onLoadMore: () => void
-  /** False after a failed batch, so the band does not ask for it again at once. */
+  /** Set to `false` after a failed request to prevent automatic retries. */
   enabled?: boolean
-  /** The count at the start of the band. Left out, it is the number of loaded rows. */
+  /** Defaults to the number of loaded rows. */
   count?: ReactNode
 }
 
 export type DataTablePagination = DataTablePages | DataTableInfinite
 
-/** What the toolbar render prop receives. */
 export interface DataTableToolbarContext {
   state: DataTableState
-  /** Changes part of the state under the paging rules: a new search or filter goes to page 1. */
+  /** Search and filter changes reset the page to 1. */
   setState: (change: Partial<DataTableState>) => void
-  /** A menu that shows and hides the columns that allow it, for the toolbar's `end`. */
+  /** Pass this visibility menu to the toolbar's `end` slot. */
   columnPicker: ReactNode
 }
 
@@ -152,59 +142,53 @@ export interface DataTableProps<TData extends RowData> extends Pick<
   TableProps,
   "variant" | "layout" | "className" | "containerClassName"
 > {
-  /** Built with `createDataTableColumnHelper`. Keep the array stable between renders. */
+  /** Build with `createDataTableColumnHelper` and keep the array stable. */
   columns: TableOptions<DataTableFeatures, TData>["columns"]
-  /** The rows to show: this page's, or every batch loaded so far. Keep it stable too. */
+  /**
+   * Pass a stable array of rows in display order, including all loaded batches for infinite
+   * scrolling.
+   */
   data: TData[]
-  /** A stable id per row, which a selection is kept by. */
+  /** Stable key for row selection. */
   getRowId: (row: TData) => string
-  /** Names a row for a screen reader: its checkbox reads "Select <name>". Defaults to its id. */
+  /** Names the row in its selection checkbox. Defaults to the row ID. */
   getRowLabel?: (row: TData) => string
   "aria-label": string
   /**
-   * The page, page size, sort, search and filters. Leave it and `onStateChange` out for a short
-   * table with nothing to page, sort or search.
+   * Omit with `onStateChange` for static tables. Pages start at 1 and reset on changes to sort,
+   * search, filters or page size.
    */
   state?: DataTableState
   onStateChange?: (state: DataTableState, options: DataTableChangeOptions) => void
   pagination?: DataTablePagination
-  /**
-   * A request is in flight. With no rows yet the table shows skeleton rows; with rows, it keeps
-   * them and dims them until the new ones land.
-   */
+  /** Shows skeletons on first load and dims existing rows during updates. */
   loading?: boolean
-  /**
-   * Skeleton rows on a first load, 5 by default. A table whose row count is known before the
-   * rows arrive passes it, so the page holds still when they land.
-   */
+  /** Number of placeholder rows on first load. Defaults to 5. */
   skeletonRows?: number
-  /** Stands in for the rows when there are none: a `TableMessage` (empty, filtered, error). */
+  /** Replaces missing rows with an empty, filtered or error message. */
   message?: ReactNode
-  /** The row's link. A row with one opens from anywhere on it, through `DataTableRowLink`. */
+  /** Makes the whole row clickable via `DataTableRowLink`. */
   getRowHref?: (row: TData) => string | undefined
-  /** Renders the row link through a router's link component; it receives the `href`. */
+  /** Receives the row's `href` for client-side routing. */
   renderRowLink?: useRender.ComponentProps<"a">["render"]
-  /** Fades a row whose record is archived or blocked, all but its menu and checkbox. */
+  /** Dims the row except for the menu and checkbox. */
   isRowInactive?: (row: TData) => boolean
-  /** Adds a checkbox column. A function disables the box of each row it returns false for. */
+  /** Adds checkboxes. Return `false` to disable selection for a row. */
   enableRowSelection?: boolean | ((row: TData) => boolean)
-  /** The bulk action bar's buttons for the selected rows, shown while any are selected. */
+  /** Renders actions while rows are selected. */
   bulkActions?: (rows: TData[], clear: () => void) => ReactNode
-  /** Saves the columns the reader shows or hides, per table, in `localStorage`. */
+  /** Persists column visibility under this key in `localStorage`. */
   storageKey?: string
-  /** The row above the table: a `TableToolbar`. */
   toolbar?: (context: DataTableToolbarContext) => ReactNode
   size?: TableRowProps["size"]
-  /** Formats each figure in the reader's locale. */
   format?: (value: number) => string
   labels?: Partial<DataTableLabels>
 }
 
 interface SelectionValue {
   labels: Pick<DataTableLabels, "selectAll" | "selectRow">
-  /** The table's `getRowLabel`, which a checkbox calls with its own row's record. */
   getRowLabel?: (row: unknown) => string
-  /** Notes whether Shift was held on a checkbox press, which turns the click into a range. */
+  /** Shift-click extends the selection to a range. */
   setRange: (range: boolean) => void
   isRange: () => boolean
 }
@@ -227,10 +211,7 @@ interface DataTableRowLinkProps {
   children: ReactNode
 }
 
-/**
- * The record's name, inside a `DataTable` column's cell: a link over the whole row when the
- * table has `getRowHref`, plain text when it has none or the row returns none.
- */
+/** Links the whole row when `getRowHref` returns a URL. Otherwise renders plain text. */
 export function DataTableRowLink({ className, children }: DataTableRowLinkProps) {
   const { href, render } = use(RowLinkContext)
 
@@ -249,13 +230,12 @@ function getMeta<TData extends RowData>(column: {
   return column.columnDef.meta ?? {}
 }
 
-/** The order a sortable column's head announces. */
 function getSortOrder(sorted: false | "asc" | "desc") {
   if (!sorted) return "none"
   return sorted === "asc" ? "ascending" : "descending"
 }
 
-/** The column's name in the picker: its `label`, or its header when that is a string. */
+// Fall back to the header only if it's text.
 function formatColumnLabel<TData extends RowData>(
   column: Column<DataTableFeatures, TData, unknown>,
 ) {
@@ -263,10 +243,7 @@ function formatColumnLabel<TData extends RowData>(
   return getMeta(column).label ?? (typeof header === "string" ? header : column.id)
 }
 
-/**
- * A column with no name to list (actions, a select box) stays out of the picker, unless it opts in
- * with `enableHiding: true` or is hidden already, so it can be shown again.
- */
+// Always list hidden columns so users can restore them.
 function isPickable<TData extends RowData>(column: Column<DataTableFeatures, TData, unknown>) {
   if (!column.getCanHide()) return false
   const { header, enableHiding } = column.columnDef
@@ -280,7 +257,6 @@ function isPickable<TData extends RowData>(column: Column<DataTableFeatures, TDa
 
 interface HeadProps<TData extends RowData> {
   header: Header<DataTableFeatures, TData, unknown>
-  /** False on a table with no `onStateChange`, where a sort would go nowhere. */
   canSort: boolean
 }
 
@@ -291,12 +267,10 @@ function DataTableHead<TData extends RowData>({ header, canSort }: HeadProps<TDa
   const sortable = canSort ? meta.sortable : undefined
   const sorted = column.getIsSorted()
 
-  // A second click flips the order; the first takes the column's own first direction.
   function onSort() {
     column.toggleSorting(sorted ? sorted === "asc" : sortable === "descending")
   }
 
-  // The checkbox column draws its own head, the select-all box.
   if (column.id === SELECT_COLUMN_ID) return <FlexRender header={header} />
 
   return (
@@ -397,8 +371,7 @@ function DataTableRow<TData extends RowData>({
   return (
     <RowLinkContext value={link}>
       {Wrapper ? (
-        // The wrapper is a component declared once at its module's top level and handed down
-        // through context, so it keeps its identity, and its rows their state, between renders.
+        // The wrapper comes from context and keeps its identity across renders.
         // oxlint-disable-next-line react/static-components
         <Wrapper rowId={row.id} label={label}>
           {drawRow}
@@ -411,13 +384,8 @@ function DataTableRow<TData extends RowData>({
 }
 
 /**
- * A table drawn from react-table column definitions: the app writes columns, the wrapper draws
- * the head, the rows, the footer band, the checkbox column and the bulk action bar. Its state
- * (page, page size, sort, search, filters) is controlled and never read from the URL, so each
- * app keeps it in its own router. The server sorts, filters and pages: `data` is the rows to
- * show, in order. Paging follows one set of rules: the page is 1-based, a page past the end
- * shows the last one, a change of sort, search, filter or page size goes back to page 1, and
- * the old rows stay dimmed while the next ones load.
+ * Renders TanStack Table columns with optional sorting, pagination and row selection. Handle state
+ * changes in the app and supply the resulting rows.
  */
 export function DataTable<TData extends RowData>({
   columns,
@@ -452,15 +420,13 @@ export function DataTable<TData extends RowData>({
   const rangeRef = useRef(false)
 
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
-  // Only the reader's choices: a column they left alone follows its default.
   const [visibilityChoices, setVisibilityChoices] = useState<ColumnVisibilityState>({})
 
   const rowSetKey = formatRowSetKey(state)
   const [selectionKey, setSelectionKey] = useState(rowSetKey)
   const selectable = Boolean(enableRowSelection)
 
-  // Read after mounting, so a server render and the first client render agree: storage is
-  // outside React, and a server has none.
+  // Read stored preferences after hydration to match the server's first render.
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect
     if (storageKey) setVisibilityChoices(readColumnVisibility(storageKey))
@@ -487,7 +453,6 @@ export function DataTable<TData extends RowData>({
     if (storageKey) writeColumnVisibility(storageKey, choices)
   }
 
-  // Keyed on whether rows select, not on the callback, which a caller often writes inline.
   const allColumns = useMemo(() => {
     if (!selectable) return columns
 
@@ -520,8 +485,7 @@ export function DataTable<TData extends RowData>({
         : selectable,
   })
 
-  // A selection covers the rows on screen: a new page, sort, search or filter clears it, and
-  // the Shift range starts over with it.
+  // Range selection only applies to the current set of rows.
   if (selectionKey !== rowSetKey) {
     setSelectionKey(rowSetKey)
     table.resetRowSelection(true)
@@ -533,7 +497,6 @@ export function DataTable<TData extends RowData>({
 
   const selection: SelectionValue = {
     labels,
-    // Every row the context reaches is a `TData`, which is what `getRowLabel` takes.
     getRowLabel: getRowLabel as SelectionValue["getRowLabel"],
     setRange: range => {
       rangeRef.current = range
@@ -559,22 +522,19 @@ export function DataTable<TData extends RowData>({
   const perPage = state.perPage ?? DEFAULT_PER_PAGE
   const total = paged?.total
   const requestedPage = state.page ?? 1
-  // With no total yet, the last page is unknown and only the first bounds the page.
   const pageCount = total === undefined ? Infinity : getPageCount(total, perPage)
   const page = clampPage(requestedPage, pageCount)
 
-  // A page past the end (a stale link, rows deleted since) moves the state to the last page, so
-  // the app asks for rows that exist. With no total yet the end is unknown, so nothing moves.
+  // Wait for the total before clamping stale page numbers.
   const pastEnd = total !== undefined && !loading && requestedPage !== page
   useEffect(() => {
     if (pastEnd) onStateChange({ ...state, page }, { replace: true })
-    // Only a new clamp asks again: the app's state catching up ends it.
+    // Only correct the URL once per out-of-range page while the app catches up.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [pastEnd, page])
 
   function onPageChange(next: number) {
     setState({ page: next })
-    // The rows change under the reader: bring the table's top back when it has scrolled away.
     const element = tableRef.current
     if (element && element.getBoundingClientRect().top < 0) {
       element.scrollIntoView({ block: "start" })

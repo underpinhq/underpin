@@ -2,10 +2,7 @@ import { expectTooltip } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { ZonedTime } from "./zoned-time"
 
-/**
- * The preview fixes the clock at noon UTC on 3 March 2026. The hover lists the instant on UTC,
- * on `timeZone`, and on the reader's own clock, which follows the machine running the story.
- */
+// The preview fixes the instant, but the local time follows the machine running the story.
 const meta = preview.meta({
   component: ZonedTime,
   args: { date: "2026-03-03T08:11:49Z", timeZone: "America/New_York", locale: "en-US" },
@@ -23,7 +20,6 @@ export const Default = meta.story({
   },
 })
 
-/** A 24-hour clock in every stamp. */
 export const TwentyFourHour = meta.story({
   args: { hourCycle: "h23" },
   play: async ({ canvas, userEvent }) => {

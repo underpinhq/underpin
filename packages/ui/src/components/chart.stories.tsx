@@ -3,9 +3,6 @@ import { formatNumber, formatPercent } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { ChartTooltipContent } from "./chart"
 
-/**
- * The tooltip body a chart hands its resolved rows to, shown alone, as it reads over any chart.
- */
 const meta = preview.meta({
   component: ChartTooltipContent,
   args: {
@@ -83,7 +80,7 @@ export const ManySeries = meta.story({
   },
 })
 
-/** A long series name wraps between words, never mid-word, so the panel keeps its width. */
+/** Series names wrap at word boundaries. */
 export const LongLabels = meta.story({
   args: {
     className: "max-w-56",

@@ -27,13 +27,12 @@ function renderSizes(args: Parameters<typeof Favicon>[0]) {
 
 export const Sizes = meta.story({ render: renderSizes })
 
-/** No icon: the first letter of the name, past a leading `www.`. */
+/** The fallback skips a leading `www.` when choosing the initial. */
 export const Letter = meta.story({
   args: { src: undefined, name: "www.globex.test" },
   render: renderSizes,
 })
 
-/** The letter replaces an icon that fails to load. */
 export const Failed = meta.story({
   args: { src: BROKEN_IMAGE, size: "lg" },
   play: async ({ canvas }) => {
@@ -41,7 +40,6 @@ export const Failed = meta.story({
   },
 })
 
-/** A glyph in place of the letter once the icon fails. */
 export const CustomFallback = meta.story({
   args: { src: BROKEN_IMAGE, size: "lg", fallback: <InfoIcon className="size-4 text-ink-muted" /> },
 })

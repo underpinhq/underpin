@@ -5,7 +5,6 @@ import preview from "../../.storybook/preview"
 import { CalendarIcon, FileIcon, MailIcon, SearchIcon, SettingsIcon } from "../lib/icons"
 import { Nav, NavLabel, NavLink, NavSeparator } from "./nav"
 
-/** The decorator sets a rail's width, on the canvas a rail sits on. */
 const meta = preview.meta({
   component: Nav,
   subcomponents: { NavLink, NavLabel, NavSeparator },
@@ -31,7 +30,7 @@ const meta = preview.meta({
   decorators: [Story => <div className="w-56 border bg-canvas">{Story()}</div>],
 })
 
-/** The current page is a raised key, marked `aria-current="page"`. */
+/** Mark the current link with `aria-current="page"`. */
 export const Default = meta.story({
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("link", { name: "Pages" })).toHaveAttribute(
@@ -55,7 +54,6 @@ export const WithoutIcons = meta.story({
   },
 })
 
-/** A figure and a status dot at the row's end. */
 export const WithCounts = meta.story({
   args: {
     children: (
@@ -83,7 +81,6 @@ const SITE_ROWS = (
   </>
 )
 
-/** Groups under labels, parted by a hairline that spans the rail. */
 export const Groups = meta.story({
   args: {
     "aria-label": "Reports",
@@ -110,10 +107,7 @@ export const Groups = meta.story({
   ),
 })
 
-/**
- * Rows that are router links, through `render`. The router's link marks the row of the current
- * path as the page, with no `active` of its own.
- */
+/** Pass a router link through `render` to let the router mark the active page. */
 export const RouterLinks = meta.story({
   decorators: [withRouter],
   parameters: { router: { path: "/events" } },

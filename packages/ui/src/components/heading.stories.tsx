@@ -22,10 +22,9 @@ export const Sizes = meta.story({
   ),
 })
 
-/** The look of one level on the element of another, so the outline stays intact. */
+/** Choose the heading level for the document outline and set its visual size separately. */
 export const DifferentElement = meta.story({ args: { size: "h1", as: "h2" } })
 
-/** The large sizes balance their lines, so the last one is never a lone word. */
 export const LongTitle = meta.story({
   args: {
     size: "h2",

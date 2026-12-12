@@ -4,10 +4,7 @@ import { type ReactNode, useEffect, useState } from "react"
 import { CheckIcon } from "../lib/icons"
 import { cn } from "../lib/variants"
 
-/*
- * Both states stay mounted and change by transition, so a save during the fade-out turns it
- * around. The exit is quicker and plainer than the enter; reduced motion keeps the fade alone.
- */
+// Keep the mark mounted so another save can reverse a fade-out.
 const markClasses = [
   "inline-flex items-center gap-1 font-medium text-success-ink text-xs",
   "transition-[opacity,filter,translate] motion-reduce:transition-opacity",
@@ -21,29 +18,24 @@ const markHiddenClasses = [
 const iconClasses = "size-3.5 transition-[scale] duration-200 ease-swap motion-reduce:scale-100"
 
 interface SavedMarkProps {
-  /** A count the caller bumps after each save; every change shows the mark again. */
+  /** Increment after each save to show the mark and restart its timer. */
   saves: number
-  /** How long the mark stays, in milliseconds. */
+  /** Milliseconds before the mark fades. Defaults to 2000. */
   duration?: number
   label?: ReactNode
   className?: string
 }
 
-/**
- * The note an autosaved control shows beside its label for a moment after each save. Screen
- * readers hear it through a status region instead of the visible mark.
- */
+/** Confirms each autosave beside the field and announces it to screen readers. */
 export function SavedMark({ saves, duration = 2000, label = "Saved", className }: SavedMarkProps) {
   const [visible, setVisible] = useState(false)
   const [seen, setSeen] = useState(saves)
 
-  // A changed count shows the mark; the first render only records the count.
   if (saves !== seen) {
     setSeen(saves)
     setVisible(true)
   }
 
-  // Keyed on the count too, so a save while shown restarts the timer.
   useEffect(() => {
     if (!visible) return
     const timer = setTimeout(() => setVisible(false), duration)

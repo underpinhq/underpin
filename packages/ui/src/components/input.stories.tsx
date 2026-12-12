@@ -7,7 +7,6 @@ import { Label } from "./label"
 const meta = preview.meta({
   component: Input,
   args: { placeholder: "Acme", "aria-label": "Site name" },
-  // A field fills its container, so each story gives it the width of a form column.
   decorators: [
     Story => (
       <div className="w-72">
@@ -56,13 +55,13 @@ export const WithLabel = meta.story({
   ),
 })
 
-/** No edge, for a field that sits inside a box of its own, such as a table cell. */
+/** Use inside a container that already has a border, such as a table cell. */
 export const Borderless = meta.story({
   args: { defaultValue: "Northwind", bordered: false },
   globals: { backgrounds: { value: "surface" } },
 })
 
-/** Answers the pointer, for a field that opens something on a click. */
+/** Use when clicking the field opens a picker. */
 export const Interactive = meta.story({ args: { defaultValue: "Northwind", interactive: true } })
 
 export const ReadOnly = meta.story({
@@ -74,7 +73,6 @@ export const ReadOnly = meta.story({
   },
 })
 
-/** Text and icon prefixes keep the value's inset at every size. */
 export const PrefixSizes = meta.story({
   render: args => (
     <div className="flex flex-col gap-2">

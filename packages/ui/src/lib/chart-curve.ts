@@ -9,12 +9,7 @@ function round(value: number) {
   return Math.round(value * 1000) / 1000
 }
 
-/**
- * The path of a line through every point, as `factory` bends it, keeping only the segments `keep`
- * accepts: the segment from point `index` to the next is `index`, out of `count`. A run of kept
- * segments starts where its first segment starts, so it carries the tangents the whole line has
- * there rather than bending as a line of its own would.
- */
+// Compute tangents from the full curve before filtering segments to keep joins smooth.
 function drawSegments(
   points: readonly Point[],
   factory: CurveFactory,
@@ -68,11 +63,8 @@ function drawSegments(
 }
 
 /**
- * One curve split around a series' partial buckets: `complete` draws the line between the
- * finished buckets, and `running` the first `leadingBuckets` segments and the last
- * `runningBuckets`. Both trace the curve the whole series makes, so the parts meet on one
- * tangent and run along the edge of an area drawn under the whole series; parts drawn as series
- * of their own would each bend on their own. The area of both is the whole series' area.
+ * Splits leading and trailing partial buckets from completed segments. Both parts share the full
+ * series’ curve and area.
  */
 export function splitCurve(
   factory: CurveFactory,

@@ -5,11 +5,6 @@ import { DetailRow } from "./detail-row"
 import { Input } from "./input"
 import { Label } from "./label"
 
-/**
- * The story's args go to the first row, and the rows after it share only its density. Rows sit
- * in a `divide-y` parent that draws the hairlines between them, inside a card. A
- * `comfortable` or `compact` row is a `dt` and a `dd`, so its parent is a `dl`.
- */
 const meta = preview.meta({
   component: DetailRow,
   args: { label: "Domain", children: "northwind.io" },
@@ -35,7 +30,7 @@ export const WithDescription = Default.extend({
   args: { description: "Where the site serves its pages." },
 })
 
-/** For a sidebar timeline: a long value cuts off with an ellipsis at the row's end. */
+/** Use compact rows in sidebars where long values can truncate. */
 export const Compact = meta.story({
   args: {
     density: "compact",
@@ -57,10 +52,6 @@ export const Compact = meta.story({
   ),
 })
 
-/**
- * An editable settings row: the label and its description at the start, the control at the
- * end. It splits into two columns once its own `@container` is wide enough.
- */
 export const Form = meta.story({
   args: {
     density: "form",
@@ -90,7 +81,6 @@ export const Form = meta.story({
   ),
 })
 
-/** A disabled control's label drops its pointer. */
 export const FormDisabled = Form.extend({
   args: { children: <Input id="detail-row-name" defaultValue="Northwind" disabled /> },
 })

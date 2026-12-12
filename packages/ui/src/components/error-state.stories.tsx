@@ -1,4 +1,5 @@
 import { expect, fn } from "storybook/test"
+import { withStoryWidth } from "../../.storybook/decorators"
 import preview from "../../.storybook/preview"
 import { ErrorState, TableErrorState } from "./error-state"
 import { Table, type TableColumn, TableBody, TableHead, TableHeader } from "./table"
@@ -9,18 +10,10 @@ const meta = preview.meta({
   component: ErrorState,
   subcomponents: { TableErrorState },
   args: { onRetry: fn() },
-  // Each state takes the place of a card's content, so it sits on the card's ground.
   globals: { backgrounds: { value: "surface" } },
-  decorators: [
-    Story => (
-      <div className="w-120 max-w-[calc(100vw-2rem)]">
-        <Story />
-      </div>
-    ),
-  ],
+  decorators: [withStoryWidth("w-120")],
 })
 
-/** A card that could not load its data: one muted line and a retry. */
 export const Default = meta.story({
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Try again" }))
@@ -34,7 +27,7 @@ export const CustomText = meta.story({
   args: { title: "Couldn’t load the visitors", retryLabel: "Load again" },
 })
 
-/** A route that failed to render, for an app's router error boundary. It is an alert. */
+/** Use the page variant in a route error boundary. Screen readers announce it as an alert. */
 export const Page = meta.story({
   args: {
     variant: "page",
@@ -45,7 +38,7 @@ export const Page = meta.story({
   },
 })
 
-/** In a table, under its column names, in place of the rows. */
+/** Keep column headings in place when rows fail to load. */
 export const InTable = meta.story({
   parameters: { controls: { include: ["onRetry"] } },
   globals: { backgrounds: { value: "canvas" } },

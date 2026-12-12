@@ -7,16 +7,13 @@ import { cn } from "../lib/variants"
 import { DataTable, type DataTableLabels, type DataTableProps } from "./data-table"
 import { DragHandle, type SortableItem, SortableList, useSortableItem } from "./sortable"
 
-/** The words of a `SortableDataTable`: a `DataTable`'s, and the grip's. */
 export interface SortableDataTableLabels extends DataTableLabels {
-  /** The grip of one row, named by `getRowLabel`. */
+  /** Accessible name for the grip, using `getRowLabel`. */
   reorder: (name: string) => string
 }
 
-/** When the grips show: on every row, or only on the row under the pointer or holding focus. */
 type HandleVisibility = "always" | "hover"
 
-/** What every row of a `SortableDataTable` shares. */
 interface SortableSettings {
   disabled: boolean
   handleVisibility: HandleVisibility
@@ -33,37 +30,27 @@ const SortableSettingsContext = createContext<SortableSettings>({
   reorder: formatReorderLabel,
 })
 
-/** What a `DataTableDragHandle` reads from the row it sits in. */
 interface DragHandleValue extends SortableSettings {
-  /** What the row is called for the screen reader. */
   name: string
-  /** The row's part in the list. Undefined on the lifted copy, whose grip draws but does nothing. */
+  // The overlay shows an inactive grip.
   sortable?: SortableItem
 }
 
 const DragHandleContext = createContext<DragHandleValue | undefined>(undefined)
 
-/** Leave 8px more than an ordinary table for the grip, in the header and the rows. */
 const GUTTER_CLASSES =
   "[--table-start:--spacing(6)] md:[--table-start:--spacing(7)] pointer-coarse:[--compact-row-min:--spacing(11)]"
 
-/** Anchor the target to the row so two grips can never share the same pixels. */
+// Keep adjacent rows’ grip targets from overlapping.
 const GRIP_HIT_AREA_CLASSES =
   "h-full max-h-10 after:absolute after:inset-y-0 after:-start-1 after:w-6 md:after:w-7 pointer-coarse:max-h-11 pointer-coarse:after:w-11!"
 
-/**
- * Hides a grip while its row is neither under the pointer nor holding focus, on a screen with a
- * pointer that hovers. A touch screen has no hover, so its grips stay quiet but visible: there
- * the grip is what the finger presses. Opacity alone hides it, so it stays in the tab order and
- * the screen reader still names it, and the gutter keeps its width.
- */
+// Touch screens need visible grips because they cannot hover.
 const HIDDEN_AT_REST_CLASSES =
   "[@media(hover:hover)]:group-[:not(:hover,:focus-within)]/row:opacity-0"
 
-/** A row's own box while it is dragged: a blank slot of its height, where the lifted copy lands. */
 const DRAGGED_ROW_CLASSES = "bg-fill hover:bg-fill *:invisible"
 
-/** Makes one row of the table draggable, and tells its grip which row it moves. */
 function SortableRow({ rowId, label, children }: DataTableRowWrapperProps) {
   const settings = use(SortableSettingsContext)
   const sortable = useSortableItem(rowId)
@@ -79,10 +66,7 @@ interface DataTableDragHandleProps {
   className?: string
 }
 
-/**
- * Clicks the link of the row a grip sits in with the same button and modifier keys, so a
- * cmd-click or a middle click on the grip opens the row in a new tab, as it would on the link.
- */
+// Preserve modifier keys so the grip opens links just like the rest of the row.
 function forwardToRowLink(event: ReactMouseEvent<HTMLButtonElement>) {
   const row = event.currentTarget.closest('[role="row"], [role="listitem"]')
   const link = row?.querySelector("[data-row-link]")
@@ -103,32 +87,19 @@ function forwardToRowLink(event: ReactMouseEvent<HTMLButtonElement>) {
   )
 }
 
-/**
- * Opens the row a grip sits in when a pointer or a finger presses it without dragging, as a
- * press anywhere else on the row does. A key press clicks the grip too, with no `detail`, and
- * opens nothing: the keys on the grip move the row.
- */
+// Keyboard presses on the grip are for reordering.
 function openRow(event: ReactMouseEvent<HTMLButtonElement>) {
   if (event.detail === 0) return
   forwardToRowLink(event)
 }
 
-/** Opens the row in a new tab on a middle click, which fires no `click` on the grip. */
+// Middle clicks fire `auxclick` only.
 function openRowInNewTab(event: ReactMouseEvent<HTMLButtonElement>) {
   if (event.button !== 1) return
   forwardToRowLink(event)
 }
 
-/**
- * The grip that moves its row, placed by a column's cell, usually in the name cell's `leading`.
- * It takes itself out of the cell into the row's gutter, above the row link, which covers the
- * row and would otherwise take the press. By default it shows on every row, on touch screens
- * too, so every row says the list can be reordered: quiet at rest, full under the pointer and on
- * focus, and on the lifted copy. With `handleVisibility="hover"`, a screen that hovers shows it
- * only on the row under the pointer or holding focus. A press that does not drag opens the row.
- * While the table is disabled it stays quiet, drops its hit area and lets a finger scroll the
- * page. Outside a `SortableDataTable` it draws nothing.
- */
+/** Place the grip in a cell’s `leading` slot. Clicking without dragging follows the row link. */
 export function DataTableDragHandle({ className }: DataTableDragHandleProps) {
   const handle = use(DragHandleContext)
   if (!handle) return null
@@ -162,30 +133,22 @@ export interface SortableDataTableProps<TData extends RowData> extends Omit<
   DataTableProps<TData>,
   "labels"
 > {
-  /** What a row is called in what the screen reader hears: "site", "field". */
+  /** Singular term for screen reader announcements, such as “site”. */
   noun: string
-  /** No row moves while true: a save in flight, a search that leaves gaps in the order. */
   disabled?: boolean
   /**
-   * When the grips show. `always` draws one on every row. `hover` shows a row's grip only while
-   * the pointer is over the row or something in it has focus, for a list where reordering is
-   * rare; a touch screen, which cannot hover, still shows every grip.
+   * Defaults to `always`. With `hover`, grips appear on hover or focus and stay visible on touch
+   * screens.
    */
   handleVisibility?: HandleVisibility
-  /** Moves the row at `from` to `to`, both indexes in `data`. */
+  /** Update `data` with the new order using the supplied indexes. */
   onMove: (from: number, to: number) => void
   labels?: Partial<SortableDataTableLabels>
 }
 
 /**
- * A `DataTable` whose rows the reader drags into their own order, keeping its head, columns
- * and row links. A column's cell places the grip with `DataTableDragHandle`, and the table
- * leaves a gutter for it. A pointer picks up the whole row once it moves 6px, so a click still
- * opens the row's link. A finger picks it up at once from the grip, or after a 250ms press
- * anywhere else, so a swipe still scrolls. The arrow keys on the grip move the row one place.
- * While a row moves, its own box stays behind as the slot it lands in, and a copy drawn as a
- * one-row table of the same columns follows the pointer. The order is `data`'s, so the app owns
- * it: `onMove` reports a move and the app hands back the reordered rows.
+ * Lets users reorder rows by dragging or pressing arrow keys on a `DataTableDragHandle`. On touch
+ * screens, drag the grip or hold the row for 250ms.
  */
 export function SortableDataTable<TData extends RowData>({
   noun,

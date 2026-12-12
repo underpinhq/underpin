@@ -4,40 +4,32 @@ import { type ComponentProps, useEffect, useRef, useState } from "react"
 import { type CharacterCountTone, getCharacterCountTone } from "../lib/character-count"
 import { cn } from "../lib/variants"
 
-/** The figures a counter's words place, each formatted already. */
 export interface CharacterCounterFigures {
   count: string
   limit: string
 }
 
-/**
- * The counter's words, each a prop so a product can translate them. Each is a function of its
- * figures, so a language can put them in its own order and pick its own plural.
- */
+/** Use the raw counts for plural forms and the formatted figures for display. */
 export interface CharacterCounterLabels {
-  /** What the field's description reads, such as "39 of 60 characters". */
+  /** Field description, such as “39 of 60 characters”. */
   count: (figures: CharacterCounterFigures) => string
-  /** What is announced near the limit, such as "6 characters left". */
+  /** Announcement near the limit. */
   left: (left: number, formatted: string) => string
-  /** What is announced past the limit, such as "4 characters over the limit". */
+  /** Announcement over the limit. */
   over: (over: number, formatted: string) => string
 }
 
 export interface CharacterCounterProps extends Omit<ComponentProps<"span">, "children" | "id"> {
-  /**
-   * The id the field's `aria-describedby` names, so a screen reader reads the count with the
-   * field. Inside `@underpin/ui/form`, `Field` sets it.
-   */
+  /** Reference this ID in the field’s `aria-describedby`. `Field` sets it automatically. */
   id: string
-  /** The field's text. */
   value: string
-  /** How many characters the field should hold. Past it, the counter turns to the danger tone. */
+  /** The counter switches to the danger tone past this limit. */
   limit: number
-  /** The count at which the counter turns to the warning tone. Defaults to 90% of the limit. */
+  /** Warns at 90% of `limit` by default. */
   warningAt?: number
-  /** Formats each figure in the reader's locale. */
+  /** Formats each number for display. */
   format?: (value: number) => string
-  /** The counter's words, English by default. */
+  /** Overrides the English labels. */
   labels?: Partial<CharacterCounterLabels>
 }
 
@@ -54,15 +46,9 @@ const TONE_CLASSES: Record<CharacterCountTone, string> = {
   danger: "text-danger-ink",
 }
 
-/** How long typing has to pause before the count it reached is announced, in milliseconds. */
 const COUNTER_ANNOUNCE_DELAY = 1000
 
-/**
- * What the live region says: the room left the moment the count crosses into the warning or
- * the danger tone, then the count the typing settles on, once it pauses. Nothing below the
- * warning count, and nothing when the field first renders, so a screen reader hears no count
- * per key.
- */
+// Announce threshold crossings immediately, then wait for a pause in typing.
 function useAnnouncement(tone: CharacterCountTone, message: string) {
   const [announcement, setAnnouncement] = useState("")
   const last = useRef({ tone, message })
@@ -85,14 +71,7 @@ function useAnnouncement(tone: CharacterCountTone, message: string) {
   return announcement
 }
 
-/**
- * How full a field is, "39 / 60", for an `Input` or a `Textarea` with a length to keep to: a
- * meta title, a description. It counts UTF-16 units, as `maxLength` and a schema's `.max()` do,
- * so the counter and the validation agree. It turns to the warning tone near the limit and to
- * the danger tone past it, and never stops the typing, so a reader can paste and then trim.
- * Point the field's `aria-describedby` at `id`. A polite live region announces the room left as
- * the count nears the limit and once the typing pauses there.
- */
+/** Counts UTF-16 units like `maxLength` while allowing users to type past the limit. */
 export function CharacterCounter({
   id,
   value,
@@ -118,8 +97,7 @@ export function CharacterCounter({
   return (
     <span
       data-tone={tone}
-      // The description beside it is 20px a line, so the counter takes the same line height and
-      // both sit on one baseline.
+      // Align the count with the field description’s 20px line height.
       className={cn("shrink-0 text-xs/5 tabular-nums", TONE_CLASSES[tone], className)}
       {...props}
     >
@@ -132,7 +110,7 @@ export function CharacterCounter({
         </span>
       </span>
 
-      {/* Mounted from the start, so a screen reader is listening by the time it speaks. */}
+      {/* Mount the live region before its first announcement. */}
       <output className="sr-only">{announcement}</output>
     </span>
   )

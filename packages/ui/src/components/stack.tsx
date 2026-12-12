@@ -30,6 +30,7 @@ const stackVariants = variants({
 
 type StackProps = useRender.ComponentProps<"div"> & VariantProps<typeof stackVariants>
 
+/** Spaces items in a row or column. Rows wrap by default. */
 function Stack({ className, render, size, direction, wrap, ...props }: StackProps) {
   return useRender({
     render,

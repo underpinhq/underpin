@@ -5,7 +5,6 @@ import { DeleteIcon } from "../lib/icons"
 import { BulkActionBar } from "./bulk-action-bar"
 import { Button } from "./button"
 
-/** The bar floats at the bottom centre of the page, so the stories fill the frame. */
 const meta = preview.meta({
   component: BulkActionBar,
   args: {
@@ -41,10 +40,9 @@ export const Default = meta.story({
   },
 })
 
-/** The caller formats the count, here with the noun. */
 export const CustomLabel = meta.story({ args: { count: 1_204, label: "1,204 sites selected" } })
 
-/** Nothing selected: the bar is gone, and only its empty live region stays mounted. */
+/** The live region stays mounted so screen readers can announce the first selection. */
 export const NothingSelected = meta.story({
   args: { count: 0 },
   play: async ({ canvas }) => {
@@ -52,7 +50,7 @@ export const NothingSelected = meta.story({
   },
 })
 
-/** The space left by the two page gutters at a width of 320px. */
+/** Simulates the available width on a 320px screen. */
 export const Narrow = meta.story({
   args: { className: "max-w-72", count: 1204, label: "1,204 matching sites selected" },
   play: async ({ canvas, canvasElement, userEvent }) => {

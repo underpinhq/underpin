@@ -10,10 +10,10 @@ const meta = preview.meta({
 
 export const Default = meta.story()
 
-/** The star is drawn in CSS and hidden from a screen reader. */
+/** Screen readers skip the decorative asterisk. */
 export const Required = meta.story({ args: { isRequired: true } })
 
-/** With `htmlFor`, a click on the label focuses its field. */
+/** Match `htmlFor` to the input’s ID so clicking the label focuses the field. */
 export const WithField = meta.story({
   args: { htmlFor: "label-site-name" },
   render: args => (

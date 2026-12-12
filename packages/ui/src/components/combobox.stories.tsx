@@ -53,7 +53,6 @@ function isSameSite(item: Site, value: Site) {
   return item.id === value.id
 }
 
-/** The site field: the input, then the list in a popup. `input` goes to the input. */
 function renderField(
   args: ComponentProps<typeof Combobox<Site>>,
   input?: ComponentProps<typeof ComboboxInput>,
@@ -81,10 +80,7 @@ function renderSite(site: Site) {
   )
 }
 
-/**
- * The committed value is one of the items, and typing only narrows them. The list renders in a
- * portal: query it through `screen`.
- */
+// Use `screen` to find options in the portal.
 const meta = preview.meta({
   component: Combobox<Site>,
   subcomponents: {
@@ -108,7 +104,6 @@ const meta = preview.meta({
     isItemEqualToValue: isSameSite,
     onValueChange: fn(),
   },
-  // A field fills its container, so each story gives it the width of a form column.
   decorators: [
     Story => (
       <div className="w-72">
@@ -119,10 +114,10 @@ const meta = preview.meta({
   render: args => renderField(args),
 })
 
-/** An open list covers the docs page, so a story that opens one renders in its own frame. */
+// Isolate open popups so they cannot cover other stories on the docs page.
 const OPEN_LIST_PARAMETERS = { docs: { story: { inline: false, iframeHeight: "320px" } } }
 
-/** Waits for the list to finish its entry animation, which starts transparent. */
+// The list starts transparent, so wait for the entrance animation.
 async function expectList() {
   const list = await screen.findByRole("listbox")
   await waitFor(() => expect(list).toBeVisible())
@@ -158,7 +153,7 @@ export const Invalid = meta.story({
   render: args => renderField(args, { "aria-invalid": true }),
 })
 
-/** Read-only and disabled fields keep the selected sites without a remove button. */
+/** Read-only and disabled fields hide the remove buttons. */
 export const LockedChips = meta.story({
   render: args => (
     <div className="flex flex-col gap-2">
@@ -196,7 +191,6 @@ export const LockedChips = meta.story({
   },
 })
 
-/** The field at each size, alone and holding chips. */
 export const Sizes = meta.story({
   render: args => (
     <div className="flex flex-col gap-2">
@@ -239,7 +233,6 @@ export const Sizes = meta.story({
   },
 })
 
-/** A searchable select: the trigger shows the value and the search sits in the popup. */
 export const WithTrigger = meta.story({
   args: { defaultValue: SITES[1], defaultOpen: true },
   parameters: OPEN_LIST_PARAMETERS,
@@ -264,13 +257,12 @@ export const WithTrigger = meta.story({
     await enterText(userEvent, search, "umb")
     await userEvent.click(screen.getByRole("option", { name: "Umbrella" }))
     await expect(trigger).toHaveTextContent("Umbrella")
-    // The pick closes the popup. Its list loses its search field as it fades out, so the story
-    // waits for it to leave before the accessibility check reads the page.
+    // The search field disappears before the dialog finishes fading out.
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
   },
 })
 
-/** Opened from a command: the list ticks each pick and stays open for the next. */
+/** The popup stays open between selections. */
 export const FromButton = meta.story({
   parameters: OPEN_LIST_PARAMETERS,
   render: args => (
@@ -365,11 +357,10 @@ function TagPicker({ onChange }: { onChange: (tags: Tag[]) => void }) {
   )
 }
 
-/** Several values as chips, with a row that creates a term nothing matches. */
+/** Type a new name to create a tag. */
 export const Multiple = meta.story({
   render: () => <TagPicker onChange={action("onValueChange")} />,
   play: async ({ canvas, userEvent }) => {
-    // Each chip's remove button is named after it.
     function readChips() {
       return canvas
         .queryAllByRole("button", { name: /^Remove / })
@@ -384,7 +375,7 @@ export const Multiple = meta.story({
     await userEvent.type(input, "Blog")
     await userEvent.click(await screen.findByRole("option", { name: "Create tag “Blog”" }))
     await expect(readChips()).toEqual(["Marketing", "Docs", "Blog"])
-    // Creating a tag closes the list, which leaves only once it has faded out.
+    // Wait for the closing animation before checking that the list is gone.
     await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull())
   },
 })

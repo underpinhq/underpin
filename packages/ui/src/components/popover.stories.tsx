@@ -8,16 +8,12 @@ import { Input } from "./input"
 import { Label } from "./label"
 import { Popover, PopoverContent, PopoverTrigger } from "./popover"
 
-/**
- * Each story opens its popover with the page, so it shows without a click. The popup renders
- * in a portal: query it through `screen`.
- */
 const meta = preview.meta({
   component: Popover,
   subcomponents: { PopoverTrigger, PopoverContent },
   args: { defaultOpen: true, onOpenChange: fn() },
   parameters: {
-    // An open popover covers the docs page, so each story renders in its own frame there.
+    // Isolate open popovers so they cannot cover other stories.
     docs: { story: { inline: false, iframeHeight: "320px" } },
   },
 })
@@ -48,7 +44,6 @@ export const Default = meta.story({
   },
 })
 
-/** Aligned to the trigger’s end, under it. */
 export const AlignEnd = meta.story({
   render: args => (
     <Popover {...args}>
@@ -63,7 +58,6 @@ export const AlignEnd = meta.story({
   },
 })
 
-/** Opened to the trigger’s side. */
 export const SideRight = meta.story({
   render: args => (
     <Popover {...args}>

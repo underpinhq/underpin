@@ -10,10 +10,7 @@ interface ShortcutKeysProps extends Pick<ComponentProps<typeof Kbd>, "variant"> 
   className?: string
 }
 
-/**
- * A `Kbd` for a registered shortcut. Its `data-shortcut` lets an open menu pick the row it sits in
- * when the key is pressed. Use `variant="plain"` at the end of a menu row.
- */
+/** Displays a registered shortcut. In an open menu, pressing the shortcut selects its row. */
 export function ShortcutKeys({ keys, variant, className }: ShortcutKeysProps) {
   return (
     <Kbd

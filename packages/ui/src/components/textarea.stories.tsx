@@ -8,7 +8,6 @@ const NOTE =
 const meta = preview.meta({
   component: Textarea,
   args: { placeholder: "Add a note", "aria-label": "Note", rows: 3 },
-  // A field fills its container, so each story gives it the width of a form column.
   decorators: [
     Story => (
       <div className="w-80">
@@ -28,7 +27,7 @@ export const Default = meta.story({
 
 export const Filled = meta.story({ args: { defaultValue: NOTE } })
 
-/** Grows with its text up to 320px, then scrolls. */
+/** The field grows to 320px before it starts scrolling. */
 export const LongText = meta.story({
   args: { defaultValue: Array.from({ length: 8 }, () => NOTE).join("\n\n") },
 })

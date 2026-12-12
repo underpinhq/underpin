@@ -74,7 +74,6 @@ const SERIES: PerformanceSeries[] = [
   },
 ]
 
-/** The card's title, and a range control the page would own. */
 const HEADER = (
   <CardHeader
     size="panel"
@@ -87,14 +86,13 @@ const HEADER = (
   />
 )
 
-/** The card spans a dashboard's full content width. */
 const meta = preview.meta({
   component: PerformanceCard,
   args: { header: HEADER, series: SERIES, onValueChange: fn() },
   parameters: { layout: "padded" },
 })
 
-/** Picking another figure draws its chart. */
+/** Select a figure to switch charts. */
 export const Default = meta.story({
   play: async ({ args, canvas, userEvent }) => {
     const pageviews = canvas.getByRole("button", { name: /^Pageviews/ })
@@ -109,10 +107,10 @@ export const Default = meta.story({
 
 export const WithoutHeader = meta.story({ args: { header: undefined } })
 
-/** A lone chart needs no picking, so its figure is not a button. */
+/** A single figure has no button role. */
 export const SingleSeries = meta.story({ args: { series: SERIES.slice(0, 1) } })
 
-/** The page keeps the selection, such as in the URL. */
+/** Control the selection to persist it in the URL. */
 export const Controlled = meta.story({ args: { value: "revenue" } })
 
 export const WithFootnote = meta.story({
@@ -121,13 +119,11 @@ export const WithFootnote = meta.story({
 
 export const Loading = meta.story({ args: { isLoading: true } })
 
-/** The figures load apart from the chart. */
 export const StripLoading = meta.story({ args: { isStripLoading: true } })
 
-/** An earlier range's data stays on screen, dimmed, while the next one loads. */
+/** The previous range stays visible while the next one loads. */
 export const Placeholder = meta.story({ args: { isPlaceholder: true } })
 
-/** No data to draw in the range. */
 export const Empty = meta.story({
   args: {
     series: SERIES.map(item =>
@@ -148,7 +144,6 @@ export const CustomEmpty = Empty.extend({
   },
 })
 
-/** The chart failed to load, with nothing to draw in its place. */
 export const ChartError = meta.type<{ args: { onRetry: () => void } }>().story({
   args: { ...Empty.input.args, onRetry: fn() },
   render: ({ onRetry, ...args }) => (
@@ -156,7 +151,7 @@ export const ChartError = meta.type<{ args: { onRetry: () => void } }>().story({
   ),
 })
 
-/** The figures failed to load, so none of them reads as a zero. */
+/** Missing figures should never read as zero. */
 export const StripError = meta.type<{ args: { onRetry: () => void } }>().story({
   args: { onRetry: fn() },
   render: ({ onRetry, ...args }) => (

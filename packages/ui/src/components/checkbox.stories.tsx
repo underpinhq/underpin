@@ -9,7 +9,7 @@ const meta = preview.meta({
   render: args => (
     <label className="flex cursor-pointer items-center gap-2 has-disabled:cursor-default pointer-coarse:min-h-9">
       <Checkbox {...args} />
-      {/* The control dims itself and leaves its label alone, so a product dims the label. */}
+      {/* The caller controls the label’s disabled styling. */}
       <span className={cn("text-sm text-ink", args.disabled && "opacity-50")}>
         Email me a weekly report
       </span>
@@ -31,7 +31,6 @@ export const Default = meta.story({
 
 export const Checked = meta.story({ args: { defaultChecked: true } })
 
-/** The row that stands for several others, some of them checked. */
 export const Indeterminate = meta.story({
   args: { indeterminate: true },
   play: async ({ canvas }) => {

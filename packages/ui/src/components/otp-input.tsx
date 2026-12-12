@@ -19,22 +19,17 @@ import { variants, type VariantProps } from "../lib/variants"
 const otpInputVariants = variants({
   slots: {
     root: "group/otp relative flex w-full min-w-0 items-center",
-    // The real field, under the slots: it holds the value, the focus, the selection, autofill
-    // and paste, and draws nothing of its own. 16px text keeps iOS from zooming in on focus, and
-    // the long transition keeps Chrome's autofill tint from showing through the gaps.
+    // 16px text prevents iOS zoom. The long transition hides Chrome's autofill tint between slots.
     input:
       "absolute inset-0 size-full min-w-0 cursor-text appearance-none border-0 bg-transparent p-0 text-base text-transparent caret-transparent outline-none transition-[background-color] duration-[9999s] selection:bg-transparent disabled:cursor-default read-only:cursor-default",
     slots: "pointer-events-none relative flex min-w-0 items-center",
     group: "flex min-w-0 items-center",
     separator: "h-0.5 shrink-0 rounded-full bg-edge-strong",
-    // A slot is drawn as a field: its ground, the strong edge, the value in ink. It shrinks
-    // below its width when a long code meets a narrow column.
     slot: [
       "relative flex min-w-0 shrink items-center justify-center border border-edge-strong bg-field font-mono text-ink tabular-nums transition-[color,background-color,border-color] duration-75 ease-out",
       "group-data-invalid/otp:border-danger",
       "group-data-disabled/otp:bg-fill-subtle group-data-disabled/otp:text-ink-secondary",
       "group-data-pending/otp:text-ink-muted",
-      // The caret's slot draws the one focus ring, as a focused field does.
       "data-active:outline-2 data-active:-outline-offset-1 data-active:outline-focus group-data-invalid/otp:data-active:outline-danger",
       "data-selected:bg-fill",
     ],
@@ -43,8 +38,6 @@ const otpInputVariants = variants({
   },
 
   variants: {
-    // Slot heights sit above the field scale: a code is read and typed one character at a time,
-    // so each takes a key-sized box.
     size: {
       sm: {
         slots: "gap-1.5",
@@ -91,29 +84,23 @@ export interface OtpInputProps
   length?: number
   /** Digits only, or letters and digits for a backup code. Defaults to `"numeric"`. */
   characters?: OtpCharacters
-  /**
-   * How many slots each group holds, drawn apart with a short dash: `[3, 3]` for `482-913`. By
-   * default an even code of six or more splits in half, and a shorter one stays one run. The
-   * counts add up to `length`.
-   */
+  /** Group sizes must add up to `length`. Even lengths of six or more split in half by default. */
   groups?: number[]
   value?: string
   defaultValue?: string
-  /** Called with the code, its separators and other stray characters already dropped. */
+  /** Receives the code without separators or invalid characters. */
   onValueChange?: (value: string) => void
   /** Called once the last slot fills, by typing, a paste or autofill. */
   onComplete?: (value: string) => void
   /** Submits the form the field belongs to once the last slot fills. */
   submitOnComplete?: boolean
-  /** Holds the code read-only in muted ink while it is being checked. */
+  /** Prevents edits during verification. */
   isPending?: boolean
 }
 
 /**
- * A one-time code, drawn as one slot per character. Under the slots sits one real `<input>`,
- * so autofill from an SMS or a password manager, paste, the platform keyboard, undo and a screen
- * reader all meet an ordinary text field. A pasted code drops its spaces and dashes, typing on a
- * filled slot replaces its character, and typing into a complete code starts a new one.
+ * Accepts a one-time code by typing, pasting or autofill in a single input. Typing over a complete
+ * code starts a new one.
  */
 function OtpInput({
   length = 6,
@@ -146,7 +133,6 @@ function OtpInput({
     valueProp === undefined ? ownValue : normalizeOtp(valueProp, characters, length).value
   const [focused, setFocused] = useState(false)
   const [selection, setSelection] = useState<[number, number]>([value.length, value.length])
-  // A selection to restore once React has written the new value, and whether to submit then.
   const [restore, setRestore] = useState<{ range: [number, number]; submit: boolean }>()
   const locked = disabled === true || readOnly === true || isPending === true
   const invalid = props["aria-invalid"] === true || props["aria-invalid"] === "true"
@@ -182,8 +168,7 @@ function OtpInput({
     const input = event.currentTarget
     let text = input.value
     let caret = input.selectionStart ?? text.length
-    // A key pressed after a complete code starts the next one, so a rejected code is retyped
-    // without clearing it first.
+    // Start a fresh code after a rejected attempt.
     if (value.length === length && text.length > length && text.startsWith(value)) {
       text = text.slice(length)
       caret = text.length
@@ -195,13 +180,12 @@ function OtpInput({
   function handlePaste(event: ClipboardEvent<HTMLInputElement>) {
     onPaste?.(event)
     if (event.defaultPrevented) return
-    // The field takes the paste itself: the browser would insert the text raw, and a code
-    // copied as `482 913` would arrive one slot short.
+    // Strip separators before the browser truncates the paste to the input length.
     event.preventDefault()
     if (locked) return
     const pasted = normalizeOtp(event.clipboardData.getData("text"), characters, length).value
     if (!pasted) return
-    // A whole code replaces whatever is there; a part goes in at the caret.
+    // A full code replaces the value. Insert a partial code at the caret.
     if (pasted.length === length) return commit(pasted, length)
     const input = event.currentTarget
     const start = input.selectionStart ?? value.length
@@ -222,8 +206,7 @@ function OtpInput({
     ) {
       return
     }
-    // The caret moves a slot at a time: the browser's own step would collapse the selected
-    // character and land on the same slot again.
+    // Native arrow handling would collapse the selection onto the same slot.
     const start = input.selectionStart ?? value.length
     const end = input.selectionEnd ?? start
     let index: number | undefined
@@ -241,8 +224,7 @@ function OtpInput({
     const input = event.currentTarget
     const start = input.selectionStart ?? 0
     const end = input.selectionEnd ?? start
-    // A caret before a character selects that character, so the slot shows where the next key
-    // lands and the key replaces it.
+    // Select the character under the caret so typing replaces it.
     if (start === end && start < input.value.length) return select(input, [start, start + 1])
     setSelection([start, end])
   }
@@ -250,8 +232,7 @@ function OtpInput({
   function handleFocus(event: FocusEvent<HTMLInputElement>) {
     onFocus?.(event)
     setFocused(true)
-    // A complete code is selected whole, so typing replaces it; otherwise the caret waits after
-    // the last character. A click then moves it to the slot under the pointer.
+    // Select a complete code for replacement or continue from the last character.
     const input = event.currentTarget
     select(input, value.length === length ? [0, length] : [value.length, value.length])
   }
@@ -317,7 +298,7 @@ function OtpInput({
               {Array.from({ length: count }, (_, step) => {
                 const index = first + step
                 const isCaret = active && start === end && start === index
-                // A complete code with the caret after it rings its last slot, so focus still shows.
+                // Keep the last slot highlighted when the caret moves past a complete code.
                 const isActive =
                   active &&
                   (isCaret ||

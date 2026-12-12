@@ -19,12 +19,12 @@ export const Default = meta.story({
   },
 })
 
-/** Near the limit: 90% of it by default. */
+/** Warnings start at 90% of the limit by default. */
 export const Warning = meta.story({
   args: { value: "Northwind: privacy-first analytics for every site you run" },
 })
 
-/** Past the limit. The typing is never stopped, so a reader can paste and then trim. */
+/** Users can paste a longer value and trim it afterwards. */
 export const Over = meta.story({
   args: { value: "Northwind: privacy-first analytics for every site and app you run" },
 })
@@ -48,7 +48,7 @@ function MetaTitleField() {
   )
 }
 
-/** On the label line of the field it describes. Crossing into the warning tone is announced. */
+/** Screen readers announce when the count reaches the warning threshold. */
 export const WithField = meta.story({
   render: () => <MetaTitleField />,
   play: async ({ canvas, userEvent }) => {

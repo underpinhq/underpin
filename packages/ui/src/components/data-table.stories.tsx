@@ -18,9 +18,6 @@ import { TableToolbar } from "./table-toolbar"
 
 const helper = createDataTableColumnHelper<Site>()
 
-/**
- * The site columns. A compact row holds one line, so its name column leaves out the domain.
- */
 function createColumns({ detail }: { detail: boolean }) {
   return helper.columns([
     helper.accessor("name", {
@@ -71,10 +68,6 @@ function sortSites(sites: Site[], sort: DataTableSort | undefined) {
   )
 }
 
-/**
- * Owns the table's state as a product's route does, and searches, sorts and pages the rows in
- * `data` by it as a server would.
- */
 function SitesTable({ state: initialState = {}, data, ...props }: DataTableProps<Site>) {
   const [state, setState] = useState<DataTableState>(initialState)
   const query = state.search?.toLowerCase() ?? ""
@@ -100,10 +93,6 @@ function SitesTable({ state: initialState = {}, data, ...props }: DataTableProps
   )
 }
 
-/**
- * Each story renders through `SitesTable`, so sorting, search and paging respond as they do in a
- * product.
- */
 const meta = preview.meta({
   component: DataTable<Site>,
   args: {
@@ -120,7 +109,7 @@ const meta = preview.meta({
 
 export const Default = meta.story({
   play: async ({ canvas, userEvent }) => {
-    // Visitors sorts descending first, so the second click puts the smallest site on top.
+    // The first click sorts visitors in descending order.
     await userEvent.click(canvas.getByRole("button", { name: "Visitors" }))
     await userEvent.click(canvas.getByRole("button", { name: "Visitors" }))
     const [, first] = canvas.getAllByRole("row")
@@ -151,7 +140,7 @@ export const Selection = meta.story({
     const checkbox = canvas.getByRole("checkbox", { name: "Select Acme" })
     await userEvent.click(checkbox)
     await expect(checkbox).toBeChecked()
-    // The bulk action bar slides in, so it is visible once its entry animation ends.
+    // Wait for the bar’s slide animation before checking visibility.
     const clear = canvas.getByRole("button", { name: "Clear selection" })
     await waitFor(() => expect(clear).toBeVisible())
   },
@@ -175,7 +164,7 @@ export const WithToolbar = meta.story({
   },
 })
 
-/** Row links through TanStack Router, from the shared `withRouter` decorator. */
+/** Use `withRouter` for rows that navigate through TanStack Router. */
 export const RowLinks = meta.story({
   decorators: [withRouter],
   args: {
@@ -222,11 +211,10 @@ export const ErrorState = meta.story({
   },
 })
 
-/** The same rows with no column names, for a list of records. */
 export const List = meta.story({ args: { layout: "list" } })
 
-/** No card, for a table inside another card or a dialog. */
+/** Use `flush` inside a card or dialog. */
 export const Flush = meta.story({ args: { variant: "flush" } })
 
-/** A later request keeps the rows and dims them until the new ones land. */
+/** Keep existing rows visible while a new request runs. */
 export const Reloading = meta.story({ args: { loading: true } })

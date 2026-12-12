@@ -4,80 +4,60 @@ import { assertInstant, DAY_KEY } from "./instant"
 import { dateFormat, numberFormat, relativeFormat } from "./intl"
 
 /**
- * A calendar day as "YYYY-MM-DD" — the shape `<input type="date">` uses, and the one a date
- * without a time of day should travel in. Turning it into a `Date` at *local* midnight keeps
- * the day intact: parsing the string directly reads it as UTC, which lands on the day before
- * anywhere west of Greenwich.
+ * Parses `YYYY-MM-DD` at local midnight. Direct string parsing uses UTC and can shift the date
+ * west of Greenwich.
  */
 export function dayToDate(day: string | undefined): Date | undefined {
   const [year, month, date] = (day ?? "").split("-").map(Number)
   return year && month && date ? new Date(year, month - 1, date) : undefined
 }
 
-/** The inverse of `dayToDate`, reading the date's own calendar fields rather than its instant. */
+/** Formats the local calendar date as `YYYY-MM-DD`. */
 export function dateToDay(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, "0")
   const day = String(date.getDate()).padStart(2, "0")
   return `${date.getFullYear()}-${month}-${day}`
 }
 
-// The readings below turn an instant, or a calendar day, into text for a person: how long ago
-// it was, the full moment, and the same moment on several clocks. Every one takes the language
-// as `locale`, and a reading made on a clock takes that clock as `timeZone` (both the reader's
-// own by default).
-
 export interface MomentFormatOptions {
-  /** A BCP 47 language tag; the reader's own when left out. */
+  /** BCP 47 language tag. Defaults to the user’s locale. */
   locale?: string
-  /** An IANA zone ("Europe/Warsaw") the reading is made on; the reader's own when left out. */
+  /** IANA time zone such as `Europe/Warsaw`. Defaults to the user’s zone. */
   timeZone?: string
-  /**
-   * The clock's cycle: `"h23"` for a 24-hour clock, `"h12"` for one with AM and PM. The
-   * language's own when left out.
-   */
+  /** Use `h23` for a 24-hour clock or `h12` for AM and PM. Defaults to the locale’s convention. */
   hourCycle?: Intl.DateTimeFormatOptions["hourCycle"]
 }
 
-/**
- * How a unit is written: `"long"` spells it out ("3 hours ago"), `"short"` abbreviates it in
- * the language's own way ("3 hr. ago") for a line that shares its width with other text, and
- * `"narrow"` cuts it to the fewest letters the language allows ("3h ago", "in 12d") for a
- * table column.
- */
+/** Controls unit length, for example “3 hours ago”, “3 hr. ago” or “3h ago”. */
 export type AgoStyle = "long" | "short" | "narrow"
 
 export interface AgoFormatOptions {
-  /** A BCP 47 language tag; the reader's own when left out. */
+  /** Defaults to the user’s locale. */
   locale?: string
-  /** The moment the reading is made against; the current one when left out. */
+  /** Defaults to the current time. */
   now?: Date
-  /** How the unit is written; spelled out when left out. */
+  /** Defaults to `long`. */
   style?: AgoStyle
 }
 
 export interface DayAgoFormatOptions {
-  /** A BCP 47 language tag; the reader's own when left out. */
+  /** Defaults to the user’s locale. */
   locale?: string
-  /** The day the reading is made on, as "YYYY-MM-DD"; the reader's own today when left out. */
+  /** Local date in `YYYY-MM-DD` format. Defaults to today. */
   today?: string
-  /** How the unit is written; spelled out when left out. */
+  /** Defaults to `long`. */
   style?: AgoStyle
 }
 
-/** One instant as a single clock reads it. */
 export interface ZonedStamp {
-  /** The clock's name: "UTC", "GMT+2". */
+  /** Time zone label such as `UTC` or `GMT+2`. */
   label: string
-  /** The day on that clock: "September 20, 2026". */
   date: string
-  /** The time on that clock: "04:58:20 PM", or "16:58:20" on a 24-hour clock. */
   clock: string
 }
 
-/** Closer to now than this reads as now, since "0 seconds ago" reads as a glitch. */
 const NOW_MS = 10 * SECOND_MS
 
-/** Whole calendar days from one day key to another; negative when `to` comes first. */
 function countDays(from: string, to: string) {
   if (isDevelopment() && !(DAY_KEY.test(from) && DAY_KEY.test(to))) {
     throw new Error(`Expected two "YYYY-MM-DD" days, got "${from}" and "${to}".`)
@@ -85,10 +65,6 @@ function countDays(from: string, to: string) {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS)
 }
 
-/**
- * The largest unit a span reaches, each counted in whole rounded units: seconds under a minute,
- * minutes under an hour, hours under a day, days under 30, months under 12, then years.
- */
 function pickAgoUnit(elapsed: number): [number, Intl.RelativeTimeFormatUnit] {
   const seconds = Math.round(elapsed / SECOND_MS)
   if (Math.abs(seconds) < 60) return [seconds, "second"]
@@ -104,10 +80,8 @@ function pickAgoUnit(elapsed: number): [number, Intl.RelativeTimeFormatUnit] {
 }
 
 /**
- * How far an instant is from now, in its largest unit: "3 hours ago", "in 2 days", "3 hr.
- * ago" in the short style, or "3h ago" in the narrow one. Within ten seconds of now it is the language's own word for now.
- * It takes an instant (ISO 8601 with a time, or a `Date`); a calendar day goes through
- * `formatDayAgo`.
+ * Formats an instant relative to now. Differences under ten seconds read as “now”. Use
+ * `formatDayAgo` for a calendar date.
  */
 export function formatAgo(
   date: Date | string,
@@ -124,11 +98,7 @@ export function formatAgo(
   return relativeFormat(locale, { numeric: "always", style }).format(value, unit)
 }
 
-/**
- * How long ago an instant was as a bare age, for a narrow column of them such as a live
- * stream's: "now", "14s", "3m", "2h", in the language's narrowest unit. Within ten seconds of
- * now it is the language's own word for now; an instant in the future reads as now too.
- */
+/** Returns a short age such as “3m”. Future times and ages under ten seconds read as “now”. */
 export function formatAge(
   date: Date | string,
   { locale, now = new Date() }: Omit<AgoFormatOptions, "style"> = {},
@@ -144,11 +114,7 @@ export function formatAge(
   return numberFormat(locale, { style: "unit", unit, unitDisplay: "narrow" }).format(value)
 }
 
-/**
- * How far a calendar day ("YYYY-MM-DD") is from today, counted on the calendar: "today",
- * "yesterday", "in 2 days", "3 days ago". For a reading kept by the day, or one printed beside
- * a date, where counting an instant's hours would land a day off around midnight.
- */
+/** Formats `YYYY-MM-DD` relative to the local calendar day, for example “yesterday”. */
 export function formatDayAgo(
   day: string,
   { locale, today = dateToDay(new Date()), style = "long" }: DayAgoFormatOptions = {},
@@ -156,10 +122,7 @@ export function formatDayAgo(
   return relativeFormat(locale, { numeric: "auto", style }).format(countDays(today, day), "day")
 }
 
-/**
- * How many calendar days a day ("YYYY-MM-DD") is from today, with no direction: "3 days",
- * "1 day". For a "… left" figure, counted like `formatDayAgo` so the two never disagree.
- */
+/** Returns the absolute difference in calendar days, for example “3 days”. */
 export function formatDaysAway(
   day: string,
   { locale, today = dateToDay(new Date()), style = "long" }: DayAgoFormatOptions = {},
@@ -169,7 +132,7 @@ export function formatDaysAway(
   )
 }
 
-/** The full moment on one clock: "September 20, 2026 at 2:58 PM". */
+/** Formats the localised date and time together. */
 export function formatMoment(
   date: Date | string,
   { locale, timeZone, hourCycle }: MomentFormatOptions = {},
@@ -182,7 +145,7 @@ export function formatMoment(
   }).format(new Date(date))
 }
 
-/** `date` moved by whole calendar months, held on the last day of a shorter month. */
+// Clamp to the last day when the new month is shorter.
 function addMonths(date: Date, months: number) {
   const moved = new Date(date)
   const day = moved.getDate()
@@ -193,19 +156,16 @@ function addMonths(date: Date, months: number) {
   return moved
 }
 
-/** The whole calendar months from `start` to `end`, which must not come before it. */
 function countMonths(start: Date, end: Date) {
   let months = (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth())
   if (addMonths(start, months) > end) months--
   return months
 }
 
-/** The local midnight that opens an instant's day, in milliseconds. */
 function startOfDay(instant: Date) {
   return new Date(instant.getFullYear(), instant.getMonth(), instant.getDate()).getTime()
 }
 
-/** The units a span is spelled in, largest first, each with its English names. */
 const SPAN_UNITS = [
   ["year", "years"],
   ["month", "months"],
@@ -216,12 +176,8 @@ const SPAN_UNITS = [
 ] as const
 
 /**
- * How long ago, in the three largest units that are not zero: "3 hours, 48 minutes, 11 seconds
- * ago", "4 years, 6 months, 6 days ago". One rounded unit reads alike for a run of stamps
- * seconds apart, and every unit down to seconds is a sentence rather than a reading. Years and
- * months count on the calendar. The sentence is English, like the package's other built-in
- * text, since no `Intl` formatter phrases a span of several units relative to now. An instant
- * under a second ago, or ahead of `now`, reads "just now".
+ * Returns up to three nonzero units in English, counting calendar years and months. Future times
+ * and ages under a second read as “just now”.
  */
 export function formatExactAgo(
   date: Date | string,
@@ -231,8 +187,7 @@ export function formatExactAgo(
   if (now.getTime() - start.getTime() < SECOND_MS) return "just now"
 
   const months = countMonths(start, now)
-  // Whole days on the calendar, as months are, so a span across a daylight saving change
-  // still counts the day it crossed as one.
+  // Count calendar days across daylight saving changes before computing leftover hours.
   const cursor = addMonths(start, months)
   let days = Math.round((startOfDay(now) - startOfDay(cursor)) / DAY_MS)
   cursor.setDate(cursor.getDate() + days)
@@ -262,7 +217,6 @@ export function formatExactAgo(
   return `${parts.slice(0, 3).join(", ")} ago`
 }
 
-/** A zone as a clock names it, "GMT+2", which is how a stamp says which one it is on. */
 function formatZoneLabel(instant: Date, timeZone: string, locale?: string) {
   const parts = dateFormat(locale, {
     timeZoneName: "shortOffset",
@@ -271,13 +225,7 @@ function formatZoneLabel(instant: Date, timeZone: string, locale?: string) {
   return parts.find(part => part.type === "timeZoneName")?.value ?? timeZone
 }
 
-/**
- * The clocks an instant is worth reading on: UTC, which every server logs in, `timeZone`, the
- * clock the page prints its stamps on (a site's or an account's), and the reader's own. A clock
- * that would print the same date and time as one already listed is left out, so a reader on the
- * page's own clock sees two rows rather than three saying the same thing, and UTC keeps its name
- * when the page happens to be on it.
- */
+/** Shows UTC, the supplied time zone and the user’s local time. Skips duplicate readings. */
 export function formatZonedStamps(
   date: Date | string,
   { locale, timeZone, hourCycle }: MomentFormatOptions = {},

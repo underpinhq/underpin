@@ -4,7 +4,7 @@ import { listAxeViolations, registerDom, render } from "../test-dom"
 registerDom()
 
 describe("DangerZoneCard", () => {
-  test("heads its rows with the English defaults", async () => {
+  test("shows only the heading and supplied rows by default", async () => {
     const { DangerZoneCard } = await import("./danger-zone-card")
 
     const view = await render(
@@ -13,9 +13,7 @@ describe("DangerZoneCard", () => {
       </DangerZoneCard>,
     )
 
-    expect(document.body.textContent).toContain("Danger zone")
-    expect(document.body.textContent).toContain("Actions that cannot be undone.")
-    expect(document.body.textContent).toContain("Row")
+    expect(document.body.textContent).toBe("Danger zoneRow")
     expect(await listAxeViolations()).toEqual([])
 
     await view.unmount()

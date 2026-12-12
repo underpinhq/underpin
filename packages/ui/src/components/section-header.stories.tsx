@@ -24,7 +24,6 @@ const ACTIONS = (
   </>
 )
 
-/** A header runs the width of what it heads, so the stories run on the page's. */
 const meta = preview.meta({
   component: SectionHeader,
   subcomponents: {
@@ -43,7 +42,6 @@ export const Default = meta.story()
 
 export const WithActions = meta.story({ args: { actions: ACTIONS } })
 
-/** A record's page links back to the list it belongs to. */
 export const WithBack = meta.story({
   args: {
     title: "acme.test",
@@ -61,7 +59,6 @@ export const WithLeading = meta.story({
   },
 })
 
-/** A row of tabs under the title, whose underline is the header's bottom edge. */
 export const WithTabs = meta.story({
   render: function Render(args) {
     const [tab, setTab] = useState("active")
@@ -88,13 +85,11 @@ export const WithTabs = meta.story({
   },
 })
 
-/** The card scale: an `h2` at the card's size. */
 export const Card = meta.story({ args: { size: "card", actions: ACTIONS } })
 
-/** The dashboard panel scale. */
 export const Panel = meta.story({ args: { size: "panel", description: undefined } })
 
-/** The centred scale of the sign-in and callback screens. */
+/** Use for sign-in and callback pages. */
 export const Hero = meta.story({
   args: {
     size: "hero",
@@ -104,7 +99,7 @@ export const Hero = meta.story({
   },
 })
 
-/** A long title truncates instead of squeezing the buttons. */
+/** The title truncates to leave room for actions. */
 export const NoWrap = meta.story({
   args: {
     wrap: false,
@@ -117,7 +112,6 @@ export const NoWrap = meta.story({
   decorators: [Story => <div className="w-lg">{Story()}</div>],
 })
 
-/** A bespoke body, composed from the parts. */
 export const Composed = meta.story({
   args: { title: undefined, description: undefined },
   render: args => (
@@ -133,7 +127,7 @@ export const Composed = meta.story({
   ),
 })
 
-/** On a phone the actions keep the title's line and the description runs under both. */
+/** On phones the description spans the title and actions. */
 export const Phone = meta.story({
   args: { actions: ACTIONS },
   globals: { viewport: { value: "mobile1", isRotated: false } },

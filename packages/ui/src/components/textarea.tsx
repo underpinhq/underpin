@@ -6,12 +6,11 @@ type TextareaProps = Omit<ComponentProps<"textarea">, "size"> &
   VariantProps<typeof inputVariants> &
   PasswordManagerProps
 
-// Keep a single line as tall as an Input, with reading line heights for wrapped text.
 const textLayout = { sm: "py-1 text-copy", md: "py-1.5 text-copy", lg: "text-sm" }
 
 /**
- * A multi-line field that grows with its text up to 320px, then scrolls. A browser without
- * `field-sizing` keeps the `rows` height and scrolls from there.
+ * Grows with the text up to 320px, then scrolls. Browsers without `field-sizing` use `rows` for
+ * the height.
  */
 function Textarea({
   className,

@@ -3,18 +3,14 @@ import { expect, screen, waitFor } from "storybook/test"
 import preview from "../../.storybook/preview"
 import { Toaster } from "./toaster"
 
-/**
- * Each story raises its toasts as it loads, so they show without a click. A story’s toasts stay
- * until it ends: one that leaves on its own would be gone before anyone reads it.
- */
+// Keep toasts open for the life of each story so readers have time to inspect them.
 const meta = preview.meta({
   component: Toaster,
   parameters: {
     layout: "fullscreen",
-    // The toasts sit in the viewport’s corner, so each story renders in its own frame there.
+    // Isolate each story so its toasts stay within its viewport.
     docs: { story: { inline: false, iframeHeight: "280px" } },
   },
-  // The page under the toasts, so the corner they sit in has a height.
   decorators: [
     Story => (
       <div className="h-dvh">
@@ -29,7 +25,7 @@ const meta = preview.meta({
 
 const STAY = { duration: Number.POSITIVE_INFINITY }
 
-/** Waits for the toast saying `title` to finish sliding in, which starts transparent. */
+// Toasts start transparent, so wait for the slide animation before checking visibility.
 async function expectToast(title: string) {
   const toastTitle = await screen.findByText(title)
   await waitFor(() => expect(toastTitle).toBeVisible())
@@ -74,7 +70,6 @@ export const Loading = meta.story({
   },
 })
 
-/** Several at once collapse into a stack behind the newest. */
 export const Stacked = meta.story({
   play: async () => {
     toast.success("Northwind added", STAY)
@@ -84,7 +79,6 @@ export const Stacked = meta.story({
   },
 })
 
-/** The close button dismisses a toast. */
 export const Dismissed = meta.story({
   play: async ({ userEvent }) => {
     toast("Link copied", STAY)

@@ -5,23 +5,14 @@ import { SectionHeader } from "./section-header"
 
 type FormSectionProps = Omit<useRender.ComponentProps<"section">, "title"> & {
   id?: string
-  /**
-   * Optional heading. Leave it out when the page header above already names the section.
-   */
   title?: ReactNode
   description?: ReactNode
   actions?: ReactNode
-  /**
-   * Right-aligned actions after the rows, e.g. a save button, on the `CardFooter` band.
-   */
+  /** Actions below the rows, such as a save button. */
   footer?: ReactNode
 }
 
-/**
- * A block of settings: one padded container whose children (optional heading, the rows,
- * optional footer) stack with hairlines between them. Renders as a `<form>` via `render`
- * when the rows are fields, so the form is the only wrapper.
- */
+/** Groups settings rows under an optional heading. Pass a form to `render` to submit the section. */
 export function FormSection({
   id,
   title,
@@ -38,9 +29,7 @@ export function FormSection({
     defaultTagName: "section",
     props: {
       id,
-      // The container its rows lay themselves out against (see DetailRow's `form` density).
-      // Row hairlines stop at the inset; the header's and the footer's run edge to edge, so the
-      // row above the footer drops its own.
+      // Rows use the section width to choose their layout.
       className: cn(
         "@container flex flex-col divide-y px-4 md:px-5",
         footer && "[&>:nth-last-child(2)]:border-b-0",
@@ -48,15 +37,12 @@ export function FormSection({
       ),
       children: (
         <>
-          {/* `||`: a `false` or `""` slot counts as missing. */}
+          {/* Treat false and empty strings as missing slots. */}
           {/* oxlint-disable-next-line typescript/prefer-nullish-coalescing */}
           {(title || actions) && (
             <SectionHeader
               size="panel"
-              // Two columns from the same container width the rows split at: the description
-              // wraps inside its own column and the action stays at the end of the title line,
-              // rather than dropping under a long description on a wide panel. Only the actions
-              // hold their width; without them the last child is the description's column.
+              // Match the rows' breakpoint so actions stay aligned when descriptions wrap.
               className={cn(
                 "-mx-4 w-auto px-4 py-4 md:-mx-5 md:px-5 @xl:flex-nowrap",
                 actions && "[&>:last-child]:@xl:shrink-0",

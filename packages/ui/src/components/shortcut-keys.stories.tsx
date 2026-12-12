@@ -8,7 +8,6 @@ const meta = preview.meta({
 
 export const Default = meta.story()
 
-/** The letters alone, at the end of a menu row. */
 export const InMenuRow = meta.story({
   args: { variant: "plain" },
   render: args => (

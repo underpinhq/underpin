@@ -11,10 +11,8 @@ type NumberInputProps = Omit<ComponentProps<typeof Input>, "value" | "onChange" 
 }
 
 /**
- * A numeric input with a typed value. A cleared input yields `undefined` (validates as
- * required instead of "expected number, received NaN"), or `null` when `nullable`, for an
- * optional constraint edited via a partial patch where undefined means "leave unchanged" and
- * only null clears the stored value.
+ * Parses the field value as a number. Clearing the field returns `undefined`, or `null` when
+ * `nullable` is set.
  */
 export function NumberInput({
   value,

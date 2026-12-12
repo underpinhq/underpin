@@ -5,10 +5,10 @@ import { tooltipRuleClasses } from "../lib/classes"
 import { cn } from "../lib/variants"
 import { type TooltipFigure, TooltipFigures, TooltipPanel } from "./tooltip"
 
-/** A series' swatch: a solid square, or a dashed outline for a compared period. */
+/** Use `outline` for a comparison period. */
 export type ChartIndicator = "dot" | "outline"
 
-/** One series' row in a chart tooltip: its swatch, its name and its figure, already formatted. */
+/** Provide one item per series with its value already formatted. */
 export interface ChartTooltipItem {
   key: string
   label: ReactNode
@@ -20,22 +20,14 @@ export interface ChartTooltipItem {
 interface ChartTooltipContentProps {
   title?: ReactNode
   items: ChartTooltipItem[]
-  /**
-   * More figures of the same point that no series draws (a bucket's sessions beside its
-   * visitors), under a hairline so they read as context rather than as a series.
-   */
+  /** Additional figures for the same point that have no series of their own. */
   details?: TooltipFigure[]
-  /**
-   * Extra content under the figures, on its own hairline-separated row (a point's notes).
-   */
+  /** Notes below the figures. */
   footer?: ReactNode
   className?: string
 }
 
-/**
- * The body of a chart's tooltip: a heading over one labelled figure per series, in the order
- * given. It knows nothing of the chart library; the chart hands it rows it has already resolved.
- */
+/** Shows a chart point’s values in the order you supply them. */
 function ChartTooltipContent({
   title,
   items,
@@ -46,12 +38,8 @@ function ChartTooltipContent({
   if (!items.length) return null
 
   return (
-    // TanStack Charts renders this panel inside an element with `overflow-wrap: anywhere`, which
-    // lets a long label break mid-word. `wrap-break-word` restores breaks between words.
+    // Override TanStack Charts’ `overflow-wrap: anywhere` to avoid mid-word breaks.
     <TooltipPanel variant="rich" className={cn("wrap-break-word", className)}>
-      {/* The same composition a row's tooltip uses, from the same component: a heading over
-          labelled figures. A chart point and a breakdown row are the same kind of report, and
-          two tooltips side by side that differ in their spacing read as an accident. */}
       <TooltipFigures
         title={title}
         figures={items.map(item => ({
@@ -73,16 +61,13 @@ function ChartTooltipContent({
         }))}
       />
 
-      {/* 8px either side of the rule, like the footer's: `pt-0.5` plus the 6px the figures
-          keep above themselves. */}
       {!!details?.length && (
         <div className={cn("mt-2 border-t pt-0.5", tooltipRuleClasses)}>
           <TooltipFigures figures={details} />
         </div>
       )}
 
-      {/* `empty:hidden` so a footer that renders nothing (a point with no notes and no hint)
-          leaves no stray rule behind: the element is truthy, its output isn't. */}
+      {/* Hide the divider when a footer component renders nothing. */}
       {footer && (
         <div className={cn("mt-2 border-t pt-2 empty:hidden", tooltipRuleClasses)}>{footer}</div>
       )}

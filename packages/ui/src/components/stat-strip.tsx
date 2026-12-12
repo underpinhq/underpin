@@ -18,13 +18,7 @@ import { FormattedNumber, type NumberFormat } from "./formatted-number"
 import { Skeleton } from "./skeleton"
 
 const stripVariants = variants({
-  // Stacked in a tighter cut (see the item) until there is room for one row: two-up on a
-  // phone, three-up from a tablet, then a flex row that fits however many stats there are.
-  // Exactly four stats stay two-up on a tablet and read two by two, since three and one
-  // would leave the fourth alone on its row. A short last row stretches to the strip's edge
-  // instead of leaving an empty cell: a lone last tile spans the row on a phone, and at
-  // three-up the last tile takes whatever the row has left (five stats read three and two).
-  // A container, so a figure can be sized against the whole strip rather than its own cell.
+  // A strip of four items stays in two columns until all four fit on one row.
   base: [
     "@container group/strip grid grid-cols-2 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2",
     "sm:grid-cols-3 sm:[&:has(>:nth-child(4):last-child)]:grid-cols-2",
@@ -33,20 +27,10 @@ const stripVariants = variants({
 
   variants: {
     variant: {
-      // A white card of figures on its own, divided by full-height hairlines.
       plain: cardSurfaceClasses,
-      // The same row as a band of the card it shares with something else, most often the
-      // chart the selected figure draws: no surface of its own, and the panel below it
-      // carries the hairline that closes the band. Under a card header it draws the hairline
-      // that opens the band, as a card panel does.
       track: "not-first:border-t",
     },
 
-    // Where the stacked grid gives way to one row. A cell of that row is the full width over
-    // the number of stats, so how early it can happen is the caller's to know. `lg` carries
-    // up to four stats, which are comfortable on a laptop. `wide` carries up to six with a
-    // change beside each label: a label of about twelve characters plus a percentage holds
-    // from 1360px up and clips at `xl`.
     row: {
       lg: "lg:flex lg:flex-wrap",
       wide: "min-[1360px]:flex min-[1360px]:flex-wrap",
@@ -59,20 +43,9 @@ const stripVariants = variants({
   },
 })
 
-/** The smallest share of its size a figure is shrunk to. */
 const MIN_FIT = 0.5
 
-/**
- * Shrinks every figure of the strip by the same factor until the widest one fits its cell, so
- * figures stay one size across the strip and none is cut off. A figure's length depends on the
- * reader's language ("12.6K" in English, "12,6 tys." in Polish), so the fit is measured, not
- * assumed.
- *
- * Text width is proportional to font size, so a figure's full-size width is its width now over
- * the factor now: one pass of reads and at most one write, with no reset to full size and the
- * second layout that would cost on every frame of a window resize. The factor is written only
- * when it changes, and a figure that got shorter grows back.
- */
+// Infer full widths from the current scale to fit localised values without a second layout.
 function useFigureFit() {
   const ref = useRef<HTMLDivElement>(null)
 
@@ -80,19 +53,14 @@ function useFigureFit() {
     const strip = ref.current
     if (!strip) return
 
-    // An unset property reads as "" and so as 0, which means full size, as does anything that
-    // is not a positive factor.
     const stored = Number(strip.style.getPropertyValue("--stat-fit"))
     const current = Number.isFinite(stored) && stored > 0 ? stored : 1
     let scale = 1
 
-    // The text's own width against its line's: a truncated line reports no overflow through
-    // `scrollWidth`, since the ellipsis is what fills it. The browser truncates a figure that
-    // fits to within a pixel, so the line is taken as two pixels narrower than it is.
+    // Measure the text itself because the ellipsis hides overflow from `scrollWidth`.
     for (const text of strip.querySelectorAll<HTMLElement>("[data-value] > [data-figure]")) {
       const line = text.parentElement
-      // An item hidden at this width (`max-sm:hidden`) has no box, and its zero width would
-      // read as no room at all and shrink every other figure to nothing.
+      // A hidden cell has zero width and would shrink every visible value.
       if (!line || line.offsetParent === null) continue
 
       const available = line.clientWidth - 2
@@ -101,18 +69,14 @@ function useFigureFit() {
       if (needed > available) scale = Math.min(scale, available / needed)
     }
 
-    // Rounded down, so a figure that fits by a subpixel is not cut off by rounding up, and
-    // never below the floor, where a figure would stop being readable at all.
+    // Round down so a subpixel overflow cannot truncate the last digit.
     const next = Math.max(MIN_FIT, Math.floor(scale * 100) / 100)
     if (next !== current) strip.style.setProperty("--stat-fit", String(next))
   }, [])
 
-  // Every render, since any figure may have changed.
   useLayoutEffect(fit)
 
-  // A cell's width follows the strip's, and the layout steps between two-up, three-up and one
-  // row. Only a width change refits: the refit itself changes the strip's height. The observer
-  // runs after layout, so its reads are free.
+  // Ignore height changes because resizing the text can trigger the observer again.
   useLayoutEffect(() => {
     const strip = ref.current
     if (!strip) return
@@ -134,6 +98,7 @@ function useFigureFit() {
 interface StatStripProps
   extends Omit<ComponentProps<"div">, "ref">, VariantProps<typeof stripVariants> {}
 
+/** Groups metrics in a responsive grid. Values scale together to fit the longest figure. */
 function StatStrip({ className, variant, row, ...props }: StatStripProps) {
   const ref = useFigureFit()
 
@@ -147,17 +112,8 @@ function StatStrip({ className, variant, row, ...props }: StatStripProps) {
   )
 }
 
-// Sized against the strip (`cqw`, the strip being the container) rather than its own cell, so
-// every figure in a strip comes out the same size. The share follows the layout: half the
-// strip per cell while the grid is two-up, a third three-up, and in one row the most cells
-// the row variant carries: a quarter for `lg`, a sixth for `wide`. Measured: ~26px on a
-// phone; in one row, the 28px cap from about 850px of `lg` strip and 1270px of `wide` strip,
-// with the 18px floor never binding. Tabular digits are wider than proportional ones, so the
-// shares are 3.3% and 2.2% and the cap 28: a "$30.6K" fits its cell. A longer figure (a
-// language that abbreviates in more letters) scales the whole strip down by `--stat-fit`.
+// Use the strip width so figures in different cells share one font size.
 const valueClasses = cn(
-  // Tabular, so a figure that repolls in place or steps on a range change does not nudge
-  // what sits beside it.
   figureClasses,
   "mt-0.5 truncate text-[calc(clamp(1.125rem,8cqw,1.75rem)*var(--stat-fit,1))] leading-figure sm:mt-1",
   "sm:text-[calc(clamp(1.125rem,5cqw,1.75rem)*var(--stat-fit,1))]",
@@ -167,40 +123,25 @@ const valueClasses = cn(
 
 type StatStripItemProps = Omit<useRender.ComponentProps<"div">, "children" | "onSelect"> & {
   label: string
-  /** The full name a screen reader hears where `label` shortens it ("Revenue per visitor"). */
+  /** Accessible name for an abbreviated label. */
   name?: string
-  /**
-   * A number (or a string) is formatted with `format`; any other node renders as is.
-   */
+  /** `format` applies to strings and numbers. Other nodes render as supplied. */
   value: ReactNode
   format?: NumberFormat
-  /** A line under the figure: what it counts, or the figure it is compared with. */
   hint?: ReactNode
-  /** Folds the hint line away; keep passing the hint so the line has its text as it closes. */
+  /** Keep `hint` set during the closing animation. */
   hintHidden?: boolean
-  /**
-   * What the figure counts, for a screen reader alone: the text of a tooltip around the item,
-   * which a reader that never hovers or focuses the item would otherwise miss.
-   */
+  /** Explain the metric to screen reader users who cannot see its tooltip. */
   description?: ReactNode
-  /**
-   * Rendered at the end of the label row, e.g. a change against a previous period.
-   */
   trend?: ReactNode
-  /**
-   * Draws a skeleton in place of the figure and leaves the trend out, while the figures load.
-   * The label and the hint stay, so the strip keeps its shape.
-   */
+  /** Keeps the label and hint visible while the value loads. */
   loading?: boolean
-  /** Marks the item as the one driving the panel beside it. */
   selected?: boolean
-  /**
-   * Makes the item a toggle button for the panel beside it, pressed while `selected`. The text it
-   * shows is its name, so a screen reader hears the number with the label.
-   */
+  /** Turns the metric into a toggle button. Set `selected` to indicate the active metric. */
   onSelect?: () => void
 }
 
+/** Shows one metric with an optional trend and hint. */
 function StatStripItem({
   label,
   name,
@@ -220,9 +161,7 @@ function StatStripItem({
   const id = useId()
   const trend = loading ? undefined : loadedTrend
   const descriptionId = description ? `${id}-description` : undefined
-  // Named by the text it shows, in the order it reads: the label, the change beside it, the
-  // figure and the hint ("Visitors Up 4% 1,234 vs last week"). A name set apart from that text
-  // would break WCAG 2.5.3, so a voice user saying what they see would reach nothing.
+  // Keep the visible text in the accessible name so voice controls can match it.
   const button =
     onSelect &&
     ((buttonProps: ComponentProps<"button">) => (
@@ -230,7 +169,6 @@ function StatStripItem({
         {...buttonProps}
         type="button"
         aria-pressed={!!selected}
-        // A caller's own `onClick` still runs, before the selection.
         onClick={event => {
           buttonProps.onClick?.(event)
           onSelect()
@@ -245,45 +183,28 @@ function StatStripItem({
       "aria-describedby": descriptionId,
       "data-selected": selected ? true : undefined,
       className: cn(
-        // The inset scales with the strip like the figure does, so a cell keeps its proportions
-        // from a phone (16/12) up to the full desktop row (24/20).
         "group/stat relative min-w-0 flex-1 px-[clamp(1rem,2cqw,1.5rem)] py-[clamp(0.75rem,1.5cqw,1.25rem)] text-start",
-        // Hairline divider before every neighbour: between the columns while the strip is
-        // stacked, then between the cells of the single row. Hidden on whichever item starts
-        // a row, which is every other one at two-up and every third at three-up. In a strip
-        // of exactly four, which stays two-up, the third starts the second row and the fourth
-        // does not.
+        // In a grid of four, the third cell starts a new row even at the three-column breakpoint.
         "before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-edge",
         "first:before:hidden max-sm:[&:nth-child(odd)]:before:hidden",
         "group-data-[row=lg]/strip:sm:max-lg:[&:nth-child(3n+1):not(:nth-child(4):last-child)]:before:hidden",
         "group-data-[row=lg]/strip:sm:max-lg:[&:nth-child(3):nth-last-child(2)]:before:hidden",
         "group-data-[row=wide]/strip:sm:max-[1360px]:[&:nth-child(3n+1):not(:nth-child(4):last-child)]:before:hidden",
         "group-data-[row=wide]/strip:sm:max-[1360px]:[&:nth-child(3):nth-last-child(2)]:before:hidden",
-        // And one above every row after the first while the strip is stacked: from the third
-        // item at two-up, the fourth at three-up, and the third again in a strip of exactly
-        // four. The single row has nothing above it.
         "after:absolute after:inset-x-0 after:top-0 after:hidden after:h-px after:bg-edge",
         "max-sm:[&:nth-child(n+3)]:after:block",
         "group-data-[row=lg]/strip:sm:max-lg:[&:nth-child(n+4)]:after:block",
         "group-data-[row=lg]/strip:sm:max-lg:[&:nth-child(3):nth-last-child(2)]:after:block",
         "group-data-[row=wide]/strip:sm:max-[1360px]:[&:nth-child(n+4)]:after:block",
         "group-data-[row=wide]/strip:sm:max-[1360px]:[&:nth-child(3):nth-last-child(2)]:after:block",
-        // The selected cell carries a 2px bar in the first series colour along its bottom edge,
-        // where the chart it picks begins, as a tab marks its panel; the hairlines either side
-        // stay. The value is full-strength whichever way; the label is muted until the cell is
-        // selected.
         "data-selected:[&_[data-label]]:text-ink",
-        // A cell other than the selected one answers the pointer as a tab does, with no fill: its
-        // label steps up one shade, short of the selected ink, and the bar shows faintly.
         "[&:is(button)]:hover:not-data-selected:[&_[data-label]]:text-ink-secondary",
-        // A surface that clips would cut a focus outline drawn past a flush cell, so the
-        // outline sits inside the cell instead.
+        // Inset the focus ring so the card cannot clip it.
         "focus-visible:outline-offset-[-2px]",
         className,
       ),
       children: (
         <>
-          {/* One bar for both states, so a click on a hovered cell only strengthens it. */}
           <span
             aria-hidden
             className={cn(
@@ -309,7 +230,7 @@ function StatStripItem({
             {trend && <span className="shrink-0">{trend}</span>}
           </p>
 
-          {/* Inside a button it would join the name, so there it is only the description. */}
+          {/* Keep the description out of the button name. */}
           {description && (
             <span id={descriptionId} aria-hidden={onSelect ? true : undefined} className="sr-only">
               {description}
@@ -319,10 +240,6 @@ function StatStripItem({
           <p data-value className={valueClasses}>
             <span data-figure>
               {loading ? (
-                // A span, since the figure sits inside a <p>. Middle-aligned with no vertical
-                // margin, so it sits inside the value line's fixed height instead of stretching
-                // it. The strong fill rather than the skeleton's own, which the selected item
-                // would show as the one figure that looks missing.
                 <Skeleton
                   render={<span />}
                   className="inline-block h-[1em] w-[3.5em] bg-fill-strong align-middle"
@@ -339,7 +256,6 @@ function StatStripItem({
           {hint && (
             <Collapse open={!hintHidden} className={hintHidden ? "duration-200" : undefined}>
               <p
-                // A folded hint stays in the tree as it closes, but no longer joins the name.
                 aria-hidden={hintHidden ? true : undefined}
                 className={cn(
                   "truncate text-ink-muted text-sm",

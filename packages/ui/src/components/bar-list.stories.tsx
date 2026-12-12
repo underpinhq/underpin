@@ -1,5 +1,6 @@
 import { sumBy } from "@underpin/utils"
 import { expect, fn } from "storybook/test"
+import { withStoryWidth } from "../../.storybook/decorators"
 import {
   formatCurrency,
   formatNumber,
@@ -17,11 +18,9 @@ const TOTAL = sumBy(SOURCES, source => source.visitors)
 
 interface RowsProps {
   rows?: Source[]
-  /** The props a story adds to each row, beside its label and visitors. */
   row?: (source: Source, index: number) => Partial<BarListRowProps>
 }
 
-/** One row per source, its bar sized against the largest visitors figure in `rows`. */
 function Rows({ rows = SOURCES, row }: RowsProps) {
   const max = Math.max(...rows.map(source => source.visitors))
 
@@ -37,15 +36,10 @@ function Rows({ rows = SOURCES, row }: RowsProps) {
   ))
 }
 
-/** Each source's revenue, in the column after its label. */
 function withRevenue(source: Source) {
   return { secondaryValue: source.revenue, secondaryFormat: formatCurrency }
 }
 
-/**
- * A ranked list composes its header, body and rows, so every story renders the parts. The
- * decorator sets a breakdown card's width.
- */
 const meta = preview.meta({
   component: BarList,
   subcomponents: {
@@ -54,7 +48,7 @@ const meta = preview.meta({
     "BarList.Row": BarList.Row,
     "BarList.Skeleton": BarList.Skeleton,
   },
-  decorators: [Story => <div className="w-96 max-w-[calc(100vw-2rem)]">{Story()}</div>],
+  decorators: [withStoryWidth("w-96")],
   globals: { backgrounds: { value: "surface" } },
   render: args => (
     <BarList {...args}>
@@ -98,7 +92,6 @@ export const WithIcons = meta.story({
   ),
 })
 
-/** The figure that leads the row, revenue here, in the column right after the label. */
 export const WithSecondary = meta.story({
   render: args => (
     <BarList {...args}>
@@ -112,9 +105,8 @@ export const WithSecondary = meta.story({
   ),
 })
 
-/** Further columns, for a wide list such as the full breakdown in a dialog. */
 export const WithExtras = meta.story({
-  decorators: [Story => <div className="w-xl max-w-[calc(100vw-2rem)]">{Story()}</div>],
+  decorators: [withStoryWidth("w-xl")],
   render: args => (
     <BarList {...args}>
       <BarList.Header
@@ -137,7 +129,6 @@ export const WithExtras = meta.story({
   ),
 })
 
-/** A row that links out carries the link on an arrow beside its label. */
 export const WithLinks = meta.story({
   render: args => (
     <BarList {...args}>
@@ -155,7 +146,7 @@ export const WithLinks = meta.story({
   },
 })
 
-/** A long label truncates in a narrow list, and keeps its full text in a `title`. */
+/** Hover over a truncated label to see the full text. */
 export const LongLabels = meta.story({
   decorators: [Story => <div className="w-56">{Story()}</div>],
   render: args => (
@@ -168,7 +159,7 @@ export const LongLabels = meta.story({
   ),
 })
 
-/** A click anywhere on the row filters the page by it, through a button laid over the row. */
+/** Use `overlay` to make the entire row a filter button. */
 export const ClickToFilter = meta.type<{ args: { onFilter: (name: string) => void } }>().story({
   args: { onFilter: fn() },
   render: ({ onFilter, ...args }) => (
@@ -196,7 +187,7 @@ export const ClickToFilter = meta.type<{ args: { onFilter: (name: string) => voi
   },
 })
 
-/** Rank shares hold the bars still while the rows under them change. */
+/** Set `share` by rank to keep bar widths stable as values change. */
 export const FixedShares = meta.story({
   render: args => (
     <BarList {...args}>
@@ -208,14 +199,13 @@ export const FixedShares = meta.story({
   ),
 })
 
-/** The names stay pinned over a list long enough to scroll. */
 export const StickyHeader = meta.story({
   render: args => (
     <div className="h-48 overflow-y-auto px-2">
       <BarList {...args}>
         <BarList.Header sticky secondary="Revenue" value="Visitors" />
         <BarList.Body>
-          {/* Each row links out, so Tab moves through the box and scrolls it. */}
+          {/* Tab through the links to scroll the list. */}
           <Rows
             rows={[...SOURCES, ...SOURCES]}
             row={source => ({

@@ -1,4 +1,5 @@
 import { expect, fn } from "storybook/test"
+import { withStoryWidth } from "../../.storybook/decorators"
 import { COVER_IMAGE } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { CoverImageField } from "./cover-image-field"
@@ -6,17 +7,9 @@ import { CoverImageField } from "./cover-image-field"
 const meta = preview.meta({
   component: CoverImageField,
   args: { onAdd: fn(), onReplace: fn(), onRemove: fn() },
-  // The field takes the width it is given, at the social card's ratio.
-  decorators: [
-    Story => (
-      <div className="w-120 max-w-[calc(100vw-2rem)]">
-        <Story />
-      </div>
-    ),
-  ],
+  decorators: [withStoryWidth("w-120")],
 })
 
-/** Empty: a dashed target that a click or a drop fills. */
 export const Default = meta.story({
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Add cover image" }))
@@ -24,7 +17,6 @@ export const Default = meta.story({
   },
 })
 
-/** Files held over the empty field. */
 export const DragOver = meta.story({ args: { dragOver: true } })
 
 export const Filled = meta.story({
@@ -35,7 +27,7 @@ export const Filled = meta.story({
   },
 })
 
-/** The local preview veiled while it uploads. Every control stays in place, locked. */
+/** Controls stay in place during upload to preserve focus. */
 export const Uploading = meta.story({
   args: { src: COVER_IMAGE, alt: "The mountains at dusk", uploading: true },
   play: async ({ args, canvas, userEvent }) => {
@@ -44,7 +36,6 @@ export const Uploading = meta.story({
   },
 })
 
-/** A first file on its way, before there is a preview. */
 export const UploadingEmpty = meta.story({ args: { uploading: true } })
 
 export const Invalid = meta.story({ args: { "aria-invalid": true } })

@@ -15,23 +15,17 @@ export interface FactsCardProps {
 
 export interface CopyFactProps {
   value: string
-  /** The copy button's tooltip. */
   tooltip?: ReactNode
 }
 
 export interface FactListProps extends ComponentProps<"dl"> {
   /** Label and value, in reading order. A null or undefined value reads as a dash. */
   facts: [string, ReactNode][]
-  /**
-   * `"card"` (the default) for rows inside a card, the label at the start and the value at the
-   * end. `"plain"` for rows with no card around them, such as a record's ID, Created and Updated
-   * under a detail page's side column: each value right after its label, inset to line up with
-   * the content of the cards above.
-   */
+  /** Use `plain` outside a card. */
   variant?: "card" | "plain"
 }
 
-/** Label and value rows: inside a `FactsCard`, or with `variant="plain"` on their own. */
+/** Lists read-only facts in a card or on their own. */
 export function FactList({ facts, variant = "card", className, ...rest }: FactListProps) {
   if (variant === "plain") {
     return (
@@ -44,7 +38,7 @@ export function FactList({ facts, variant = "card", className, ...rest }: FactLi
         {...rest}
       >
         {facts.map(([label, value], index) => (
-          // Facts are positional, and two may share a label, so the label cannot be the key.
+          // Labels can repeat, so use the row position.
           // oxlint-disable-next-line react/no-array-index-key
           <div key={index} className="col-span-full grid min-h-6 grid-cols-subgrid items-center">
             <dt className="text-ink-muted">{label}</dt>
@@ -58,7 +52,7 @@ export function FactList({ facts, variant = "card", className, ...rest }: FactLi
   return (
     <dl className={cn("py-3 text-xs", className)} {...rest}>
       {facts.map(([label, value], index) => (
-        // Facts are positional, and two may share a label, so the label cannot be the key.
+        // Labels can repeat, so use the row position.
         // oxlint-disable-next-line react/no-array-index-key
         <DetailRow key={index} density="compact" label={label}>
           {value ?? "–"}
@@ -68,10 +62,7 @@ export function FactList({ facts, variant = "card", className, ...rest }: FactLi
   )
 }
 
-/**
- * A machine value in a fact list, in mono, with its copy button. In a card the button hangs into
- * the row's end; in a plain list it follows the value, which truncates first.
- */
+/** Displays a value in monospace with a copy button. */
 export function CopyFact({ value, tooltip }: CopyFactProps) {
   return (
     <span className="inline-flex max-w-full min-w-0 items-center gap-0.5">
@@ -87,10 +78,7 @@ export function CopyFact({ value, tooltip }: CopyFactProps) {
   )
 }
 
-/**
- * A card of read-only facts about one record, for a detail page's side column: compact label
- * and value rows.
- */
+/** Groups read-only facts about a record in a sidebar card. */
 export function FactsCard({ title, description, facts = [], actions }: FactsCardProps) {
   return (
     <Card>
