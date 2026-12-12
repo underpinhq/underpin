@@ -6,9 +6,6 @@ interface Row extends NotificationPreference {
   owner: string
 }
 
-// An in-memory preference model whose owner column is `field`. `upsert` finds the row by the
-// compound unique key Prisma names after the columns, and `findMany` returns only the selected
-// fields, as Prisma does.
 function createFakeDelegate<Field extends string>(field: Field) {
   const rows: Row[] = []
   const uniqueKey = `${field}_category_channel_scope`

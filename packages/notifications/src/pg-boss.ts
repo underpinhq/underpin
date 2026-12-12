@@ -10,31 +10,26 @@ import type {
 } from "./notifications.js"
 import type { UnsubscribeTarget } from "./unsubscribe.js"
 
-// What a queued notification's email builder receives: the rendered message and the job.
 export interface QueuedNotificationProps<Context> {
   content: QueuedEmailContent
   email: QueuedEmail<Context>
 }
 
-// Channels with an `email` channel that takes the queue's rendered message, such as
-// `createEmailChannel(emailDelivery)`.
 export interface EmailQueueChannels extends NotificationChannels {
   email: NotificationChannel<QueuedEmailContent>
 }
 
 export interface EmailQueueNotificationsOptions<CategoryId extends string, Context> {
-  // The category of each template a reader can turn off, by its `emailType`. The queue sends
-  // every other template through its own `delivery`.
+  // Map each `emailType` to its notification category.
   templates: Readonly<Record<string, CategoryId>>
-  // Changes the rendered message for the links, such as to add a footer with
-  // `links.unsubscribeUrl`. Defaults to the message as it is.
+  // Use the links to add a footer. The default leaves the rendered message unchanged.
   content?: (
     content: QueuedEmailContent,
     links: NotificationLinks,
     email: QueuedEmail<Context>,
   ) => QueuedEmailContent
-  // The preferences page for one job's links, in place of `unsubscribe.preferencesUrl`. Returns
-  // `undefined` for no link. Annotate `email` to type its `context`.
+  // Override the footer link per job. Return `undefined` to omit it.
+  // Annotate `email` to type its `context`.
   preferencesUrl?: (email: QueuedEmail<Context>, target: UnsubscribeTarget) => string | undefined
 }
 
@@ -43,24 +38,22 @@ export interface EmailQueueNotifications<
   CategoryId extends string,
   Context,
 > {
-  // The `send` hook of `createEmailQueue`. Sends a job of a listed template through `notify`,
-  // and returns `undefined` for any other, so the queue sends it through its `delivery`.
+  // Pass to `createEmailQueue`. For unlisted templates, `undefined` lets the queue send directly.
   send(
     email: QueuedEmail<Context>,
     content: QueuedEmailContent,
   ): Promise<EmailSendOutcome> | undefined
-  // The notification type of each listed template, by its `emailType`.
+  // Keyed by `emailType`.
   types: ReadonlyMap<
     string,
     NotificationType<QueuedNotificationProps<Context>, Channels, CategoryId>
   >
 }
 
-// Failed, not thrown: no retry adds a reader the job never named.
+// Retrying cannot supply a missing user ID.
 const MISSING_USER: EmailSendOutcome = { status: "failed", error: { code: "missing-user-id" } }
 
-// Routes the `@underpin/email/pg-boss` queue's jobs through `notify`: a job of a listed template
-// gets the reader's preference, the one-click headers and the links, and keeps its dedupe key.
+// Route listed templates through `notify` with the job's dedupe key.
 export function createEmailQueueNotifications<
   Channels extends EmailQueueChannels,
   CategoryId extends string,
@@ -79,7 +72,7 @@ export function createEmailQueueNotifications<
     return buildContent(content, links, email)
   }
 
-  // The `email` channel takes the queue's rendered message, which `EmailQueueChannels` checks.
+  // `EmailQueueChannels` guarantees the email builder can return `QueuedEmailContent`.
   const channels = { email: buildEmail } as NotificationContentBuilders<Props, Channels>
 
   const types = new Map(

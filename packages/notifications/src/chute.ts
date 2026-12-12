@@ -1,21 +1,19 @@
 import type { NotificationPreferenceStore } from "./notifications.js"
 
-// The client calls the store makes. The client from `createChute` or `createChuteClient` in
-// `@underpin/email/chute` fits as is.
+// Pass the client from `createChute` or `createChuteClient` in `@underpin/email/chute`.
 export interface ChutePreferenceClient {
   getPreferences(email: string): Promise<Record<string, boolean>>
   setPreference(email: string, topic: string, subscribed: boolean): Promise<unknown>
 }
 
 export interface ChutePreferenceStoreOptions {
-  // The reader's email address, which Chute keys its contacts by.
+  // Chute identifies contacts by email.
   getEmail(userId: string): string | Promise<string>
 }
 
 const CHANNEL = "email"
 
-// The preferences over a Chute workspace, where each category is a topic with the same key.
-// Chute holds one email choice per topic, so `set` refuses another channel or a scope.
+// Category IDs must match Chute topic keys. `set` accepts only unscoped email preferences.
 export function createChutePreferenceStore(
   client: ChutePreferenceClient,
   { getEmail }: ChutePreferenceStoreOptions,
