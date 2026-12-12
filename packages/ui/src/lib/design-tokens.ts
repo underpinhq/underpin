@@ -129,6 +129,8 @@ function readPixels(value: string) {
   return Number.parseFloat(value) * (value.endsWith("rem") ? REM : 1)
 }
 
+const SHADOW_REFERENCE = /^var\(--(shadow-[a-z0-9-]+)\)$/
+
 function readShadowLayers(
   css: string,
   name: string,
@@ -137,7 +139,7 @@ function readShadowLayers(
   const value = declarations.get(name)?.value ?? ""
 
   return splitTopLevel(value).flatMap(layer => {
-    const nested = layer.match(/^var\(--(shadow-[a-z0-9-]+)\)$/)?.[1]
+    const nested = layer.match(SHADOW_REFERENCE)?.[1]
     if (nested) return readShadowLayers(css, nested, declarations)
 
     const inset = layer.startsWith("inset ")
@@ -220,7 +222,11 @@ export function readDesignTokens(css: string, tailwindTheme: string): DesignToke
   })
 
   const shadows = names
-    .filter(name => name.startsWith("shadow-"))
+    // A standalone reference keeps an old class working without adding a style to Figma.
+    .filter(
+      name =>
+        name.startsWith("shadow-") && !SHADOW_REFERENCE.test(declarations.get(name)?.value ?? ""),
+    )
     .map(name => {
       const description = declarations.get(name)?.description
       return {

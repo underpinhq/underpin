@@ -5,11 +5,11 @@ import { SectionHeader } from "./section-header"
 
 /**
  * The one raised surface in the app: a white panel on the canvas, `lg` corners, clipping whatever
- * sits in its corners, with a 1px border and `shadow-card` under it. A card that links somewhere
- * lifts to `shadow-card-hover` under the pointer and drops 1px under a press. Every card, list
+ * sits in its corners, with a 1px border and `shadow-resting` under it. A card that links somewhere
+ * lifts to `shadow-raised` under the pointer and drops 1px under a press. Every card, list
  * card and stat strip is this recipe; change it here and it changes everywhere.
  */
-export const cardSurfaceClasses = "overflow-clip rounded-lg border bg-surface shadow-card"
+export const cardSurfaceClasses = "overflow-clip rounded-lg border bg-surface shadow-resting"
 
 /**
  * A card with one link across it, pressed: it drops 1px and keeps its shadow. The link carries
@@ -26,7 +26,7 @@ const cardClasses = cn(
   // The inset every part pads its sides with, so header, body and footer text share one left
   // edge: 16px, then 20px from `md`.
   "[--card-inset:--spacing(4)] md:[--card-inset:--spacing(5)]",
-  "relative flex flex-col transition-[box-shadow,translate] duration-150 ease-out-expo hover:[&[href]]:z-10 hover:[&[href]]:shadow-card-hover active:[&[href]]:translate-y-px active:[&[href]]:duration-75",
+  "relative flex flex-col transition-[box-shadow,translate] duration-150 ease-out-expo hover:[&[href]]:z-10 hover:[&[href]]:shadow-raised active:[&[href]]:translate-y-px active:[&[href]]:duration-75",
 )
 
 const cardPanelVariants = variants({

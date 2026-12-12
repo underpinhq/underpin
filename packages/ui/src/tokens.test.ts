@@ -19,3 +19,23 @@ test("tokens.json matches tokens.css; run `bun run tokens` in packages/ui when i
   )
   expect(readDesignTokens(CSS, tailwindTheme)).toEqual(DESIGN_TOKENS)
 })
+
+test("only the shared shadow levels and the two special shapes reach Storybook and Figma", () => {
+  expect(DESIGN_TOKENS.shadows.map(token => token.name)).toEqual([
+    "shadow/resting",
+    "shadow/raised",
+    "shadow/overlay",
+    "shadow/well",
+    "shadow/drawer",
+  ])
+  for (const [name, level] of Object.entries({
+    control: "resting",
+    card: "resting",
+    "card-hover": "raised",
+    tooltip: "raised",
+    popup: "overlay",
+    modal: "overlay",
+  })) {
+    expect(CSS).toContain(`--shadow-${name}: var(--shadow-${level});`)
+  }
+})

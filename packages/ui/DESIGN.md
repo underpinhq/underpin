@@ -35,8 +35,8 @@ then in the library, then gets published.
   variables and styles until they match the file, and returns what it changed. The script
   carries a checksum of its payload and stops before changing anything if a copy altered it.
 - **Names follow code by one rule**: the CSS prefix becomes the group. `--color-ink-muted` is
-  the variable `color/ink-muted`, `--radius-md` is `radius/md`, `--shadow-card` is the effect
-  style `shadow/card`. Each variable's code syntax is its CSS name, so Dev Mode shows what the
+  the variable `color/ink-muted`, `--radius-md` is `radius/md`, `--shadow-resting` is the effect
+  style `shadow/resting`. Each variable's code syntax is its CSS name, so Dev Mode shows what the
   code writes.
 - **Two collections**: `Color` (Light and Dark modes) and `Scale` (one mode: radius and
   spacing). The `gray/*` steps sit in `Color`, hidden from publishing, so a design reaches a
@@ -100,9 +100,8 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
 - The fewest elements that do the job. No decorative gradients, glows, icon-tile grids or
   illustrations. An empty state is a muted icon, a title, a sentence and at most one button.
 - Edges are 1px borders in the edge tokens, the ink at a fraction (white in dark), so a line
-  takes its tone from what it sits on; depth comes only from the shadow tokens (control, card,
-  tooltip, popup, modal, drawer, well). The strength follows the role, so related things match:
-  everything operated (a field, a button, a raised key, a checkbox) takes the strong edge and
+  takes its tone from what it sits on. Shadows carry depth alone.
+  Each control (a field, a button, a raised key, a checkbox) takes the strong edge and
   darkens to the solid edge under the pointer, except a member of a button group, whose edges its
   neighbours share, so it answers with its fill; a card, a dialog and a divider take the plain
   edge; a menu, a popover, a tooltip and a toast take the float edge, plain in light and strong
@@ -137,9 +136,11 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
   primary or bordered button, a card with one link) also drops 1px and keeps its shadow. A flat
   control, a row, a menu row and a button group's member do not move. On a touch screen the
   hover look shows while the element is held, through the package's `hover` variant.
-- Shadows under anything resting on the page stay crisp, a 1px drop and one short layer, never a
-  long soft blur; only what floats over it (a popup, a dialog, a drawer) adds one faint long
-  layer, so it separates from a busy chart or table beneath.
+- Use `shadow-resting` for buttons, checkboxes and cards. A clickable card moves to
+  `shadow-raised` on hover. Tooltips use the same level. Menus, popovers, toasts, dialogs,
+  bottom sheets and dragged rows use `shadow-overlay` to separate them from the page.
+  Two shapes need their own shadows. `shadow-well` falls inside a switch or segmented track.
+  `shadow-drawer` spreads evenly along the edge of a full-height side panel.
 - A disabled button fades its label and icons to half strength and keeps its fill and edge, so a
   disabled member of a button group still draws its seams; on its own it also goes flat. A
   disabled primary turns grey instead: a grey fill and a muted label.
@@ -228,7 +229,7 @@ a table where the frame has prose), and only as part of design work on that scre
   closes as the page changes. One Shell per document: its rail's transition name is unique.
 - **Command menu**: `CommandMenu` is the dialog `RailSearch` and ⌘K open: a dropdown menu with a
   search line, the "Command menu" component in Underpin UI. It is 560px wide, pinned near the
-  top, and wears a popup's surface (the float edge, the overlay fill, `shadow-popup`) with a
+  top, and wears a popup's surface (the float edge, the overlay fill, `shadow-overlay`) with a
   dialog's 14px corners. A 48px borderless search line (a spinner in place of the search glyph
   while results load) sits over groups of 32px rows under muted headings, 4px apart. The search
   glyph, the row glyphs, the headings and the footer hints share one 20px inset, and the query

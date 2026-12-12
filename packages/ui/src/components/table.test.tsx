@@ -605,7 +605,7 @@ describe("Table", () => {
 
     const footer = document.querySelector("[data-footer]")
     expect(footer?.previousElementSibling?.tagName).toBe("TABLE")
-    expect(footer?.parentElement?.className).toContain("shadow-card")
+    expect(footer?.parentElement?.className).toContain("shadow-resting")
 
     await view.unmount()
   })

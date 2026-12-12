@@ -238,7 +238,7 @@ function CommandMenuDialog({
         aria-label={label}
         // A popup's surface rather than a dialog's: the menu is a dropdown with a search line. The
         // `sm:` prefix leaves the phone's sheet, which opens under `sm`, with its own.
-        className="flex flex-col overflow-hidden sm:max-w-140 sm:border-edge-float sm:bg-overlay sm:shadow-popup"
+        className="flex flex-col overflow-hidden sm:max-w-140 sm:border-edge-float sm:bg-overlay sm:shadow-overlay"
       >
         <CommandMenuContext value={{ close: () => onOpenChange(false), renderLink }}>
           <AutocompletePrimitive.Root

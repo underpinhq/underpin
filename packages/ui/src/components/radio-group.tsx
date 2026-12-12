@@ -31,7 +31,7 @@ function Radio({ className, ...props }: RadioPrimitive.Root.Props) {
     <RadioPrimitive.Root
       className={cn(
         interactiveVariants({ interactive: false }),
-        "inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-edge-strong bg-surface shadow-control",
+        "inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-edge-strong bg-surface shadow-resting",
         "data-checked:border-brand data-checked:bg-brand/80",
         "hover:not-data-disabled:not-data-checked:border-edge-solid",
         "not-data-disabled:cursor-pointer data-disabled:opacity-50",

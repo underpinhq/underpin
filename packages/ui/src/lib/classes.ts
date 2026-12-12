@@ -54,12 +54,12 @@ export const popupBackdropClasses =
 
 /**
  * The panel every floating list and popover is drawn on: popover fill, `lg` corners, and a 1px
- * border over `shadow-popup`. The corners nest the rows inside: the list's 4px padding plus the
+ * border over `shadow-overlay`. The corners nest the rows inside: the list's 4px padding plus the
  * row's `sm` radius. Menu, Combobox, Select, Autocomplete, Popover and the toast share it so
  * they read as the same card.
  */
 export const popupSurfaceClasses =
-  "rounded-lg border border-edge-float bg-overlay text-ink shadow-popup"
+  "rounded-lg border border-edge-float bg-overlay text-ink shadow-overlay"
 
 /**
  * A single chevron in a button's suffix, turning over while the button's menu is open so it
@@ -79,7 +79,7 @@ export const POPUP_SIDE_OFFSET = 6
  * against it and `tooltipRuleClasses` draws a rule inside it.
  */
 export const tooltipSurfaceClasses =
-  "rounded-md border border-edge-float bg-overlay text-ink shadow-tooltip text-xs"
+  "rounded-md border border-edge-float bg-overlay text-ink shadow-raised text-xs"
 export const tooltipLabelClasses = "text-ink-muted"
 export const tooltipRuleClasses = "border-edge"
 
@@ -101,7 +101,7 @@ export const figureClasses = "font-display font-semibold tracking-figure tabular
  * shadow. The caller sets the tile's size.
  */
 export const iconTileClasses =
-  "flex shrink-0 items-center justify-center rounded-lg border border-edge-strong bg-surface text-ink-secondary shadow-control [&_svg]:size-5"
+  "flex shrink-0 items-center justify-center rounded-lg border border-edge-strong bg-surface text-ink-secondary shadow-resting [&_svg]:size-5"
 
 /**
  * Muted supporting copy under a heading, label, or control: one step under the 14px label it

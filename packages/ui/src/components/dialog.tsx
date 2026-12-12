@@ -156,7 +156,7 @@ const dialogContentVariants = variants({
   // The popup carries no padding of its own: every section owns its own band, a `DialogBody`
   // for the padded block, a `DialogHeader` and `DialogFooter` for the ones with a hairline.
   base: [
-    "fixed left-1/2 z-50 grid w-[calc(100vw-2rem)] -translate-x-1/2 overflow-y-auto rounded-xl border bg-surface shadow-modal outline-none",
+    "fixed left-1/2 z-50 grid w-[calc(100vw-2rem)] -translate-x-1/2 overflow-y-auto rounded-xl border bg-surface shadow-overlay outline-none",
     // The corner X is the fallback for a dialog with no header; a header hosts its own. Matched
     // on the content rather than as the header's sibling, so a header wrapped in a `contents`
     // form still retires it instead of leaving two X's stacked in the corner.
@@ -205,7 +205,7 @@ const dialogContentVariants = variants({
  * up once it is scrolled to the top, so a swipe on a scrolled list scrolls it.
  */
 const sheetPopup = [
-  "flex max-h-[calc(100dvh-3rem)] w-full touch-none flex-col overflow-hidden rounded-t-xl border border-b-0 bg-surface shadow-modal outline-none",
+  "flex max-h-[calc(100dvh-3rem)] w-full touch-none flex-col overflow-hidden rounded-t-xl border border-b-0 bg-surface shadow-overlay outline-none",
   "[transform:translateY(var(--drawer-swipe-movement-y))]",
   "transition-transform duration-[450ms] ease-drawer",
   "data-swiping:select-none data-swiping:duration-0",
@@ -325,7 +325,7 @@ function DialogSurface({
                 tabIndex={-1}
                 className="group/grabber relative mx-auto flex h-6 w-11 shrink-0 cursor-pointer items-center justify-center outline-none before:absolute before:inset-x-0 before:-inset-y-2.5"
               >
-                <span className="h-1.25 w-9 rounded-full border bg-surface shadow-control transition-[scale] duration-150 ease-out-expo group-active/grabber:scale-x-94" />
+                <span className="h-1.25 w-9 rounded-full border bg-surface shadow-resting transition-[scale] duration-150 ease-out-expo group-active/grabber:scale-x-94" />
               </Drawer.Close>
             )}
 

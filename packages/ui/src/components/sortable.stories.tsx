@@ -14,9 +14,9 @@ function Step({ id, layout }: { id: string; layout: "list" | "grid" }) {
     <div
       {...sortable.box}
       className={cn(
-        "flex items-center gap-2 rounded-md border bg-surface px-2 text-sm shadow-control",
+        "flex items-center gap-2 rounded-md border bg-surface px-2 text-sm shadow-resting",
         layout === "list" ? "h-10" : "h-20 flex-col justify-center",
-        sortable.isDragging && "z-10 shadow-popup",
+        sortable.isDragging && "z-10 shadow-overlay",
       )}
     >
       <DragHandle label={`Reorder ${id}`} sortable={sortable} />

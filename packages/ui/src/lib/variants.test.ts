@@ -28,3 +28,19 @@ describe("variants", () => {
     expect(field({ className: "text-copy" })).toBe("text-ink text-copy")
   })
 })
+
+test("both merge helpers replace shadows, including the old names, and keep the colour", () => {
+  for (const shadow of [
+    "shadow-resting",
+    "shadow-card",
+    "shadow-raised",
+    "shadow-overlay",
+    "shadow-well",
+    "shadow-drawer",
+  ]) {
+    expect(cn(shadow, "shadow-none")).toBe("shadow-none")
+    expect(variants({ base: shadow })({ className: "shadow-none" })).toBe("shadow-none")
+  }
+  expect(cn("shadow-resting", "shadow-modal", "shadow-black")).toBe("shadow-modal shadow-black")
+  expect(cn("hover:shadow-card-hover", "hover:shadow-raised")).toBe("hover:shadow-raised")
+})

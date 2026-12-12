@@ -242,7 +242,7 @@ export function SortableDataTable<TData extends RowData>({
           toolbar={undefined}
           pagination={undefined}
           bulkActions={undefined}
-          containerClassName="cursor-grabbing shadow-popup"
+          containerClassName="cursor-grabbing shadow-overlay"
         />
       </DragHandleContext>
     )

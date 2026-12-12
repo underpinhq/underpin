@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { Badge } from "../../src/components/badge"
 import { CopyButton } from "../../src/components/copy-button"
+import { SegmentedControl, SegmentedControlItem } from "../../src/components/segmented-control"
 import { THEMES, type Theme } from "../../src/lib/color"
 import { cn } from "../../src/lib/variants"
 import { formatPercent } from "../fixtures"
@@ -123,7 +124,7 @@ function Swatch({ token, theme }: PaintProps) {
 /** A table of colour tokens: the name, what it points at, then its swatch in each theme. */
 function ColorTable({ tokens }: { tokens: ColorToken[] }) {
   return (
-    <div className="overflow-x-auto rounded-lg border bg-surface shadow-card">
+    <div className="overflow-x-auto rounded-lg border bg-surface shadow-resting">
       <table className="w-full min-w-xl border-collapse text-left text-copy">
         <thead>
           <tr className="border-b text-2xs text-ink-muted">
@@ -345,33 +346,72 @@ export function Radius() {
   )
 }
 
-/** The shadows, each on a surface on the canvas, with its layers listed under it. */
+type ShadowToken = (typeof TOKENS.shadows)[number]
+
+function ShadowSample({ token }: { token: ShadowToken }) {
+  const shadow = { boxShadow: toBoxShadow(token) }
+
+  if (token.name === "shadow/well") {
+    return (
+      <div className="flex h-24 items-center justify-center rounded-lg border bg-surface">
+        <SegmentedControl defaultValue="day" aria-label="Time interval" data-specimen={token.name}>
+          <SegmentedControlItem value="day">Day</SegmentedControlItem>
+          <SegmentedControlItem value="week">Week</SegmentedControlItem>
+          <SegmentedControlItem value="month">Month</SegmentedControlItem>
+        </SegmentedControl>
+      </div>
+    )
+  }
+
+  if (token.name === "shadow/drawer") {
+    return (
+      <div className="flex h-24 justify-end overflow-hidden rounded-lg border bg-canvas">
+        <div
+          data-specimen={token.name}
+          className="w-3/5 border-l border-edge-subtle bg-surface p-4 text-copy font-medium"
+          style={shadow}
+        >
+          Side panel
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div data-specimen={token.name} className="h-24 rounded-lg border bg-surface" style={shadow} />
+  )
+}
+
+function ShadowExamples({ tokens }: { tokens: ShadowToken[] }) {
+  return tokens.map(token => (
+    <div key={token.name} className="flex flex-col gap-3">
+      <ShadowSample token={token} />
+      <div className="flex flex-col gap-1">
+        <TokenName name={token.name} css={token.css} />
+        {token.description && <Prose text={token.description} />}
+      </div>
+    </div>
+  ))
+}
+
+function isSpecialShadow(token: ShadowToken) {
+  return token.name === "shadow/well" || token.name === "shadow/drawer"
+}
+
+/** Compare the three levels on the same surface, then see the two shapes that need their own shadow. */
 export function Shadows() {
   return (
-    <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
-      {TOKENS.shadows.map(token => (
-        <div key={token.name} className="flex flex-col gap-3">
-          <span
-            data-specimen={token.name}
-            className="h-24 rounded-lg border bg-surface"
-            style={{ boxShadow: toBoxShadow(token) }}
-          />
-          <div className="flex flex-col gap-1">
-            <TokenName name={token.name} css={token.css} />
-            {token.layers.map(layer => (
-              <span
-                key={`${layer.offsetY}-${layer.blur}-${layer.spread}`}
-                className="font-mono text-2xs text-ink-muted"
-              >
-                {layer.inset && "inset "}
-                {layer.offsetX} {layer.offsetY} {layer.blur} {layer.spread}{" "}
-                {layer.variable ? toShortName(layer.variable) : layer.light.hex} at{" "}
-                {formatPercent(layer.light.alpha)} light, {formatPercent(layer.dark.alpha)} dark
-              </span>
-            ))}
-          </div>
+    <div className="flex flex-col gap-8">
+      <Section title="Elevation">
+        <div className="grid gap-6 sm:grid-cols-3">
+          <ShadowExamples tokens={TOKENS.shadows.filter(token => !isSpecialShadow(token))} />
         </div>
-      ))}
+      </Section>
+      <Section title="Tracks and side panels">
+        <div className="grid gap-6 sm:grid-cols-2">
+          <ShadowExamples tokens={TOKENS.shadows.filter(isSpecialShadow)} />
+        </div>
+      </Section>
     </div>
   )
 }

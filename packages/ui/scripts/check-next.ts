@@ -65,7 +65,7 @@ const MARKERS = [
 // stylesheet imports.
 const STYLE_MARKERS = [
   ".bg-fill-subtle",
-  ".shadow-card",
+  ".shadow-resting",
   ".text-ink-muted",
   ".bg-media-shade",
   ".page-container",
