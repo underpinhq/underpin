@@ -1,5 +1,31 @@
 import { describe, expect, test } from "bun:test"
+import { join } from "node:path"
 import { cn, variants } from "./variants"
+
+describe("browser bundles", () => {
+  for (const [name, expected] of Object.entries({
+    cn: ["cn"],
+    variants: ["tailwind-variants"],
+    MERGE_CONFIG: [],
+  })) {
+    test(`importing ${name} includes only the merge engines it needs`, async () => {
+      const entry = join(import.meta.dir, "consumer.ts")
+      const { metafile } = await Bun.build({
+        entrypoints: [entry],
+        files: { [entry]: `export { ${name} } from "./variants"` },
+        target: "browser",
+        metafile: true,
+      })
+      if (!metafile) throw new Error("Missing browser bundle metadata")
+
+      const inputs = Object.values(metafile.outputs).flatMap(output => Object.keys(output.inputs))
+      const engines = ["cn", "tailwind-variants"].filter(engine =>
+        inputs.some(path => path.includes(`node_modules/${engine}/`)),
+      )
+      expect(engines).toEqual(expected)
+    })
+  }
+})
 
 describe("cn", () => {
   test("keeps a theme text size beside a text colour", () => {
@@ -37,6 +63,11 @@ test("both merge helpers replace shadows, including the old names, and keep the 
     "shadow-overlay",
     "shadow-well",
     "shadow-drawer",
+    "shadow-control",
+    "shadow-card-hover",
+    "shadow-tooltip",
+    "shadow-popup",
+    "shadow-modal",
   ]) {
     expect(cn(shadow, "shadow-none")).toBe("shadow-none")
     expect(variants({ base: shadow })({ className: "shadow-none" })).toBe("shadow-none")

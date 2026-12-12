@@ -27,6 +27,7 @@ export const MERGE_CONFIG = {
   },
 }
 
-export const cn: CnFunction = createCn(MERGE_CONFIG)
-export const variants = createTV({ twMergeConfig: MERGE_CONFIG })
+// Both factories return functions with private state. Bundlers can drop either unused call.
+export const cn: CnFunction = /* @__PURE__ */ createCn(MERGE_CONFIG)
+export const variants = /* @__PURE__ */ createTV({ twMergeConfig: MERGE_CONFIG })
 export type { VariantProps } from "tailwind-variants"
