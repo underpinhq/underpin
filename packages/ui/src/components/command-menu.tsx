@@ -18,6 +18,7 @@ import {
   filterCommandGroups,
 } from "../lib/command-menu"
 import { CancelIcon, LoadingIcon, SearchIcon } from "../lib/icons"
+import { mergeClassName } from "../lib/merge-class-name"
 import { useShortcut } from "../lib/shortcuts"
 import { cn } from "../lib/variants"
 import { ComboboxFooter, ComboboxKeyHint } from "./combobox"
@@ -241,9 +242,9 @@ function CommandMenuInput({
         <SearchIcon aria-hidden className="size-4 shrink-0" />
       )}
       <AutocompletePrimitive.Input
-        className={cn(
-          "h-12 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted",
+        className={mergeClassName(
           className,
+          "h-12 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-muted",
         )}
         {...props}
       />
@@ -260,9 +261,9 @@ function CommandMenuInput({
 function CommandMenuList({ className, ...props }: AutocompletePrimitive.List.Props) {
   return (
     <AutocompletePrimitive.List
-      className={cn(
-        "flex max-h-[min(24rem,60dvh)] scroll-py-2 flex-col gap-1 overflow-y-auto overscroll-contain p-2 empty:p-0",
+      className={mergeClassName(
         className,
+        "flex max-h-[min(24rem,60dvh)] scroll-py-2 flex-col gap-1 overflow-y-auto overscroll-contain p-2 empty:p-0",
       )}
       {...props}
     />
@@ -277,7 +278,7 @@ function CommandMenuGroup(props: AutocompletePrimitive.Group.Props) {
 function CommandMenuGroupLabel({ className, ...props }: AutocompletePrimitive.GroupLabel.Props) {
   return (
     <AutocompletePrimitive.GroupLabel
-      className={cn(popupGroupLabelClasses, "px-3 pt-2.5 pb-1.5", className)}
+      className={mergeClassName(className, popupGroupLabelClasses, "px-3 pt-2.5 pb-1.5")}
       {...props}
     />
   )
@@ -309,7 +310,11 @@ function CommandMenuItem({
       render={link}
       // Arrow keys move through rows, so Tab can leave the search field.
       tabIndex={-1}
-      className={cn(popupItemClasses, "min-h-8 w-full scroll-my-2 gap-2.5 px-3 py-1.5", className)}
+      className={mergeClassName(
+        className,
+        popupItemClasses,
+        "min-h-8 w-full scroll-my-2 gap-2.5 px-3 py-1.5",
+      )}
       // Let the router handle Enter as a link click.
       onClick={event => {
         onClick?.(event)
@@ -355,7 +360,7 @@ function CommandMenuShortcut({ keys }: CommandMenuShortcutProps) {
 function CommandMenuEmpty({ className, ...props }: AutocompletePrimitive.Empty.Props) {
   return (
     <AutocompletePrimitive.Empty
-      className={cn(popupEmptyClasses, "px-4 py-8 text-center", className)}
+      className={mergeClassName(className, popupEmptyClasses, "px-4 py-8 text-center")}
       {...props}
     />
   )

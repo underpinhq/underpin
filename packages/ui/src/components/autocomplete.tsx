@@ -8,7 +8,8 @@ import {
   popupItemClasses,
   popupSurfaceClasses,
 } from "../lib/classes"
-import { cn, type VariantProps } from "../lib/variants"
+import { mergeClassName } from "../lib/merge-class-name"
+import type { VariantProps } from "../lib/variants"
 import { inputVariants, passwordManagerAttributes, type PasswordManagerProps } from "./input"
 
 /** Suggests matches as the user types. Use `Combobox` when the value must come from the list. */
@@ -23,7 +24,7 @@ function AutocompleteInput({
 }: AutocompletePrimitive.Input.Props & VariantProps<typeof inputVariants> & PasswordManagerProps) {
   return (
     <AutocompletePrimitive.Input
-      className={cn(inputVariants({ interactive, size }), className)}
+      className={mergeClassName(className, inputVariants({ interactive, size }))}
       {...passwordManagerAttributes(allowPasswordManager)}
       {...props}
     />
@@ -49,11 +50,11 @@ function AutocompleteContent({
         className="isolate z-50"
       >
         <AutocompletePrimitive.Popup
-          className={cn(
+          className={mergeClassName(
+            className,
             popupSurfaceClasses,
             "relative z-50 isolate max-h-(--available-height) w-(--anchor-width) overflow-hidden outline-none",
             popoverAnimationClasses,
-            className,
           )}
           {...props}
         >
@@ -68,7 +69,10 @@ function AutocompleteContent({
 function AutocompleteList({ className, ...props }: AutocompletePrimitive.List.Props) {
   return (
     <AutocompletePrimitive.List
-      className={cn("max-h-(--available-height) overflow-y-auto overscroll-contain p-1", className)}
+      className={mergeClassName(
+        className,
+        "max-h-(--available-height) overflow-y-auto overscroll-contain p-1",
+      )}
       {...props}
     />
   )
@@ -77,7 +81,7 @@ function AutocompleteList({ className, ...props }: AutocompletePrimitive.List.Pr
 function AutocompleteItem({ className, children, ...props }: AutocompletePrimitive.Item.Props) {
   return (
     <AutocompletePrimitive.Item
-      className={cn(popupItemClasses, "w-full px-2", className)}
+      className={mergeClassName(className, popupItemClasses, "w-full px-2")}
       {...props}
     >
       {/* Text truncation needs a child of the flex container. */}
@@ -87,7 +91,12 @@ function AutocompleteItem({ className, children, ...props }: AutocompletePrimiti
 }
 
 function AutocompleteEmpty({ className, ...props }: AutocompletePrimitive.Empty.Props) {
-  return <AutocompletePrimitive.Empty className={cn(popupEmptyClasses, className)} {...props} />
+  return (
+    <AutocompletePrimitive.Empty
+      className={mergeClassName(className, popupEmptyClasses)}
+      {...props}
+    />
+  )
 }
 
 export {
