@@ -4,11 +4,11 @@ import type { ClientIpSource } from "@underpin/utils/http"
 import { type CityResponse, Reader } from "maxmind"
 import { lru } from "tiny-lru"
 
-/** Where an IP address is, as far as the database knows. Unknown fields are empty or null. */
+/** Unknown text fields use empty strings. Unknown coordinates use `null`. */
 export interface GeoLocation {
   /** ISO 3166-1 alpha-2 code, such as "PL". */
   country: string
-  /** The ISO 3166-2 subdivision code without its country, such as "14" or "ENG". */
+  /** ISO 3166-2 subdivision without the country prefix, such as "14" or "ENG". */
   region: string
   /** The English city name. */
   city: string
@@ -18,32 +18,18 @@ export interface GeoLocation {
 
 export interface GeoDatabase {
   /**
-   * Looks up an IP address. A country database (GeoLite2 Country, DB-IP Country Lite) gives the
-   * country alone, and a city database gives the rest too.
-   * @param ip - An IPv4 or IPv6 address.
-   * @returns The location, or null when the database holds nothing for the address.
+   * Returns `null` for invalid or unknown IPv4 and IPv6 addresses.
+   * Country databases populate only the country field.
    */
   lookup(ip: string): GeoLocation | null
-  /**
-   * Looks up only the country of an IP address.
-   * @param ip - An IPv4 or IPv6 address.
-   * @returns The ISO 3166-1 alpha-2 code, or an empty string when unknown.
-   */
+  /** Returns the ISO 3166-1 alpha-2 code or an empty string for invalid or unknown addresses. */
   lookupCountry(ip: string): string
 }
 
-// Codes that name no country: "XX" and "ZZ" mean unknown (DB-IP writes "ZZ"), and Cloudflare
-// writes "T1" for a Tor exit node.
+// XX and ZZ mean unknown. Cloudflare uses T1 for Tor exit nodes.
 const PSEUDO_COUNTRIES = new Set(["XX", "ZZ", "T1"])
 
-/**
- * Normalizes a country code to uppercase ISO 3166-1 alpha-2.
- * @param code - A code from a database or a header such as `cf-ipcountry`.
- * @returns The code, or an empty string for a missing, malformed or pseudo-country code.
- * @example
- * sanitizeCountry("pl") // "PL"
- * sanitizeCountry("ZZ") // ""
- */
+/** Trims and uppercases two-letter codes. Returns "" for missing or malformed codes, XX, ZZ and T1. */
 export function sanitizeCountry(code: string | null | undefined): string {
   const upper = code?.trim().toUpperCase() ?? ""
   if (PSEUDO_COUNTRIES.has(upper) || !/^[A-Z]{2}$/.test(upper)) return ""
@@ -51,7 +37,6 @@ export function sanitizeCountry(code: string | null | undefined): string {
   return upper
 }
 
-/** An address with no country of its own is placed where its block is registered. */
 function readCountry(record: CityResponse | null): string {
   return sanitizeCountry(record?.country?.iso_code ?? record?.registered_country?.iso_code)
 }
@@ -66,7 +51,7 @@ function toGeoLocation(record: CityResponse): GeoLocation {
   }
 }
 
-// The size of `maxmind.open`'s default cache of decoded records.
+// Match the default cache size of `maxmind.open`.
 const CACHE_SIZE = 10_000
 
 function createGeoDatabase(file: Buffer): GeoDatabase {
@@ -76,7 +61,7 @@ function createGeoDatabase(file: Buffer): GeoDatabase {
     try {
       return ip ? reader.get(ip) : null
     } catch {
-      // The reader throws on a malformed address, which a lookup treats as unknown.
+      // The reader throws on malformed addresses.
       return null
     }
   }
@@ -93,14 +78,9 @@ function createGeoDatabase(file: Buffer): GeoDatabase {
 }
 
 /**
- * Opens an MMDB file: MaxMind's GeoLite2 or GeoIP2, or DB-IP's Lite or paid databases, Country or
- * City. The whole file is read into memory, so open it once at startup and reuse the result. The
- * package bundles no database: download one and pass its path. Lookups keep the last 10,000
- * decoded records in memory.
- * @param path - The path of the `.mmdb` file.
- * @returns The database.
- * @throws When the file is missing or is not an MMDB database. A caller that runs without geo
- * data catches the error.
+ * Load your own MaxMind or DB-IP Country or City MMDB file once at startup.
+ * The entire file stays in memory with a cache of 10,000 decoded records.
+ * @throws If the file is missing or invalid.
  * @example
  * const geo = openGeoDatabase("data/GeoLite2-City.mmdb")
  * geo.lookup("81.2.69.142") // { country: "GB", region: "ENG", city: "London", ... }
@@ -110,11 +90,8 @@ export function openGeoDatabase(path: string): GeoDatabase {
 }
 
 /**
- * Opens an MMDB file like {@link openGeoDatabase}, but reads it without blocking the event loop.
- * Use it to load a fresh copy while the server runs, then swap it in.
- * @param path - The path of the `.mmdb` file.
- * @returns The database.
- * @throws When the file is missing or is not an MMDB database, as a rejected promise.
+ * Refresh a running server's database without blocking on the file read.
+ * Accepts the same files as {@link openGeoDatabase}. Missing or invalid files reject the promise.
  * @example
  * geo = await loadGeoDatabase("data/GeoLite2-City.mmdb")
  */
@@ -123,12 +100,8 @@ export async function loadGeoDatabase(path: string): Promise<GeoDatabase> {
 }
 
 /**
- * Reads the country Cloudflare stamps on a request (`cf-ipcountry`). Anyone can send that header,
- * so pass the source `resolveClientIp` from `@underpin/utils` gave: the country counts
- * only when the IP itself came from Cloudflare's `cf-connecting-ip`.
- * @param headers - The request headers.
- * @param ipSource - Where the client IP came from.
- * @returns The country, or an empty string when unknown or not from Cloudflare.
+ * Anyone can send `cf-ipcountry`. Pass the source from `resolveClientIp` in `@underpin/utils/http`.
+ * Returns the sanitized country only for `cf-connecting-ip`, otherwise "".
  */
 export function getEdgeCountry(headers: Headers, ipSource: ClientIpSource | undefined): string {
   if (ipSource !== "cf-connecting-ip") return ""
@@ -137,13 +110,8 @@ export function getEdgeCountry(headers: Headers, ipSource: ClientIpSource | unde
 }
 
 /**
- * Merges the edge's country with a database lookup into the place to store. The edge's country
- * wins, since it saw the visitor. Cloudflare sends no region, city or coordinates, so those come
- * from the database, and only when it places the IP in the same country: a database place in
- * another country would store one that does not exist, such as "United States / Kraków".
- * @param edgeCountry - The country from {@link getEdgeCountry}, or "" when the edge gave none.
- * @param ipGeo - The database's answer for the client IP.
- * @returns The location, with empty fields where neither source knows.
+ * Prefer the edge country. Keep database details only when the countries agree or the edge
+ * country is empty. If neither source has a location, all fields are empty or null.
  * @example
  * const location = resolveGeo(getEdgeCountry(request.headers, client.source), geo.lookup(client.ip))
  */

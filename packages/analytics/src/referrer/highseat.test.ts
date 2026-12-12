@@ -1,6 +1,4 @@
-// Highseat's referrer unit cases: the classifier must name each source and channel as Highseat
-// does. They run on `fixtures/referers-subset.json`, the part of referer-parser's list these cases
-// and the stored ones in `referrer.test.ts` reach.
+// Keep classification compatible with Highseat's original test cases.
 import { test } from "bun:test"
 import assert from "node:assert/strict"
 import dataset from "./fixtures/referers-subset.json" with { type: "json" }
@@ -62,7 +60,6 @@ test("AI assistants", () => {
   assert.equal(classify("https://www.perplexity.ai/").source, "Perplexity")
   assert.equal(classify("https://gemini.google.com/app").source, "Gemini")
   assert.equal(classify("https://grok.com/").source, "Grok")
-  // No referrer, tagged link (ChatGPT sometimes appends utm_source=chatgpt.com).
   assert.deepEqual(classify("", { utm_source: "chatgpt.com" }), {
     source: "ChatGPT",
     channel: "AI",
@@ -89,13 +86,11 @@ test("utm_medium + click IDs drive paid/email/affiliate channels", () => {
   assert.equal(classify("", { utm_medium: "cpm" }).channel, "Display")
   assert.equal(classify("", { utm_medium: "social" }).channel, "Organic Social")
   assert.equal(classify("", { utm_medium: "podcast" }).channel, "Other")
-  // A hostname in utm_source is the referring site, header or no header.
   assert.deepEqual(classify("", { utm_source: "openalternative.co", utm_medium: "footer" }), {
     source: "openalternative.co",
     channel: "Referral",
   })
   assert.equal(classify("", { utm_source: "newsletter", utm_medium: "footer" }).channel, "Other")
-  // fbclid alone is not a paid signal.
   assert.equal(classify("https://l.facebook.com/", { fbclid: "x" }).channel, "Organic Social")
 })
 
@@ -132,7 +127,6 @@ test("sign-in and checkout hosts fold to Direct", () => {
       referrer,
     )
   }
-  // The session's own tags still name it.
   assert.equal(
     resolveReferrer({ referrer: "https://checkout.stripe.com/", utm_source: "newsletter" }, site)
       .source,
@@ -154,7 +148,6 @@ test("only Google's search hosts count as search", () => {
   ]) {
     assert.deepEqual(classify(`https://${host}/`), { source: host, channel: "Referral" }, host)
   }
-  // Google's ad hosts keep the Google name.
   assert.deepEqual(classify("https://www.googleadservices.com/"), {
     source: "Google",
     channel: "Display",
@@ -179,7 +172,6 @@ test("AI assistants the dataset lacks or misnames", () => {
   for (const [host, source] of assistants) {
     assert.deepEqual(classify(`https://${host}/`), { source, channel: "AI" }, host)
   }
-  // An assistant that sends no referrer and names itself only in utm_medium.
   assert.deepEqual(classify("", { utm_medium: "claude.ai" }), { source: "Claude", channel: "AI" })
   assert.deepEqual(classify("", { utm_medium: "chatgpt" }), { source: "ChatGPT", channel: "AI" })
   assert.equal(classify("", { utm_source: "somebot", utm_medium: "ai-assistant" }).channel, "AI")
@@ -202,7 +194,6 @@ test("a click id names the source when the browser sent no referrer", () => {
   for (const [param, source, channel] of cases) {
     assert.deepEqual(classify("", { [param]: "1" }), { source, channel }, param)
   }
-  // A referrer the browser sent wins, and so does a utm_source.
   assert.deepEqual(classify("https://blog.example.org/", { gclid: "1" }), {
     source: "blog.example.org",
     channel: "Paid Search",
