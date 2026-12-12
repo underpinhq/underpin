@@ -88,7 +88,7 @@ describe("TimeSeriesChart", () => {
     console.error = silenced
 
     expect(document.body.textContent).toContain("Page marker")
-    expect(document.body.textContent).toContain("Couldn’t load the chart")
+    expect(document.querySelector(".h-64")?.textContent).toContain("Couldn’t load the chart")
 
     await view.rerender(
       <main>

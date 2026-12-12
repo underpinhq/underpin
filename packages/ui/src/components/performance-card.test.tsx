@@ -50,7 +50,9 @@ describe("PerformanceCard", () => {
     const card = document.querySelector("h2")?.parentElement
     expect(card?.textContent).toContain("Strip marker")
     expect(card?.textContent).toContain("Excludes bots")
-    expect(card?.querySelector(".chart-marker")).not.toBeNull()
+    expect(
+      card?.querySelector(".chart-marker svg.ts-chart")?.getAttribute("viewBox")?.split(" ")[3],
+    ).toBe("256")
     expect(card?.querySelector(".chart-marker")?.className).toContain("transition-none")
 
     await view.unmount()
@@ -82,7 +84,7 @@ describe("PerformanceCard", () => {
 
     // A first load that failed: no chart, and the error wins over the skeleton.
     const failed = await render(<PerformanceCard series={only()} isLoading error={error} />)
-    expect(document.body.textContent).toContain("Error marker")
+    expect(document.querySelector(".h-64")?.textContent).toContain("Error marker")
     expect(document.querySelector(CHART_SKELETON)).toBeNull()
     await failed.unmount()
 
@@ -98,12 +100,30 @@ describe("PerformanceCard", () => {
     const chart = { ...CHART, data: [] }
 
     const plain = await render(<PerformanceCard series={only(chart)} />)
-    expect(document.body.textContent).toContain("No data in this range")
+    expect(document.querySelector(".h-64")?.textContent).toContain("No data in this range")
     await plain.unmount()
 
     const own = await render(<PerformanceCard series={only(chart)} empty={<p>Nothing yet</p>} />)
-    expect(document.body.textContent).toContain("Nothing yet")
+    expect(document.querySelector(".h-64.items-center.justify-center")?.textContent).toBe(
+      "Nothing yet",
+    )
     await own.unmount()
+  })
+
+  test("keeps an already sized empty state and the footnote separate", async () => {
+    const { PerformanceCard } = await import("./performance-card")
+    const { EmptyState } = await import("./empty-state")
+    const view = await render(
+      <PerformanceCard
+        series={only()}
+        empty={<EmptyState className="h-64 justify-center" title="No visitors yet" />}
+        footnote="Excludes bots"
+      />,
+    )
+
+    expect(document.querySelector(".h-64")?.textContent).toBe("No visitors yet")
+    expect(document.body.textContent).toContain("Excludes bots")
+    await view.unmount()
   })
 
   test("draws the strip from its series and switches the chart on a pick", async () => {
@@ -239,7 +259,7 @@ describe("PerformanceCard", () => {
     const { PerformanceCard } = await import("./performance-card")
 
     const view = await render(<PerformanceCard series={[{ id: "a", label: "A", value: 1 }]} />)
-    expect(document.body.textContent).toContain("No data in this range")
+    expect(document.querySelector(".h-64")?.textContent).toContain("No data in this range")
     expect(document.querySelector(CHART_SKELETON)).toBeNull()
 
     await view.unmount()

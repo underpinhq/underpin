@@ -1,6 +1,7 @@
 "use client"
 
 import { type ComponentProps, type ReactNode, useState } from "react"
+import { plotPlaceholderClasses } from "../lib/time-series-layout"
 import { cn } from "../lib/variants"
 import { Card, CardPanel } from "./card"
 import { EmptyState } from "./empty-state"
@@ -54,7 +55,7 @@ export interface PerformanceCardProps extends Omit<ComponentProps<"div">, "child
   error?: ReactNode
   /** Replaces the figures with an error. Omit if a failed refresh leaves usable data. */
   stripError?: Pick<ErrorStateProps, "title" | "description" | "retryLabel" | "onRetry">
-  /** Defaults to "No data in this range". */
+  /** The card centers this content at the plot height. Defaults to "No data in this range". */
   empty?: ReactNode
   footnote?: ReactNode
   /** Adjusts the chart inset to match custom figure padding. */
@@ -159,11 +160,13 @@ export function PerformanceCard({
       >
         {error && isEmpty ? (
           // Show initial errors before the loading state so a failed load cannot leave a skeleton.
-          <div className="flex h-64 items-center justify-center">{error}</div>
+          <div className={plotPlaceholderClasses}>{error}</div>
         ) : isLoading ? (
           <TimeSeriesChartSkeleton />
         ) : isEmpty ? (
-          (empty ?? <EmptyState title="No data in this range" className="h-64 justify-center" />)
+          <div className={plotPlaceholderClasses}>
+            {empty ?? <EmptyState title="No data in this range" />}
+          </div>
         ) : (
           <TimeSeriesChart
             {...chart}

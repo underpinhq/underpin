@@ -9,6 +9,7 @@ import {
 } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { ChevronDownIcon } from "../lib/icons"
+import { PLOT_HEIGHT } from "../lib/time-series-layout"
 import { Button } from "./button"
 import { CardHeader } from "./card"
 import { EmptyState } from "./empty-state"
@@ -117,12 +118,28 @@ export const WithFootnote = meta.story({
   args: { footnote: "Today’s figures are still coming in." },
 })
 
-export const Loading = meta.story({ args: { isLoading: true } })
+export const Loading = meta.story({
+  args: { isLoading: true },
+  play: async ({ canvasElement }) => {
+    const skeleton = canvasElement.querySelector<HTMLElement>('[aria-busy="true"] > .animate-pulse')
+    await expect(skeleton?.offsetHeight).toBe(PLOT_HEIGHT)
+  },
+})
 
 export const StripLoading = meta.story({ args: { isStripLoading: true } })
 
 /** The previous range stays visible while the next one loads. */
 export const Placeholder = meta.story({ args: { isPlaceholder: true } })
+
+/** A failed refresh leaves the previous figures and plot available. */
+export const RefreshError = meta.story({
+  args: { error: <ErrorState /> },
+  play: async ({ canvas }) => {
+    const plot = await canvas.findByLabelText("Visitors", {}, { timeout: 5000 })
+    await expect(plot.getBoundingClientRect().height).toBe(PLOT_HEIGHT)
+    await expect(canvas.queryByText("Couldn’t load this data")).not.toBeInTheDocument()
+  },
+})
 
 export const Empty = meta.story({
   args: {
@@ -134,13 +151,24 @@ export const Empty = meta.story({
 
 export const CustomEmpty = Empty.extend({
   args: {
+    series: SERIES.map(item =>
+      item.id === "visitors" && item.chart ? { ...item, chart: { ...item.chart, data: [] } } : item,
+    ),
     empty: (
       <EmptyState
         title="No visitors yet"
         description="Add the script to your site to start counting."
-        className="h-64 justify-center"
       />
     ),
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const height = canvasElement.offsetHeight
+    await userEvent.click(canvas.getByRole("button", { name: /^Pageviews/ }))
+    await canvas.findByLabelText("Pageviews", {}, { timeout: 5000 })
+    await expect(canvasElement.offsetHeight).toBe(height)
+    await userEvent.click(canvas.getByRole("button", { name: /^Visitors/ }))
+    await expect(canvas.getByText("No visitors yet")).toBeVisible()
+    await expect(canvasElement.offsetHeight).toBe(height)
   },
 })
 
@@ -149,6 +177,10 @@ export const ChartError = meta.type<{ args: { onRetry: () => void } }>().story({
   render: ({ onRetry, ...args }) => (
     <PerformanceCard {...args} error={<ErrorState onRetry={onRetry} />} />
   ),
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Try again" }))
+    await expect(args.onRetry).toHaveBeenCalledOnce()
+  },
 })
 
 /** Missing figures should never read as zero. */

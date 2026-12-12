@@ -1,6 +1,7 @@
 "use client"
 
 import { Component, type ReactNode, lazy, Suspense, useEffect, useState } from "react"
+import { plotHeightClass, plotPlaceholderClasses } from "../lib/time-series-layout"
 import type { TimeSeriesChartProps } from "../lib/time-series-plot"
 import { cn } from "../lib/variants"
 import { ErrorState } from "./error-state"
@@ -38,7 +39,7 @@ export interface TimeSeriesChartSkeletonProps {
 export function TimeSeriesChartSkeleton({ className }: TimeSeriesChartSkeletonProps) {
   useEffect(() => void loadTimeSeriesChart(), [])
 
-  return <Skeleton className={cn("h-64 w-full", className)} />
+  return <Skeleton className={cn(plotHeightClass, "w-full", className)} />
 }
 
 interface ChartBoundaryProps {
@@ -61,7 +62,7 @@ class ChartBoundary extends Component<ChartBoundaryProps, ChartBoundaryState> {
     if (!this.state.failed) return this.props.children
 
     return (
-      <div className="flex h-64 items-center justify-center">
+      <div className={plotPlaceholderClasses}>
         <ErrorState
           title="Couldn’t load the chart"
           className="text-center"
