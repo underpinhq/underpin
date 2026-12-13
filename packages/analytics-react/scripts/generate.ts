@@ -1,8 +1,6 @@
-// Writes `src/generated/`: one ES module per flag and per browser logo, each holding its image as a
-// data URI, the maps that load them with `import()`, and the OS and device glyphs. A bundler then
-// splits every image into its own chunk, and nothing loads from another origin.
+// One data URI per module lets bundlers split images without a separate asset host.
 //
-// Sources, all from this package's dev dependencies or `assets/`:
+// Image sources
 // - flags: flag-icons (MIT), the 4:3 set
 // - browser logos: `assets/browsers`, from alrra/browser-logos (MIT)
 // - OS marks: Simple Icons (CC0-1.0); Windows is drawn here, since Simple Icons drops Microsoft marks
@@ -57,13 +55,11 @@ async function writeImages(
   return keys.sort()
 }
 
-/** The `d` of every `<path>` in a Simple Icons SVG. */
 async function readSimpleIcon(slug: string) {
   const svg = await readFile(path.join(packageDir("simple-icons"), "icons", `${slug}.svg`), "utf8")
   return [...svg.matchAll(/<path d="([^"]+)"/g)].map(match => match[1])
 }
 
-/** The child elements of a Lucide SVG, as tag names and attributes. */
 async function readLucideIcon(name: string) {
   const svg = await readFile(path.join(packageDir("lucide-static"), "icons", `${name}.svg`), "utf8")
   return [...svg.matchAll(/<(path|rect|line|circle|polyline)\s([^>]*?)\/>/g)].map(

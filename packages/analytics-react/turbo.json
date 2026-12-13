@@ -2,8 +2,7 @@
   "$schema": "https://turborepo.com/schema.json",
   "extends": ["//"],
   "tasks": {
-    // `check-types` writes `src/generated` first, which the root `bun test` then imports. A cache
-    // hit must restore those files too.
+    // Root tests import the generated images even on a cache hit.
     "check-types": {
       "outputs": ["src/generated/**"]
     },
