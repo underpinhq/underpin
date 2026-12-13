@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useId, useState } from "react"
 import { expect, fn, mocked, screen, waitFor } from "storybook/test"
 import { drawSiteIcon, SITES } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
@@ -84,20 +84,22 @@ export const FlatList = meta.type<{ args: { onBlur: () => void } }>().story({
   parameters: {
     docs: {
       source: {
-        code: `import { useState } from "react"
+        code: `import { useId, useState } from "react"
 import { Label } from "@underpin/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@underpin/ui/select"
 
 const plans = { free: "Free", pro: "Pro", team: "Team" }
 
 export function PlanPicker({ onBlur }: { onBlur: () => void }) {
+  const triggerId = useId()
+  const labelId = useId()
   const [plan, setPlan] = useState<string | null>("pro")
 
   return (
     <div className="flex flex-col gap-2">
-      <Label id="plan-label" htmlFor="plan">Plan</Label>
+      <Label id={labelId} htmlFor={triggerId}>Plan</Label>
       <Select items={plans} value={plan} onValueChange={setPlan}>
-        <SelectTrigger id="plan" onBlur={onBlur}>
+        <SelectTrigger id={triggerId} onBlur={onBlur}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -113,11 +115,13 @@ export function PlanPicker({ onBlur }: { onBlur: () => void }) {
     },
   },
   render: function Render({ onBlur, onValueChange, ...args }) {
+    const triggerId = useId()
+    const labelId = useId()
     const [plan, setPlan] = useState<string | null>("pro")
 
     return (
       <div className="flex flex-col gap-2">
-        <Label id="plan-label" htmlFor="plan">
+        <Label id={labelId} htmlFor={triggerId}>
           Plan
         </Label>
         <Select
@@ -128,7 +132,7 @@ export function PlanPicker({ onBlur }: { onBlur: () => void }) {
             onValueChange?.(value, details)
           }}
         >
-          <SelectTrigger id="plan" onBlur={onBlur}>
+          <SelectTrigger id={triggerId} onBlur={onBlur}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>{PLAN_ITEMS}</SelectContent>
