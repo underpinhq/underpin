@@ -88,6 +88,7 @@ const meta = preview.meta({
     TablePersonCell,
     TableCheckboxCell,
     TableActionsCell,
+    TableActionsMenu,
     TableColumnScope,
     TableGroupHeader,
     TableSkeletonRow,
@@ -142,6 +143,38 @@ export const Sizes = meta.story({
       </TableBody>
     </Table>
   ),
+})
+
+const OWNER_CELL = (
+  <TablePersonCell avatar={<Avatar name="Ada Lovelace" size="sm" />} name="Ada Lovelace" />
+)
+
+/** Use a person cell for a compact owner name and an identity cell for the main record. */
+export const SingleLineNames = meta.story({
+  args: {
+    "aria-label": "People",
+    columns: [{ width: "minmax(0,1fr)" }, { width: "minmax(0,1fr)" }],
+  },
+  render: args => (
+    <Table {...args}>
+      <TableHeader>
+        <TableHead>Owner</TableHead>
+        <TableHead>Member</TableHead>
+      </TableHeader>
+      <TableBody>
+        <TableRow>
+          {OWNER_CELL}
+          <TableIdentityCell
+            leading={<Avatar name="Ada Lovelace" size="lg" />}
+            title="Ada Lovelace"
+          />
+        </TableRow>
+      </TableBody>
+    </Table>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole("cell", { name: "Ada Lovelace" })).toHaveLength(2)
+  },
 })
 
 const CELL_COLUMNS: TableColumn[] = [
@@ -205,10 +238,7 @@ export const CellTypes = meta.story({
             />
             <TableCountryCell flag={<span aria-hidden>🇵🇱</span>} name="Poland" />
             <TableMonoCell value={`sk_live_${site.id}`} copy />
-            <TablePersonCell
-              avatar={<Avatar name="Ada Lovelace" size="sm" />}
-              name="Ada Lovelace"
-            />
+            {OWNER_CELL}
             <TableDateCell>
               <RelativeTime date={new Date(Date.UTC(2026, 2, 1 - index, 9))} />
             </TableDateCell>

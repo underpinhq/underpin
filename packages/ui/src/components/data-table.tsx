@@ -6,6 +6,7 @@ import {
   type Column,
   type ColumnDef,
   type ColumnVisibilityState,
+  type DisplayColumnDef,
   FlexRender,
   functionalUpdate,
   type Header,
@@ -53,6 +54,7 @@ import { Menu, MenuCheckboxItem, MenuContent, MenuTrigger } from "./menu"
 import { Pagination, PaginationInfinite, type PaginationLabels } from "./pagination"
 import {
   Table,
+  TableActionsCell,
   TableBody,
   TableCheckboxCell,
   type TableColumn,
@@ -185,6 +187,39 @@ export interface DataTableProps<TData extends RowData> extends Pick<
   labels?: Partial<DataTableLabels>
 }
 
+type DataTableActionsColumnOptions<TData extends RowData> = Pick<
+  DisplayColumnDef<DataTableFeatures, TData>,
+  "id" | "enableHiding" | "meta"
+>
+
+/**
+ * Wraps each row’s actions in `TableActionsCell`. Return `null` to leave the cell empty.
+ * The `menu` column reserves 3.5rem and skips the loading placeholder.
+ * `meta.label` replaces “Actions” in the hidden heading and column picker.
+ * A custom label or `meta.hidden: true` adds the column to the picker. Override with `enableHiding`.
+ */
+export function createDataTableActionsColumn<TData extends RowData>(
+  renderActions: (record: TData) => ReactNode,
+  { id = "menu", meta = {}, enableHiding }: DataTableActionsColumnOptions<TData> = {},
+): DisplayColumnDef<DataTableFeatures, TData> {
+  const customLabel = meta.label?.trim() ?? ""
+  const label = customLabel || "Actions"
+
+  return {
+    id,
+    enableHiding: enableHiding ?? (meta.hidden === true || !!customLabel),
+    header: () => <span className="sr-only">{label}</span>,
+    meta: {
+      ...meta,
+      label,
+      align: meta.align ?? "end",
+      width: meta.width ?? "3.5rem",
+      skeleton: meta.skeleton ?? false,
+    },
+    cell: ({ row }) => <TableActionsCell>{renderActions(row.original)}</TableActionsCell>,
+  }
+}
+
 interface SelectionValue {
   labels: Pick<DataTableLabels, "selectAll" | "selectRow">
   getRowLabel?: (row: unknown) => string
@@ -235,7 +270,6 @@ function getSortOrder(sorted: false | "asc" | "desc") {
   return sorted === "asc" ? "ascending" : "descending"
 }
 
-// Fall back to the header only if it's text.
 function formatColumnLabel<TData extends RowData>(
   column: Column<DataTableFeatures, TData, unknown>,
 ) {
