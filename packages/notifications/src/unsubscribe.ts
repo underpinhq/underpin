@@ -1,11 +1,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
 
-// What one unsubscribe token disables: one category on one channel for one user.
 export interface UnsubscribeTarget {
   userId: string
   category: string
   channel: string
-  // Empty for a preference that covers every scope.
+  // An empty string targets the global preference.
   scope: string
 }
 
@@ -32,8 +31,7 @@ export function assertSecret(secret: string): void {
   }
 }
 
-// Signs the target with HMAC-SHA256. The token never expires: an unsubscribe link in an old
-// email must keep working.
+// HMAC-SHA256 tokens never expire so links in old emails keep working.
 export function createUnsubscribeToken(secret: string, target: UnsubscribeTarget): string {
   assertSecret(secret)
 
@@ -45,7 +43,7 @@ export function createUnsubscribeToken(secret: string, target: UnsubscribeTarget
   return `${payload}.${sign(secret, payload)}`
 }
 
-// Returns the target of a token this secret signed, or `undefined` for any other string.
+// Use `notifications.verifyToken` to also check the channel and category.
 export function verifyUnsubscribeToken(
   secret: string,
   token: string,
@@ -78,7 +76,7 @@ export function verifyUnsubscribeToken(
   } catch {}
 }
 
-// The RFC 8058 one-click headers. A mail client POSTs `List-Unsubscribe=One-Click` to the URL.
+// Mail clients POST `List-Unsubscribe=One-Click` to this URL (RFC 8058).
 export function getUnsubscribeHeaders(url: string): Record<string, string> {
   return {
     "List-Unsubscribe": `<${url}>`,
@@ -86,7 +84,7 @@ export function getUnsubscribeHeaders(url: string): Record<string, string> {
   }
 }
 
-// RFC 8058 requires HTTPS. Plain HTTP stays allowed for a local host, so development works.
+// Allow HTTP on loopback for local testing of the HTTPS endpoint (RFC 8058).
 export function assertUnsubscribeUrl(url: string): void {
   const { protocol, hostname } = new URL(url)
   const isLocal = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]"

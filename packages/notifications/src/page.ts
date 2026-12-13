@@ -1,14 +1,11 @@
-// What the unsubscribe endpoint shows a reader who opened it in a browser.
 export type UnsubscribePage =
-  // A GET with a valid token: a form that confirms with a POST to `actionUrl`.
+  // POST the confirmation form to `actionUrl`.
   | { kind: "confirm"; label: string; actionUrl: string }
-  // A POST that turned the category off. `preferencesUrl` carries the token when set.
+  // The preferences link includes the token.
   | { kind: "unsubscribed"; label: string; preferencesUrl?: string }
-  // A token that is forged, mangled or names a category that cannot be turned off.
   | { kind: "invalid" }
 
-// The page's wording. `label` is the category label in lower case, ready for a sentence, such as
-// "site reports".
+// Callbacks receive labels in sentence form, such as "site reports" for "Site Reports".
 export interface UnsubscribePageText {
   confirmTitle: (label: string) => string
   confirmBody: (label: string) => string
@@ -21,12 +18,11 @@ export interface UnsubscribePageText {
 }
 
 export interface UnsubscribePageOptions {
-  // Shown above the message, and in the page title.
+  // Also appears in the page title.
   productName?: string
-  // An absolute HTTP or HTTPS image URL, shown above the message in place of the product name.
+  // An absolute HTTP or HTTPS image URL replaces the product name above the message.
   logoUrl?: string
-  // The button color, as a hex, `rgb()`, `hsl()` or `oklch()` color. The button text is
-  // white, so pick a color dark enough for it.
+  // Choose a dark button color (hex, `rgb()`, `hsl()` or `oklch()`) for the white text.
   accentColor?: string
   text?: Partial<UnsubscribePageText>
   // Replaces the whole page. Escape anything it puts in the HTML.
@@ -45,7 +41,7 @@ const DEFAULT_TEXT: UnsubscribePageText = {
     "The unsubscribe link is not valid. Use the link in a recent email, or change your email preferences in your account.",
 }
 
-// Colors that are safe inside a style attribute: no quotes, semicolons or braces.
+// Exclude quotes, semicolons and braces so the color stays inside the style declaration.
 const COLOR_PATTERN =
   /^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla|oklch|oklab)\([0-9a-z\s.,%/+-]+\)|[a-z]+)$/i
 
@@ -53,8 +49,7 @@ function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, character => `&#${character.charCodeAt(0)};`)
 }
 
-// A word with only its first letter capitalized, such as "Reports", reads in lower case inside a
-// sentence. "SEO" and "GitHub" keep their case.
+// Preserve acronyms and names such as "SEO" and "GitHub".
 function toSentenceLabel(label: string): string {
   return label
     .split(" ")
@@ -70,7 +65,6 @@ function isHttpUrl(url: string): boolean {
   }
 }
 
-// Throws for an accent color or a logo URL that could break out of the page's HTML or CSS.
 export function assertPageOptions({ logoUrl, accentColor }: UnsubscribePageOptions): void {
   if (accentColor !== undefined && !COLOR_PATTERN.test(accentColor)) {
     throw new Error(`The unsubscribe page accent color "${accentColor}" is not a CSS color.`)
@@ -133,8 +127,7 @@ function getContent(page: UnsubscribePage, text: UnsubscribePageText): [string, 
   return [text.unsubscribedTitle, `<p>${escapeHtml(text.unsubscribedBody(label))}</p>${link}`]
 }
 
-// The default page: one centered card that follows the reader's light or dark mode. Throws for
-// an accent color or a logo URL that `assertPageOptions` refuses.
+// The accent color and logo URL must pass validation even with a custom renderer.
 export function renderUnsubscribePage(
   page: UnsubscribePage,
   options: UnsubscribePageOptions = {},

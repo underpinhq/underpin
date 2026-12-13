@@ -6,27 +6,24 @@ import type {
 } from "./notifications.js"
 import { getUnsubscribeHeaders } from "./unsubscribe.js"
 
-// What any message the channel sends has: a recipient and, optionally, headers and a topic.
 export interface EmailChannelMessage {
   to: Addresses
   headers?: Readonly<Record<string, string>>
-  // The Chute topic, for a transport that sends it, such as Chute's.
+  // A topic suppresses the channel's one-click headers because Chute adds its own.
   topic?: string
 }
 
-// `createEmailDelivery` from `@underpin/email` fits as is. Any object with the same two methods
-// works too, such as a wrapper that adds tracing.
+// Pass the result of `createEmailDelivery` from `@underpin/email` or a compatible sender.
 export interface EmailSender<Message> {
   send(message: Message, key: EmailDeliveryKey): Promise<NotificationOutcome>
   skip(input: EmailDeliverySkip): Promise<NotificationOutcome>
 }
 
-// `Omit` does not distribute over a union, so each message shape drops `to` on its own.
+// Distribute `Omit` over the union to preserve fields specific to each message type.
 export type EmailContent<Message> = Message extends unknown ? Omit<Message, "to"> : never
 
 export interface EmailChannelOptions {
-  // Names each unsubscribable category's email with a topic of the same key, unless the content
-  // sets its own. Set it when Chute sends the email.
+  // For Chute, use the category ID as the default topic when users can unsubscribe.
   topics?: boolean
 }
 
@@ -34,16 +31,13 @@ function toAddress({ email, name }: NotificationRecipient): Addresses {
   return name ? { email, name } : email
 }
 
-// The email channel. A notification type's `email` builder returns the message without `to`,
-// and the channel adds the recipient and, in an unsubscribable category, the one-click headers.
-// A message with a topic gets no headers, since Chute adds its own for the topic.
+// Builders omit `to`. The channel adds the recipient and handles one-click unsubscribe.
 export function createEmailChannel<Message extends EmailChannelMessage>(
   sender: EmailSender<Message>,
   { topics = false }: EmailChannelOptions = {},
 ): NotificationChannel<EmailContent<Message>> {
   return {
     async deliver({ type, category, dedupeKey, recipient, content, links }) {
-      // Only an unsubscribable category gets an unsubscribe link.
       const topic = content.topic ?? (topics && links.unsubscribeUrl ? category : undefined)
       const headers = {
         ...content.headers,
@@ -52,7 +46,6 @@ export function createEmailChannel<Message extends EmailChannelMessage>(
           getUnsubscribeHeaders(links.unsubscribeUrl)),
       }
 
-      // The content is the message without `to`, so adding it back gives a whole message.
       const message = {
         ...content,
         to: toAddress(recipient),

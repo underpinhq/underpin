@@ -17,9 +17,9 @@ export interface NotificationCategory<Id extends string = string> {
   id: Id
   label: string
   description: string
-  // Whether a user without a preference row gets this category.
+  // Applies when neither a scoped nor a global preference exists.
   defaultEnabled: boolean
-  // Whether a user may turn the category off. Unsubscribable emails carry one-click headers.
+  // Set to false to ignore preferences and keep the category on even if the default is off.
   unsubscribable: boolean
 }
 
@@ -30,36 +30,32 @@ export interface NotificationRecipient {
 }
 
 export interface NotificationLinks {
-  // The one-click endpoint with a signed token. Set only in an unsubscribable category.
+  // Only categories users can turn off get a signed one-click link.
   unsubscribeUrl?: string
-  // The app's preferences page, for a footer link. Carries a token in an unsubscribable category.
+  // Only the shared preferences page can receive the unsubscribe token.
   preferencesUrl?: string
 }
 
 export type NotificationStatus = "sent" | "skipped" | "duplicate" | "failed" | "retry"
 
-// The status of a channel's own record, such as an email delivery row.
 export type NotificationDeliveryStatus = "pending" | "sending" | "sent" | "failed" | "skipped"
 
 export interface NotificationOutcome {
   status: NotificationStatus
   error?: { code: string }
-  // The channel's record when it has one. The email channel passes the delivery row through, so
-  // the outcome fits `EmailSendOutcome` from `@underpin/email` as is.
+  // The email channel passes its delivery row through for compatibility with `EmailSendOutcome`.
   delivery?: { status: NotificationDeliveryStatus }
-  // What a channel threw, when it threw instead of resolving. The outcome is then `retry`.
+  // If a channel throws, `notify` returns the exception here with status `retry`.
   cause?: unknown
 }
 
-// A preferences page URL, or a function that builds one for the target and returns `undefined`
-// for no link.
+// Return `undefined` to omit the link.
 export type PreferencesUrl = string | ((target: UnsubscribeTarget) => string | undefined)
 
 export interface NotificationMessage<Content> {
   type: string
   category: string
-  // The caller's key with the channel in front, such as `email:no-traffic-site_1`, so each
-  // channel's record is its own.
+  // `notify` prefixes the key with the channel ID, as in `email:no-traffic-site_1`.
   dedupeKey: string
   recipient: NotificationRecipient
   content: Content
@@ -69,16 +65,15 @@ export interface NotificationMessage<Content> {
 export interface NotificationSkip {
   type: string
   category: string
-  // The caller's key with the channel in front, as in `NotificationMessage`.
+  // Includes the same channel prefix as a delivery.
   dedupeKey: string
   recipient: NotificationRecipient
   reason: string
 }
 
-// One way to reach a user. `createEmailChannel` is the email one.
 export interface NotificationChannel<Content> {
   deliver(message: NotificationMessage<Content>): Promise<NotificationOutcome>
-  // Records a notification that was not delivered, with the reason.
+  // Record the skip so a retry can detect duplicates.
   skip(skip: NotificationSkip): Promise<NotificationOutcome>
 }
 
@@ -98,34 +93,31 @@ export interface NotificationType<
 > {
   id: string
   category: CategoryId
-  // The channels this type supports, each with the content it sends.
   channels: NotificationContentBuilders<Props, Channels>
 }
 
 export interface NotificationPreference {
   category: string
   channel: string
-  // Empty for the preference that covers every scope.
+  // Use `""` for the global preference.
   scope: string
   enabled: boolean
 }
 
-// The app implements this over its own table, or uses the Prisma one from
-// `@underpin/notifications/prisma`.
+// Use the Prisma or Chute store, or implement both methods.
 export interface NotificationPreferenceStore {
   list(userId: string): Promise<NotificationPreference[]>
-  // Inserts or updates the row for the user, category, channel and scope.
+  // Upsert by user, category, channel and scope.
   set(userId: string, preference: NotificationPreference): Promise<void>
 }
 
 export interface UnsubscribeOptions {
   // At least 32 characters. Changing it invalidates every link already sent.
   secret: string
-  // The one-click endpoint, served by `handleUnsubscribe`. HTTPS, except on a local host.
+  // Serve `handleUnsubscribe` over HTTPS. HTTP works only on localhost, 127.0.0.1 and ::1.
   url: string
-  // The app's preferences page. A token in its query string names the category to show.
+  // Shared redirect for GET requests. The token identifies the category to show.
   preferencesUrl?: string
-  // The branding and wording of the page a reader sees after opening the link in a browser.
   page?: UnsubscribePageOptions
 }
 
@@ -137,8 +129,7 @@ export interface NotificationsOptions<
   channels: Channels
   preferences: NotificationPreferenceStore
   unsubscribe: UnsubscribeOptions
-  // Whether the channel cannot reach the recipient, such as an email address that bounced. Such a
-  // recipient is skipped in every category, with the reason `undeliverable`.
+  // Return true to skip every category on this channel with reason `undeliverable`.
   isUndeliverable?: (
     recipient: NotificationRecipient,
     channel: string,
@@ -148,13 +139,12 @@ export interface NotificationsOptions<
 export interface NotifyInput<Props> {
   recipient: NotificationRecipient
   props: Props
-  // Names this one notification, such as `no-traffic-${site.id}-2026-11-29`.
+  // Reuse the key on retries, e.g. `no-traffic-${site.id}-2026-11-29`.
   dedupeKey: string
-  // Narrows the preference to one scope, such as a site ID.
+  // A matching scope, such as a site ID, takes precedence over the global preference.
   scope?: string
-  // The preferences page for this notification's links, in place of `unsubscribe.preferencesUrl`,
-  // such as a page per workspace. Unlike the shared one, it never gets the unsubscribe token. A
-  // path resolves against `unsubscribe.url`. `handleUnsubscribe` still redirects to the shared one.
+  // Overrides the footer link without adding a token. Paths resolve against `unsubscribe.url`.
+  // `handleUnsubscribe` still redirects to the shared page.
   preferencesUrl?: PreferencesUrl
 }
 
@@ -166,7 +156,7 @@ export interface ResolvedPreference<CategoryId extends string> {
   category: NotificationCategory<CategoryId>
   channel: string
   enabled: boolean
-  // Whether no row exists, so the category default applies.
+  // True for mandatory categories and when no preference matches.
   isDefault: boolean
 }
 
@@ -187,31 +177,29 @@ export type UnsubscribeResult =
   | { status: "invalid" }
 
 export interface Notifications<Channels extends NotificationChannels, CategoryId extends string> {
-  // Declares a notification type. Annotate the builder's `props` to type `notify`.
+  // Annotate the builder's `props` to type `notify`.
   define<Props>(
     type: NotificationType<Props, Channels, CategoryId>,
   ): NotificationType<Props, Channels, CategoryId>
-  // Sends the notification on every channel its type supports, unless the user turned it off.
+  // Checks preferences and returns one outcome per channel the type supports.
   notify<Props>(
     type: NotificationType<Props, Channels, CategoryId>,
     input: NotifyInput<Props>,
   ): Promise<NotifyResult<Channels>>
-  // Every category on every channel, with the user's setting or the default, for a settings page.
+  // Resolves every category and channel, including defaults.
   getPreferences(
     userId: string,
     options?: { scope?: string },
   ): Promise<ResolvedPreference<CategoryId>[]>
-  // Throws when the category is unknown, or when it cannot be turned off.
+  // Throws for an unknown category or channel, or if you disable a mandatory category.
   setPreference(userId: string, preference: PreferenceInput<CategoryId>): Promise<void>
-  // Turns off every unsubscribable category on the channels, in every scope the user has a row
-  // for, such as after a spam complaint.
+  // Disables optional categories globally and in every saved scope.
   unsubscribeAll(userId: string, options?: UnsubscribeAllOptions<Channels>): Promise<void>
-  // Disables the one category, channel and scope the token names.
+  // Disables only the category, channel and scope in the token.
   unsubscribe(token: string): Promise<UnsubscribeResult>
-  // Answers the one-click POST. A GET redirects to the preferences page when one is set, and
-  // otherwise shows a form that confirms with a POST.
+  // POST unsubscribes. GET and HEAD redirect to preferences or return a confirmation form.
   handleUnsubscribe(request: Request): Promise<Response>
-  // Returns what a token names, such as for the preferences page, or `undefined`.
+  // Returns `undefined` for unknown channels, unknown categories and mandatory categories.
   verifyToken(token: string): UnsubscribeTarget | undefined
 }
 
@@ -233,8 +221,6 @@ function findPreference(
   )
 }
 
-// A scoped row wins over the row for every scope, which wins over the category default.
-// A category that cannot be turned off is always on.
 function resolvePreference(
   preferences: NotificationPreference[],
   category: NotificationCategory,
@@ -304,14 +290,13 @@ export function createNotifications<
       throw new Error(`Unknown notification channel "${id}".`)
     }
 
-    // A channel only ever receives the content its own builder produced.
+    // Each channel receives only its own builder's output.
     return channel as NotificationChannel<unknown>
   }
 
   let hasWarnedOfPageUrl = false
 
-  // Resolves a path against the unsubscribe URL. A URL that does not parse drops the link, since
-  // throwing would retry the notification until its retries run out.
+  // Throwing for a bad footer link would retry the same invalid URL.
   function resolvePageUrl(pageUrl: string): string | undefined {
     try {
       return new URL(pageUrl, url).toString()
@@ -323,8 +308,7 @@ export function createNotifications<
     }
   }
 
-  // A call's own preferences page never carries the token, which names the reader and never
-  // expires. Only the unsubscribe link and the shared page carry it.
+  // Keep permanent tokens that identify readers out of per-call URLs.
   function getCallPageUrl(
     callPreferencesUrl: PreferencesUrl,
     target: UnsubscribeTarget,
@@ -382,7 +366,7 @@ export function createNotifications<
     const rows = category.unsubscribable ? await preferences.list(recipient.userId) : []
     const builders: [string, unknown][] = Object.entries(type.channels)
 
-    // Each channel settles on its own, so one that throws never hides the others' outcomes.
+    // Keep the other outcomes even if one channel throws.
     const settled = await Promise.allSettled(
       builders.map(async ([channelId, build]) => {
         const channel = getChannel(channelId)
@@ -464,7 +448,7 @@ export function createNotifications<
     const scopes = new Set(["", ...rows.map(row => row.scope)])
     const optional = categories.filter(category => category.unsubscribable)
 
-    // A scoped row wins over the row for every scope, so each scope the user set gets its own.
+    // A global opt-out alone would leave scoped opt-ins active.
     for (const category of optional) {
       for (const channel of channelIds) {
         for (const scope of scopes) {
@@ -501,8 +485,7 @@ export function createNotifications<
   async function handleUnsubscribe(request: Request): Promise<Response> {
     const token = new URL(request.url).searchParams.get("token") ?? ""
 
-    // RFC 8058 forbids unsubscribing on GET, since link scanners follow links. A reader whose
-    // mail client opens the link in a browser gets the preferences page or a confirmation form.
+    // Link scanners follow URLs automatically, so only POST can unsubscribe (RFC 8058).
     if (request.method === "GET" || request.method === "HEAD") {
       if (preferencesUrl) {
         return Response.redirect(withToken(preferencesUrl, token), 303)
@@ -514,8 +497,7 @@ export function createNotifications<
         return getPageResponse({ kind: "invalid" }, page, 400)
       }
 
-      // The form posts to the configured URL, never the request's own: behind a proxy the
-      // request URL can be an internal HTTP address that the public origin redirects.
+      // A proxy may expose an internal request URL whose redirect turns POST into GET.
       const confirm = {
         kind: "confirm" as const,
         label: getCategory(target.category).label,

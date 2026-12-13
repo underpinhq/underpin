@@ -4,11 +4,11 @@ export default defineConfig({
   entry: ["src/index.ts", "src/prisma.ts", "src/pg-boss.ts"],
   format: "esm",
   platform: "node",
-  // Emit `.js` and `.d.ts`, as the exports expect. The package is ESM-only.
+  // Match the `.js` and `.d.ts` paths in package exports.
   fixedExtension: false,
-  // Keep readable names in stack traces; the consumer's bundler minifies.
+  // Keep function names readable in stack traces.
   minify: false,
-  // `src/` ships with the package, so maps point at it instead of embedding the source again.
+  // Source maps can reference the packaged `src/` files directly.
   sourcemap: true,
   outputOptions: { sourcemapExcludeSources: true },
   dts: { sourcemap: true },

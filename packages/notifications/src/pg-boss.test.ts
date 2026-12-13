@@ -317,7 +317,6 @@ describe("createEmailQueueNotifications", () => {
     })
 
     it("types a notification outcome as an email send outcome, without a cast", () => {
-      // Type-checks only when the outcome carries `delivery` in the email package's shape.
       function toEmailOutcome(outcome: NotificationOutcome): EmailSendOutcome {
         return outcome
       }
