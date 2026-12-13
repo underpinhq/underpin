@@ -13,6 +13,7 @@ import { Button } from "./button"
 import { CardHeader } from "./card"
 import { EmptyState } from "./empty-state"
 import { ErrorState } from "./error-state"
+import { Heading } from "./heading"
 import { PerformanceCard, type PerformanceSeries } from "./performance-card"
 import { Trend } from "./trend"
 
@@ -186,6 +187,29 @@ export const CustomEmpty = meta.story({
     await userEvent.click(canvas.getByRole("button", { name: /^Visitors/ }))
     await expect(canvas.getByText("No visitors yet")).toBeVisible()
     await expect(canvasElement.offsetHeight).toBe(height)
+  },
+})
+
+export const EmptyWithAction = Empty.extend({
+  args: {
+    empty: (
+      <>
+        <Heading size="h6" as="h3">
+          No visitors yet
+        </Heading>
+        <Button className="mt-3" variant="secondary" size="sm">
+          View setup instructions
+        </Button>
+      </>
+    ),
+  },
+  play: async ({ canvas }) => {
+    const heading = canvas.getByRole("heading", { name: "No visitors yet" })
+    const action = canvas.getByRole("button", { name: "View setup instructions" })
+    const gap = measureWithLargeText(
+      () => action.getBoundingClientRect().top - heading.getBoundingClientRect().bottom,
+    )
+    await expect(gap).toBeGreaterThanOrEqual(0)
   },
 })
 

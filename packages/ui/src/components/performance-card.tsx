@@ -164,7 +164,7 @@ export function PerformanceCard({
         ) : isLoading ? (
           <TimeSeriesChartSkeleton />
         ) : isEmpty ? (
-          <div className={plotPlaceholderClasses}>
+          <div className={cn(plotPlaceholderClasses, "flex-col")}>
             {empty ?? <EmptyState title="No data in this range" />}
           </div>
         ) : (
