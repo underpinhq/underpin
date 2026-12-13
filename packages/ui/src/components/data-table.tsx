@@ -209,7 +209,13 @@ export function createDataTableActionsColumn<TData extends RowData>(
     id,
     enableHiding: enableHiding ?? (meta.hidden === true || !!customLabel),
     header: () => <span className="sr-only">{label}</span>,
-    meta: { align: "end", width: "3.5rem", skeleton: false, ...meta, label },
+    meta: {
+      ...meta,
+      label,
+      align: meta.align ?? "end",
+      width: meta.width ?? "3.5rem",
+      skeleton: meta.skeleton ?? false,
+    },
     cell: ({ row }) => <TableActionsCell>{renderActions(row.original)}</TableActionsCell>,
   }
 }

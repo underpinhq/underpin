@@ -482,6 +482,15 @@ describe("DataTable", () => {
     },
   )
 
+  test("keeps actions column defaults when callers forward undefined options", async () => {
+    const { createDataTableActionsColumn } = await import("./data-table")
+    const column = createDataTableActionsColumn<Site>(() => null, {
+      meta: { align: undefined, width: undefined, skeleton: undefined },
+    })
+
+    expect(column.meta).toMatchObject({ align: "end", width: "3.5rem", skeleton: false })
+  })
+
   test("lets callers show a hidden actions column and leave individual rows empty", async () => {
     const { createDataTableColumnHelper } = await import("../lib/data-table-state")
     const { createDataTableActionsColumn, DataTable } = await import("./data-table")
