@@ -1,4 +1,5 @@
 import { withStoryWidth } from "../../.storybook/decorators"
+import { formatNumber, NORTHWIND } from "../../.storybook/fixtures"
 import { expectTooltip } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { Badge } from "./badge"
@@ -12,14 +13,14 @@ const meta = preview.meta({
   args: {
     title: "Site",
     facts: [
-      ["Domain", "northwind.io"],
+      ["Domain", NORTHWIND.domain],
       [
         "Plan",
         <Badge key="Plan" tone="brand">
-          Pro
+          {NORTHWIND.plan}
         </Badge>,
       ],
-      ["Visitors", "92,874"],
+      ["Visitors", formatNumber(NORTHWIND.visitors)],
       ["Created", <RelativeTime key="Created" date="2026-01-14T09:30:00Z" />],
     ],
   },
@@ -57,7 +58,7 @@ export const CopyValues = meta.story({
   args: {
     title: "Keys",
     facts: [
-      ["Site ID", <CopyFact key="Site ID" value="site_2" />],
+      ["Site ID", <CopyFact key="Site ID" value={NORTHWIND.id} />],
       [
         "Public key",
         <CopyFact key="Public key" value="pk_live_9f3a1c7e5b2d4086" tooltip="Copy public key" />,
@@ -69,12 +70,12 @@ export const CopyValues = meta.story({
 /** The heading remains when there are no facts. */
 export const Empty = meta.story({ args: { facts: [], description: "No facts recorded yet." } })
 
-/** Place the plain list in `DetailLayout`’s `asideFooter`. Hover over either time for the exact timestamp. */
+/** Use this list in the `asideFooter` slot of `DetailLayout`. Hover over a timestamp for the exact time. */
 export const PlainList = meta.story({
   name: "Record metadata",
   args: {
     facts: [
-      ["ID", <CopyFact key="ID" value="site_2" />],
+      ["ID", <CopyFact key="ID" value={NORTHWIND.id} />],
       [
         "Created",
         <RelativeTime
@@ -87,13 +88,7 @@ export const PlainList = meta.story({
       ],
       [
         "Updated",
-        <RelativeTime
-          key="Updated"
-          date="2026-03-02T16:05:00Z"
-          reading="ago"
-          locale="en-US"
-          timeZone="UTC"
-        />,
+        <RelativeTime key="Updated" date="2026-03-02T16:05:00Z" locale="en-US" timeZone="UTC" />,
       ],
     ],
   },

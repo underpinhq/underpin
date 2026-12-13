@@ -35,7 +35,6 @@ import {
   changeDataTableState,
   clampPage,
   DATA_TABLE_FEATURES,
-  type DataTableColumnMeta,
   type DataTableFeatures,
   type DataTableState,
   DEFAULT_PER_PAGE,
@@ -188,22 +187,20 @@ export interface DataTableProps<TData extends RowData> extends Pick<
   labels?: Partial<DataTableLabels>
 }
 
-interface DataTableActionsColumnOptions {
-  id?: string
-  enableHiding?: boolean
-  meta?: DataTableColumnMeta
-}
+type DataTableActionsColumnOptions<TData extends RowData> = Pick<
+  DisplayColumnDef<DataTableFeatures, TData>,
+  "id" | "enableHiding" | "meta"
+>
 
 /**
- * Renders each record’s actions in a `TableActionsCell`. Return null to leave a row’s cell empty.
- * The `menu` column reserves 3.5rem at the end and skips the loading placeholder.
- * Set `meta.label` to replace “Actions” in the hidden heading and column picker.
- * The picker lists the column when you supply a label or start it hidden, unless you override
- * `enableHiding`.
+ * Wraps each row’s actions in `TableActionsCell`. Return `null` to leave the cell empty.
+ * The `menu` column reserves 3.5rem and skips the loading placeholder.
+ * `meta.label` replaces “Actions” in the hidden heading and column picker.
+ * A custom label or `meta.hidden: true` adds the column to the picker. Override with `enableHiding`.
  */
 export function createDataTableActionsColumn<TData extends RowData>(
   renderActions: (record: TData) => ReactNode,
-  { id = "menu", meta = {}, enableHiding }: DataTableActionsColumnOptions = {},
+  { id = "menu", meta = {}, enableHiding }: DataTableActionsColumnOptions<TData> = {},
 ): DisplayColumnDef<DataTableFeatures, TData> {
   const customLabel = meta.label?.trim() ?? ""
   const label = customLabel || "Actions"
@@ -267,7 +264,6 @@ function getSortOrder(sorted: false | "asc" | "desc") {
   return sorted === "asc" ? "ascending" : "descending"
 }
 
-// Fall back to the header only if it's text.
 function formatColumnLabel<TData extends RowData>(
   column: Column<DataTableFeatures, TData, unknown>,
 ) {

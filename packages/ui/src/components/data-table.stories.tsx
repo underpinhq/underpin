@@ -60,14 +60,6 @@ function createColumns({ detail }: { detail: boolean }) {
 const COLUMNS = createColumns({ detail: true })
 const COMPACT_COLUMNS = createColumns({ detail: false })
 
-function getSiteId(site: Site) {
-  return site.id
-}
-
-function getSiteName(site: Site) {
-  return site.name
-}
-
 function sortSites(sites: Site[], sort: DataTableSort | undefined) {
   if (!sort) return sites
   const direction = sort.desc ? -1 : 1
@@ -112,8 +104,8 @@ const meta = preview.meta({
     "aria-label": "Sites",
     columns: COLUMNS,
     data: SITES,
-    getRowId: getSiteId,
-    getRowLabel: getSiteName,
+    getRowId: site => site.id,
+    getRowLabel: site => site.name,
     format: formatNumber,
   },
   render: args => <SitesTable {...args} />,
@@ -192,7 +184,7 @@ export const RowLinks = meta.story({
   },
 })
 
-/** Pass the row menu to `createDataTableActionsColumn`. Return null for records without actions. */
+/** In `createDataTableActionsColumn`, return `null` to leave a row’s menu cell empty. */
 export const RowActions = meta.story({
   args: {
     columns: helper.columns([

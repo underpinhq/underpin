@@ -49,14 +49,6 @@ const COLUMNS = helper.columns([
 
 const ROWS = SITES.slice(0, 5)
 
-function getSiteId(site: Site) {
-  return site.id
-}
-
-function getSiteName(site: Site) {
-  return site.name
-}
-
 function SortableSites({ data: initialData, onMove, ...props }: SortableDataTableProps<Site>) {
   const [data, setData] = useState(initialData)
 
@@ -81,8 +73,8 @@ const meta = preview.meta({
     noun: "site",
     columns: COLUMNS,
     data: ROWS,
-    getRowId: getSiteId,
-    getRowLabel: getSiteName,
+    getRowId: site => site.id,
+    getRowLabel: site => site.name,
     getRowHref: site => `#${site.id}`,
     onMove: fn(),
   },

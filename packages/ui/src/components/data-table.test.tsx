@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, mock, test } from "bun:test"
 import type { ReactNode } from "react"
 import type { DataTableState } from "../lib/data-table-state"
+import { numberFormat } from "../lib/intl"
 import { click, listAxeViolations, registerDom, render } from "../test-dom"
 import type { DataTableChangeOptions, DataTablePagination, DataTableProps } from "./data-table"
 
@@ -28,9 +29,8 @@ const SITES: Site[] = [
   { id: "site_4", name: "github.com", visitors: 77, plan: "Free" },
 ]
 
-/** Thousands separators without Intl, which the package never calls itself. */
 function format(value: number) {
-  return String(value).replace(/\B(?=(\d{3})+$)/g, ",")
+  return numberFormat("en-US").format(value)
 }
 
 /** Stands in for the browser's observer, so a test can scroll an element into view. */
@@ -58,7 +58,6 @@ class FakeObserver {
   }
 }
 
-/** The example table's columns: a linked name, a sortable figure, a plan that gives way. */
 async function getColumns() {
   const { createDataTableColumnHelper } = await import("../lib/data-table-state")
   const { createDataTableActionsColumn, DataTableRowLink } = await import("./data-table")
@@ -176,6 +175,20 @@ function getRows() {
   return [...document.querySelectorAll("tbody > tr")]
 }
 
+function getColumnItems() {
+  return [...document.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')]
+}
+
+function getColumnChoices() {
+  return getColumnItems().map(item => item.textContent)
+}
+
+async function clickColumnChoice(label: string) {
+  const item = getColumnItems().find(option => option.textContent === label)
+  if (!item) throw new Error(`No column named "${label}"`)
+  await click(item)
+}
+
 function getButton(label: string) {
   const button = [...document.querySelectorAll("button")].find(
     candidate =>
@@ -228,7 +241,6 @@ describe("DataTable", () => {
       "Pro",
       "Actions for figma.com",
     ])
-    // The plan cell takes the column's priority from its meta, though its column never names it.
     expect(cells[2]?.className).toContain("@max-2xl:hidden")
     expect(cells[2]?.getAttribute("data-priority")).toBe("medium")
     expect(cells[1]?.className).toContain("justify-end")
@@ -359,7 +371,7 @@ describe("DataTable", () => {
     expect(document.querySelector('[role="table"]')?.getAttribute("aria-busy")).toBe("true")
     expect(document.querySelector("tbody")?.className).toContain("opacity-50")
     expect(getRows()).toHaveLength(4)
-    expect(getButton("Next page") as HTMLButtonElement).toHaveProperty("disabled", true)
+    expect(getButton("Next page")).toHaveProperty("disabled", true)
 
     await view.rerenderWith({ data: [] })
     expect(getRows()).toHaveLength(5)
@@ -449,26 +461,26 @@ describe("DataTable", () => {
     expect(getCheckbox("Select figma.com").hasAttribute("data-checked")).toBe(false)
   })
 
-  test("lets callers override the actions picker defaults", async () => {
-    const { createDataTableActionsColumn } = await import("./data-table")
-    const menu = createDataTableActionsColumn<Site>(() => null)
-    expect(menu.id).toBe("menu")
-    expect(menu.enableHiding).toBe(false)
-
-    const optional = createDataTableActionsColumn<Site>(() => null, {
-      enableHiding: true,
-      meta: { label: " " },
-    })
-    expect(optional.enableHiding).toBe(true)
-    expect(optional.meta?.label).toBe("Actions")
-
-    const fixed = createDataTableActionsColumn<Site>(() => null, {
-      enableHiding: false,
-      meta: { label: "Options" },
-    })
-    expect(fixed.enableHiding).toBe(false)
-    expect(fixed.meta?.label).toBe("Options")
-  })
+  test.each([
+    { options: {}, label: "Actions", pickable: false },
+    { options: { meta: { label: "Options" } }, label: "Options", pickable: true },
+    { options: { meta: { hidden: true } }, label: "Actions", pickable: true },
+    { options: { enableHiding: true, meta: { label: " " } }, label: "Actions", pickable: true },
+    {
+      options: { enableHiding: false, meta: { label: "Options" } },
+      label: "Options",
+      pickable: false,
+    },
+  ])(
+    "sets the actions heading and picker visibility for $options",
+    async ({ options, label, pickable }) => {
+      const { createDataTableActionsColumn } = await import("./data-table")
+      const column = createDataTableActionsColumn<Site>(() => null, options)
+      expect(column.id).toBe("menu")
+      expect(column.enableHiding).toBe(pickable)
+      expect(column.meta?.label).toBe(label)
+    },
+  )
 
   test("lets callers show a hidden actions column and leave individual rows empty", async () => {
     const { createDataTableColumnHelper } = await import("../lib/data-table-state")
@@ -502,10 +514,8 @@ describe("DataTable", () => {
     mounted.push(view)
     expect(getHeads()).toEqual(["Site"])
     await click(getButton("Columns"))
-    const item = document.querySelector<HTMLElement>('[role="menuitemcheckbox"]')
-    if (!item) throw new Error("Missing column picker item")
-    expect(item.textContent).toBe("Edit site")
-    await click(item)
+    expect(getColumnChoices()).toEqual(["Edit site"])
+    await clickColumnChoice("Edit site")
     expect(getHeads()).toEqual(["Site", "Edit site"])
     expect(document.querySelector("th:last-child .sr-only")?.textContent).toBe("Edit site")
     expect(document.querySelector("table")?.style.getPropertyValue("--table-columns-md")).toBe(
@@ -543,10 +553,9 @@ describe("DataTable", () => {
       expect(picker).not.toBeNull()
 
       await click(getButton("Columns"))
-      const items = [...document.querySelectorAll('[role="menuitemcheckbox"]')]
       // The name and the actions do not hide, so only the figures and the plan are listed.
-      expect(items.map(item => item.textContent)).toEqual(["Visitors", "Plan"])
-      await click(items[1] as HTMLElement)
+      expect(getColumnChoices()).toEqual(["Visitors", "Plan"])
+      await clickColumnChoice("Plan")
 
       expect(document.querySelectorAll("th")).toHaveLength(3)
       expect(store.get("underpin:data-table:sites:columns")).toBe('{"plan":false}')
@@ -554,11 +563,7 @@ describe("DataTable", () => {
 
       // A second visit reads the choice back.
       await renderExample({ storageKey: "sites" })
-      expect([...document.querySelectorAll("th")].map(head => head.textContent)).toEqual([
-        "Site",
-        "Visitors",
-        "Actions",
-      ])
+      expect(getHeads()).toEqual(["Site", "Visitors", "Actions"])
     } finally {
       Object.defineProperty(globalThis, "localStorage", { configurable: true, value: original })
     }
@@ -580,9 +585,8 @@ describe("DataTable", () => {
       expect(getHeads()).toEqual(["Site", "Visitors", "Plan", "Actions"])
 
       await click(getButton("Columns"))
-      const items = [...document.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')]
-      expect(items.map(item => item.textContent)).toEqual(["Visitors", "Plan", "ID"])
-      await click(items[2] as HTMLElement)
+      expect(getColumnChoices()).toEqual(["Visitors", "Plan", "ID"])
+      await clickColumnChoice("ID")
 
       expect(getHeads()).toEqual(["Site", "Visitors", "Plan", "ID", "Actions"])
       expect(store.get("underpin:data-table:sites:columns")).toBe('{"id":true}')
@@ -601,8 +605,7 @@ describe("DataTable", () => {
     expect(getHeads()).toEqual(["Site", "Visitors", "Plan", "Actions"])
 
     await click(getButton("Columns"))
-    const items = [...document.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')]
-    await click(items[2] as HTMLElement)
+    await clickColumnChoice("ID")
     expect(getHeads()).toEqual(["Site", "Visitors", "Plan", "ID", "Actions"])
   })
 
@@ -667,9 +670,8 @@ describe("DataTable", () => {
     mounted.push(view)
 
     await click(getButton("Columns"))
-    const items = [...document.querySelectorAll('[role="menuitemcheckbox"]')]
-    // The select box and the actions have no name; the owner column opts in with `enableHiding`.
-    expect(items.map(item => item.textContent)).toEqual(["Site", "Plan", "owner"])
+    // The owner column opts in with `enableHiding` despite having no label.
+    expect(getColumnChoices()).toEqual(["Site", "Plan", "owner"])
   })
 
   test("keeps a hidden nameless column in the picker", async () => {
@@ -711,14 +713,11 @@ describe("DataTable", () => {
       mounted.push(view)
 
       await click(getButton("Columns"))
-      const items = [...document.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')]
-      expect(items.map(item => item.textContent)).toEqual(["Site", "actions"])
+      expect(getColumnChoices()).toEqual(["Site", "actions"])
 
       // Shown again, it has no name to list and leaves the picker.
-      await click(items[1] as HTMLElement)
-      expect(
-        [...document.querySelectorAll('[role="menuitemcheckbox"]')].map(item => item.textContent),
-      ).toEqual(["Site"])
+      await clickColumnChoice("actions")
+      expect(getColumnChoices()).toEqual(["Site"])
     } finally {
       Object.defineProperty(globalThis, "localStorage", { configurable: true, value: original })
     }
