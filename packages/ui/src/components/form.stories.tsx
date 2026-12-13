@@ -1,4 +1,4 @@
-import { expect, screen, waitFor } from "storybook/test"
+import { expect, waitFor } from "storybook/test"
 import { NORTHWIND } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { dayToDate } from "../lib/day"
@@ -34,14 +34,6 @@ function formatDay(day: string) {
   return dateFormat("en-US", { dateStyle: "medium" }).format(dayToDate(day))
 }
 
-// Wait for validation before reading the field’s error.
-async function expectFieldError(name: string, message: string) {
-  const control = await screen.findByLabelText(name)
-  await waitFor(() => expect(control).toHaveAttribute("aria-invalid", "true"))
-  await expect(control).toHaveAccessibleDescription(expect.stringContaining(message))
-  return control
-}
-
 interface SignUpFormProps {
   serverError?: string
 }
@@ -65,9 +57,7 @@ function SignUpForm({ serverError }: SignUpFormProps) {
 
   return (
     <Form form={form} className="flex w-96 max-w-story flex-col gap-5">
-      <form.AppForm>
-        <form.FormError />
-      </form.AppForm>
+      <form.FormError />
       <form.AppField name="email">
         {field => (
           <field.TextField
@@ -93,9 +83,7 @@ function SignUpForm({ serverError }: SignUpFormProps) {
           />
         )}
       </form.AppField>
-      <form.AppForm>
-        <form.SubmitButton className="self-start">Create account</form.SubmitButton>
-      </form.AppForm>
+      <form.SubmitButton className="self-start">Create account</form.SubmitButton>
     </Form>
   )
 }
@@ -123,8 +111,7 @@ const meta = preview.meta({
 
 export const Default = meta.story({ render: () => <SignUpForm /> })
 
-export const Counting = meta.story({
-  render: () => <SignUpForm />,
+export const Counting = Default.extend({
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(canvas.getByLabelText("Name"), "Ada Lovelace")
     await expect(canvas.getByText("12 / 40")).toBeInTheDocument()
@@ -132,11 +119,14 @@ export const Counting = meta.story({
 })
 
 /** Focus moves to the first invalid field after submission. */
-export const Invalid = meta.story({
-  render: () => <SignUpForm />,
+export const Invalid = Default.extend({
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Create account" }))
-    const email = await expectFieldError("Email", "Enter an email address")
+    const email = canvas.getByLabelText("Email")
+    await waitFor(() => expect(email).toHaveAttribute("aria-invalid", "true"))
+    await expect(email).toHaveAccessibleDescription(
+      expect.stringContaining("Enter an email address"),
+    )
     await waitFor(() => expect(email).toHaveFocus())
     await expect(canvas.getByRole("checkbox", { name: "I accept the terms" })).toHaveAttribute(
       "aria-invalid",
@@ -195,11 +185,7 @@ function SiteSettingsForm() {
         render={<Form form={form} />}
         title="General"
         description="The site’s name and where it runs."
-        footer={
-          <form.AppForm>
-            <form.SaveChangesButton />
-          </form.AppForm>
-        }
+        footer={<form.SaveChangesButton />}
       >
         <SiteFields form={form} fields={{ siteName: "name", domain: "domain" }} />
         <form.AppField name="retention">
@@ -280,11 +266,9 @@ function ProfileForm({ isPending }: ProfileFormProps) {
       <form.AppField name="timeZone">
         {field => <field.SelectField label="Time zone" groups={TIME_ZONES} />}
       </form.AppField>
-      <form.AppForm>
-        <form.SubmitButton className="self-start" isPending={isPending}>
-          Save profile
-        </form.SubmitButton>
-      </form.AppForm>
+      <form.SubmitButton className="self-start" isPending={isPending}>
+        Save profile
+      </form.SubmitButton>
     </Form>
   )
 }
@@ -403,8 +387,7 @@ function CodeForm() {
 export const Code = meta.story({ render: () => <CodeForm /> })
 
 /** Filling the last slot submits the form automatically. */
-export const CodeComplete = meta.story({
-  render: () => <CodeForm />,
+export const CodeComplete = Code.extend({
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(canvas.getByLabelText("Sign-in code"), "482913")
     await expect(await canvas.findByRole("status")).toHaveTextContent("Signing you in…")

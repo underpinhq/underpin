@@ -12,12 +12,18 @@ import type { NumberField } from "./form"
 
 registerDom()
 
-/** Submits the only form on the page and lets the validation and the focus move settle. */
-async function submitForm() {
+function getInput() {
+  const input = document.querySelector("input")
+  if (!input) throw new Error("Missing input")
+  return input
+}
+
+async function submitForm(form = document.querySelector("form")) {
+  if (!form) throw new Error("Missing form")
   const { act } = await import("react")
 
   await act(async () => {
-    document.querySelector("form")?.requestSubmit()
+    form.requestSubmit()
     await new Promise(resolve => setTimeout(resolve, 20))
   })
 }
@@ -98,7 +104,6 @@ describe("Form fields", () => {
 
   test("a checkbox group keeps the options' order and shows its error", async () => {
     const { Form, useAppForm } = await import("./form")
-    const { act } = await import("react")
     let submitted: string[] = []
 
     function Scopes() {
@@ -131,38 +136,28 @@ describe("Form fields", () => {
     }
 
     const view = await render(<Scopes />)
-    // Every query stays inside this form, so a page another test left behind cannot answer.
     const scope = document.querySelector<HTMLFormElement>('form[aria-label="Key scopes"]')
     if (!scope) throw new Error("No form")
 
-    async function submitScopes() {
-      await act(async () => {
-        scope?.requestSubmit()
-        await new Promise(resolve => setTimeout(resolve, 20))
-      })
-    }
+    await submitForm(scope)
 
-    await submitScopes()
-
-    const boxes = [...scope.querySelectorAll<HTMLElement>('[role="checkbox"]')]
-    expect(readDescription(boxes[1] as HTMLElement)).toBe("Manage the keys.")
+    const [send, admin] = scope.querySelectorAll<HTMLElement>('[role="checkbox"]')
+    if (!send || !admin) throw new Error("Missing scope checkboxes")
+    expect(readDescription(admin)).toBe("Manage the keys.")
     const fieldset = scope.querySelector("fieldset")
     const message = document.getElementById(fieldset?.getAttribute("aria-describedby") ?? "")
     // Only a legend that comes first names its fieldset.
     expect(fieldset?.firstElementChild?.tagName).toBe("LEGEND")
-    expect(boxes[0]?.getAttribute("aria-invalid")).toBe("true")
+    expect(send.getAttribute("aria-invalid")).toBe("true")
     expect(message?.textContent).toBe("Pick at least one.")
-    expect(document.activeElement).toBe(boxes[0] ?? null)
+    expect(document.activeElement).toBe(send)
 
-    // Ticked out of order, so the value shows the options' order rather than the clicks'.
-    const labels = [...scope.querySelectorAll("fieldset label")]
-    for (const label of [labels[1], labels[0]]) {
-      await act(async () => {
-        label?.dispatchEvent(new MouseEvent("click", { bubbles: true }))
-        await new Promise(resolve => setTimeout(resolve, 0))
-      })
-    }
-    await submitScopes()
+    // Select in reverse order to check that submission follows the option order.
+    const [sendLabel, adminLabel] = scope.querySelectorAll<HTMLLabelElement>("fieldset label")
+    if (!sendLabel || !adminLabel) throw new Error("Missing scope labels")
+    await click(adminLabel)
+    await click(sendLabel)
+    await submitForm(scope)
     await view.unmount()
 
     expect(submitted).toEqual(["send", "admin"])
@@ -264,31 +259,30 @@ describe("Form fields", () => {
 
     const input = document.querySelector<HTMLInputElement>("input[name='name']")
     const trigger = document.querySelector<HTMLElement>('[role="combobox"]')
-    const radios = document.querySelectorAll<HTMLElement>('[role="radio"]')
-    for (const control of [input, trigger, radios[0]]) {
-      if (!control) throw new Error("No control")
+    const [traffic, revenue] = document.querySelectorAll<HTMLElement>('[role="radio"]')
+    if (!input || !trigger || !traffic || !revenue) throw new Error("Missing settings controls")
+    for (const control of [input, trigger, traffic]) {
       expect(control.hasAttribute("disabled")).toBe(false)
       expect(control.tabIndex).toBe(0)
-      const ids = control.getAttribute("aria-describedby")?.split(" ") ?? []
-      expect(ids.map(id => document.getElementById(id)?.textContent)).toContain(reason)
+      expect(readDescription(control)).toBe(reason)
     }
-    expect(input?.getAttribute("aria-disabled")).toBe("true")
-    expect(input?.readOnly).toBe(true)
-    expect(trigger?.getAttribute("aria-disabled")).toBe("true")
+    expect(input.getAttribute("aria-disabled")).toBe("true")
+    expect(input.readOnly).toBe(true)
+    expect(trigger.getAttribute("aria-disabled")).toBe("true")
     // The radios' group is read-only instead: the arrow keys skip a radio marked disabled.
     const group = document.querySelector('[role="radiogroup"]')
     expect(group?.getAttribute("aria-readonly")).toBe("true")
 
     await act(async () => {
-      trigger?.click()
-      radios[1]?.click()
-      radios[0]?.focus()
-      radios[0]?.dispatchEvent(
+      trigger.click()
+      revenue.click()
+      traffic.focus()
+      traffic.dispatchEvent(
         new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }),
       )
     })
-    expect(document.activeElement === radios[1]).toBe(true)
-    expect(document.querySelector('[role="listbox"]') === null).toBe(true)
+    expect(document.activeElement).toBe(revenue)
+    expect(document.querySelector('[role="listbox"]')).toBeNull()
     expect(values).toBeUndefined()
 
     await view.unmount()
@@ -297,7 +291,6 @@ describe("Form fields", () => {
   test("a card under its own reason reads it and cannot be picked, beside one that can", async () => {
     const { Form, useAppForm } = await import("./form")
     const { TooltipProvider } = await import("./tooltip")
-    const { act } = await import("react")
     const reason = "Only an admin can give write access."
 
     function Access() {
@@ -327,18 +320,13 @@ describe("Form fields", () => {
     )
 
     const [read, write] = document.querySelectorAll<HTMLElement>('[role="radio"]')
-    function readDescription(radio?: HTMLElement) {
-      const ids = radio?.getAttribute("aria-describedby")?.split(" ") ?? []
-      return ids.map(id => document.getElementById(id)?.textContent)
-    }
-    expect(readDescription(write)).toContain(reason)
+    if (!read || !write) throw new Error("Missing access options")
+    expect(readDescription(write)).toBe(reason)
     expect(readDescription(read)).not.toContain(reason)
 
-    await act(async () => {
-      write?.click()
-    })
-    expect(read?.getAttribute("aria-checked")).toBe("true")
-    expect(write?.getAttribute("aria-checked")).toBe("false")
+    await click(write)
+    expect(read.getAttribute("aria-checked")).toBe("true")
+    expect(write.getAttribute("aria-checked")).toBe("false")
 
     await view.unmount()
   })
@@ -358,7 +346,6 @@ function isLocked(button: HTMLButtonElement) {
 describe("SaveChangesButton", () => {
   test("stays locked with its reason until a field differs from the saved value", async () => {
     const { act, useEffect } = await import("react")
-    const { readDescription } = await import("../test-dom")
     const { Form, useAppForm } = await import("./form")
     const rendered: { form?: { setFieldValue: (field: "name", value: string) => void } } = {}
 
@@ -416,27 +403,29 @@ describe("OtpField", () => {
 
     const view = await render(<CodeForm />)
     const label = document.querySelector("label")
-    const input = document.querySelector("input")
-    expect(label?.getAttribute("for")).toBe(input?.id ?? "")
+    const input = getInput()
+    expect(label?.getAttribute("for")).toBe(input.id)
 
     const { act } = await import("react")
     const event = new Event("paste", { bubbles: true, cancelable: true })
     Object.assign(event, { clipboardData: { getData: () => "482913" } })
     await act(async () => {
-      input?.dispatchEvent(event)
+      input.dispatchEvent(event)
       await new Promise(resolve => setTimeout(resolve, 20))
     })
 
     expect(onSubmit).toHaveBeenCalledWith("482913")
-    expect(input?.readOnly).toBe(true)
-    expect(input?.getAttribute("aria-busy")).toBe("true")
+    expect(input.readOnly).toBe(true)
+    expect(input.getAttribute("aria-busy")).toBe("true")
     await act(async () => pending.resolve())
-    expect(input?.readOnly).toBe(false)
+    expect(input.readOnly).toBe(false)
     expect(await listAxeViolations()).toEqual([])
 
     await view.unmount()
   })
+})
 
+describe("Field", () => {
   test.each(["stack", "rows"] as const)(
     "a text field in %s reads its character count with its description",
     async layout => {
@@ -466,7 +455,7 @@ describe("OtpField", () => {
 
       const view = await render(<Seo />)
 
-      const input = document.querySelector("input") as HTMLInputElement
+      const input = getInput()
       expect(readDescription(input)).toBe("Shown in search results. 5 / 105 of 10 characters")
       expect(readDescription(document.querySelector("textarea") as Element)).toBe(
         "0 / 1600 of 160 characters",
@@ -511,7 +500,7 @@ describe("OtpField", () => {
 
     const view = await render(<Checkout />)
 
-    const input = document.querySelector("input") as HTMLInputElement
+    const input = getInput()
     const label = document.querySelector("label") as HTMLLabelElement
     const counter = document.querySelector("[data-tone]") as HTMLElement
     const trailing = document.getElementById("trailing") as HTMLElement
@@ -587,21 +576,15 @@ describe("OtpField", () => {
 
     const view = await render(<Seo />)
 
-    expect(readDescription(document.querySelector("input") as Element)).toBe(
+    expect(readDescription(getInput())).toBe(
       "Shown in search results. 5 / 605 of 60 characters Keep it short.",
     )
 
     await view.unmount()
   })
 
-  test("takes a counter on a free-text field only", () => {
-    const props: ComponentProps<typeof NumberField> = {
-      label: "Seats",
-      // @ts-expect-error `counter` is not a prop of NumberField.
-      counter: { limit: 3 },
-    }
-
-    expect(props.label).toBe("Seats")
+  test("rejects a counter on a number field", () => {
+    expectTypeOf<ComponentProps<typeof NumberField>>().not.toHaveProperty("counter")
   })
 })
 
@@ -651,8 +634,7 @@ describe("useAppForm", () => {
     }
 
     const view = await render(<Settings />)
-    const input = document.querySelector("input")
-    if (!input) throw new Error("Missing name field")
+    const input = getInput()
     expect(input.name).toBe("profile.displayName")
     expect(document.querySelector("label")?.textContent).toBe("Display name")
     await typeInto(input, "A")
@@ -691,10 +673,12 @@ describe("useAppForm", () => {
     }
 
     const view = await render(<Profile />)
-    const input = document.querySelector("input")
-    if (!input) throw new Error("Missing name field")
+    const input = getInput()
     await submitForm()
+    await act(async () => input.focus())
+    expect(document.activeElement).toBe(input)
     await act(async () => input.blur())
+    expect(document.activeElement).not.toBe(input)
     expect(readDescription(input)).toBe("Name taken.")
     await submitForm()
     expect(requests).toEqual(["Ada", "Ada"])
@@ -727,8 +711,7 @@ describe("useAppForm", () => {
     }
 
     const view = await render(<Profile />)
-    const input = document.querySelector("input")
-    if (!input) throw new Error("Missing name field")
+    const input = getInput()
     await typeInto(input, "A")
     expect(readDescription(input)).toBe("Too short.")
     await typeInto(input, "Admin")

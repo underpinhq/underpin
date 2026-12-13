@@ -96,6 +96,7 @@ export const Controlled = meta.story({
     const email = canvas.getByLabelText("Email")
     await userEvent.clear(email)
     await userEvent.type(email, "grace@acme.com")
+    await expect(email).toHaveValue("grace@acme.com")
     await userEvent.click(canvas.getByRole("button", { name: "Reset" }))
     await expect(email).toHaveValue("ada@acme.com")
   },

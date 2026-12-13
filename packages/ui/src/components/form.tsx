@@ -884,7 +884,8 @@ export const useAppForm: AppFormHook["useAppForm"] = options =>
   formHook.useAppForm({
     validationLogic: revalidateLogic(),
     ...options,
-    // TanStack needs a submit validator to clear a previous setErrorMap({ onSubmit }) on retry.
+    // A submit validator clears stale server errors on retry. TanStack infers the validator
+    // type from the caller alone, so it cannot see the fallback when the caller omits one.
     validators: { onSubmit: () => undefined, ...options.validators } as typeof options.validators,
   })
 
