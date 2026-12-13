@@ -1,27 +1,12 @@
-/**
- * URL helpers shared by the http module. Not exported from the package root.
- */
-
-/** An http or https protocol at the start of a URL, in any letter case. */
 export const HTTP_PROTOCOL: RegExp = /^https?:\/\//i
 
-/**
- * Removes every trailing slash, keeping a lone root slash.
- * A loop rather than `/\/+$/`, which backtracks in quadratic time on long runs of slashes.
- * @param value - The string to trim.
- * @returns The string without trailing slashes.
- */
+/** Keeps a lone root slash. The loop avoids quadratic backtracking on long runs of slashes. */
 export function removeTrailingSlash(value: string): string {
   let end = value.length
   while (end > 1 && value[end - 1] === "/") end--
   return value.slice(0, end)
 }
 
-/**
- * Removes every leading and trailing slash, in linear time.
- * @param value - The path segment to trim.
- * @returns The segment without slashes at either end.
- */
 export function trimSlashes(value: string): string {
   let start = 0
   let end = value.length
@@ -30,11 +15,6 @@ export function trimSlashes(value: string): string {
   return value.slice(start, end)
 }
 
-/**
- * Normalizes a URL by trimming it and removing the trailing slashes from its path.
- * @param url - The URL to normalize.
- * @returns The normalized URL.
- */
 export function normalizeUrl(url?: string): string {
   if (!url) return ""
 
@@ -52,11 +32,6 @@ export function normalizeUrl(url?: string): string {
   return removeTrailingSlash(normalized)
 }
 
-/**
- * Checks if a URL is a localhost URL.
- * @param url - The URL to check.
- * @returns True if the URL points to localhost.
- */
 export function isLocalhostUrl(url?: string): boolean {
   if (!url) return false
 

@@ -5,9 +5,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-/**
- * Makes `crypto.getRandomValues` return `bytes`, then zeros.
- */
+/** Bytes beyond the supplied sequence stay zero. */
 function mockRandomBytes(bytes: number[]) {
   vi.spyOn(crypto, "getRandomValues").mockImplementation(array => {
     const target = array as Uint8Array

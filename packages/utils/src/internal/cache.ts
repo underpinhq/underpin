@@ -1,13 +1,6 @@
 /**
- * Caching helpers for the `Intl` formatters used across modules. Not exported from the package root.
- */
-
-/**
- * Creates a getter that caches values by key and keeps at most `limit` entries.
- * When the cache is full, the oldest entry is evicted first, so keys derived from
- * request data (such as locales or time zones) cannot grow memory without limit.
- * @param limit - The maximum number of cached entries. Defaults to 100.
- * @returns A function that returns the cached value for a key, creating it on a miss.
+ * Evicts the oldest entry at `limit` (default 100) so request-supplied locales
+ * and time zones cannot grow the cache indefinitely.
  */
 export function createBoundedCache<Value>(
   limit = 100,
@@ -30,12 +23,7 @@ export function createBoundedCache<Value>(
   }
 }
 
-/**
- * Serializes a flat options object into a stable cache key.
- * Keys are sorted, so the order the options were written in does not matter.
- * @param options - The options to serialize.
- * @returns The serialized options.
- */
+/** Builds a stable key for flat options regardless of property order. */
 export function serializeOptions(options: object): string {
   return JSON.stringify(options, Object.keys(options).sort())
 }

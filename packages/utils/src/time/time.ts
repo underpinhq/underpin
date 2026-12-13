@@ -1,22 +1,18 @@
-/**
- * Utility functions related to time.
- */
 import { compact } from "../array/array.js"
 import { createBoundedCache, serializeOptions } from "../internal/cache.js"
 
-/** A date, a date string, or milliseconds since the Unix epoch. Anything `new Date()` accepts. */
+/** Numeric timestamps use milliseconds since the Unix epoch. */
 export type Timestamp = string | number | Date
 
 /**
- * Any `Intl.DateTimeFormat` option, plus a `locale` shortcut (defaults to 'en-US').
- * Set `timeZone` (e.g. 'UTC') to get the same output on the server and in the browser.
+ * Defaults to `en-US` and the runtime's time zone. Set `timeZone` explicitly
+ * to keep server and browser output consistent.
  */
 export type FormatDateOptions = Intl.DateTimeFormatOptions & { locale?: string }
 
 const DEFAULT_LOCALE = "en-US"
 
-// Options that pick date or time fields. When any of these are set, no default style is added,
-// because `Intl.DateTimeFormat` throws when `dateStyle`/`timeStyle` are mixed with them.
+// Intl.DateTimeFormat throws if dateStyle or timeStyle accompanies individual fields.
 const FIELD_OPTIONS = [
   "weekday",
   "era",
@@ -49,42 +45,25 @@ function getFormatter(
 }
 
 /**
- * Formats a date.
- * @param timestamp - The timestamp to format.
- * @param options - Any `Intl.DateTimeFormat` option, plus a `locale` (defaults to 'en-US').
- * When no date or time fields are set, `dateStyle` defaults to 'medium'.
- * @returns The formatted date string.
+ * Defaults to a medium date unless you select individual fields.
  * @example
- * formatDate("2026-10-05T12:00:00Z") // "Oct 5, 2026" (in the runtime's time zone)
- * formatDate("2026-10-05T12:00:00Z", { dateStyle: "long", locale: "en-GB" }) // "5 October 2026"
- *
- * // Server-rendered pages: pin the time zone so server and browser output match
- * formatDate("2026-10-05", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC", locale: "en-GB" }) // "05 Oct 2026"
+ * formatDate("2026-10-05", { dateStyle: "long", locale: "en-GB", timeZone: "UTC" }) // "5 October 2026"
  */
 export function formatDate(timestamp: Timestamp, options: FormatDateOptions = {}): string {
   return getFormatter(options, { dateStyle: "medium" }).format(new Date(timestamp))
 }
 
 /**
- * Formats a time.
- * @param timestamp - The timestamp to format.
- * @param options - Any `Intl.DateTimeFormat` option, plus a `locale` (defaults to 'en-US').
- * When no date or time fields are set, `timeStyle` defaults to 'short'.
- * @returns The formatted time string.
+ * Defaults to a short time unless you select individual fields.
  * @example
- * formatTime("2026-10-05T23:30:00Z", { timeZone: "UTC" }) // "11:30 PM"
- * formatTime("2026-10-05T23:30:00Z", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" }) // "23:30"
+ * formatTime("2026-10-05T23:30:00Z", { timeZone: "UTC", hourCycle: "h23" }) // "23:30"
  */
 export function formatTime(timestamp: Timestamp, options: FormatDateOptions = {}): string {
   return getFormatter(options, { timeStyle: "short" }).format(new Date(timestamp))
 }
 
 /**
- * Formats a date and time.
- * @param timestamp - The timestamp to format.
- * @param options - Any `Intl.DateTimeFormat` option, plus a `locale` (defaults to 'en-US').
- * When no date or time fields are set, `dateStyle` defaults to 'medium' and `timeStyle` to 'short'.
- * @returns The formatted date and time string.
+ * Defaults to a medium date and short time unless you select individual fields.
  * @example
  * formatDateTime("2026-10-05T23:30:00Z", { timeZone: "UTC" }) // "Oct 5, 2026 at 11:30 PM"
  */
@@ -95,12 +74,7 @@ export function formatDateTime(timestamp: Timestamp, options: FormatDateOptions 
 }
 
 /**
- * Formats a date range.
- * @param start - The start date.
- * @param end - The end date.
- * @param options - Any `Intl.DateTimeFormat` option, plus a `locale` (defaults to 'en-US').
- * When no date or time fields are set, `dateStyle` defaults to 'medium'.
- * @returns The formatted date range string.
+ * Defaults to medium dates unless you select individual fields.
  * @example
  * formatDateRange("2026-10-05", "2026-10-09", { timeZone: "UTC" }) // "Oct 5 – 9, 2026"
  */
@@ -112,12 +86,7 @@ export function formatDateRange(
   return getFormatter(options, { dateStyle: "medium" }).formatRange(new Date(start), new Date(end))
 }
 
-/**
- * Calculates the estimated read time for a given content.
- * @param content - The content to calculate the read time for.
- * @param wpm - The average words per minute to use for the calculation. Defaults to 265.
- * @returns The estimated read time in minutes.
- */
+/** Rounds reading time up to whole minutes at 265 words per minute by default. */
 export function getReadTime(content: string | null, wpm = 265): number {
   if (!content) return 0
 
@@ -125,64 +94,38 @@ export function getReadTime(content: string | null, wpm = 265): number {
   return Math.ceil(words / wpm)
 }
 
-/** One second in milliseconds. */
 export const SECOND_MS = 1000
 
-/** One minute in milliseconds. */
 export const MINUTE_MS = 60_000
 
-/** One hour in milliseconds. */
 export const HOUR_MS = 3_600_000
 
-/**
- * One day in milliseconds. A UTC day: a local day across a daylight-saving change is an hour
- * longer or shorter, so calendar arithmetic in a time zone needs a date library.
- */
+/** A fixed 24 hours. Local calendar days can vary across daylight saving changes. */
 export const DAY_MS = 86_400_000
 
-/** One minute in seconds, for Unix timestamps. */
 export const MINUTE_SECONDS = 60
 
-/** One hour in seconds, for Unix timestamps. */
 export const HOUR_SECONDS = 3600
 
-/** One day in seconds, for Unix timestamps. */
 export const DAY_SECONDS = 86_400
 
-/**
- * Converts a Unix timestamp, in seconds (as Stripe and JWTs write it), to a date.
- * @param seconds - The Unix timestamp in seconds.
- * @returns The date.
- */
+/** Converts Unix seconds, as used by Stripe and JWTs, to a date. */
 export function fromUnix(seconds: number): Date {
   return new Date(seconds * 1000)
 }
 
-/**
- * Converts a date to a Unix timestamp in whole seconds.
- * @param timestamp - The timestamp to convert.
- * @returns The Unix timestamp in seconds, rounded down.
- */
+/** Rounds down to whole Unix seconds. Numeric input uses milliseconds. */
 export function toUnix(timestamp: Timestamp): number {
   return Math.floor(new Date(timestamp).getTime() / 1000)
 }
 
-/**
- * Gets the UTC calendar day of a timestamp as "YYYY-MM-DD".
- * @param timestamp - The timestamp.
- * @returns The day key.
- * @example
- * dayKey("2026-10-05T23:30:00Z") // "2026-10-05"
- */
+/** Returns the UTC calendar day as `YYYY-MM-DD`. Use {@link dayIn} for other zones. */
 export function dayKey(timestamp: Timestamp): string {
   return new Date(timestamp).toISOString().slice(0, 10)
 }
 
 /**
- * Moves a "YYYY-MM-DD" day key by whole days.
- * @param day - The day key.
- * @param days - How many days to move, negative to move back.
- * @returns The new day key.
+ * Shifts a `YYYY-MM-DD` key by whole days. Negative values move backward.
  * @example
  * shiftDayKey("2026-12-31", 1) // "2027-01-01"
  */
@@ -193,10 +136,7 @@ export function shiftDayKey(day: string, days: number): string {
 const getCachedDayFormatter = /* @__PURE__ */ createBoundedCache<Intl.DateTimeFormat>()
 
 /**
- * Gets the calendar day a timestamp falls on in a time zone, as "YYYY-MM-DD".
- * @param timestamp - The timestamp.
- * @param timeZone - An IANA time zone, such as 'Europe/Warsaw'.
- * @returns The day key in that time zone.
+ * Returns `YYYY-MM-DD` in the given IANA time zone.
  * @example
  * dayIn("2026-10-05T23:30:00Z", "Asia/Tokyo") // "2026-10-06"
  */

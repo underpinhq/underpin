@@ -4,9 +4,9 @@ export default defineConfig({
   entry: ["src/index.ts"],
   format: "esm",
   platform: "neutral",
-  // One output file per source module, so `dist/array/array.js` sits beside `array.d.ts`.
+  // The wildcard export relies on one output file per module.
   unbundle: true,
-  // Keep readable names in stack traces; the consumer's bundler minifies.
+  // Leave minification to consumers so stack traces keep readable names.
   minify: false,
   // `src/` ships with the package, so maps point at it instead of embedding the source again.
   sourcemap: true,

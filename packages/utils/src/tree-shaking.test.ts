@@ -6,14 +6,10 @@ import { beforeAll, describe, expect, it } from "vitest"
 
 const root = resolve(import.meta.dirname, "..")
 
-// A fresh library build, so the test always checks the current source. It sits inside the
-// package, so bare imports resolve and the package's `sideEffects` field applies, as in `dist`.
+// Build inside the package so imports and `sideEffects` resolve as they do in `dist`.
 const outDir = resolve(root, "node_modules/.cache/tree-shaking")
 
-/**
- * Bundles a one-line entry that re-exports `name` from the library build, the way a
- * consumer's bundler would. Identifiers are kept, so the output can be searched by name.
- */
+/** Keep identifiers intact so assertions can find unused exports by name. */
 async function bundleExport(name: string) {
   const result = await bundle({
     stdin: { contents: `export { ${name} } from "./index.js"`, resolveDir: outDir },
@@ -31,7 +27,6 @@ async function bundleExport(name: string) {
   const code = result.outputFiles[0]!.text
   const output = Object.values(result.metafile.outputs)[0]!
 
-  // The library modules that contributed code to the bundle.
   const modules = Object.entries(output.inputs)
     .filter(([path, { bytesInOutput }]) => bytesInOutput > 0 && path !== "<stdin>")
     .map(([path]) => relative(outDir, resolve(root, path)))

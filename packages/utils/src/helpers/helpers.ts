@@ -1,50 +1,27 @@
-/**
- * General-purpose helpers that don't belong to a specific domain.
- */
-
-/**
- * Returns a promise that resolves after the specified delay.
- * @param delay - The delay in milliseconds.
- */
+/** Waits `delay` milliseconds. */
 export function sleep(delay: number): Promise<void> {
   return new Promise<void>(resolve => setTimeout(resolve, delay))
 }
 
-/**
- * Checks if a value is truthy. Works as a type guard in `filter` calls.
- * @param value - The value to check.
- * @returns A boolean indicating if the value is truthy.
- */
+/** Use as a type guard in `filter` to drop falsy values. */
 export function isTruthy<T>(value?: T | undefined | null | false): value is T {
   return !!value
 }
 
-/**
- * The successful result of {@link tryCatch}: data and no error.
- */
 export interface Success<T> {
   data: T
   error: null
 }
 
-/**
- * The failed result of {@link tryCatch}: an error and no data.
- */
 export interface Failure<E> {
   data: null
   error: E
 }
 
-/**
- * The result of {@link tryCatch}: either data or an error. Check `error` to narrow it.
- */
+/** Check `error` to narrow the result of {@link tryCatch}. */
 export type Result<T, E = Error> = Success<T> | Failure<E>
 
-/**
- * Wraps a promise and returns a result object with the data or error.
- * @param promise - The promise to wrap.
- * @returns A result object with the data or error.
- */
+/** Returns `{ data, error: null }` on success or `{ data: null, error }` on rejection. */
 export async function tryCatch<T, E = Error>(promise: Promise<T>): Promise<Result<T, E>> {
   try {
     const data = await promise
@@ -55,13 +32,8 @@ export async function tryCatch<T, E = Error>(promise: Promise<T>): Promise<Resul
 }
 
 /**
- * Rejects with an `Error` when `promise` does not settle within `ms` milliseconds.
- * The timer is cleared as soon as the promise settles, so it never keeps a process alive.
- * The original promise keeps running; this only stops waiting for it.
- * @param promise - The promise to wait for.
- * @param ms - How long to wait, in milliseconds.
- * @param message - The error message on timeout. Defaults to "Timed out after {ms}ms".
- * @returns A promise that settles like `promise`, or rejects on timeout.
+ * Rejects with an `Error` after `ms` milliseconds. The original promise keeps running.
+ * The timer clears on settlement. The default message is `Timed out after {ms}ms`.
  * @example
  * const response = await withTimeout(fetch(url), 5000, "Health check timed out")
  */
@@ -84,11 +56,7 @@ export async function withTimeout<T>(
 }
 
 /**
- * Creates a signal that aborts after a timeout, or when a caller's own signal aborts first. Pass it
- * to `fetch` or any other API that takes an `AbortSignal`.
- * @param ms - The timeout in milliseconds.
- * @param signal - The caller's signal, if any.
- * @returns The combined signal.
+ * Aborts after `ms` milliseconds or when the caller's signal aborts, whichever comes first.
  * @example
  * await fetch(url, { signal: timeoutSignal(4 * SECOND_MS, request.signal) })
  */
@@ -97,50 +65,39 @@ export function timeoutSignal(ms: number, signal?: AbortSignal): AbortSignal {
   return signal ? AbortSignal.any([signal, deadline]) : deadline
 }
 
-/**
- * Options for {@link retry}.
- */
 export interface RetryOptions {
   /**
-   * Maximum number of retries after the initial attempt (default: 3).
-   * Pass `Infinity` to let `timeout`, `deadline` or `signal` alone end the loop.
+   * Retries after the first attempt. Defaults to 3.
+   * Use `Infinity` to rely on `timeout`, `deadline` or `signal` alone.
    */
   retries?: number
-  /** Base delay between attempts in milliseconds (default: 0). */
+  /** Initial wait in milliseconds. Defaults to 0. */
   delay?: number
-  /** Multiplier applied to the delay after each failed attempt (default: 2). */
+  /** Multiplier for successive waits. Defaults to 2. */
   factor?: number
-  /** Upper bound for a single wait in milliseconds, applied after `factor` (default: no cap). */
+  /** Cap per wait in milliseconds, after applying `factor`. Uncapped by default. */
   maxDelay?: number
   /**
-   * Time budget in milliseconds, counted from the call to `retry`.
-   * A wait that would end past the budget is never started: the last error is rethrown instead.
-   * An attempt already running is not interrupted, so wrap it in {@link withTimeout} if it can hang.
+   * Milliseconds from the call to {@link retry}. Use {@link withTimeout} for an
+   * individual attempt that could hang.
    */
   timeout?: number
   /**
-   * Absolute time budget as an epoch timestamp in milliseconds, such as `Date.now() + 15_000`.
-   * Behaves like `timeout`, and lets several calls share one budget.
-   * When both are set, the earlier of the two applies.
+   * Unix time in milliseconds, useful for sharing a deadline across calls.
+   * The earlier of `deadline` and `timeout` applies.
    */
   deadline?: number
-  /**
-   * Stops retrying when aborted, including during a wait, and rejects with `signal.reason`.
-   * An attempt already running is not interrupted.
-   */
+  /** Aborting stops retries and interrupts waits with `signal.reason`. */
   signal?: AbortSignal
   /**
-   * Decides whether an error is worth another attempt, such as a 5xx response but not a 4xx.
-   * Returning false rethrows the error at once. Retries every error by default.
+   * Return false to rethrow immediately. Retries all errors by default.
+   * The first retry is numbered 1.
    */
   shouldRetry?: (error: unknown, attempt: number) => boolean
-  /** Called before each retry with the error and the upcoming attempt number. */
+  /** Runs before the wait for each retry. */
   onRetry?: (error: unknown, attempt: number) => void
 }
 
-/**
- * Waits `delay` milliseconds, or rejects with the abort reason as soon as `signal` aborts.
- */
 function abortableSleep(delay: number, signal: AbortSignal): Promise<void> {
   return new Promise<void>((resolve, reject) => {
     const timer = setTimeout(() => {
@@ -158,15 +115,10 @@ function abortableSleep(delay: number, signal: AbortSignal): Promise<void> {
 }
 
 /**
- * Runs an async function, retrying it on failure with exponential backoff.
- * Rethrows the last error once all retries are exhausted, as soon as `shouldRetry` returns false,
- * or when the next wait would end past `timeout` or `deadline`.
- * Rejects with `signal.reason` when `signal` aborts.
- * @param callback - The async function to run.
- * @param options - Retry configuration.
- * @returns The resolved value of `callback`.
+ * Retries failures with exponential backoff. Rethrows the last error when retries
+ * run out or the next wait would exceed the time budget. Neither the budget nor
+ * an abort signal interrupts an attempt in progress.
  * @example
- * // Retry for up to 15 seconds, waiting 100ms, 200ms, 400ms, 800ms, then 1s between attempts.
  * await retry(connect, { retries: Infinity, delay: 100, maxDelay: 1000, timeout: 15_000 })
  */
 export async function retry<T>(callback: () => Promise<T>, options: RetryOptions = {}): Promise<T> {

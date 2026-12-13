@@ -19,22 +19,17 @@ import {
   toUnix,
 } from "./time"
 
-// Local time without a zone, so calls below without a `timeZone` give the same output in every TZ.
+// Local midnight keeps the expected date stable across time zones.
 const timestamp = "2022-01-01 00:00:00.000"
 
-// Near midnight UTC: the date differs between UTC and zones far from it.
+// Near midnight, changing the time zone can change the date.
 const lateUtc = "2026-10-05T23:30:00Z"
 const earlyUtc = "2026-10-05T00:30:00Z"
 
-// ICU versions differ on some separators: macOS joins medium date and time with " at " and
-// spaces range dashes, the ICU bundled with Linux Bun uses ", " and an unspaced dash, and
-// Node.js puts thin spaces (U+2009) around the dash. `\s` matches all of these spaces.
+// ICU builds vary in the date and time separator and the spacing around range dashes.
 const dateTimeJoin = "(,| at)"
 const rangeDash = "\\s?–\\s?"
 
-/**
- * Matches a formatted range of `start` and `end` with any of the dash spacings above.
- */
 function range(start: string, end: string) {
   return new RegExp(`^${start}${rangeDash}${end}$`)
 }

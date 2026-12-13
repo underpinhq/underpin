@@ -1,13 +1,6 @@
-/**
- * A collection of array utilities.
- */
-
 import { isTruthy } from "../helpers/helpers.js"
 
-/**
- * Sets an own property. Plain assignment to `"__proto__"` replaces the object's prototype
- * instead, so that key is defined explicitly.
- */
+/** Direct assignment to `__proto__` can change the target's prototype. */
 function setOwn<K extends PropertyKey, V>(target: Record<K, V>, key: K, value: V) {
   if (key === "__proto__") {
     Object.defineProperty(target, key, {
@@ -21,26 +14,14 @@ function setOwn<K extends PropertyKey, V>(target: Record<K, V>, key: K, value: V
   }
 }
 
-/**
- * A utility function that generates an array of numbers within a specified range.
- * @param start - The starting number of the range.
- * @param end - The ending number of the range.
- * @returns An array of numbers within the specified range.
- */
+/** Counts up by one, including both integer endpoints. Returns `[]` when `end < start`. */
 export function range(start: number, end: number): number[] {
   const length = end - start + 1
 
   return Array.from({ length }, (_, index) => index + start)
 }
 
-/**
- * Removes duplicate items, keyed by the value returned from `key`. The first
- * item seen for each key wins, so ordering is preserved and earlier items take
- * precedence over later duplicates.
- * @param items - The array to deduplicate.
- * @param key - Maps an item to the value identifying its uniqueness.
- * @returns A new array with duplicates removed.
- */
+/** Keeps the first item for each key in input order. */
 export function uniqBy<T, K>(items: readonly T[], key: (item: T) => K): T[] {
   const seen = new Set<K>()
 
@@ -52,22 +33,14 @@ export function uniqBy<T, K>(items: readonly T[], key: (item: T) => K): T[] {
   })
 }
 
-/**
- * Removes duplicate primitive items using strict equality. First occurrence wins.
- * @param items - The array to deduplicate.
- * @returns A new array with duplicates removed.
- */
+/** Keeps the first occurrence of each value using `Set` equality. */
 export function uniq<T>(items: readonly T[]): T[] {
   return [...new Set(items)]
 }
 
 /**
- * Splits an array into chunks of a specified size. The final chunk holds the
- * remainder when the length isn't an exact multiple of `size`.
- * @param items - The array to split.
- * @param size - The maximum size of each chunk. Fractions are rounded down.
- * @returns An array of chunks.
- * @throws {RangeError} When `size` is below 1 or not a number, which would never finish.
+ * Rounds `size` down and keeps any remainder in a shorter final chunk.
+ * @throws {RangeError} If `size` is below 1 or `NaN`.
  */
 export function chunk<T>(items: readonly T[], size: number): T[][] {
   const chunkSize = Math.floor(size)
@@ -85,12 +58,7 @@ export function chunk<T>(items: readonly T[], size: number): T[][] {
   return chunks
 }
 
-/**
- * Groups items into an object of arrays, keyed by the value returned from `key`.
- * @param items - The array to group.
- * @param key - Maps an item to its group key.
- * @returns An object mapping each key to the items that produced it.
- */
+/** Groups items by key, preserving input order within each group. */
 export function groupBy<T, K extends PropertyKey>(
   items: readonly T[],
   key: (item: T) => K,
@@ -111,12 +79,7 @@ export function groupBy<T, K extends PropertyKey>(
 }
 
 /**
- * Indexes items into an object keyed by the value returned from `key`. When
- * multiple items share a key, the last one wins.
- * @param items - The array to index.
- * @param key - Maps an item to its key.
- * @param value - Maps an item to the value stored under its key. Stores the whole item by default.
- * @returns An object mapping each key to a single item, or to the value returned from `value`.
+ * Stores the last item for each key. Pass `value` to transform each item before storing it.
  * @example
  * keyBy(users, user => user.id) // { u1: { id: "u1", name: "Ada" } }
  * keyBy(users, user => user.id, user => user.name) // { u1: "Ada" }
@@ -144,12 +107,7 @@ export function keyBy<T, K extends PropertyKey, V>(
   return indexed
 }
 
-/**
- * Counts how many items fall under each key returned from `key`.
- * @param items - The array to count.
- * @param key - Maps an item to its key.
- * @returns An object mapping each key to its occurrence count.
- */
+/** Counts occurrences of each key. */
 export function countBy<T, K extends PropertyKey>(
   items: readonly T[],
   key: (item: T) => K,
@@ -164,41 +122,30 @@ export function countBy<T, K extends PropertyKey>(
   return counts
 }
 
-/**
- * Removes falsy values (`null`, `undefined`, `false`, `0`, `""`, `NaN`) from an
- * array, narrowing the result type to exclude them.
- * @param items - The array to compact.
- * @returns A new array without falsy values.
- */
+/** Drops all falsy values, including `0`, `""` and `NaN`. */
 export function compact<T>(items: readonly (T | null | undefined | false)[]): T[] {
   return items.filter(isTruthy)
 }
 
-/** A value {@link sortBy} can compare. */
 export type SortValue = number | string | Date
 
-/** A sort key with its own direction, for {@link sortBy}. */
+/** Override the default direction for one {@link sortBy} key. */
 export interface SortKey<T> {
-  /** Maps an item to the value to sort by. */
   key: (item: T) => SortValue
-  /** The direction for this key. Defaults to the `order` option. */
+  /** Defaults to the overall sort order. */
   order?: "asc" | "desc"
 }
 
-/** Options for {@link sortBy}. */
 export interface SortByOptions {
   /** The direction for keys without their own `order`. Defaults to "asc". */
   order?: "asc" | "desc"
   /**
-   * How strings are compared. "locale" (default) uses `localeCompare`, for text shown to people.
-   * "binary" compares UTF-16 code units like a bare `.sort()`, for tokens and stable cache keys.
+   * Use `"locale"` (default) for display text or `"binary"` for stable keys.
+   * Binary comparison uses UTF-16 code units.
    */
   compare?: "locale" | "binary"
 }
 
-/**
- * Compares two sort values in ascending order, using `localeCompare` for strings in "locale" mode.
- */
 function compareValues(a: SortValue, b: SortValue, compare: SortByOptions["compare"]) {
   if (compare === "locale" && typeof a === "string" && typeof b === "string") {
     return a.localeCompare(b)
@@ -208,14 +155,8 @@ function compareValues(a: SortValue, b: SortValue, compare: SortByOptions["compa
 }
 
 /**
- * Returns a new array sorted by one or more keys. Each key is a function or a
- * `{ key, order }` object, and later keys break ties left by earlier ones.
- * Numbers and dates compare naturally; strings follow the `compare` option.
- * The sort is stable and does not mutate the input.
- * @param items - The array to sort.
- * @param keys - A key or an array of keys, applied in turn.
- * @param options - The default direction and the string comparison.
- * @returns A new sorted array.
+ * Sorts a copy by each key in turn. Ties preserve input order.
+ * Strings use `localeCompare` by default. Numbers and dates sort by value.
  * @example
  * sortBy(posts, post => post.publishedAt, { order: "desc" })
  * sortBy(users, [{ key: user => user.score, order: "desc" }, user => user.name])
@@ -232,7 +173,7 @@ export function sortBy<T>(
       : { key: sortKey.key, direction: (sortKey.order ?? order) === "asc" ? 1 : -1 },
   )
 
-  // Compute every key once per item, not once per comparison.
+  // Cache keys so each selector runs once per item.
   const entries = items.map(item => ({ item, values: sortKeys.map(({ key }) => key(item)) }))
 
   entries.sort((a, b) => {
@@ -247,21 +188,12 @@ export function sortBy<T>(
   return entries.map(({ item }) => item)
 }
 
-/**
- * Sums an array of numbers.
- * @param items - The numbers to sum.
- * @returns The total.
- */
+/** Returns 0 for an empty array. */
 export function sum(items: readonly number[]): number {
   return items.reduce((total, item) => total + item, 0)
 }
 
-/**
- * Sums an array by the number returned from `key`.
- * @param items - The array to sum.
- * @param key - Maps an item to the number to add.
- * @returns The total.
- */
+/** Adds the selected values, starting at 0. */
 export function sumBy<T>(items: readonly T[], key: (item: T) => number): number {
   return items.reduce((total, item) => total + key(item), 0)
 }
