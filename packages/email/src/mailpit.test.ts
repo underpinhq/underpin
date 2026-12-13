@@ -53,7 +53,7 @@ describe("createMailpitTransport", () => {
   })
 
   it("splits every address into Mailpit's fields and moves tags into a header", async () => {
-    // Long enough to split into several encoded words, which Mailpit gets decoded.
+    // The name must span multiple encoded words to test decoding.
     const name = "Zażółć gęślą jaźń, Zażółć gęślą jaźń"
 
     const email = formatMessage({

@@ -270,7 +270,7 @@ describe("createReactMailer", () => {
     })
 
     it("rejects an address without an email before calling the transport", async () => {
-      // A sender built from a missing environment variable, which the types cannot catch.
+      // Simulate a missing environment variable.
       const mailer = createTestMailer({
         from: { email: undefined as unknown as string, name: "Reports" },
       })

@@ -20,7 +20,6 @@ export type MailerFailedResult = Exclude<EmailSendResult, { status: "accepted" }
 
 export type MailerAcceptedResult = Extract<MailerSendResult, { status: "accepted" }>
 
-// `console` fits, and so does any logger that takes the message first and a record of details.
 export interface MailerLogger {
   info(message: string, details: Record<string, unknown>): void
   warn(message: string, details: Record<string, unknown>): void
@@ -39,7 +38,7 @@ interface Mailer {
   trySend(message: MailerMessage): Promise<MailerSendResult>
 }
 
-// Recipients and bodies never reach the error, so it is safe to log.
+// Built-in transports omit recipients and bodies from errors.
 export class EmailSendError extends Error {
   override readonly name = "EmailSendError"
   readonly status: MailerFailedResult["status"]
@@ -91,7 +90,7 @@ export function createMailer({
     const result = await transport.send(email)
 
     if (result.status !== "accepted") {
-      // Recipients and bodies stay out of the log. These fields carry no personal data.
+      // Keep recipient and body data out of failure logs.
       const { code, httpStatusCode, providerCode, rejectReason, messageId } = result.error
       logger.warn("Email send failed", {
         status: result.status,
@@ -113,8 +112,7 @@ export function createMailer({
   return { send, trySend }
 }
 
-// Codes worth retrying: a throttled send, a send whose acceptance SES never confirmed, and a
-// configuration failure (missing credentials or region) that a fix and a redeploy resolve.
+// Retry configuration failures so a fix can unblock queued mail.
 const RETRYABLE_CODES = new Set<EmailErrorDetails["code"]>([
   "throttled",
   "send-unconfirmed",
@@ -123,12 +121,10 @@ const RETRYABLE_CODES = new Set<EmailErrorDetails["code"]>([
   "region-unavailable",
 ])
 
-// Account states that block every send until someone resolves them in AWS. The same email can
-// then go out, so a queue should keep it.
+// Keep queued mail until the AWS account can send again.
 const RETRYABLE_PROVIDER_CODES = new Set(["SendingPausedException", "AccountSuspendedException"])
 
-// An ambiguous result is retryable, but SES may already have accepted it, so a retry can
-// deliver a duplicate. Every other refusal fails again on retry.
+// Retrying an ambiguous send can deliver a duplicate.
 export function isRetryable(resultOrError: MailerSendResult | EmailSendError): boolean {
   const result = resultOrError instanceof EmailSendError ? resultOrError.result : resultOrError
 
@@ -141,19 +137,16 @@ export function isRetryable(resultOrError: MailerSendResult | EmailSendError): b
   return RETRYABLE_CODES.has(code) || RETRYABLE_PROVIDER_CODES.has(providerCode ?? "")
 }
 
-// A dry run counts as sent, so flows that require the email, such as sign-in links, work locally.
+// Dry runs count as sent so sign-in flows work locally.
 export function isSent(result: MailerSendResult): result is MailerSentResult {
   return result.status === "accepted" || result.status === "skipped"
 }
 
-// Unlike `isSent`, a dry run does not count, and neither does an email the transport took but
-// will never send, such as one Chute skips for an unsubscribed recipient. Use it where the email
-// must really go out, such as a job that reports how many people it notified.
+// Use for send counts. Excludes dry runs and messages the transport accepted but skipped.
 export function isAccepted(result: MailerSendResult): result is MailerAcceptedResult {
   return result.status === "accepted" && !result.skipReason
 }
 
-// Returns a sent result and throws an `EmailSendError` for any other.
 export function getSentResult(result: MailerSendResult): MailerSentResult {
   if (!isSent(result)) {
     throw new EmailSendError(result)

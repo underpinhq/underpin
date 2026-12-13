@@ -5,7 +5,6 @@ import {
   type PrismaEmailDeliveryRow,
 } from "~/prisma"
 
-// The error Prisma throws for a unique constraint violation, matched by its `code`.
 class PrismaClientKnownRequestError extends Error {
   readonly code: string
 
@@ -15,8 +14,6 @@ class PrismaClientKnownRequestError extends Error {
   }
 }
 
-// An in-memory `db.emailDelivery`: a unique index on `dedupeKey`, `@default` values, and
-// `updateMany` and `deleteMany` that match every field in `where`, as Postgres would.
 function createFakeDelegate() {
   const rows: PrismaEmailDeliveryRow[] = []
   let nextId = 1

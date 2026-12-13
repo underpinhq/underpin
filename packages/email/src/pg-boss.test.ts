@@ -47,7 +47,6 @@ const refused: MailerSendResult = {
   error: { code: "ses-rejected", message: "Amazon SES refused the email.", httpStatusCode: 400 },
 }
 
-// Keeps delivery rows in memory and applies each update only on a matching version.
 function createMemoryStore(): EmailDeliveryStore {
   const rows = new Map<string, EmailDeliveryRecord>()
   let nextId = 1
@@ -123,7 +122,6 @@ describe("createEmailQueue", () => {
     )
   }
 
-  // A pg-boss stand-in that records the queue calls and keeps the worker's handler.
   function createBoss(existing: object | null = null) {
     const calls: [string, object?][] = []
     let handler: ((jobs: object[]) => Promise<void>) | undefined
@@ -181,7 +179,7 @@ describe("createEmailQueue", () => {
 
     it("creates the queue and starts a worker of one job per batch that sends each job", async () => {
       const { boss, calls, run } = createBoss()
-      // A queue setting that names a retry option never overrides it.
+      // Bypass the types to check that queue settings cannot override retries.
       const settings = { heartbeatSeconds: 30, retryLimit: 1 } as never
       const queue = createTestQueue({ queue: settings })
 
@@ -525,7 +523,6 @@ describe("createEmailQueueClient", () => {
     })
 
     it("takes a pg-boss instance as the sender", () => {
-      // Type-checks only when `PgBoss` fits `EmailQueueSender`.
       function toSender(boss: PgBoss): EmailQueueSender {
         return boss
       }
@@ -550,7 +547,7 @@ describe("createEmailQueueClient", () => {
     })
 
     it("raises the delay so the shortest window exceeds a longer staleAfterMs", () => {
-      // Three retries span at least 7 delays. 30 minutes need a delay above 257 seconds.
+      // Three retries span at least 1 + 2 + 4 delays, so the base delay must exceed 1800 / 7.
       const client = createEmailQueueClient({
         templates: [Reminder],
         retry: { staleAfterMs: 30 * 60 * 1000, retryLimit: 3 },
