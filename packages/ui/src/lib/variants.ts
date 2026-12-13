@@ -1,9 +1,7 @@
-import type { CnFunction } from "cn"
-import { createCn } from "cn/config"
-import { createTV } from "tailwind-variants/config"
+import { cnMerge, createTV, type CnOptions } from "tailwind-variants/config"
 
 /*
- * Both merge engines need the theme's text sizes and shadows, including the old names.
+ * Both helpers need the theme's text sizes and shadows, including the old names.
  * Otherwise they treat them as colours and keep a shadow beside `shadow-none`.
  */
 export const MERGE_CONFIG = {
@@ -27,6 +25,12 @@ export const MERGE_CONFIG = {
   },
 }
 
-export const cn: CnFunction = createCn(MERGE_CONFIG)
-export const variants = createTV({ twMergeConfig: MERGE_CONFIG })
+const config = { twMergeConfig: MERGE_CONFIG }
+
+export function cn(...inputs: CnOptions) {
+  // Pass the list intact so cnMerge skips a lone zero instead of adding the class "0".
+  return cnMerge(inputs)(config)
+}
+
+export const variants = /* @__PURE__ */ createTV(config)
 export type { VariantProps } from "tailwind-variants"

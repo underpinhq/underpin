@@ -1,7 +1,43 @@
 import { describe, expect, test } from "bun:test"
+import { join } from "node:path"
 import { cn, variants } from "./variants"
 
+describe("browser bundles", () => {
+  for (const [name, expected] of Object.entries({
+    "cn, variants": ["tailwind-variants"],
+    MERGE_CONFIG: [],
+  })) {
+    test(`bundling { ${name} } includes only the required merge packages`, async () => {
+      const entry = join(import.meta.dir, "consumer.ts")
+      const { metafile } = await Bun.build({
+        entrypoints: [entry],
+        files: { [entry]: `export { ${name} } from "./variants"` },
+        target: "browser",
+        metafile: true,
+      })
+      if (!metafile) throw new Error("Missing browser bundle metadata")
+
+      const inputs = Object.values(metafile.outputs).flatMap(output =>
+        Object.entries(output.inputs),
+      )
+      const packages = ["cn", "tailwind-variants"].filter(dependency =>
+        inputs.some(
+          ([path, { bytesInOutput }]) =>
+            bytesInOutput > 0 && path.includes(`node_modules/${dependency}/`),
+        ),
+      )
+      expect(packages).toEqual(expected)
+    })
+  }
+})
+
 describe("cn", () => {
+  test("ignores a zero count and merges conditional classes", () => {
+    expect(cn(0)).toBe("")
+    expect(cn(0n)).toBe("")
+    expect(cn("p-2", [false, null, { "p-4": true, hidden: false }])).toBe("p-4")
+  })
+
   test("keeps a theme text size beside a text colour", () => {
     for (const size of ["text-2xs", "text-control", "text-copy", "text-figure"]) {
       expect(cn(size, "text-ink-muted")).toBe(`${size} text-ink-muted`)
@@ -27,6 +63,33 @@ describe("variants", () => {
     const field = variants({ base: "text-control text-ink" })
     expect(field({ className: "text-copy" })).toBe("text-ink text-copy")
   })
+
+  test("accepts a custom text size for a single recipe", () => {
+    const title = variants(
+      { base: "text-title" },
+      { twMergeConfig: { extend: { theme: { text: ["title"] } } } },
+    )
+    expect(title({ className: "text-ink" })).toBe("text-title text-ink")
+  })
+
+  test("honours explicit merge options", () => {
+    const label = { base: "text-copy" }
+    const props = { className: "text-control" }
+    expect(variants(label, { twMerge: true })(props)).toBe("text-control")
+    expect(variants(label, { twMerge: false })(props)).toBe("text-copy text-control")
+    expect(variants(label, { twMerge: classes => classes.toUpperCase() })(props)).toBe(
+      "TEXT-COPY TEXT-CONTROL",
+    )
+  })
+})
+
+test("both helpers change the font family and weight independently", () => {
+  const base = "font-display font-medium"
+  const label = variants({ base })
+  expect(cn(base, "font-[Inter]")).toBe("font-medium font-[Inter]")
+  expect(label({ className: "font-[Inter]" })).toBe("font-medium font-[Inter]")
+  expect(cn(base, "font-[700]")).toBe("font-display font-[700]")
+  expect(label({ className: "font-[700]" })).toBe("font-display font-[700]")
 })
 
 test("both merge helpers replace shadows, including the old names, and keep the colour", () => {
@@ -37,6 +100,11 @@ test("both merge helpers replace shadows, including the old names, and keep the 
     "shadow-overlay",
     "shadow-well",
     "shadow-drawer",
+    "shadow-control",
+    "shadow-card-hover",
+    "shadow-tooltip",
+    "shadow-popup",
+    "shadow-modal",
   ]) {
     expect(cn(shadow, "shadow-none")).toBe("shadow-none")
     expect(variants({ base: shadow })({ className: "shadow-none" })).toBe("shadow-none")
