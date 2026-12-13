@@ -20,6 +20,47 @@ describe("Callout", () => {
     await view.unmount()
   })
 
+  test("a message uses the same paragraph as explicit children", async () => {
+    const { Callout, CalloutText } = await import("./callout")
+
+    const view = await render(<Callout message="Saved." live="polite" />)
+    const paragraph = document.querySelector('[role="status"] > p')
+    expect(paragraph?.textContent).toBe("Saved.")
+    const messageClasses = paragraph?.className
+
+    await view.rerender(
+      <Callout live="polite">
+        <CalloutText>Saved.</CalloutText>
+      </Callout>,
+    )
+    const explicit = document.querySelector('[role="status"] > p')
+    expect(explicit?.textContent).toBe("Saved.")
+    expect(explicit?.className).toBe(messageClasses)
+
+    await view.unmount()
+  })
+
+  test("rich children replace the message without an extra paragraph", async () => {
+    const { Callout, CalloutText } = await import("./callout")
+
+    const view = await render(
+      <Callout message="Saved." live="assertive">
+        <CalloutText>
+          Couldn’t save <strong>Acme</strong>.
+        </CalloutText>
+        <button type="button">Retry</button>
+      </Callout>,
+    )
+
+    const alert = document.querySelector('[role="alert"]')
+    expect(alert?.textContent).not.toContain("Saved.")
+    expect(alert?.querySelectorAll("p")).toHaveLength(1)
+    expect(alert?.querySelector(":scope > p > strong")?.textContent).toBe("Acme")
+    expect(alert?.querySelector(":scope > button")?.textContent).toBe("Retry")
+
+    await view.unmount()
+  })
+
   test("a live callout takes the role that announces it", async () => {
     const { Callout, CalloutText } = await import("./callout")
 

@@ -1,8 +1,8 @@
+import { useState } from "react"
 import { expect, fn, screen, waitFor } from "storybook/test"
 import { SITES } from "../../.storybook/fixtures"
 import { expectOpen, enterText } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
-import type { CommandMenuOptionGroup } from "../lib/command-menu"
 import { PlusIcon, SettingsIcon } from "../lib/icons"
 import { Avatar } from "./avatar"
 import { Badge } from "./badge"
@@ -18,6 +18,8 @@ import {
   CommandMenuInput,
   CommandMenuItem,
   CommandMenuList,
+  type CommandMenuOption,
+  type CommandMenuOptionGroup,
   CommandMenuShortcut,
 } from "./command-menu"
 
@@ -89,7 +91,35 @@ const meta = preview.meta({
   },
 })
 
+/** Pass `groups` to `CommandMenu` for built-in filtering. Give each option an `href` or `onSelect`. */
 export const Default = meta.story({
+  parameters: {
+    docs: {
+      source: {
+        code: `import { useState } from "react"
+import { CommandMenu } from "@underpin/ui/command-menu"
+
+export function SiteCommands({ addSite }: { addSite: () => void }) {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <CommandMenu
+      open={open}
+      onOpenChange={setOpen}
+      groups={[
+        { id: "navigate", label: "Navigate", items: [
+          { id: "sites", label: "Go to sites", href: "#sites" },
+        ] },
+        { id: "actions", label: "Actions", items: [
+          { id: "new-site", label: "Add a site", onSelect: addSite },
+        ] },
+      ]}
+    />
+  )
+}`,
+      },
+    },
+  },
   play: async () => {
     await expectOpen("dialog", "Search or jump to…")
   },
@@ -146,4 +176,63 @@ export const ErrorState = meta.story({
 /** Below `sm`, the menu opens as a bottom sheet. */
 export const Phone = meta.story({
   globals: { viewport: { value: "mobile1", isRotated: false } },
+})
+
+/** Use `CommandMenuDialog` to filter by domain and render each site with its plan. */
+export const AdvancedComposition = meta.story({
+  args: { groups: RESULTS },
+  render: function Render({ open, onOpenChange, groups, onQueryChange }) {
+    const [query, setQuery] = useState("")
+    const domain = query.trim().toLowerCase()
+    const matches = groups.flatMap(group => {
+      const items = group.items.filter(item => item.detail?.includes(domain))
+      return items.length ? [{ ...group, items }] : []
+    })
+
+    return (
+      <CommandMenuDialog
+        open={open}
+        onOpenChange={onOpenChange}
+        label="Search by domain"
+        items={matches}
+        query={query}
+        onQueryChange={next => {
+          setQuery(next)
+          onQueryChange?.(next)
+        }}
+      >
+        <CommandMenuInput aria-label="Domain" placeholder="Search by domain" />
+        <CommandMenuList>
+          {(group: CommandMenuOptionGroup) => (
+            <CommandMenuGroup key={group.id} items={group.items}>
+              <CommandMenuGroupLabel>{group.label}</CommandMenuGroupLabel>
+              <CommandMenuCollection>
+                {(item: CommandMenuOption) => (
+                  <CommandMenuItem
+                    key={item.id}
+                    value={item}
+                    href={item.href}
+                    prefix={item.icon}
+                    suffix={item.hint}
+                    detail={item.label}
+                  >
+                    {item.detail}
+                  </CommandMenuItem>
+                )}
+              </CommandMenuCollection>
+            </CommandMenuGroup>
+          )}
+        </CommandMenuList>
+        <CommandMenuEmpty>No matching sites.</CommandMenuEmpty>
+        <CommandMenuFooter />
+      </CommandMenuDialog>
+    )
+  },
+  play: async ({ args, userEvent }) => {
+    await expectOpen("dialog", "Search by domain")
+    await enterText(userEvent, screen.getByRole("combobox", { name: "Domain" }), ".io")
+    await expect(args.onQueryChange).toHaveBeenLastCalledWith(".io")
+    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(1))
+    await expect(screen.getByRole("option", { name: /northwind\.io/ })).toHaveTextContent("Pro")
+  },
 })

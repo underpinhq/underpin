@@ -3,7 +3,6 @@ import { H5, H6, Heading } from "./heading"
 
 const meta = preview.meta({
   component: Heading,
-  subcomponents: { H5, H6 },
   args: { children: "Visitors this month" },
 })
 
@@ -16,8 +15,8 @@ export const Sizes = meta.story({
       <Heading {...args} size="h2" />
       <Heading {...args} size="h3" />
       <Heading {...args} size="h4" />
-      <H5 {...args} />
-      <H6 {...args} />
+      <Heading {...args} size="h5" />
+      <Heading {...args} size="h6" />
     </div>
   ),
 })
@@ -31,4 +30,15 @@ export const LongTitle = meta.story({
     className: "max-w-md",
     children: "Where this month’s visitors came from, and which pages they read",
   },
+})
+
+/** For new headings, use `Heading` with `size="h5"` or `size="h6"`. */
+export const DeprecatedAliases = meta.story({
+  render: args => (
+    <div className="flex flex-col gap-3">
+      <H5 {...args} />
+      <H6 {...args} />
+      <H5 {...args} as="h2" size="h4" />
+    </div>
+  ),
 })

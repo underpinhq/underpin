@@ -35,19 +35,16 @@ const meta = preview.meta({
   parameters: { layout: "padded" },
 })
 
-// The chart loads on demand, so wait for the plot to replace its skeleton.
-async function findPlot(canvasElement: HTMLElement) {
-  await waitFor(() => expect(canvasElement.querySelector("svg[role]")).not.toBeNull(), {
-    timeout: 5000,
-  })
-}
-
 export const Default = meta.story({
   play: async ({ canvasElement }) => {
-    await findPlot(canvasElement)
+    // The chart loads on demand, so wait for the plot to replace its skeleton.
+    await waitFor(() => expect(canvasElement.querySelector("svg[role]")).not.toBeNull(), {
+      timeout: 5000,
+    })
   },
 })
 
+/** See [ChartTooltipContent](?path=/docs/components-chart--docs) for the comparison markers and figures. */
 export const ComparedPeriod = meta.story({
   args: {
     data: DAILY_VISITORS,

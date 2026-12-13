@@ -1,7 +1,9 @@
 import { expect, fn } from "storybook/test"
+import { expectTooltip } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { MoreIcon, PlusIcon, SettingsIcon } from "../lib/icons"
 import { Button } from "./button"
+import { DisabledReason } from "./disabled-reason"
 
 const meta = preview.meta({
   component: Button,
@@ -80,6 +82,33 @@ export const Disabled = meta.story({
   args: { disabled: true },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: "Save changes" })).toBeDisabled()
+  },
+})
+
+/** Keep the hint on the button. `DisabledReason` adds the reason on focus, hover or tap. */
+export const WithDisabledReason = meta.story({
+  args: { disabled: true, "aria-describedby": "save-hint" },
+  render: args => (
+    <div className="flex flex-col items-start gap-2">
+      <p id="save-hint" className="text-copy text-ink-muted">
+        Changes apply right away.
+      </p>
+      <DisabledReason reason={args.disabled ? "No changes to save." : undefined}>
+        <Button {...args} />
+      </DisabledReason>
+    </div>
+  ),
+  play: async ({ args, canvas, userEvent }) => {
+    const button = canvas.getByRole("button", { name: "Save changes" })
+    await userEvent.tab()
+    await expect(button).toHaveFocus()
+    await expect(button).toHaveAttribute("aria-disabled", "true")
+    await expect(button).toHaveAccessibleDescription(
+      "Changes apply right away. No changes to save.",
+    )
+    await expectTooltip("No changes to save.")
+    await userEvent.keyboard("{Enter}")
+    await expect(args.onClick).not.toHaveBeenCalled()
   },
 })
 
