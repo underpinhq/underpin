@@ -92,7 +92,7 @@ export function PlanPicker({ onBlur }: { onBlur: () => void }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor="plan">Plan</Label>
+      <Label id="plan-label" htmlFor="plan">Plan</Label>
       <Select items={plans} value={plan} onValueChange={setPlan}>
         <SelectTrigger id="plan" onBlur={onBlur}>
           <SelectValue />
@@ -114,7 +114,9 @@ export function PlanPicker({ onBlur }: { onBlur: () => void }) {
 
     return (
       <div className="flex flex-col gap-2">
-        <Label htmlFor="plan">Plan</Label>
+        <Label id="plan-label" htmlFor="plan">
+          Plan
+        </Label>
         <Select
           {...args}
           value={plan}
@@ -135,6 +137,7 @@ export function PlanPicker({ onBlur }: { onBlur: () => void }) {
     const trigger = canvas.getByRole("combobox", { name: "Plan" })
     await userEvent.click(trigger)
     await expectList()
+    await expect(screen.getByRole("listbox")).toHaveAccessibleName("Plan")
     await userEvent.click(screen.getByRole("option", { name: "Free" }))
     await expect(args.onValueChange).toHaveBeenCalledWith("free", expect.anything())
     await expect(trigger).toHaveTextContent("Free")
