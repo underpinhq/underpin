@@ -12,9 +12,11 @@ Peers: `react` and `react-dom` 19 or newer, `@base-ui/react` 1, `tailwindcss` 4 
 
 ## Forms
 
-`@underpin/ui/form` and `@underpin/ui/auth-form` use the optional peer `@tanstack/react-form` 1. Existing forms can keep their own registration. `@underpin/ui/auth-card` works without TanStack Form.
+`@underpin/ui/form` and `@underpin/ui/auth-form` use the optional peer `@tanstack/react-form`. Existing forms can keep their own registration. `@underpin/ui/auth-card` works without TanStack Form.
 
-With `@tanstack/react-form` 1.17.0 or newer, import `useAppForm`, `withFieldGroup` and `withForm` from `@underpin/ui/app-form`. Pass the result of `useAppForm` to `Form` or `AuthForm`. The hook runs `validators.onDynamic` on submit and then on every change. Override `validationLogic` to change the timing.
+`SaveChangesButton` requires `@tanstack/react-form` 1.10.0 or newer. It reads `state.isDefaultValue` to stay disabled while the form matches its defaults.
+
+`@underpin/ui/app-form` requires `@tanstack/react-form` 1.17.0 or newer. It exports `useAppForm`, `withFieldGroup` and `withForm`. Pass the result of `useAppForm` to `Form` or `AuthForm`. The hook runs `validators.onDynamic` on submit and then on every change. Override `validationLogic` to change the timing.
 
 ## Styles
 
