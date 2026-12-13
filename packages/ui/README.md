@@ -8,7 +8,13 @@ React components built on [Base UI](https://base-ui.com) and styled with Tailwin
 npm install @underpin/ui @base-ui/react tailwindcss tailwindcss-animate
 ```
 
-Peers: `react` and `react-dom` 19 or newer, `@base-ui/react` 1, `tailwindcss` 4 and `tailwindcss-animate` 1. `@tanstack/react-form` 1 is optional and only `@underpin/ui/form` needs it. `@dnd-kit/core` 6, `@dnd-kit/sortable` 10 and `@dnd-kit/utilities` 3 are optional and only `@underpin/ui/sortable` needs them.
+Peers: `react` and `react-dom` 19 or newer, `@base-ui/react` 1, `tailwindcss` 4 and `tailwindcss-animate` 1. `@dnd-kit/core` 6, `@dnd-kit/sortable` 10 and `@dnd-kit/utilities` 3 are optional and only `@underpin/ui/sortable` needs them.
+
+## Forms
+
+`@underpin/ui/form` and `@underpin/ui/auth-form` use the optional peer `@tanstack/react-form` 1. Existing forms can keep their own registration. `@underpin/ui/auth-card` works without TanStack Form.
+
+With `@tanstack/react-form` 1.17.0 or newer, import `useAppForm`, `withFieldGroup` and `withForm` from `@underpin/ui/app-form`. Pass the result of `useAppForm` to `Form` or `AuthForm`. The hook runs `validators.onDynamic` on submit and then on every change. Override `validationLogic` to change the timing.
 
 ## Styles
 

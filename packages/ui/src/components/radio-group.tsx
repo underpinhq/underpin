@@ -5,7 +5,7 @@ import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group"
 import { useRender } from "@base-ui/react/use-render"
 import { type ReactNode, useId } from "react"
 import { formatIdList } from "../lib/aria"
-import { descriptionClasses } from "../lib/classes"
+import { ChoiceLabel } from "../lib/choice-label"
 import { interactiveVariants } from "../lib/interactive"
 import { mergeClassName } from "../lib/merge-class-name"
 import { cn } from "../lib/variants"
@@ -91,17 +91,12 @@ function RadioCard({
         >
           {radio}
 
-          <span className="flex min-w-0 flex-col gap-0.5">
+          <ChoiceLabel descriptionId={descriptionId} description={description}>
             <span className="flex items-center gap-2 font-medium text-sm">
               <span id={id}>{label}</span>
               {badge}
             </span>
-            {description && (
-              <span id={descriptionId} className={descriptionClasses}>
-                {description}
-              </span>
-            )}
-          </span>
+          </ChoiceLabel>
 
           {reason.reasonText}
         </label>
