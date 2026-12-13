@@ -28,8 +28,6 @@ const refused: MailerSendResult = {
   error: { code: "ses-rejected", message: "Amazon SES refused the email.", httpStatusCode: 400 },
 }
 
-// Keeps rows in memory and applies each update only on a matching version, like the
-// conditional `updateMany` in the README's Prisma store.
 function createMemoryStore() {
   const rows = new Map<string, EmailDeliveryRecord>()
   let nextId = 1

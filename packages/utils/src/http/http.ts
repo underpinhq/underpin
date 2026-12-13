@@ -1,7 +1,3 @@
-/**
- * Utility functions for URLs, hostnames and IP addresses.
- */
-
 import { compact } from "../array/array.js"
 import {
   HTTP_PROTOCOL,
@@ -11,14 +7,9 @@ import {
   trimSlashes,
 } from "../internal/url.js"
 
-/** An http(s) protocol in any letter case, or the "//" of a protocol-relative URL. */
 const ABSOLUTE_URL = /^(https?:)?\/\//i
 
-/**
- * Checks if a URL is a valid http(s) URL using the URL constructor.
- * @param url - The URL to validate.
- * @returns True if the URL is valid.
- */
+/** Accepts only absolute HTTP and HTTPS URLs. */
 export function isValidUrl(url?: string): boolean {
   if (!url || typeof url !== "string") return false
 
@@ -31,10 +22,8 @@ export function isValidUrl(url?: string): boolean {
 }
 
 /**
- * Adds a protocol to a URL string that has none, including a protocol-relative "//host" URL.
- * @param url - The URL string without protocol.
- * @param secure - Whether to use https. Defaults to true, or false for localhost URLs.
- * @returns The URL with a protocol.
+ * Adds HTTPS by default or HTTP for localhost. Accepts `//host` and leaves
+ * existing HTTP and HTTPS schemes unchanged. Set `secure` to override the default.
  */
 export function addProtocol(url?: string, secure?: boolean): string {
   if (!url) return ""
@@ -45,20 +34,12 @@ export function addProtocol(url?: string, secure?: boolean): string {
   return url.startsWith("//") ? `${protocol}:${url}` : `${protocol}://${url}`
 }
 
-/**
- * Removes the http(s) protocol, in any letter case, or the "//" of a protocol-relative URL.
- * @param url - The URL string with protocol.
- * @returns The URL without protocol.
- */
+/** Strips `http://`, `https://` or a leading `//`, ignoring case. */
 export function removeProtocol(url?: string): string {
   return url?.replace(ABSOLUTE_URL, "") ?? ""
 }
 
-/**
- * Extracts the domain name from a URL.
- * @param url - The URL string.
- * @returns The domain name without www prefix, or the input if it is not a valid URL.
- */
+/** Returns the hostname without `www.`, or the input if {@link isValidUrl} rejects it. */
 export function getDomain(url: string): string {
   if (!isValidUrl(url)) return url
 
@@ -66,24 +47,13 @@ export function getDomain(url: string): string {
   return hostname.startsWith("www.") ? hostname.slice(4) : hostname
 }
 
-/**
- * Checks if a URL is absolute, meaning it starts with an http(s) protocol (in any letter case)
- * or is protocol-relative ("//host/path"), as opposed to a path such as "/about".
- * It does not compare hosts: a full URL to your own site counts as external too.
- * @param url - The URL to check.
- * @returns True if the URL starts with a protocol or "//".
- */
+/** Treats HTTP, HTTPS and `//host` links as external, even on the current host. */
 export function isExternalUrl(url?: string): boolean {
   if (!url) return false
   return ABSOLUTE_URL.test(url)
 }
 
-/**
- * Joins URL path segments with single slashes.
- * @param base - The base URL. Trailing slashes are removed.
- * @param paths - The path segments to join. Leading and trailing slashes are removed.
- * @returns The combined URL.
- */
+/** Trims trailing slashes from the base and joins nonempty segments with one slash. */
 export function joinUrlPaths(base: string, ...paths: string[]): string {
   if (!base) return ""
 
@@ -99,12 +69,7 @@ export function joinUrlPaths(base: string, ...paths: string[]): string {
   return result
 }
 
-/**
- * Adds or updates query parameters in a URL.
- * @param url - The base URL.
- * @param params - The parameters to add or update.
- * @returns The URL with updated parameters, or the input if it cannot be parsed.
- */
+/** Adds or replaces query parameters. Returns the input if parsing fails. */
 export function setQueryParams(
   url: string,
   params: Record<string, string | number | boolean>,
@@ -116,8 +81,7 @@ export function setQueryParams(
       parsedUrl.searchParams.set(key, String(value))
     }
 
-    // Drop the root slash before the query, so "example.com/?page=2" becomes "example.com?page=2".
-    // A slash at the end of a longer path is part of the path and stays.
+    // URL can add a root slash before the query. A slash on a longer path belongs to the path.
     const result = parsedUrl.toString()
     return parsedUrl.pathname === "/"
       ? result.replace(`${parsedUrl.origin}/?`, `${parsedUrl.origin}?`)
@@ -127,11 +91,7 @@ export function setQueryParams(
   }
 }
 
-/**
- * Removes query parameters from a URL.
- * @param url - The URL string.
- * @returns The URL without query parameters.
- */
+/** Preserves the fragment on absolute URLs. If parsing fails, drops everything from `?` on. */
 export function removeQueryParams(url?: string): string {
   if (!url) return ""
 
@@ -145,7 +105,6 @@ export function removeQueryParams(url?: string): string {
   }
 }
 
-/** Click ids that ad platforms and email tools add to a link. Every `utm_*` param counts too. */
 const TRACKING_PARAMS: ReadonlySet<string> = new Set([
   "fbclid",
   "gclid",
@@ -164,7 +123,6 @@ const TRACKING_PARAMS: ReadonlySet<string> = new Set([
   "_hsmi",
 ])
 
-/** Decodes a query key, or returns it as written when its percent-encoding is malformed. */
 function decodeQueryKey(key: string) {
   try {
     return decodeURIComponent(key)
@@ -173,7 +131,6 @@ function decodeQueryKey(key: string) {
   }
 }
 
-/** Checks if a raw `key=value` query pair is a tracking param, matching its decoded key. */
 function isTrackingParam(pair: string) {
   const [key = ""] = pair.split("=", 1)
   const name = decodeQueryKey(key).toLowerCase()
@@ -181,12 +138,8 @@ function isTrackingParam(pair: string) {
 }
 
 /**
- * Formats a URL for display: drops the protocol, a leading "www.", tracking query params (`utm_*`
- * and ad click ids such as `fbclid` or `gclid`) and a trailing slash. Other query params and the
- * hash stay as written. Works on the string, so input that is not a full URL, such as
- * "example.com/a", is cleaned the same way and never throws.
- * @param url - The URL to format.
- * @returns The URL as a reader would type it.
+ * Strips the protocol, leading `www.`, trailing slash, `utm_*` and common click IDs.
+ * Keeps other parameters and the fragment as written. Also accepts bare domains.
  * @example
  * formatDisplayUrl("https://www.example.com/ai/?utm_source=x&ref=y") // "example.com/ai?ref=y"
  */
@@ -208,11 +161,8 @@ export function formatDisplayUrl(url?: string): string {
 }
 
 /**
- * Checks if a string is a valid image source: a relative path (e.g.
- * "/images/photo.png") or an absolute URL using a safe image protocol
- * (http, https, or data). Other protocols such as `javascript:` are rejected.
- * @param src - The image source string to validate.
- * @returns True if the source is a valid relative path or safe absolute URL.
+ * Accepts paths starting with a slash and a word character, such as `/images/photo.png`.
+ * Allows only `http:`, `https:` and `data:` URLs. Rejects `javascript:`.
  */
 export function isValidImageSrc(src?: string | null): src is string {
   if (!src) return false
@@ -226,44 +176,24 @@ export function isValidImageSrc(src?: string | null): src is string {
   }
 }
 
-// Dot-separated labels ending in a top-level domain of letters, or its punycode form (`xn--p1ai`):
-// a hostname, not a brand name.
 const HOSTNAME = /^(?!-)[a-z0-9-]+(\.[a-z0-9-]+)*\.(?:[a-z]{2,}|xn--[a-z0-9-]+)$/i
 
-/**
- * Checks if a string is a bare hostname, such as "example.com", rather than a name like "Reddit".
- * @param value - The string to check.
- * @returns True if the string is a hostname with a top-level domain.
- */
+/** Matches bare hostnames such as `example.com`, including punycode top-level domains. */
 export function isHostname(value: string): boolean {
   return HOSTNAME.test(value)
 }
 
-/**
- * Normalizes a hostname as typed or sent: trimmed, lowercased, without the root's trailing dot.
- * @param hostname - The hostname to normalize.
- * @returns The normalized hostname.
- */
+/** Trims whitespace, lowercases the hostname and removes the trailing root dot. */
 export function normalizeHostname(hostname: string): string {
   return hostname.trim().toLowerCase().replace(/\.$/, "")
 }
 
-/**
- * Removes a leading wildcard label: `*.example.com` covers what `example.com` does.
- * @param domain - The domain, with or without a wildcard.
- * @returns The domain without its wildcard label.
- */
+/** Removes a leading `*.` from a domain. */
 export function stripWildcard(domain: string): string {
   return domain.replace(/^\*\./, "")
 }
 
-/**
- * Checks if a hostname is a domain or one of its subdomains.
- * `example.com` and `*.example.com` both cover `example.com` and `app.example.com`.
- * @param hostname - The hostname to check.
- * @param domain - The domain, with or without a wildcard.
- * @returns True if the hostname is the domain or sits under it.
- */
+/** Both `example.com` and `*.example.com` match the domain itself and its subdomains. */
 export function isWithinDomain(hostname: string, domain: string): boolean {
   const host = normalizeHostname(hostname)
   const base = normalizeHostname(stripWildcard(domain))
@@ -274,10 +204,7 @@ export function isWithinDomain(hostname: string, domain: string): boolean {
 }
 
 /**
- * Lists a hostname and each domain above it, most specific first, without the bare top-level
- * domain.
- * @param hostname - The hostname, already normalized.
- * @returns The hostname and its parent domains.
+ * Pass a normalized hostname. The list starts with that host and omits the top-level domain.
  * @example
  * getParentDomains("m.facebook.com") // ["m.facebook.com", "facebook.com"]
  */
@@ -286,20 +213,16 @@ export function getParentDomains(hostname: string): string[] {
   return labels.slice(0, -1).map((_, index) => labels.slice(index).join("."))
 }
 
-/** The hostnames a site counts as its own. */
 export interface SiteHostnames {
-  /** The site's domain. Its subdomains count too. */
+  /** Includes all subdomains. */
   domain: string
-  /** Counted besides the domain: an exact hostname, or `*.example.com` for it and its subdomains. */
+  /** Use normalized hostnames for exact matches or `*.example.com` to include subdomains. */
   extraHostnames?: string[]
 }
 
 /**
- * Checks if a hostname belongs to a site: its domain or a subdomain, or one of its extra hostnames.
- * An extra hostname is matched exactly unless it starts with `*.`.
- * @param hostname - The hostname to check.
- * @param site - The site's domain and extra hostnames.
- * @returns True if the site counts the hostname as its own.
+ * Matches the site's domain and subdomains. Extra hostnames match exactly unless
+ * they start with `*.`.
  * @example
  * isHostnameAllowed("app.example.com", { domain: "example.com" }) // true
  * isHostnameAllowed("shop.example.net", { domain: "example.com", extraHostnames: ["*.example.net"] }) // true
@@ -343,23 +266,16 @@ export const CLOUDFLARE_IP_RANGES: readonly string[] = [
   "2c0f:f248::/32",
 ]
 
-// Four decimal octets without leading zeros, so "010.0.0.1" is not read as octal or decimal.
+// Reject leading zeros to avoid ambiguous octal addresses.
 const IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/
 const IPV6_GROUP = /^[0-9a-f]{1,4}$/i
 
-/**
- * Parses a dotted IPv4 address into its 4 bytes.
- */
 function parseIpv4(value: string) {
   if (!IPV4.test(value)) return
 
   return value.split(".").map(Number)
 }
 
-/**
- * Parses an IPv6 address into its 16 bytes. Handles `::` compression and a trailing dotted
- * IPv4 part, as in `::ffff:192.0.2.1`. Zone IDs such as `%eth0` are rejected.
- */
 function parseIpv6(value: string) {
   let address = value
   const lastColon = address.lastIndexOf(":")
@@ -392,10 +308,7 @@ function parseIpv6(value: string) {
   return groups.flatMap(group => [group >> 8, group & 0xff])
 }
 
-/**
- * Parses an IPv4 or IPv6 address into 16 bytes. IPv4 becomes its IPv4-mapped IPv6 form
- * (`::ffff:a.b.c.d`), so both spellings of the same address compare equal.
- */
+/** Map IPv4 to `::ffff:a.b.c.d` so both spellings compare equal. */
 function parseIp(value: string) {
   const ipv4 = parseIpv4(value)
   if (ipv4) return [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff, ...ipv4]
@@ -403,22 +316,14 @@ function parseIp(value: string) {
   return parseIpv6(value)
 }
 
-/**
- * Checks if a string is a valid IPv4 or IPv6 address, such as "192.0.2.1" or "2001:db8::1".
- * IPv6 zone IDs (`fe80::1%eth0`) and IPv4 with leading zeros (`010.0.0.1`) are rejected.
- * @param value - The string to check.
- * @returns True if the string is an IP address.
- */
+/** Accepts IPv4 and IPv6. Rejects leading zeros in IPv4 and zone IDs such as `%eth0`. */
 export function isIp(value: string): boolean {
   return parseIp(value) !== undefined
 }
 
 /**
- * Checks if an IP address falls within a CIDR range, such as "192.0.2.0/24" or "2001:db8::/32".
- * An IPv4 address matches its IPv4-mapped IPv6 form (`::ffff:192.0.2.1`) and the other way round.
- * @param ip - The IP address to check.
- * @param cidr - The range, as an address and a prefix length.
- * @returns True if the address is in the range. False if either argument is malformed.
+ * Tests membership in a CIDR range such as `192.0.2.0/24` or `2001:db8::/32`.
+ * IPv4 and its mapped IPv6 form match either way. Malformed input returns false.
  */
 export function isIpInRange(ip: string, cidr: string): boolean {
   const [network = "", prefix = "", ...rest] = cidr.split("/")
@@ -428,7 +333,7 @@ export function isIpInRange(ip: string, cidr: string): boolean {
   const networkBytes = parseIp(network)
   if (!ipBytes || !networkBytes) return false
 
-  // An IPv4 network is parsed into its mapped form, so its prefix moves past the 96-bit "::ffff:" part.
+  // The mapped IPv4 prefix starts after the 96 bits of `::ffff:`.
   const bits = Number(prefix) + (IPV4.test(network) ? 96 : 0)
   if (bits > 128) return false
 
@@ -445,20 +350,12 @@ export function isIpInRange(ip: string, cidr: string): boolean {
   return ((ipBytes[fullBytes] ?? 0) & mask) === ((networkBytes[fullBytes] ?? 0) & mask)
 }
 
-/**
- * Checks if an IP address belongs to Cloudflare, using {@link CLOUDFLARE_IP_RANGES}.
- * @param ip - The IP address to check, IPv4, IPv6 or IPv4-mapped IPv6.
- * @returns True if the address is in a Cloudflare range.
- */
+/** Checks IPv4, IPv6 and mapped IPv4 addresses against {@link CLOUDFLARE_IP_RANGES}. */
 export function isCloudflareIp(ip: string): boolean {
   return CLOUDFLARE_IP_RANGES.some(range => isIpInRange(ip, range))
 }
 
-/**
- * Ranges that are not on the public internet: private, loopback, link-local, shared, reserved,
- * multicast and documentation ranges, plus the IPv6 forms that embed an IPv4 address.
- * IPv4 ranges also match their IPv4-mapped IPv6 form through {@link isIpInRange}.
- */
+/** IPv4 ranges also cover their IPv4-mapped IPv6 forms via {@link isIpInRange}. */
 const NON_PUBLIC_IP_RANGES: readonly string[] = [
   "0.0.0.0/8", // "This network"
   "10.0.0.0/8", // Private
@@ -489,12 +386,9 @@ const NON_PUBLIC_IP_RANGES: readonly string[] = [
 ]
 
 /**
- * Checks if an IP address is on the public internet. Use it as an SSRF guard: before fetching a
- * user-supplied URL, resolve its hostname and check every resolved address.
- * Fails closed: malformed input, zone IDs (`fe80::1%en0`) and short or octal IPv4 forms
- * (`127.1`, `0127.0.0.1`) return false.
- * @param ip - The IP address to check, IPv4, IPv6 or IPv4-mapped IPv6.
- * @returns True if the address is valid and outside every private, reserved or special range.
+ * Rejects private and special ranges, malformed addresses, IPv6 zone IDs and short
+ * or octal IPv4 forms. To guard against server-side request forgery, check every
+ * resolved address before a fetch and connect to a checked address.
  * @example
  * isPublicIp("93.184.216.34") // true
  * isPublicIp("::ffff:127.0.0.1") // false
@@ -505,10 +399,8 @@ export function isPublicIp(ip: string): boolean {
   return !NON_PUBLIC_IP_RANGES.some(range => isIpInRange(ip, range))
 }
 
-/** Which header, or the socket, a client IP came from. */
 export type ClientIpSource = "cf-connecting-ip" | "x-forwarded-for" | "x-real-ip" | "socket"
 
-/** A client IP and where it came from. */
 export interface ClientIp {
   ip: string
   source: ClientIpSource
@@ -517,38 +409,23 @@ export interface ClientIp {
 /** Reads one request header by its lowercase name. */
 export type HeaderReader = (name: string) => string | null | undefined
 
-/** Options for {@link getClientIp} and {@link resolveClientIp}. */
 export interface GetClientIpOptions {
-  /**
-   * Read `cf-connecting-ip` when the request came through Cloudflare. Set it when the site sits
-   * behind proxied Cloudflare records. Off by default.
-   */
+  /** Off by default. Trusts `cf-connecting-ip` only from Cloudflare because clients can forge it. */
   trust?: "cloudflare"
   /**
-   * The proxies between the visitor and this server, which each append the address they saw to
-   * `x-forwarded-for`. Only the entries they wrote are read, from the right:
-   * - A number: how many proxies sit in front. The client is that many entries from the right.
-   * - A list of addresses or CIDR ranges: every entry from the right inside one of them is a
-   *   proxy, and the first entry outside them is the client. The header is read only when
-   *   `socketAddress` is inside the ranges too.
-   *
-   * Passing this or `socketAddress`, even as `undefined`, turns on the strict rules: `x-real-ip`
-   * is never read, and without a trusted proxy the socket address is the client.
+   * Read `x-forwarded-for` from the right. A count selects that many hops back,
+   * or the first entry if the chain is shorter. With addresses or CIDR ranges,
+   * the socket must be trusted. Skip trusted hops and take the first untrusted
+   * address, falling back to the first entry if all are trusted.
    */
   trustedProxies?: number | readonly string[]
-  /**
-   * The address of the TCP peer. Pass the key even when the server could not read it: with an
-   * empty value, a range list trusts no header and the result is undefined.
-   */
+  /** Pass the TCP peer or `undefined` if unknown. A range list requires a trusted peer. */
   socketAddress?: string | null
 }
 
 const IPV4_MAPPED_PREFIX = "::ffff:"
 
-/**
- * Trims an address and unwraps an IPv4-mapped IPv6 one: Node reports an IPv4 peer as
- * `::ffff:1.2.3.4`.
- */
+/** Node can report an IPv4 peer as `::ffff:1.2.3.4`. */
 function normalizeClientIp(value: string): string {
   const trimmed = value.trim()
   return trimmed.toLowerCase().startsWith(IPV4_MAPPED_PREFIX) && trimmed.includes(".")
@@ -556,7 +433,6 @@ function normalizeClientIp(value: string): string {
     : trimmed
 }
 
-/** The normalized address, or undefined when the value is not an IP address. */
 function parseClientIp(value: string | null | undefined): string | undefined {
   const ip = value ? normalizeClientIp(value) : ""
   return isIp(ip) ? ip : undefined
@@ -566,14 +442,12 @@ function toHeaderReader(headers: Headers | HeaderReader): HeaderReader {
   return typeof headers === "function" ? headers : name => headers.get(name)
 }
 
-/** Checks if an address is inside one of the ranges. A bare address is a range of one. */
 function isInRanges(ip: string, ranges: readonly string[]): boolean {
   return ranges.some(range =>
     range.includes("/") ? isIpInRange(ip, range) : parseClientIp(range) === ip,
   )
 }
 
-/** The `x-forwarded-for` entry the trusted proxies point at, when the header holds one. */
 function findForwardedIp(
   readHeader: HeaderReader,
   trustedProxies: number | readonly string[],
@@ -582,21 +456,17 @@ function findForwardedIp(
   const hops = compact((readHeader("x-forwarded-for") ?? "").split(",").map(normalizeClientIp))
 
   if (typeof trustedProxies === "number") {
-    // The entry that many hops from the right, or the first entry when the chain is shorter.
     return trustedProxies > 0
       ? parseClientIp(hops[Math.max(hops.length - trustedProxies, 0)])
       : undefined
   }
 
-  // Only a peer inside the trusted ranges may speak for the client. A socket outside them is a
-  // client that reached this server directly, and an unknown socket proves nothing, so in both
-  // cases the header it sent says nothing.
+  // Without a trusted socket peer, the client could have supplied the entire header.
   if (!trustedProxies.length || !socket || !isInRanges(socket, trustedProxies)) return
 
   return parseClientIp(hops.findLast(hop => !isInRanges(hop, trustedProxies)) ?? hops[0])
 }
 
-/** The rules for a caller that names its proxies or its socket. */
 function resolveStrictClientIp(
   readHeader: HeaderReader,
   options: GetClientIpOptions,
@@ -614,10 +484,7 @@ function resolveStrictClientIp(
   if (socket) return { ip: socket, source: "socket" }
 }
 
-/**
- * The rules for a caller behind one proxy that appends the TCP peer, such as Traefik. The first
- * `x-forwarded-for` entry is whatever the client sent, so only the last one is read.
- */
+/** Only the last entry comes from the proxy. The client can supply earlier entries. */
 function resolveProxiedClientIp(
   readHeader: HeaderReader,
   options: GetClientIpOptions,
@@ -636,21 +503,13 @@ function resolveProxiedClientIp(
 }
 
 /**
- * Finds the visitor's IP address from request headers, without trusting one the visitor could set,
- * and says where it came from.
+ * Returns the visitor's address and its source, or `undefined` if unknown.
+ * By default, one proxy must append the peer to `x-forwarded-for`. The `x-real-ip`
+ * fallback is safe only if the proxy overwrites it.
  *
- * Without `trustedProxies` or `socketAddress`, it assumes one proxy that appends the TCP peer to
- * `x-forwarded-for`, such as Traefik, and returns that last entry. It then falls back to
- * `x-real-ip`, which is safe only behind a proxy that overwrites that header.
- *
- * With either option, the strict rules apply: only the entries the trusted proxies wrote are
- * read, the socket address is the fallback, and `x-real-ip` is never read.
- *
- * With `trust: "cloudflare"`, `cf-connecting-ip` wins, but only when the peer is a Cloudflare
- * address, because a direct request to the origin can set that header to anything.
- * @param headers - The request headers, or a function that reads one by its lowercase name.
- * @param options - The CDN and proxies to trust, and the socket address.
- * @returns The address and its source, or undefined when none is known.
+ * Passing `trustedProxies` or `socketAddress`, even as `undefined`, restricts
+ * forwarded addresses to trusted hops, falls back to the socket and ignores `x-real-ip`.
+ * With `trust: "cloudflare"`, a Cloudflare peer's `cf-connecting-ip` takes precedence.
  * @example
  * resolveClientIp(request.headers, { trust: "cloudflare", trustedProxies: 1 })
  * resolveClientIp(request.headers, { trustedProxies: ["10.0.0.0/8"], socketAddress: peer })
@@ -660,8 +519,7 @@ export function resolveClientIp(
   options: GetClientIpOptions = {},
 ): ClientIp | undefined {
   const readHeader = toHeaderReader(headers)
-  // The key decides, not its value: a caller whose server could not read the socket passes
-  // `socketAddress: undefined`, and must still get the strict rules rather than the lenient ones.
+  // An unknown socket (`socketAddress: undefined`) must still select strict mode.
   const isStrict = "trustedProxies" in options || "socketAddress" in options
 
   return isStrict
@@ -670,10 +528,8 @@ export function resolveClientIp(
 }
 
 /**
- * Gets the visitor's IP address from request headers, as {@link resolveClientIp} finds it.
- * @param headers - The request headers, or a function that reads one by its lowercase name.
- * @param options - The CDN and proxies to trust, and the socket address.
- * @returns The client IP, or undefined when no header holds a valid IP address.
+ * Returns the address from {@link resolveClientIp} or `undefined` if unknown.
+ * The default assumes one proxy that appends to `x-forwarded-for` and overwrites `x-real-ip`.
  * @example
  * getClientIp(request.headers) ?? "127.0.0.1"
  * getClientIp(request.headers, { trust: "cloudflare" })

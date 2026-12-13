@@ -2,28 +2,25 @@ import { access, readFile } from "node:fs/promises"
 import path from "node:path"
 
 interface SyncConfig {
-  packages?: string[] // Package directories to mirror. Defaults to the published packages.
+  packages?: string[] // Defaults to the packages selected for publication.
   licenseFrom?: string // File copied to the mirror's root LICENSE.
   extra?: string[] // Extra files or directories, as `source` or `source:destination`.
-  exclude?: string[] // File or directory names skipped at any depth, on top of the defaults.
-  packagesOnly?: boolean // Writes only the package directories and leaves the mirror's root files alone.
+  exclude?: string[] // Additional names to skip at any depth.
+  packagesOnly?: boolean // Preserve the mirror's root files.
 }
 
-// `version` tags one `v<version>` release for packages released in lockstep. `package` tags
-// one `<name>@<version>` release per package.
+// Use `v<version>` for lockstep releases or `<name>@<version>` for independent packages.
 export type ReleaseTag = "version" | "package"
 
 export interface ReleaseConfig {
-  packagesDir?: string // Directory holding the package directories. Defaults to `packages`.
-  packages?: string[] // Package directories to publish, in publish order.
-  publishDir?: string // Directory inside each package that npm publishes. Defaults to `dist` when it holds a package.json, else the package itself.
+  packagesDir?: string // Defaults to `packages`.
+  packages?: string[] // Directory names in publish order.
+  publishDir?: string // Defaults to `dist` if it has a package.json, otherwise the package root.
   releaseTag?: ReleaseTag // Defaults to `version` for one package, `package` for several.
   sync?: SyncConfig
 }
 
 export const CONFIG_FILE = "underpin.release.json"
-// The config file's name before the package was renamed. A repository that only has this file
-// keeps working.
 export const LEGACY_CONFIG_FILE = "kodeks.release.json"
 export const DEFAULT_PACKAGES_DIR = "packages"
 
@@ -37,7 +34,6 @@ function assertField(condition: boolean, field: string, expected: string) {
   if (!condition) throw new ConfigFieldError(`"${field}" must be ${expected}.`)
 }
 
-// Parses the config read from `file`, whose name prefixes every error.
 export function parseReleaseConfig(raw: unknown, file: string = CONFIG_FILE): ReleaseConfig {
   try {
     return validateReleaseConfig(raw)
@@ -105,8 +101,7 @@ async function exists(file: string): Promise<boolean> {
   )
 }
 
-// Returns the name of the config file in `directory`: the current name, or the legacy name when
-// only that file exists. A directory with neither gets the current name.
+// Preserve `kodeks.release.json` when it's the only config, including on mirror writes.
 export async function resolveConfigFile(directory: string): Promise<string> {
   if (await exists(path.join(directory, CONFIG_FILE))) return CONFIG_FILE
   if (await exists(path.join(directory, LEGACY_CONFIG_FILE))) return LEGACY_CONFIG_FILE

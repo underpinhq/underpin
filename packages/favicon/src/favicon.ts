@@ -9,29 +9,21 @@ import { SECOND_MS } from "@underpin/utils/time"
 
 export interface Favicon {
   body: Uint8Array
-  /** The type read from the image's own bytes, never the server's header. */
+  /** Detected from the bytes, regardless of the server's `Content-Type` header. */
   contentType: string
 }
 
-/** A source of favicons, such as a site itself or a third-party icon service. */
 export interface FaviconProvider {
   name: string
-  /**
-   * Finds the favicon of one host.
-   *
-   * Resolves to null when the host has no icon, which a caller may cache as a miss. Rejects when
-   * the provider failed (an outage, a rate limit, a timeout), which says nothing about the icon.
-   */
+  /** Return `null` for a cacheable miss. Reject on outages, rate limits and timeouts. */
   find(hostname: string, signal?: AbortSignal): Promise<Favicon | null>
 }
 
-/** The size of the largest icon a provider accepts by default. A real favicon is a few kilobytes. */
 const MAX_ICON_BYTES = 128 * 1024
 
 const DEFAULT_TIMEOUT_MS = 4 * SECOND_MS
 
-// A status that says the host has no icon. A rate limit (429) or a timeout (408) says nothing
-// about the icon, so it counts as a failure.
+// A timeout or rate limit gives us no reason to cache a miss.
 function isMissingStatus(status: number): boolean {
   return status >= 400 && status < 500 && status !== 408 && status !== 429
 }
@@ -41,10 +33,8 @@ function hasBytesAt(body: Uint8Array, bytes: number[], offset = 0): boolean {
 }
 
 /**
- * Names a raster image from its first bytes, because a server's own content type can say anything.
- * An SVG can carry script, so it counts as no image at all.
- * @param body - The image bytes.
- * @returns The image's media type, or undefined when it is no raster image this accepts.
+ * Reads the media type from the image signature. Unsupported formats return `undefined`.
+ * SVG is excluded because it can contain scripts.
  */
 export function findImageType(body: Uint8Array): string | undefined {
   if (hasBytesAt(body, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return "image/png"
@@ -57,10 +47,8 @@ export function findImageType(body: Uint8Array): string | undefined {
 }
 
 /**
- * Reads the host name of a domain or a URL, lowercased.
- * @param domainOrUrl - "Example.com", "https://example.com/page" or "example.com:443".
- * @returns The host name, or undefined for an IP address, a single label such as "localhost",
- * or text that names no host.
+ * Extracts a lowercase hostname from a domain, URL or `host:port` pair.
+ * Returns `undefined` for IP addresses, single labels like `localhost` and invalid hosts.
  */
 export function parseFaviconHost(domainOrUrl: string): string | undefined {
   const trimmed = domainOrUrl.trim()
@@ -79,27 +67,20 @@ export function parseFaviconHost(domainOrUrl: string): string | undefined {
   return isHostname(host) ? host : undefined
 }
 
-/** Turns a downloaded body into a favicon, or null when it is not an image of an accepted size. */
 function toFavicon(body: Uint8Array, maxBytes: number): Favicon | null {
   const contentType = findImageType(body)
   return contentType && body.byteLength <= maxBytes ? { body, contentType } : null
 }
 
-/** The options every provider takes. */
 export interface ProviderOptions {
   /** The largest icon to accept, in bytes. Defaults to 128 KB. */
   maxBytes?: number
   /** The time limit in milliseconds. Defaults to 4 seconds. */
   timeout?: number
-  /** Replaces `downloadPublicUrl`, such as in tests. Keep its address checks in any replacement. */
+  /** Custom downloads must preserve the address checks in `downloadPublicUrl`. */
   download?: typeof downloadPublicUrl
 }
 
-/**
- * Downloads one icon through `downloadPublicUrl`, as {@link FaviconProvider.find} reports it: a
- * private address, a body that is too large and a status that says the host has no icon are
- * misses, and anything else rejects.
- */
 async function downloadIcon(
   url: string,
   options: ProviderOptions,
@@ -130,17 +111,13 @@ async function downloadIcon(
   }
 }
 
-/** True for a DNS answer that the host does not exist, which is as final as a 404. */
 function isUnknownHost(error: unknown): boolean {
   return error instanceof Error && "code" in error && error.code === "ENOTFOUND"
 }
 
 /**
- * Fetches the site's own `/favicon.ico` through `downloadPublicUrl` from `@underpin/fetch`, so
- * every address it reaches, redirects included, must be public. The host never leaves the server
- * for a third party.
- * @param options - The size and time limits.
- * @returns The provider.
+ * Fetches `/favicon.ico` without sharing the hostname with an icon service.
+ * Every address must be public, including redirects.
  */
 export function directProvider(options: ProviderOptions = {}): FaviconProvider {
   return {
@@ -149,7 +126,7 @@ export function directProvider(options: ProviderOptions = {}): FaviconProvider {
       try {
         return await downloadIcon(`https://${hostname}/favicon.ico`, options, signal)
       } catch (error) {
-        // A site's own host that does not exist has no icon. A service's host is another matter.
+        // An unknown site is a miss. An unreachable icon service is a provider failure.
         if (isUnknownHost(error)) return null
         throw error
       }
@@ -163,11 +140,8 @@ export interface GoogleProviderOptions extends ProviderOptions {
 }
 
 /**
- * Google's favicon service (`www.google.com/s2/favicons`), which has the widest coverage. It
- * answers a host it holds no icon for with a 404 and a grey globe, which counts as a miss here.
- * Proxy the result through your own server, so a viewer's browser never contacts Google.
- * @param options - The icon size and the limits.
- * @returns The provider.
+ * Treats Google's grey globe (404) as a miss.
+ * Serve the icon from your server so browsers never contact Google.
  */
 export function googleProvider(options: GoogleProviderOptions = {}): FaviconProvider {
   const { size = 64 } = options
@@ -184,16 +158,13 @@ export function googleProvider(options: GoogleProviderOptions = {}): FaviconProv
 export interface LogoDevProviderOptions extends ProviderOptions {
   /** The logo.dev publishable key (`pk_...`). */
   token: string
-  /** The image size in pixels. Defaults to logo.dev's own, 128. */
+  /** Size in pixels. Omit to use logo.dev's default (128). */
   size?: number
 }
 
 /**
- * logo.dev's logo service. It asks for `fallback=404`, so a host without a logo is a miss rather
- * than a generated monogram. Re-host the result, so clients never load the third-party URL with
- * your key in it.
- * @param options - The key, the size and the limits.
- * @returns The provider.
+ * Requests `fallback=404` to skip generated monograms.
+ * Serve the icon from your server to keep the key out of client requests.
  */
 export function logoDevProvider(options: LogoDevProviderOptions): FaviconProvider {
   const { token, size } = options
@@ -216,15 +187,13 @@ export function logoDevProvider(options: LogoDevProviderOptions): FaviconProvide
 }
 
 /**
- * Asks each provider in turn for a host's favicon and returns the first icon found.
+ * Tries providers in order and returns the first icon. Invalid hosts return `null`
+ * without a lookup (see {@link parseFaviconHost}).
  *
- * Resolves to null only when every provider answered that the host has none, so the caller may
- * cache the miss. Rejects when no icon was found and at least one provider failed, so the next
- * request asks again.
- * @param domainOrUrl - A domain or a URL. See {@link parseFaviconHost}.
- * @param providers - The providers, in the order to ask them.
- * @param signal - Aborts every pending provider.
- * @returns The favicon, or null.
+ * If every provider misses, you can cache the `null` result. If any provider fails and
+ * none finds an icon, the lookup rejects with `AggregateError`. The abort signal goes
+ * to each provider. Cancellation errors pass through unchanged.
+ *
  * @example
  * const favicon = await findFavicon("example.com", [directProvider(), googleProvider()])
  */
@@ -243,7 +212,6 @@ export async function findFavicon(
       const favicon = await provider.find(hostname, signal)
       if (favicon) return favicon
     } catch (error) {
-      // A cancelled call is the caller's own doing, not a provider's failure.
       if (signal?.aborted) throw error
       failures.push(error)
     }
@@ -260,18 +228,14 @@ export interface LandingHostOptions {
   /** The time limit in milliseconds. Defaults to 4 seconds. */
   timeout?: number
   signal?: AbortSignal
-  /** Replaces `downloadPublicUrl`, such as in tests. Keep its address checks in any replacement. */
+  /** Custom downloads must preserve the address checks in `downloadPublicUrl`. */
   download?: typeof downloadPublicUrl
 }
 
 /**
- * Follows a link's redirects through `downloadPublicUrl` and returns the host it lands on, such as
- * `bunny.net` for a `go.x.com/bunny` short link. Every hop must be public. Ask a provider for the
- * landing host when a link names a shortener.
- * @param url - The link.
- * @param options - The time limit.
- * @returns The landing host, even when it answers `HEAD` with an error status, or the link's own
- * host when the redirects cannot be followed.
+ * Follows a short link to find the host to query for an icon. Every hop must be public.
+ * Keeps the landing host even if it refuses `HEAD`. If redirects fail, falls back to
+ * the original host. Returns `undefined` if {@link parseFaviconHost} rejects the host.
  */
 export async function resolveLandingHost(
   url: string,
@@ -283,7 +247,6 @@ export async function resolveLandingHost(
     const result = await download(url, { method: "HEAD", maxBytes: 0, timeout, signal })
     return parseFaviconHost(result.url.href)
   } catch (error) {
-    // Many sites refuse HEAD (405) or bots (403), yet the redirects that led there still count.
     const landing = error instanceof HttpStatusError ? error.url : undefined
     return parseFaviconHost(landing?.href ?? url)
   }

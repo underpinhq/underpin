@@ -3,6 +3,7 @@
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip"
 import { type ComponentProps, type ReactElement, type ReactNode } from "react"
 import { tooltipAnimationClasses, tooltipLabelClasses, tooltipSurfaceClasses } from "../lib/classes"
+import { mergeClassName } from "../lib/merge-class-name"
 import { cn } from "../lib/variants"
 
 export interface TooltipFigure {
@@ -102,11 +103,11 @@ function TooltipContent({
         className="tooltip-positioner isolate z-50"
       >
         <TooltipPrimitive.Popup
-          className={cn(
+          className={mergeClassName(
+            className,
             "relative z-50",
             tooltipPanelClasses(variant),
             tooltipAnimationClasses,
-            className,
           )}
           {...props}
         >

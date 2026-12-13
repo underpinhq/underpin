@@ -4,10 +4,10 @@ export default defineConfig({
   entry: ["src/index.ts", "src/cli.ts"],
   format: "esm",
   platform: "node",
-  // Emit `.js` and `.d.ts`, as the exports and the bin expect. The package is ESM-only.
+  // The exports and bin expect `.js` and `.d.ts`.
   fixedExtension: false,
   minify: false,
-  // `src/` ships with the package, so maps point at it instead of embedding the source again.
+  // Maps can reference the `src/` files we ship.
   sourcemap: true,
   outputOptions: { sourcemapExcludeSources: true },
   dts: { sourcemap: true },

@@ -37,9 +37,6 @@ const TYPE_NAMES: Record<OptionType, string> = {
   boolean: "true or false",
 }
 
-/**
- * Returns whether an object has a top-level key of a checks config, such as `hosts`.
- */
 export function hasCheckKeys(value: Record<string, unknown>): boolean {
   return Object.keys(value).some(key => TOP_LEVEL_KEYS.has(key))
 }
@@ -64,10 +61,6 @@ function hasType(value: unknown, type: OptionType) {
   return Array.isArray(value) && value.every(isNonEmptyString)
 }
 
-/**
- * Checks one options object against its schema: every key known, every value of its type,
- * and every required key present.
- */
 function validateOptions(path: string, value: unknown, schema: Schema, required: string[] = []) {
   if (!isRecord(value)) {
     throw new ConfigError(`\`${path}\` must be an object.`)
@@ -92,12 +85,7 @@ function validateOptions(path: string, value: unknown, schema: Schema, required:
   }
 }
 
-/**
- * Returns the value as a config, or throws a `ConfigError` naming the first key or option
- * that no check reads, which is usually a typo, or that has the wrong type. `root` is the
- * key that holds the checks config, such as `checks` in `underpin.config.ts`, and prefixes
- * every name in an error.
- */
+// Prefix errors with `checks` only when the config nests its options under that key.
 export function validateConfig(value: unknown, root?: string): ChecksConfig {
   function at(key: string) {
     return root ? `${root}.${key}` : key

@@ -12,8 +12,7 @@ type PreferenceUniqueWhere<UserField extends string> = {
   [Field in `${UserField}_category_channel_scope`]: PreferenceKey<UserField>
 }
 
-// The methods the store calls on the model, such as `db.notificationPreference`. A generated
-// Prisma delegate fits as is, so the package never imports `@prisma/client`.
+// Accept a generated delegate without importing `@prisma/client`.
 export interface PrismaNotificationPreferenceDelegate<UserField extends string = "userId"> {
   findMany(args: {
     where: PreferenceOwner<UserField>
@@ -27,13 +26,11 @@ export interface PrismaNotificationPreferenceDelegate<UserField extends string =
 }
 
 export interface PrismaNotificationPreferenceStoreOptions<UserField extends string> {
-  // The column that holds the reader's ID. Defaults to `userId`. The model's unique index must
-  // be `@@unique([<field>, category, channel, scope])`.
+  // Defaults to `userId`. Define `@@unique([<field>, category, channel, scope])` on the model.
   userField?: UserField
 }
 
-// The preference table over a Prisma model. `set` is an upsert on the unique index over the
-// reader, category, channel and scope.
+// Pass the model delegate, e.g. `db.notificationPreference`. The store upserts each preference.
 export function createPrismaNotificationPreferenceStore<UserField extends string = "userId">(
   delegate: PrismaNotificationPreferenceDelegate<NoInfer<UserField>>,
   { userField = "userId" as UserField }: PrismaNotificationPreferenceStoreOptions<UserField> = {},

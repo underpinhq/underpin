@@ -81,25 +81,25 @@ describe("isLightColor", () => {
   })
 
   it("should trim longer hex strings", () => {
-    expect(isLightColor("#FFFFFF00")).toBe(true) // Should trim off the alpha
-    expect(isLightColor("#000000FF")).toBe(false) // Should trim off the alpha
-    expect(isLightColor("#FF0000AABBCC")).toBe(false) // Should only use first 6 chars
+    expect(isLightColor("#FFFFFF00")).toBe(true)
+    expect(isLightColor("#000000FF")).toBe(false)
+    expect(isLightColor("#FF0000AABBCC")).toBe(false)
   })
 
   it("should handle colors near the brightness threshold", () => {
-    expect(isLightColor("#BBBBBB")).toBe(true) // Just above threshold
-    expect(isLightColor("#999999")).toBe(false) // Just below threshold
+    expect(isLightColor("#BBBBBB")).toBe(true)
+    expect(isLightColor("#999999")).toBe(false)
   })
 
   it("should correctly evaluate complex colors", () => {
-    expect(isLightColor("#FF0000")).toBe(false) // Pure red (dark)
-    expect(isLightColor("#00FF00")).toBe(false) // Pure green (dark)
-    expect(isLightColor("#0000FF")).toBe(false) // Pure blue (dark)
-    expect(isLightColor("#FF69B4")).toBe(false) // Hot pink (dark)
-    expect(isLightColor("#800080")).toBe(false) // Purple (dark)
-    expect(isLightColor("#87CEEB")).toBe(true) // Sky blue (light)
-    expect(isLightColor("#98FB98")).toBe(true) // Pale green (light)
-    expect(isLightColor("#800000")).toBe(false) // Maroon (dark)
+    expect(isLightColor("#FF0000")).toBe(false)
+    expect(isLightColor("#00FF00")).toBe(false)
+    expect(isLightColor("#0000FF")).toBe(false)
+    expect(isLightColor("#FF69B4")).toBe(false)
+    expect(isLightColor("#800080")).toBe(false)
+    expect(isLightColor("#87CEEB")).toBe(true)
+    expect(isLightColor("#98FB98")).toBe(true)
+    expect(isLightColor("#800000")).toBe(false)
   })
 })
 

@@ -5,8 +5,7 @@ import names from "./fixtures/parser-names.json" with { type: "json" }
 import { LOGO_LOADERS } from "./generated/browsers.js"
 import { DEVICE_TYPES, findBrowserLogo, findOsMark } from "./names.js"
 
-// The names the parser returns now, over the corpus, with the names it returned over a larger set
-// of public user agents.
+// The public sample covers names the current corpus misses.
 const parsed = corpus.map(entry => parseUserAgent(entry.userAgent))
 
 function collect(listed: string[], found: string[]): Set<string> {
@@ -26,8 +25,7 @@ const deviceTypes = collect(
   parsed.map(result => result.deviceType),
 )
 
-// A name without a logo gets the generic glyph. The snapshots below list every such name, so a
-// new parser name or a dropped logo shows up in review as a deliberate fallback.
+// Snapshot missing icons so new fallbacks show up in review.
 function withoutIcon(values: Set<string>, find: (name: string) => string | undefined) {
   return [...values].filter(name => !find(name)).sort((a, b) => a.localeCompare(b))
 }
@@ -41,7 +39,6 @@ describe("browser logos", () => {
   })
 
   test("every name the parser returns has a logo or falls back on purpose", () => {
-    // The most common browsers, which must never fall back.
     for (const name of [
       "Chrome",
       "Mobile Chrome",

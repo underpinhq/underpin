@@ -2,9 +2,9 @@ import { parseAddress, toAddressList } from "./address.js"
 import type { EmailMessage, EmailSendResult, EmailTransport } from "./index.js"
 
 export interface MailpitTransportOptions {
-  // The Mailpit web address, such as `http://localhost:8025`.
+  // Mailpit web URL, such as `http://localhost:8025`.
   url: string
-  // Milliseconds to wait for Mailpit before the send counts as unconfirmed. Defaults to 10 seconds.
+  // After 10 seconds by default, the send counts as unconfirmed.
   timeoutMs?: number
 }
 
@@ -13,8 +13,7 @@ interface MailpitAddress {
   Name?: string
 }
 
-// SES reads message tags from this header in raw and SMTP email, so Mailpit shows tags in a
-// format SES would accept.
+// Use the same tag header SES reads in raw and SMTP messages.
 const TAGS_HEADER = "X-SES-MESSAGE-TAGS"
 
 const DEFAULT_TIMEOUT_MS = 10_000
@@ -41,7 +40,6 @@ function toTagsHeader(tags: EmailMessage["tags"]): Record<string, string> | unde
   return { [TAGS_HEADER]: entries.map(([name, value]) => `${name}=${value}`).join(", ") }
 }
 
-// The body Mailpit's send API (`POST /api/v1/send`) takes.
 function toMailpitPayload(message: EmailMessage): Record<string, unknown> {
   const headers = { ...toTagsHeader(message.tags), ...message.headers }
 
@@ -70,8 +68,7 @@ function getUnconfirmed(url: string, httpStatusCode?: number): EmailSendResult {
   }
 }
 
-// A transport for local development and tests that posts each email to Mailpit's send API.
-// Mailpit keeps the email in its inbox and delivers nothing.
+// Capture mail in Mailpit for development and tests without delivering it to recipients.
 export function createMailpitTransport({
   url,
   timeoutMs = DEFAULT_TIMEOUT_MS,

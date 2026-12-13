@@ -77,10 +77,8 @@ describe("parseUserAgent", () => {
     expect(chromeIos).toMatchObject({ browser: "Mobile Chrome", os: "iOS" })
   })
 
-  // Observed user agents, from Highseat and from public listings (whatmyuseragent.com,
-  // useragents.io). Edge on iOS writes "EdgiOS/" before "Version/" and sends the real OS token.
-  // LINE writes "Safari Line/" with no "Version/" or "Safari/" token, so it keeps the frozen one.
-  // The "MyApp" case is written by hand: an app's own "Version/" with no "Safari/" token.
+  // Samples from Highseat, whatmyuseragent.com and useragents.io. The synthetic MyApp
+  // case checks an app's own Version/ token without Safari/.
   test.each([
     {
       userAgent:
@@ -271,10 +269,7 @@ describe("parseUserAgent with Client Hints", () => {
 
 const NORTON = `${CHROME_WINDOWS} Norton/141.0.0`
 
-/**
- * Results a caller's `ua-parser-js` 2.x parser gives, keyed by user agent. The package never
- * imports 2.x, so a fake class with its constructor and `getResult()` stands in for it.
- */
+// Use a fake parser so tests never import 2.x.
 const FAKE_RESULTS: Record<string, UserAgentParserResult> = {
   [CHROME_ANDROID]: {
     browser: { name: "Mobile Chrome", version: "141.0.0.0" },
@@ -286,13 +281,12 @@ const FAKE_RESULTS: Record<string, UserAgentParserResult> = {
     os: { name: "Windows", version: "10" },
     device: {},
   },
-  // The 1.x extensions name this one "Norton Private Browser". The fake gives it a plain name.
   [NORTON]: {
     browser: { name: "Chrome", version: "141.0.0.0" },
     os: { name: "Windows", version: "10" },
     device: {},
   },
-  // A spelling the 1.x mapping would rename, to show the caller's names come back as they are.
+  // Use the spelling that the bundled parser would rename to "macOS".
   [CHROME_MAC]: {
     browser: { name: "Chrome", version: "141.0.0.0" },
     os: { name: "Mac OS", version: "10.15.7" },
@@ -332,7 +326,6 @@ describe("parseUserAgent with the caller's parser", () => {
   })
 
   test("skips the 1.x extensions", () => {
-    // The 1.x path reads this user agent as "Norton Private Browser" through `extensions.ts`.
     expect(parseUserAgent(NORTON).browser).toBe("Norton Private Browser")
     expect(parseUserAgent(NORTON, undefined, options).browser).toBe("Chrome")
   })

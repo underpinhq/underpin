@@ -4,14 +4,13 @@ export default defineConfig({
   entry: ["src/index.ts"],
   format: "esm",
   platform: "neutral",
-  // One output file per source module, so every flag and logo stays a module of its own that the
-  // consumer's bundler splits into its own chunk.
+  // Keep each image separate so apps can load it on demand.
   unbundle: true,
-  // Emit `.js` and `.d.ts`, as the exports expect. The package is ESM-only.
+  // Match the .js and .d.ts paths in package.json.
   fixedExtension: false,
-  // Keep readable names in stack traces; the consumer's bundler minifies.
+  // Leave minification to apps so stack traces keep readable names.
   minify: false,
-  // Only `dist` ships, and the generated image modules would make every map as large as its image.
+  // Source maps would duplicate the embedded images.
   sourcemap: false,
   publint: { level: "error", strict: true },
   attw: { level: "error", profile: "esm-only" },

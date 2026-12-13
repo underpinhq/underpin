@@ -1,7 +1,6 @@
 import { describe, expect, mock, test } from "bun:test"
 
-// Counts the records the reader decodes: it stores each one in its cache, and reads a cached one
-// back without decoding it again.
+// The reader writes to the cache once per decoded record.
 const cacheSizes: number[] = []
 let decodedRecords = 0
 

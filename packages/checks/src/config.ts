@@ -3,42 +3,52 @@ import { basename, dirname, join, resolve } from "node:path"
 import { ConfigError } from "./errors.js"
 import { hasCheckKeys, isRecord, validateConfig } from "./validate.js"
 
-/**
- * Options shared by every check that searches the tracked files with `git grep`.
- * Paths use git's pathspec syntax, as in `git grep -- <pathspec>`.
- */
+/** Search tracked files with Git pathspecs relative to the config file. */
 export interface GrepCheckOptions {
-  paths?: string[] // Pathspecs to search. Each check has its own default.
-  exclude?: string[] // Pathspecs to skip, added to the top-level `exclude`.
-  allow?: string[] // Extended regular expressions: a match one of them overlaps passes.
-  message?: string // Replaces the check's default message in the failure output.
-  binary?: boolean // Also searches binary files, as `git grep` without `-I`. Defaults to false.
+  /** Overrides the default paths for this check. */
+  paths?: string[]
+  /** Adds to `checks.exclude`. */
+  exclude?: string[]
+  /** Each extended regular expression exempts only the matches it overlaps. */
+  allow?: string[]
+  /** Overrides the default finding message. */
+  message?: string
+  /** Include binary files. Binary matches have no line number. Defaults to false. */
+  binary?: boolean
 }
 
 export interface CommentsCheckOptions extends GrepCheckOptions {
-  prefixes?: string[] // Issue-ID prefixes, such as "HS" for the HS team.
-  markers?: string[] // Literal agent markers, matched as written.
+  /** Issue prefixes such as `HS`. Defaults to none. */
+  prefixes?: string[]
+  /** Literal strings. Defaults to `["ponytail:"]`. */
+  markers?: string[]
 }
 
 export interface CustomCheck extends GrepCheckOptions {
-  pattern: string // An extended regular expression, as in `git grep -E`.
+  /** Extended regular expression for `git grep -E`. */
+  pattern: string
   paths: string[]
   message: string
   ignoreCase?: boolean
 }
 
 export interface NamesCheckOptions {
-  projects?: string[] // Globs of the tsconfig.json files to read.
-  exclude?: string[] // Globs of files to skip, added to the test files.
-  allow?: string[] // "path:functionName" entries that keep their name whatever they return.
+  /** Globs for `tsconfig.json` files. */
+  projects?: string[]
+  /** Extra globs to skip alongside `*.test.ts` and `*.test.tsx`. */
+  exclude?: string[]
+  /** Use `path:functionName` to exempt a lookup from the naming rule. */
+  allow?: string[]
 }
 
 export interface ImportsCheckOptions {
-  entries: string[] // Entry modules, relative to the config file.
+  /** At least one entry module, relative to the config file. */
+  entries: string[]
 }
 
 export interface ChecksConfig {
-  exclude?: string[] // Pathspecs every `git grep` check skips.
+  /** Git pathspecs to skip in every pattern check. */
+  exclude?: string[]
   comments?: CommentsCheckOptions
   intl?: GrepCheckOptions
   colors?: GrepCheckOptions
@@ -49,34 +59,24 @@ export interface ChecksConfig {
   custom?: Record<string, CustomCheck>
 }
 
-/**
- * The whole `underpin.config.ts` file. Each Underpin tool reads its own key and ignores
- * the others, so one file can hold every tool's settings.
- */
+/** Each tool reads only its own key in `underpin.config.ts`. */
 export interface UnderpinConfig {
   checks?: ChecksConfig
 }
 
 export const CONFIG_FILE = "underpin.config.ts"
 
-// The 0.1 config file, which holds the checks config at its top level.
 const LEGACY_CONFIG_FILE = "underpin-checks.config.ts"
 
 export interface LoadedConfig {
   path: string
   config: ChecksConfig
-  legacy: boolean // The checks config sits at the top level of the file, as in 0.1.
+  legacy: boolean
 }
 
-/**
- * Returns the config unchanged. It exists so a config file gets type checking and
- * completion without a type annotation.
- */
+/** Get type checking and completion without annotating the config. Returns it unchanged. */
 export function defineConfig(config: UnderpinConfig): UnderpinConfig
-/**
- * @deprecated A checks config at the top level of the file is the 0.1 shape. Move it into
- * the `checks` key of `underpin.config.ts`.
- */
+/** @deprecated Move top-level checks under `checks` in `underpin.config.ts`. */
 export function defineConfig(config: ChecksConfig): ChecksConfig
 export function defineConfig(config: UnderpinConfig | ChecksConfig): UnderpinConfig | ChecksConfig {
   return config
@@ -94,18 +94,12 @@ async function importConfig(path: string) {
   }
 }
 
-/**
- * Reads the checks config from a config file's default export. The shape follows the
- * content: a `checks` key holds the config and every other key belongs to another tool,
- * while check keys at the top level are the 0.1 shape. A file named
- * `underpin-checks.config.ts` is always the 0.1 shape. Returns undefined for a file that
- * holds no checks config at all.
- */
 function readConfig(path: string, value: unknown): LoadedConfig | undefined {
   if (!isRecord(value)) {
     throw new ConfigError(`${path} must export a config object as its default export.`)
   }
 
+  // The legacy filename implies top-level checks even for an empty export.
   if (basename(path) === LEGACY_CONFIG_FILE) {
     return { path, config: validateConfig(value), legacy: true }
   }
@@ -119,10 +113,6 @@ function readConfig(path: string, value: unknown): LoadedConfig | undefined {
   }
 }
 
-/**
- * Loads the config file given on the command line. A file that holds no checks config is
- * a config error.
- */
 export async function loadConfig(path: string): Promise<LoadedConfig> {
   const absolutePath = resolve(path)
   const loaded = readConfig(absolutePath, await importConfig(absolutePath))
@@ -134,12 +124,7 @@ export async function loadConfig(path: string): Promise<LoadedConfig> {
   return loaded
 }
 
-/**
- * Finds and loads the checks config in the given directory or the closest parent that has
- * one. An `underpin.config.ts` without a `checks` key holds only other tools' settings, so
- * the search continues past it. A directory holding both the new and the legacy file is a
- * config error, since only one of them would run.
- */
+// Skip files that contain only settings for other Underpin tools.
 export async function findConfig(directory: string): Promise<LoadedConfig | undefined> {
   let current = resolve(directory)
 
@@ -147,6 +132,7 @@ export async function findConfig(directory: string): Promise<LoadedConfig | unde
     const files = [CONFIG_FILE, LEGACY_CONFIG_FILE].map(name => join(current, name))
     const [found, ...others] = files.filter(file => existsSync(file))
 
+    // Picking one file would silently skip the checks in the other.
     if (others.length > 0) {
       throw new ConfigError(
         `Both ${CONFIG_FILE} and ${LEGACY_CONFIG_FILE} exist in ${current}. Move the checks into the \`checks\` key of ${CONFIG_FILE} and delete ${LEGACY_CONFIG_FILE}.`,

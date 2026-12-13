@@ -4,6 +4,7 @@ import { Radio as RadioPrimitive } from "@base-ui/react/radio"
 import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group"
 import { createContext, isValidElement, type JSX, memo, use, useState } from "react"
 import { useChoiceScroll } from "../lib/choice-scroll"
+import { mergeClassName } from "../lib/merge-class-name"
 import {
   SEGMENTED_INDICATOR_BOX,
   SEGMENTED_UNMEASURED_KEY,
@@ -11,7 +12,7 @@ import {
   segmentedVariants,
   useSegmentedIndicator,
 } from "../lib/segmented"
-import { cn, type VariantProps } from "../lib/variants"
+import type { VariantProps } from "../lib/variants"
 
 const SegmentedControlContext = createContext<SegmentedStyle>({
   variant: "segmented",
@@ -48,12 +49,12 @@ function SegmentedControl<Value>({
         ref={ref}
         value={value}
         defaultValue={defaultValue}
-        className={cn(
+        className={mergeClassName(
+          className,
           slots.root(),
           variant === "segmented"
             ? SEGMENTED_UNMEASURED_KEY
             : "[&:not([data-measured])_[data-checked]]:bg-fill",
-          className,
         )}
         onValueChange={(next, eventDetails) => {
           setUncontrolled(next)
@@ -80,10 +81,10 @@ const SegmentedControlItem = memo(function SegmentedControlItem<Value>({
 
   return (
     <RadioPrimitive.Root
-      className={cn(
+      className={mergeClassName(
+        className,
         segmentedVariants({ variant, size, icon }).item(),
         "not-data-disabled:cursor-pointer data-disabled:opacity-50 data-checked:text-ink",
-        className,
       )}
       {...props}
     />

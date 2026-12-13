@@ -9,14 +9,13 @@ export type Address = string | NamedAddress
 
 export type Addresses = Address | readonly Address[]
 
-// Characters that RFC 5322 allows in an unquoted display name: `atext` plus spaces.
+// RFC 5322 permits `atext` and spaces in unquoted display names.
 const UNQUOTED_NAME = /^[A-Za-z0-9!#$%&'*+\-/=?^_`{|}~ ]+$/
 
-// Printable ASCII and spaces. Anything else needs an encoded word.
 const PRINTABLE_ASCII = /^[\x20-\x7E]*$/
 
-// An encoded word is at most 75 characters (RFC 2047, section 2). The `=?UTF-8?B?` prefix and
-// `?=` suffix take 12, which leaves 63 for base64, or 45 bytes of UTF-8 in whole 3-byte groups.
+// RFC 2047 leaves 63 of 75 characters for base64 after the wrapper. That fits 15 complete
+// groups of 4 characters, or 45 UTF-8 bytes.
 const MAX_ENCODED_WORD_BYTES = 45
 
 const encoder = new TextEncoder()
@@ -25,7 +24,7 @@ function toEncodedWords(name: string): string {
   const words: string[] = []
   let chunk = ""
 
-  // Split on code points, so a multibyte character never straddles two words.
+  // Keep each UTF-8 code point in one encoded word.
   for (const character of name) {
     if (encoder.encode(chunk + character).length > MAX_ENCODED_WORD_BYTES) {
       words.push(chunk)
@@ -40,10 +39,8 @@ function toEncodedWords(name: string): string {
   return words.map(word => `=?UTF-8?B?${Buffer.from(word, "utf8").toString("base64")}?=`).join(" ")
 }
 
-// Formats a display name as an RFC 5322 phrase: plain when it is safe, quoted when it holds
-// specials such as commas or quotes, and as RFC 2047 encoded words when it holds non-ASCII text.
 export function formatDisplayName(name: string): string {
-  // Line breaks and other control characters would end the header early, so they become spaces.
+  // Control characters could end the header early.
   // oxlint-disable-next-line no-control-regex
   const normalized = name.replace(/[\x00-\x1F\x7F]+/g, " ").trim()
 
@@ -64,7 +61,6 @@ export function formatDisplayName(name: string): string {
 
 const ENCODED_WORD = /=\?UTF-8\?B\?([A-Za-z0-9+/=]*)\?=/g
 
-// Reverses `formatDisplayName`: unquotes a quoted name and decodes RFC 2047 encoded words.
 function parseDisplayName(name: string): string {
   const trimmed = name.trim()
 
@@ -77,8 +73,6 @@ function parseDisplayName(name: string): string {
     .replace(ENCODED_WORD, (_, base64: string) => Buffer.from(base64, "base64").toString("utf8"))
 }
 
-// Splits a formatted address back into its email and its decoded name, for a transport whose API
-// takes them apart.
 export function parseAddress(address: string): NamedAddress {
   const match = /^(.*)<([^<>]+)>\s*$/.exec(address)
 
@@ -97,7 +91,7 @@ function formatAddress(address: Address): string {
     return address
   }
 
-  // The types forbid it, but a sender built from a missing environment variable gets here.
+  // A missing environment variable can leave a typed sender without an email.
   if (typeof address?.email !== "string") {
     throw new TypeError("An address needs an email.")
   }
@@ -123,7 +117,6 @@ export function toAddressList(addresses: Addresses | undefined): string[] | unde
   return isAddressList(addresses) ? addresses.map(formatAddress) : [formatAddress(addresses)]
 }
 
-// Turns every named address into a header string, so a transport only ever sees strings.
 export function formatMessage(message: EmailMessageInput): EmailMessage {
   const { from, to, replyTo, cc, bcc, ...content } = message
 

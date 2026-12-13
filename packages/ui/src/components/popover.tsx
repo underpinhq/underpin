@@ -7,7 +7,7 @@ import {
   popupBackdropClasses,
   popupSurfaceClasses,
 } from "../lib/classes"
-import { cn } from "../lib/variants"
+import { mergeClassName } from "../lib/merge-class-name"
 
 /** Opens a panel beside its trigger for related controls or details. */
 const Popover = PopoverPrimitive.Root
@@ -40,11 +40,11 @@ function PopoverContent({
         className="isolate z-50"
       >
         <PopoverPrimitive.Popup
-          className={cn(
+          className={mergeClassName(
+            className,
             popupSurfaceClasses,
             "min-w-[min(18rem,var(--available-width))] w-(--anchor-width) max-w-(--available-width) max-h-(--available-height) overflow-y-auto overscroll-contain p-4 outline-hidden",
             popoverAnimationClasses,
-            className,
           )}
           {...props}
         />

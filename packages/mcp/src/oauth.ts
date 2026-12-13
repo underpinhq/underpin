@@ -1,8 +1,4 @@
-/**
- * The RFC 9728 document that tells a client where to get a token for `resource`. The MCP
- * authorization spec leaves `offline_access` out of `scopes`: a refresh token is between the
- * client and the authorization server, which lists it.
- */
+/** Omit `offline_access` from RFC 9728 resource scopes. The authorization server lists it. */
 export function resourceMetadata(options: {
   resource: string
   issuer: string
@@ -17,7 +13,7 @@ export function resourceMetadata(options: {
   })
 }
 
-/** A 401's `WWW-Authenticate`: where the RFC 9728 document is, and the scope to ask for. */
+/** Use as the `WWW-Authenticate` header on a 401 response. */
 export function bearerChallenge(options: { metadataUrl: string; scope: string }): string {
   return `Bearer realm="mcp", resource_metadata="${options.metadataUrl}", scope="${options.scope}"`
 }

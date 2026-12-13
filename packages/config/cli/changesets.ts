@@ -4,15 +4,13 @@ import { formatJson } from "./json.ts"
 
 interface InitOptions {
   force: boolean
-  repo?: string // GitHub repository, as `owner/name`, that changelog entries link to.
+  repo?: string // GitHub repository for changelog links (`owner/name`).
 }
 
 const CHANGELOG = "@underpin/config/changesets-changelog"
 
-// Changesets config has no `extends`, so this template is written into each repository.
-// `privatePackages` keeps every private workspace package out of versioning without a
-// hand-kept `ignore` list. Without a repo, the changelog writes entries without links or
-// commit hashes, which would point at a private monorepo.
+// Changesets lacks `extends`, so each repository needs a copy.
+// `privatePackages` avoids maintaining an ignore list for private workspaces.
 const CHANGESETS_CONFIG = {
   $schema: "https://unpkg.com/@changesets/config@3.1.1/schema.json",
   changelog: CHANGELOG,

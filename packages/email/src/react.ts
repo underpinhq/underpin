@@ -1,5 +1,4 @@
-// `react-email` re-exports `render` from this package. Its root also loads its components and
-// CLI, which took about 190 ms per import against 20 ms for `@react-email/render` alone.
+// Import the renderer directly to avoid loading the components and CLI.
 import { render } from "@react-email/render"
 import type { ReactElement } from "react"
 import {
@@ -15,20 +14,17 @@ import {
 export { composeEmail } from "./template.js"
 export type { ComposedEmail, EmailTemplate } from "./template.js"
 
-// The `react-email` render options that take `htmlToTextOptions`.
 type PlainTextRenderOptions = Extract<
   NonNullable<Parameters<typeof render>[1]>,
   { plainText?: true; unstableTextConversion?: false }
 >
 
-// Options for `html-to-text`, which turns the rendered HTML into the plain-text part.
 export type PlainTextOptions = NonNullable<PlainTextRenderOptions["htmlToTextOptions"]>
 
 export interface RenderOptions {
-  // Wraps every template before rendering, such as in a context provider or a shared layout.
+  // Wrap every template in a shared layout or context provider.
   wrap?: (element: ReactElement) => ReactElement
-  // Passed to `html-to-text` for the plain-text part. `react-email` adds `selectors` after its
-  // own defaults, so a selector here overrides the default for the same element.
+  // `html-to-text` selectors override React Email defaults for matching elements.
   plainText?: PlainTextOptions
 }
 
@@ -65,7 +61,6 @@ function isReactMessage(message: ReactMailerMessage): message is ReactEmailMessa
   return "react" in message && message.react !== undefined
 }
 
-// Renders a React Email element to the HTML and plain-text parts of one email.
 export async function renderEmail(
   element: ReactElement,
   { wrap, plainText }: RenderOptions = {},
@@ -79,8 +74,7 @@ export async function renderEmail(
   return { html, text }
 }
 
-// A mailer whose messages take a `react` element in place of `html` and `text`.
-// Messages with `html` or `text` pass through unchanged.
+// Renders `react` to HTML and plain text. Pre-rendered messages pass through unchanged.
 export function createReactMailer(options: ReactMailerOptions): ReactMailer {
   const mailer = createMailer(options)
   const logger = options.logger ?? console
@@ -98,7 +92,7 @@ export function createReactMailer(options: ReactMailerOptions): ReactMailer {
     } catch (error) {
       const failure = getRenderFailure()
 
-      // Only the error's name reaches the log, because its message can quote template data.
+      // The error message can expose template data. Log only the name.
       logger.warn("Email send failed", {
         status: failure.status,
         code: failure.error.code,

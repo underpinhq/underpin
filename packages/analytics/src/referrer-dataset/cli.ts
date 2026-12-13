@@ -4,8 +4,6 @@ import { dirname, join } from "node:path"
 import { parseArgs } from "node:util"
 import { downloadReferrerDataset, REFERER_PARSER_NOTICE } from "./referrer-dataset.js"
 
-// Downloads referer-parser's list, writes it as JSON and writes its licence notice beside it.
-
 const USAGE = "Usage: underpin-referers <output.json> [--url <yaml url>]"
 
 async function main() {

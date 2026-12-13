@@ -12,7 +12,8 @@ import {
   popupSurfaceClasses,
 } from "../lib/classes"
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon, ChevronsUpDownIcon } from "../lib/icons"
-import { cn, variants, type VariantProps } from "../lib/variants"
+import { mergeClassName } from "../lib/merge-class-name"
+import { variants, type VariantProps } from "../lib/variants"
 import { useDisabledReason } from "./disabled-reason"
 import { inputVariants } from "./input"
 import { Tooltip } from "./tooltip"
@@ -36,15 +37,12 @@ function SelectTrigger({
 }: SelectPrimitive.Trigger.Props & VariantProps<typeof inputVariants>) {
   return (
     <SelectPrimitive.Trigger
-      className={inputVariants({
-        interactive,
-        size,
-        className: cn(
-          "flex items-center justify-between",
-          "data-popup-open:border-edge-solid data-popup-open:bg-fill-subtle",
-          className,
-        ),
-      })}
+      className={mergeClassName(
+        className,
+        inputVariants({ interactive, size }),
+        "flex items-center justify-between",
+        "data-popup-open:border-edge-solid data-popup-open:bg-fill-subtle",
+      )}
       {...props}
     >
       <span className="truncate">{children}</span>
@@ -59,7 +57,7 @@ function SelectTrigger({
 function SelectScrollUpButton({ className, ...props }: SelectPrimitive.ScrollUpArrow.Props) {
   return (
     <SelectPrimitive.ScrollUpArrow
-      className={cn("flex cursor-pointer items-center justify-center py-1", className)}
+      className={mergeClassName(className, "flex cursor-pointer items-center justify-center py-1")}
       {...props}
     >
       <ChevronUpIcon />
@@ -70,7 +68,7 @@ function SelectScrollUpButton({ className, ...props }: SelectPrimitive.ScrollUpA
 function SelectScrollDownButton({ className, ...props }: SelectPrimitive.ScrollDownArrow.Props) {
   return (
     <SelectPrimitive.ScrollDownArrow
-      className={cn("flex cursor-pointer items-center justify-center py-1", className)}
+      className={mergeClassName(className, "flex cursor-pointer items-center justify-center py-1")}
       {...props}
     >
       <ChevronDownIcon />
@@ -137,11 +135,11 @@ function SelectContent({
         className="isolate z-50"
       >
         <SelectPrimitive.Popup
-          className={cn(
+          className={mergeClassName(
+            className,
             popupSurfaceClasses,
             "relative z-50 isolate max-h-(--available-height) min-w-(--anchor-width) overflow-hidden outline-none",
             !alignItemWithTrigger && popoverAnimationClasses,
-            className,
           )}
           {...props}
         >
@@ -160,7 +158,12 @@ function SelectContent({
 }
 
 function SelectLabel({ className, ...props }: SelectPrimitive.GroupLabel.Props) {
-  return <SelectPrimitive.GroupLabel className={cn(popupGroupLabelClasses, className)} {...props} />
+  return (
+    <SelectPrimitive.GroupLabel
+      className={mergeClassName(className, popupGroupLabelClasses)}
+      {...props}
+    />
+  )
 }
 
 interface SelectItemProps extends Omit<SelectPrimitive.Item.Props, "prefix"> {
@@ -196,10 +199,10 @@ function SelectItem({
           onPointerUp?.(event)
           reason.onPointerUp(event)
         }}
-        className={cn(
+        className={mergeClassName(
+          className,
           popupItemClasses,
           "group/choice w-full gap-2 px-2 data-selected:text-ink",
-          className,
         )}
       >
         {prefix != null && (
@@ -224,7 +227,12 @@ function SelectItem({
 }
 
 function SelectSeparator({ className, ...props }: SelectPrimitive.Separator.Props) {
-  return <SelectPrimitive.Separator className={cn(popupSeparatorClasses, className)} {...props} />
+  return (
+    <SelectPrimitive.Separator
+      className={mergeClassName(className, popupSeparatorClasses)}
+      {...props}
+    />
+  )
 }
 
 export {

@@ -73,7 +73,6 @@ describe("retry", () => {
       ),
     ).rejects.toThrow("fail 3")
 
-    // 1 initial attempt + 2 retries.
     expect(attempts).toBe(3)
   })
 
@@ -90,7 +89,6 @@ describe("retry", () => {
       ),
     ).rejects.toThrow("404")
 
-    // The 503 was retried, the 404 was not.
     expect(attempts).toBe(2)
   })
 
@@ -143,7 +141,6 @@ describe("retry", () => {
       ),
     ).rejects.toThrow("fail")
 
-    // 1, 3, then 9, 27 and 81 capped at 5.
     expect(setTimeoutSpy.mock.calls.map(call => call[1])).toEqual([1, 3, 5, 5, 5])
     setTimeoutSpy.mockRestore()
   })

@@ -1,16 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { type BatchResult, processBatch, processBatchSettled } from "./batch"
 
-/**
- * Reduces settled results to their values, with each failure as its error, for compact assertions.
- */
 function outcomes<R>(results: BatchResult<unknown, R>[]) {
   return results.map(result => (result.status === "fulfilled" ? result.value : result.error))
 }
 
-/**
- * Wraps `work` in an async processor that records how many calls run at the same time.
- */
 function trackConcurrency<R>(work: (item: number) => R) {
   const state = { active: 0, max: 0 }
 
@@ -25,9 +19,6 @@ function trackConcurrency<R>(work: (item: number) => R) {
   return { processor, state }
 }
 
-/**
- * Spies on `setTimeout` and counts the timers requested with exactly `ms` milliseconds.
- */
 function spyOnTimers() {
   const spy = vi.spyOn(globalThis, "setTimeout")
   // Restoring the spy clears its calls, so keep a copy.
@@ -129,7 +120,6 @@ describe("processBatch", () => {
     await processBatch([1, 2, 3, 4], createProcessor(5), { batchSize: 2, delay: 50 })
     timers.restore()
 
-    // One delay between the two batches.
     expect(timers.count(50)).toBe(1)
   })
 
@@ -154,8 +144,8 @@ describe("processBatch", () => {
     const results = await processBatch(items, processor, { batchSize: 25 })
 
     expect(results).toHaveLength(100)
-    expect(results[0]).toBe(2) // 1 * 2
-    expect(results[99]).toBe(200) // 100 * 2
+    expect(results[0]).toBe(2)
+    expect(results[99]).toBe(200)
   })
 
   it("should maintain order of results within batches", async () => {
@@ -163,12 +153,10 @@ describe("processBatch", () => {
     const processor = createProcessor()
     const results = await processBatch(items, processor, { batchSize: 4 })
 
-    expect(results).toEqual([6, 2, 8, 4]) // Maintains input order
+    expect(results).toEqual([6, 2, 8, 4])
   })
 
   it("should preserve order and not drop results with uneven completion times", async () => {
-    // Earlier items finish later than later items. A naive completion-ordered
-    // pool would reorder and drop results here.
     const items = [1, 2, 3, 4, 5, 6]
     async function processor(item: number) {
       await new Promise(resolve => setTimeout(resolve, (7 - item) * 10))
@@ -248,10 +236,10 @@ describe("processBatchSettled", () => {
     const results = outcomes(settled)
 
     expect(results).toHaveLength(4)
-    expect(results[0]).toBe(2) // Item 1 successful
-    expect(results[1]).toBeInstanceOf(Error) // Item 2 failed
-    expect(results[2]).toBe(6) // Item 3 successful
-    expect(results[3]).toBeInstanceOf(Error) // Item 4 failed
+    expect(results[0]).toBe(2)
+    expect(results[1]).toBeInstanceOf(Error)
+    expect(results[2]).toBe(6)
+    expect(results[3]).toBeInstanceOf(Error)
 
     expect(errors).toHaveLength(2)
     expect(errors[0]?.item).toBe(2)
@@ -383,7 +371,7 @@ describe("integration tests", () => {
 
     async function mockApiCall(request: ApiRequest) {
       requestCount++
-      await new Promise(resolve => setTimeout(resolve, 10)) // Simulate API delay
+      await new Promise(resolve => setTimeout(resolve, 10))
 
       if (failingIds.includes(request.id)) {
         throw new Error(`API error for request ${request.id}`)
@@ -401,7 +389,7 @@ describe("integration tests", () => {
     const settled = await processBatchSettled(apiRequests, mockApiCall, {
       batchSize: 5,
       concurrency: 2,
-      delay: 20, // Rate limiting delay
+      delay: 20,
       onError: errorHandler,
     })
     const results = outcomes(settled)
@@ -416,7 +404,6 @@ describe("integration tests", () => {
 
     expect(errors.map(e => e.item.id)).toEqual([5, 12, 18])
 
-    // A rate-limiting delay between each of the 4 batches.
     expect(timers.count(20)).toBe(3)
   })
 })

@@ -5,29 +5,21 @@ import type { KnipConfiguration } from "knip"
 type WorkspaceConfig = NonNullable<KnipConfiguration["workspaces"]>[string]
 
 export interface KnipPresetOptions extends KnipConfiguration {
-  /**
-   * Reports unused exports, types, enum members and duplicate exports. Defaults to true.
-   * Turn it off to check only dependencies and files.
-   */
+  /** Check for unused exports, types, enum members and duplicate exports. Defaults to true. */
   exports?: boolean
-  /**
-   * Workspace directories, such as "packages/core", whose package.json `exports` are not a
-   * public API: an export nothing in the repository imports is dead there.
-   */
+  /** Report unused entry point exports in internal workspaces such as `packages/core`. */
   internalPackages?: string[]
-  /** The project root, where Knip runs. Defaults to the current directory. */
+  /** Project root. Defaults to the current directory. */
   cwd?: string
 }
 
 const EXPORT_RULES = ["exports", "types", "nsExports", "nsTypes", "enumMembers", "duplicates"]
 
-/** The Underpin tools load this file by name, so nothing imports it. */
 const UNDERPIN_CONFIG = "underpin.config.ts"
 
 /**
- * Builds a Knip config for a Bun workspace monorepo. Knip reads the workspaces from the root
- * package.json, so the preset only adds what differs from its defaults. Every other Knip
- * option passes through, and per-workspace options merge with the internal packages.
+ * Configure Knip for a Bun monorepo. Explicit rules and workspace settings
+ * take precedence over preset defaults. Other Knip options pass through unchanged.
  */
 export function defineKnipConfig(options: KnipPresetOptions = {}): KnipConfiguration {
   const { exports = true, internalPackages = [], cwd = process.cwd(), ...config } = options
@@ -37,8 +29,8 @@ export function defineKnipConfig(options: KnipPresetOptions = {}): KnipConfigura
     workspaces[directory] = { includeEntryExports: true, ...workspaces[directory] }
   }
 
-  // A root `entry` replaces Knip's default `index` and `src/index` entries. A monorepo root
-  // holds none, and keeping them makes Knip hint that they match no file.
+  // Underpin loads this file by name, so Knip needs an explicit entry.
+  // Setting `entry` replaces Knip's default `index` and `src/index` patterns.
   if (existsSync(join(cwd, UNDERPIN_CONFIG))) {
     const root = workspaces["."] ?? {}
     const entry = [root.entry ?? []].flat()

@@ -50,9 +50,9 @@ export type {
 } from "./mailer.js"
 
 export interface SesTransportOptions {
-  // When omitted, the AWS SDK resolves the region from `AWS_REGION` or the shared AWS config.
+  // Defaults to `AWS_REGION` or the shared AWS config.
   region?: string
-  // When omitted, SES applies the sending identity's default configuration set, if it has one.
+  // SES falls back to the sending identity's default configuration set, if any.
   configurationSet?: string
   credentials?: SESv2ClientConfig["credentials"]
 }
@@ -66,12 +66,9 @@ export interface EmailEnvelope<Recipient> {
   bcc?: Recipient | readonly Recipient[]
   tags?: Readonly<Record<string, string>>
   headers?: Readonly<Record<string, string>>
-  // Names one email for a transport that stores it, such as Chute: a repeated key returns the
-  // first send instead of storing a second copy. SES and Mailpit ignore it.
+  // Chute returns the first send for a repeated key. SES and Mailpit ignore it.
   dedupeKey?: string
-  // The subscription topic of an email a reader can turn off, for a transport that checks it,
-  // such as Chute: it skips the email for a reader who left the topic and adds its own one-click
-  // unsubscribe headers. SES and Mailpit ignore it.
+  // Chute checks subscriptions and adds one-click unsubscribe headers. SES and Mailpit ignore it.
   topic?: string
 }
 
@@ -85,10 +82,10 @@ export interface TextEmail<Recipient> extends EmailEnvelope<Recipient> {
   text: string
 }
 
-// What a transport receives: every address is already a formatted string.
+// Transports receive formatted address strings.
 export type EmailMessage = HtmlEmail<string> | TextEmail<string>
 
-// What callers pass: an address may also be a `{ email, name }` object.
+// Callers can also pass `{ email, name }`.
 export type EmailMessageInput = HtmlEmail<Address> | TextEmail<Address>
 
 export interface EmailErrorDetails {
@@ -104,16 +101,13 @@ export interface EmailErrorDetails {
   message: string
   httpStatusCode?: number
   providerCode?: string
-  // Why the transport refused the recipient's address, set with the code `address-rejected`.
+  // Set for `address-rejected`.
   rejectReason?: EmailRejectReason
-  // The id of the failed message the transport stored for a refused address, when it named one.
+  // Some transports store a failed message for a rejected address.
   messageId?: string
 }
 
-// Why a transport that checks addresses, such as Chute, refused the recipient: an address no mail
-// server accepts, a domain without a mail server, a disposable email domain, or an address or
-// domain blocked by the transport. `unknown` stands for a reason the transport did not name or
-// this package does not know.
+// `blocked` can apply to an address or domain. Missing or unfamiliar reasons map to `unknown`.
 export type EmailRejectReason =
   | "invalid_format"
   | "no_mail_host"
@@ -121,12 +115,10 @@ export type EmailRejectReason =
   | "blocked"
   | "unknown"
 
-// Why a transport that checks subscriptions, such as Chute, took an email and will never send it.
-// `unknown` stands for a reason the transport did not name or this package does not know.
 export type EmailSkipReason = "suppressed" | "unsubscribed" | "unknown"
 
 export type EmailSendResult =
-  // `skipReason` is set when the transport took the email and will never send it.
+  // With `skipReason`, the transport accepted the email but will never send it.
   | { status: "accepted"; messageId: string; skipReason?: EmailSkipReason }
   | { status: "rejected" | "ambiguous"; error: EmailErrorDetails }
 
@@ -134,7 +126,7 @@ export interface EmailTransport {
   send(message: EmailMessage): Promise<EmailSendResult>
 }
 
-// Unlike a plain `EmailTransport`, the SES transport also formats named addresses itself.
+// SES can format named addresses even when called directly.
 export interface SesTransport extends EmailTransport {
   send(message: EmailMessageInput): Promise<EmailSendResult>
 }

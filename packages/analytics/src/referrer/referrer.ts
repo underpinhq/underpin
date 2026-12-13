@@ -7,18 +7,11 @@ import {
 
 export type { SiteHostnames } from "@underpin/utils/http"
 
-/**
- * Referrer classification: a referrer dataset the consumer supplies (Snowplow's referer-parser,
- * see `@underpin/analytics/referrer-dataset`) plus a hand-maintained layer, folded into a canonical source
- * name and a GA4-style default channel.
- */
-
 export type Medium = "search" | "social" | "email" | "paid" | "chatbot" | "unknown"
 
-/** A source name and its medium. */
 export type ReferrerEntry = [source: string, medium: Medium]
 
-/** Source names and mediums keyed by lowercase host, such as `{ "google.com": ["Google", "search"] }`. */
+/** Use lowercase host keys, such as `{ "google.com": ["Google", "search"] }`. */
 export type ReferrerDataset = Record<string, ReferrerEntry>
 
 export type Channel =
@@ -51,13 +44,12 @@ export interface Attribution {
   twclid?: string
 }
 
-/** The campaign parameters and the raw `Referer` of a visit. */
 export interface ReferrerInput extends Attribution {
   referrer?: string
 }
 
 export interface ReferrerClassification {
-  /** The canonical name (Google, Hacker News), the raw host when unknown, else `utm_source`, or "" for Direct. */
+  /** Canonical name, raw host, `utm_source` or "" if none applies. */
   source: string
   channel: Channel
 }
@@ -72,34 +64,26 @@ export interface ReferrerClassifierOptions {
   overrides?: ReferrerDataset
   /** Source names to display differently. Defaults to {@link REFERRER_RENAMES}. */
   renames?: Record<string, string>
-  /** Hosts that hand a visitor back, which fold to Direct. Defaults to {@link PASS_THROUGH_HOSTS}. */
+  /** Ignore these hosts and their subdomains. Defaults to {@link PASS_THROUGH_HOSTS}. */
   passThroughHosts?: ReadonlySet<string>
   /**
-   * A source for a utm_source that no host or name matches, such as an MCP client name
-   * (`claude-code`) that stands for its assistant. Gets the lowercased tag. Checked last. A visit
-   * with no utm_source passes its utm_medium instead, and keeps the result only when its medium
-   * is "chatbot".
+   * Without a referrer, try the lowercased `utm_source` here after host and name lookups fail.
+   * If `utm_source` is missing, only "chatbot" matches for `utm_medium` count.
    */
   findSource?: (utmSource: string) => ReferrerEntry | undefined
 }
 
 export interface ReferrerClassifier {
-  /**
-   * Classifies a visit from its referrer host, already filtered for self-referrals, and its
-   * campaign parameters.
-   */
+  /** Pass a normalized host with self-referrals and pass-through hosts already filtered out. */
   classifyReferrer(host: string, attribution?: Attribution): ReferrerClassification
   /**
-   * The referrer fields of a stored row, from the raw `Referer` and the campaign parameters. A
-   * self-referral (a host the site counts) and a return from a sign-in or checkout host fold to
-   * Direct.
+   * Pass the raw `Referer` and campaign parameters. Supply `site` to ignore self-referrals.
+   * Campaign tags and click IDs still apply when the classifier ignores a host.
    */
   resolveReferrer(attribution: ReferrerInput, site?: SiteHostnames): ResolvedReferrer
 }
 
-// Layered on top of the dataset: platforms it lacks or lists incompletely, such as AI
-// assistants, X and developer communities. Vendor lists lag behind AI assistants, and GA4 has
-// no Claude or Perplexity.
+/** Fills gaps in the dataset, especially for AI assistants and developer communities. */
 export const REFERRER_OVERRIDES: ReferrerDataset = {
   "x.com": ["X", "social"],
   "bsky.app": ["Bluesky", "social"],
@@ -146,14 +130,12 @@ export const REFERRER_OVERRIDES: ReferrerDataset = {
   "lumo.proton.me": ["Lumo", "chatbot"],
 }
 
-// The subdomains of a google.<tld> that are search.
 const GOOGLE_SEARCH_SUBDOMAINS = new Set(["images", "news", "video", "lens", "scholar", "books"])
 
-// Hosts a visitor returns from mid-visit rather than arrives from: sign-in providers and
-// checkout pages hand the visitor back to the site that sent them. They fold to Direct like a
-// self-referral, so the session keeps the source it entered with. Matched on the host and its
-// parents; a path cannot tell a sign-in page apart, because browsers cut a cross-origin
-// referrer to its origin.
+/**
+ * Ignore returns from sign-in and checkout so sessions keep their original source.
+ * Match hosts and subdomains because cross-origin referrers can omit the path.
+ */
 export const PASS_THROUGH_HOSTS: ReadonlySet<string> = new Set([
   "accounts.google.com",
   "appleid.apple.com",
@@ -172,10 +154,7 @@ export const PASS_THROUGH_HOSTS: ReadonlySet<string> = new Set([
   "lemonsqueezy.com",
 ])
 
-// Ad click ids: the network each names and the channel it makes the visit. An ad click often
-// arrives with no Referer, so with neither a referrer nor a utm_source the id names the
-// source. `fbclid` and `igshid` ride on organic shares too, so they name the platform
-// without making the visit paid.
+// Organic shares can carry `fbclid` or `igshid`, so neither implies a paid visit.
 const CLICK_IDS: [param: keyof Attribution, source: ReferrerEntry, channel?: Channel][] = [
   ["gclid", ["Google", "search"], "Paid Search"],
   ["gclsrc", ["Google", "search"], "Paid Search"],
@@ -190,7 +169,6 @@ const CLICK_IDS: [param: keyof Attribution, source: ReferrerEntry, channel?: Cha
   ["igshid", ["Instagram", "social"]],
 ]
 
-// Dataset names displayed differently: Twitter is now X, and ".ai" suffixes are dropped.
 export const REFERRER_RENAMES: Record<string, string> = {
   Twitter: "X",
   "Claude.ai": "Claude",
@@ -206,11 +184,9 @@ const PAID_MEDIUM = /^(.*cp.*|ppc|retargeting|paid.*)$/
 const SOCIAL_MEDIUM = /^(social|social-network|social-media|sm|social network|social media)$/
 const EMAIL_MEDIUM = /^e[-_ ]?mail$/
 const DISPLAY_MEDIUM = /^(display|cpm|banner)$/
-// GA4 tags its own AI Assistant channel `ai-assistant`; the rest are common hand-written forms.
-// `mcp` is what an MCP server writes on the links its tools return.
 const AI_MEDIUM = /^(ai|ai-assistant|ai-chat|ai-search|chatbot|llm|mcp)$/
 
-// An own entry only, so a host such as `constructor` never reads the prototype.
+// A hostname like `constructor` can also be an inherited property.
 function ownEntry(dataset: ReferrerDataset, key: string): ReferrerEntry | undefined {
   return Object.hasOwn(dataset, key) ? dataset[key] : undefined
 }
@@ -219,7 +195,6 @@ function nameKey(name: string) {
   return name.toLowerCase().replace(/[^a-z0-9]/g, "")
 }
 
-/** Lowercased hostname, or "" for unparsable input. */
 function parseHost(url: string): string {
   try {
     return new URL(url).hostname.toLowerCase()
@@ -232,19 +207,13 @@ function stripWww(host: string): string {
   return host.replace(/^www\./, "")
 }
 
-/**
- * Reads the host of a referrer URL.
- * @param url - The `Referer` header or `document.referrer`.
- * @returns The lowercased host without a leading "www.", or "" for unparsable input.
- */
+/** Returns the lowercase host of a `Referer` URL without `www.`, or "" for invalid input. */
 export function referrerHost(url: string): string {
   return stripWww(parseHost(url))
 }
 
-// A tag written as a URL (`?ref=https://selfh.st/`) names the site the link sat on, so its host
-// is the source. Any other value is kept as written.
 function readSourceTag(value: string): string {
-  // `||`: an unparsable URL reads as "" and keeps the tag as written.
+  // Keep the original tag when referrerHost returns an empty string.
   // oxlint-disable-next-line typescript/prefer-nullish-coalescing
   return value.includes("://") ? referrerHost(value) || value : value
 }
@@ -254,12 +223,11 @@ function resolveChannel(
   utmMedium: string,
   attribution: Attribution,
 ): Channel {
-  // A paid click id is an unambiguous paid signal, whatever the tags say.
+  // Paid click IDs take precedence over campaign tags.
   const paid = CLICK_IDS.find(([param, , channel]) => channel && attribution[param])?.[2]
   if (paid) return paid
 
-  // AI and display before paid: "mcp" and "cpm" would otherwise be swallowed by the paid regex
-  // (.*cp.*).
+  // Check AI and display first because the paid pattern also matches "mcp" and "cpm".
   if (AI_MEDIUM.test(utmMedium)) return "AI"
   if (DISPLAY_MEDIUM.test(utmMedium)) return "Display"
   if (PAID_MEDIUM.test(utmMedium)) return medium === "social" ? "Paid Social" : "Paid Search"
@@ -278,7 +246,7 @@ function resolveChannel(
       return "Email"
     case "chatbot":
       return "AI"
-    // Ad networks (Doubleclick, AdRoll, …).
+    // The dataset uses "paid" for ad networks such as DoubleClick.
     case "paid":
       return "Display"
     case "unknown":
@@ -289,17 +257,14 @@ function resolveChannel(
 }
 
 /**
- * Builds a referrer classifier over a dataset you supply. The package bundles none: Snowplow's
- * referer-parser list is GPL-3.0, so download it with `underpin-referers` or
- * `@underpin/analytics/referrer-dataset` and commit the result in your own repository.
- * @param dataset - Source names and mediums by host.
- * @param options - Replacements for the built-in overrides, renames and pass-through hosts, and
- *   a lookup of your own for a utm_source or utm_medium tag.
- * @returns The classifier.
+ * Classify visits by source and GA4-style channel using your own dataset.
+ * The package excludes Snowplow's GPL-3.0 list. Download it with `underpin-referers` or
+ * `@underpin/analytics/referrer-dataset` and commit the list and licence notice.
+ * Custom overrides, renames and pass-through hosts replace their respective defaults.
  * @example
  * import dataset from "./data/referers.json" with { type: "json" }
  * const { resolveReferrer } = createReferrerClassifier(dataset as ReferrerDataset)
- * resolveReferrer({ referrer: "https://news.ycombinator.com/" }) // { domain: "news.ycombinator.com", source: "Hacker News", channel: "Organic Social" }
+ * resolveReferrer({ referrer: "https://news.ycombinator.com/" }).source // "Hacker News"
  */
 export function createReferrerClassifier(
   dataset: ReferrerDataset,
@@ -312,8 +277,7 @@ export function createReferrerClassifier(
     findSource,
   } = options
 
-  // Canonical names by a loose key ("producthunt", "hackernews"), so a utm_source that names
-  // a platform folds onto the same row as a plain referral from it.
+  // Group tags like "producthunt" with referrals from Product Hunt.
   const byName = new Map<string, ReferrerEntry>()
   for (const [name, medium] of [...Object.values(dataset), ...Object.values(overrides)]) {
     const canonical = renames[name] ?? name
@@ -321,9 +285,7 @@ export function createReferrerClassifier(
     byName.set(nameKey(name), [canonical, medium])
   }
 
-  // A Google host that is neither search nor ads (Docs, Drive, Search Console) keeps its own name
-  // rather than reading as Google. The dataset names a few of them "Google" outright, and lists
-  // every google.<tld> as search, so the walk up would hand that to all the rest.
+  // Without this check, Docs and Drive inherit the search classification of google.<tld>.
   function isGoogleProduct(host: string, key: string, [name, medium]: ReferrerEntry) {
     if (name !== "Google") return false
     if (medium === "unknown") return true
@@ -331,9 +293,7 @@ export function createReferrerClassifier(
     return !GOOGLE_SEARCH_SUBDOMAINS.has(host.slice(0, -key.length - 1))
   }
 
-  // Walk up the labels (m.facebook.com → facebook.com) like referer-parser does. Matching is
-  // host-only: the dataset's path-qualified entries (google.com/products) are treated as plain
-  // hosts.
+  // Match hosts and parent domains only. Dataset entries with paths cannot match a host.
   function lookup(host: string): ReferrerEntry | undefined {
     for (const key of getParentDomains(host)) {
       const hit = ownEntry(overrides, key) ?? ownEntry(dataset, key)
@@ -343,9 +303,6 @@ export function createReferrerClassifier(
     }
   }
 
-  // utm_source is free text: a host ("news.ycombinator.com"), a bare domain ("producthunt"),
-  // or a name ("twitter", "Product Hunt"). Try each reading, then the caller's own lookup,
-  // before keeping it raw.
   function lookupSource(utmSource: string): ReferrerEntry | undefined {
     if (!utmSource) return
     return (
@@ -356,8 +313,6 @@ export function createReferrerClassifier(
     )
   }
 
-  // The source of a visit with no referrer: its utm_source, else an assistant that names itself
-  // only in utm_medium (`utm_medium=claude.ai`), else an ad click id.
   function lookupWithoutReferrer(utmSource: string, utmMedium: string, attribution: Attribution) {
     if (utmSource) return lookupSource(utmSource)
     const assistant = lookupSource(utmMedium)
@@ -369,13 +324,12 @@ export function createReferrerClassifier(
     const utmSource = readSourceTag((attribution.utm_source ?? "").toLowerCase())
     const utmMedium = (attribution.utm_medium ?? "").toLowerCase()
     const hit = host ? lookup(host) : lookupWithoutReferrer(utmSource, utmMedium, attribution)
-    // A utm_source that is itself a hostname names the site the link sat on, so a visit that
-    // arrives without a Referer header reads as the same referral as one that arrives with it.
+    // A hostname in `utm_source` counts as a referral even without a Referer header.
     const medium = hit?.[1] ?? (host || isHostname(utmSource) ? "unknown" : null)
     const source = hit?.[0] ?? host
 
     return {
-      // `||`, because a hit with no name and a host of "" both have to fall through to the tag.
+      // An empty source must fall back to the tag.
       // oxlint-disable-next-line typescript/prefer-nullish-coalescing
       source: source || utmSource,
       channel: resolveChannel(medium, utmMedium, attribution),
@@ -383,8 +337,7 @@ export function createReferrerClassifier(
   }
 
   function resolveReferrer(attribution: ReferrerInput, site?: SiteHostnames): ResolvedReferrer {
-    // The site is matched on the full host: a site registered as `www.example.com` counts
-    // `www.example.com`, which the stored form below drops the `www.` from.
+    // A site can register `www.example.com`, so match before dropping `www.`.
     const fullHost = attribution.referrer ? parseHost(attribution.referrer) : ""
     const host = stripWww(fullHost)
     const isSelfReferral =

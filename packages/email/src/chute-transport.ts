@@ -9,23 +9,20 @@ import type {
 } from "./index.js"
 import { isRecord } from "./internal.js"
 
-// Where Chute runs and which workspace the key opens. The transport and the client share it.
 export interface ChuteOptions {
-  // The Chute API's base address, such as `http://chute:3000`.
+  // Chute base URL, such as `http://chute:3000`.
   url: string
-  // A Chute API key. The transport needs the `send` scope, the client the `contacts` scope.
+  // The transport needs `send` scope and the client needs `contacts`.
   apiKey: string
-  // The id or slug of the workspace the key belongs to.
+  // Workspace ID or slug.
   workspace: string
-  // Milliseconds to wait for one request before it counts as unanswered. Defaults to 5 seconds.
+  // Per request. Defaults to 5000 ms.
   timeoutMs?: number
 }
 
 export interface ChuteTransportOptions extends ChuteOptions {
-  // The waits before each further attempt. Defaults to 1, 3 and 6 seconds: three retries over
-  // about 10 seconds.
+  // Retry delays in milliseconds. Defaults to `[1000, 3000, 6000]`.
   delaysMs?: readonly number[]
-  // Waits the given milliseconds. Tests pass a stub.
   sleep?: (ms: number) => Promise<unknown>
 }
 
@@ -33,8 +30,7 @@ const DEFAULT_TIMEOUT_MS = 5000
 
 const DEFAULT_DELAYS_MS = [1000, 3000, 6000]
 
-// Sends one request to a route under the workspace, such as `emails`. Resolves `undefined` when
-// Chute did not answer in time or could not be reached.
+// Paths are relative to the workspace. Timeouts and network failures return `undefined`.
 export type ChuteRequest = (
   method: string,
   path: string,
@@ -69,11 +65,8 @@ export function createChuteRequest({
   }
 }
 
-// Every message status but this one means Chute took the email.
 const FAILED_STATUS = "failed"
 
-// A suppressed or unsubscribed recipient. It counts as accepted, as a send to an address on SES's
-// own suppression list does, and carries Chute's reason, which ends a delivery row as skipped.
 const SKIPPED_STATUS = "skipped"
 
 function getInvalidMessageFailure(message: string, httpStatusCode?: number): EmailSendResult {
@@ -100,7 +93,6 @@ function getUnconfirmed(httpStatusCode?: number): EmailSendResult {
 
 const SKIP_REASONS: readonly EmailSkipReason[] = ["suppressed", "unsubscribed"]
 
-// Chute's reason for a skip, or `unknown` for one it did not name or a newer Chute added.
 function findSkipReason(value: unknown): EmailSkipReason {
   return SKIP_REASONS.find(reason => reason === value) ?? "unknown"
 }
@@ -112,21 +104,15 @@ const REJECT_REASONS: readonly EmailRejectReason[] = [
   "blocked",
 ]
 
-// Chute's reason for refusing an address, or `unknown` for one it did not name or a newer Chute
-// added.
 export function findRejectReason(value: unknown): EmailRejectReason {
   return REJECT_REASONS.find(reason => reason === value) ?? "unknown"
 }
 
-// The code of Chute's 422 for an address that failed its checks.
 export const ADDRESS_REJECTED_CODE = "ADDRESS_REJECTED"
 
-// The RFC 8058 headers a notification library adds to an email a reader can turn off. Chute
-// writes its own for a topic send, pointing at its own unsubscribe page, so a topic email's copies
-// are left out rather than refused.
+// Chute supplies its own RFC 8058 headers for topic emails.
 const ONE_CLICK_HEADERS = new Set(["list-unsubscribe", "list-unsubscribe-post"])
 
-// The headers Chute would have to carry: every header but a topic email's one-click pair.
 function getCustomHeaderNames(message: EmailMessage) {
   const names = Object.keys(message.headers ?? {})
   if (message.topic === undefined) return names
@@ -134,8 +120,6 @@ function getCustomHeaderNames(message: EmailMessage) {
   return names.filter(name => !ONE_CLICK_HEADERS.has(name.toLowerCase()))
 }
 
-// Chute's send takes one recipient, one reply-to and no extra headers. An email it cannot carry
-// is refused here, before any request, rather than sent without a part the caller set.
 function findUnsupportedPart(message: EmailMessage): string | undefined {
   if ((toAddressList(message.to)?.length ?? 0) !== 1) {
     return "one To recipient"
@@ -160,8 +144,7 @@ function findUnsupportedPart(message: EmailMessage): string | undefined {
   return
 }
 
-// The body `POST /v1/workspaces/{workspace}/emails` takes. Chute refuses a field it does not
-// read, so only these are sent. `to` is the bare address, and tags and headers have no field.
+// Chute rejects unknown fields and accepts only a bare address for `to`. Omit tags and headers.
 function toChutePayload(message: EmailMessage, dedupeKey: string): Record<string, unknown> {
   const [to = ""] = toAddressList(message.to) ?? []
   const [replyTo] = toAddressList(message.replyTo) ?? []
@@ -205,10 +188,7 @@ async function readSuccessResponse(response: Response): Promise<EmailSendResult>
   return { status: "accepted", messageId: body.id }
 }
 
-// Reads Chute's 422, which answers a send to an address that failed Chute's checks: the reason
-// and the id of the `failed` message Chute stored. A body without them still counts as a refused
-// address, with the reason `unknown`. Chute refuses the address again on every send, so the
-// result takes a code `isRetryable` never retries.
+// A 422 permanently rejects the address even if Chute omits the reason or message ID.
 async function readAddressRejection(response: Response): Promise<EmailSendResult> {
   const body: unknown = await response.json().catch(() => undefined)
   const isRejection = isRecord(body) && body.code === ADDRESS_REJECTED_CODE
@@ -229,7 +209,7 @@ async function readAddressRejection(response: Response): Promise<EmailSendResult
   }
 }
 
-// Maps a refusal to a result. Chute's error message is left out: it may quote the request.
+// Chute's error messages can include the original request.
 function toRefusal(status: number): EmailSendResult {
   if (status === 400) {
     return getInvalidMessageFailure("Chute refused the email as invalid.", status)
@@ -250,9 +230,7 @@ function toRefusal(status: number): EmailSendResult {
     return getUnconfirmed(status)
   }
 
-  // A missing or revoked key, a key without the `send` scope, another workspace, or a sender
-  // outside the workspace's domains. Each fails again until someone changes the configuration,
-  // so the result takes a code `isRetryable` never retries.
+  // Configuration errors will persist across retries.
   return {
     status: "rejected",
     error: {
@@ -265,7 +243,6 @@ function toRefusal(status: number): EmailSendResult {
   }
 }
 
-// Whether the next attempt may get another answer: a rate limit, a timeout or a server error.
 function isTransient(result: EmailSendResult) {
   return (
     "error" in result &&
@@ -273,12 +250,9 @@ function isTransient(result: EmailSendResult) {
   )
 }
 
-// A transport that hands each email to Chute's transactional send, which stores it and sends it
-// through SES. Chute answers before SES sees the email, so `accepted` means Chute stored it, and
-// `messageId` is Chute's message id. A timeout, a network error, a rate limit or a server error
-// is tried again after each delay. Every attempt carries the message's `dedupeKey`, or one key
-// made for this `send`, so the retries here never store a second copy. A later `send` of the
-// same email stores it once only when the caller passes the same `dedupeKey`.
+// `accepted` means Chute stored the message under its own ID. SES may never receive it.
+// Retries for timeouts, network errors, rate limits and server errors reuse one key per call.
+// Pass the same `dedupeKey` across calls to avoid storing a second copy.
 export function createChuteTransport({
   delaysMs = DEFAULT_DELAYS_MS,
   sleep = setTimeout,
@@ -294,7 +268,7 @@ export function createChuteTransport({
 
     if (response.status === 422) return await readAddressRejection(response)
 
-    // Any other refusal's body is never read, and cancelling it frees the connection.
+    // Cancel the unread body to free the connection.
     await response.body?.cancel()
     return toRefusal(response.status)
   }

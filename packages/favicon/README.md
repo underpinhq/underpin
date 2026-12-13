@@ -18,10 +18,10 @@ const favicon = await findFavicon("example.com", providers)
 // { body: Uint8Array, contentType: "image/png" } or null
 ```
 
-`findFavicon` asks each provider in turn and returns the first icon.
+`findFavicon` returns `null` for an invalid host without contacting any provider. Otherwise, it asks providers in order and returns the first icon.
 
-- **It resolves to null** only when every provider answered that the host has no icon, so you may cache the miss.
-- **It rejects** when no icon was found and a provider failed (an outage, a rate limit, a timeout), so the next request asks again.
+- **Cache the miss** if every provider returns `null`.
+- **Retry later** if no provider finds an icon and at least one fails. In that case, `findFavicon` rejects with `AggregateError`.
 - **A miss** is a 4xx answer other than 408 and 429, a host that does not exist, a private address, or a body that is no image or is too large. A cancelled call rejects with the abort reason.
 
 | Provider | Source | Notes |
