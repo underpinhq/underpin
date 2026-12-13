@@ -29,14 +29,13 @@ async function getStepScript(file: string, name: string) {
   return step.run
 }
 
-// Runs a step's script the way GitHub runs a bash step, with the runner's files in a temporary
-// directory.
 async function runStep(file: string, name: string, env: Record<string, string>) {
   const script = join(directory, "step.sh")
   const files = { summary: "summary.md", env: "env", output: "output" }
   await writeFile(script, await getStepScript(file, name))
   await Promise.all(Object.values(files).map(path => writeFile(join(directory, path), "")))
 
+  // Match the GitHub Actions runner's Bash flags.
   const child = Bun.spawn(["bash", "--noprofile", "--norc", "-eo", "pipefail", script], {
     cwd: directory,
     env: {

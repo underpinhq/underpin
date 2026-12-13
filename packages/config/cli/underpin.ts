@@ -95,7 +95,6 @@ Options:
       let packagesDir = config.packagesDir ?? DEFAULT_PACKAGES_DIR
       let packages = parseList(values.packages) ?? config.packages ?? []
 
-      // A single-package repository needs no config: its root package is the one to publish.
       if (!packages.length && (await isPublicRootPackage(root))) {
         packagesDir = "."
         packages = ["."]

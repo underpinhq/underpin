@@ -1,15 +1,11 @@
-// A Changesets changelog that writes each entry as plain text. The default and GitHub
-// changelogs add commit hashes or pull request links, which point at the private
-// monorepo when the packages are published from a public mirror. With a `repo` option, as
-// in a public repository, each entry links to the commit that added its changeset.
-
 interface Changeset {
   summary: string
   commit?: string
 }
 
 interface ChangelogOptions {
-  repo?: string // GitHub repository, as `owner/name`.
+  // Omit `repo` in public mirrors to avoid links to private commits.
+  repo?: string // GitHub repository in `owner/name` form.
 }
 
 interface DependencyRelease {

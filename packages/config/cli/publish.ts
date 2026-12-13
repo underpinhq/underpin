@@ -19,15 +19,15 @@ import {
 } from "./prepare-package.ts"
 
 export interface PublishTarget {
-  directory: string // The directory that gets published, the built `dist` or the package itself.
+  directory: string // Usually `dist` or the package root.
   name: string
   version: string
-  changelog?: string // This version's section of the package's CHANGELOG.md.
+  changelog?: string // Only the section for this version.
 }
 
 export interface PublishDecision extends PublishTarget {
   tag: string // The npm dist-tag.
-  skip: boolean // True when this exact version is already on npm.
+  skip: boolean // This exact version is already on npm.
 }
 
 export interface PlannedRelease<T extends PublishTarget = PublishTarget> extends GitHubRelease {
@@ -56,7 +56,7 @@ interface PublishOptions {
   registry?: Registry
 }
 
-// Trusted publishing (OIDC) needs this npm version or newer.
+// Minimum for npm trusted publishing.
 const MINIMUM_NPM_VERSION = "11.5.1"
 
 function parseVersionNumbers(version: string): number[] {
@@ -76,10 +76,8 @@ export function isVersionAtLeast(version: string, minimum: string): boolean {
   return true
 }
 
-// `1.2.3` publishes under `latest`, `1.2.3-beta.0` under `beta`. A purely numeric
-// prerelease such as `1.2.3-0` would be an invalid dist-tag, so it goes to `next`. A stable
-// version below the current `latest`, such as a 1.x backport after 2.0.0, goes to
-// `latest-1`, so `latest` never moves backwards.
+// Backports use `latest-<major>` to keep `latest` on the newer release.
+// npm rejects numeric tags, so `1.2.3-0` uses `next`.
 export function getDistTag(version: string, latestVersion?: string): string {
   const [release = ""] = version.split("+")
   const dashIndex = release.indexOf("-")
@@ -96,8 +94,6 @@ export function getDistTag(version: string, latestVersion?: string): string {
   return /^\d*$/.test(identifier) ? "next" : identifier
 }
 
-// Returns the body under a `## <version>` heading, as Changesets writes it, up to the next
-// heading of the same level. Returns undefined when the changelog has no such section.
 export function getChangelogSection(changelog: string, version: string): string | undefined {
   const lines = changelog.split("\n")
   const heading = /^##\s+\[?v?([^\s\]]+)\]?/
@@ -114,9 +110,7 @@ export function getChangelogSection(changelog: string, version: string): string 
   return section || undefined
 }
 
-// Returns whether `npm publish` failed because the version is on the registry already: `409`
-// for a staged version, `403` for a published one. `npm view` can miss a version for a short
-// while after a publish, so a run that starts right after another run's publish plans it again.
+// `npm view` can miss a version another run just published or staged.
 export function isPublishConflict(output: string): boolean {
   return /\bE409\b|\bEPUBLISHCONFLICT\b|cannot publish over (?:the )?previously (?:published|staged)/i.test(
     output,
@@ -130,8 +124,6 @@ async function exists(file: string): Promise<boolean> {
   )
 }
 
-// Without a configured publishDir, a package publishes from `dist` when the build wrote a
-// manifest there (`underpin prepare-package`), and from its own directory otherwise.
 async function resolvePublishDirectory(packageDirectory: string, publishDir?: string) {
   if (publishDir !== undefined) return path.join(packageDirectory, publishDir)
 
@@ -148,10 +140,8 @@ async function readChangelog(packageDirectory: string, version: string) {
 }
 
 /**
- * Runs a publish with the directory's `workspace:` ranges resolved to the siblings' versions,
- * and restores `package.json` afterwards. `npm publish` ships the manifest as it is, and a
- * `workspace:` range on npm fails every install outside this repository. A prepared `dist`
- * manifest is resolved already, so it passes through unchanged.
+ * npm ships `workspace:` ranges verbatim, which breaks installs outside the workspace.
+ * Resolve them before publishing and restore the original manifest even on failure.
  */
 export async function withPublishableManifest<T>(
   directory: string,
@@ -225,8 +215,6 @@ export async function planPublish(
   return decisions
 }
 
-// Each package's changelog section, or a plain list of the released packages when no
-// changelog has one. Several packages get a heading each.
 export function getReleaseNotes(targets: PublishTarget[]): string {
   if (!targets.some(target => target.changelog)) {
     return targets.map(target => `- ${target.name}@${target.version}\n`).join("")
@@ -246,8 +234,7 @@ export function getDefaultReleaseTag(packages: string[]): ReleaseTag {
   return packages.length === 1 ? "version" : "package"
 }
 
-// The tag scheme comes from config, never from the versions of a run, so a version keeps
-// the same tag on every run. `version` needs every package at one version.
+// Use the configured tag scheme so retries produce the same tags as packages change.
 export function getReleases<T extends PublishTarget>(
   targets: T[],
   releaseTag: ReleaseTag,
@@ -282,10 +269,8 @@ export function getReleases<T extends PublishTarget>(
   ]
 }
 
-// A release for a version published in this run points at HEAD. A version that was already
-// on npm only gets a release when npm recorded a commit of this repository as its gitHead,
-// so a version published by hand or by an older setup never gets a release at the wrong
-// commit. Returns undefined when the release must not be created.
+// For a release already on npm, all packages must share a `gitHead` in this repository.
+// Guessing HEAD could tag the wrong commit.
 export async function findReleaseCommit(
   release: PlannedRelease<PublishDecision>,
   sources: ReleaseSources,
@@ -360,7 +345,7 @@ export async function publish(options: PublishOptions): Promise<void> {
   const releaseTag = options.releaseTag ?? getDefaultReleaseTag(packages)
   const targets = await readPublishTargets(root, packagesDir, packages, publishDir)
 
-  // Checked before publishing, so a version mismatch fails the run before anything reaches npm.
+  // Check versions and credentials before the first publish to avoid a partial release.
   getReleases(targets, releaseTag)
 
   const npmVersion = getNpmVersion()
@@ -372,8 +357,6 @@ export async function publish(options: PublishOptions): Promise<void> {
     console.warn(`warning: ${message}`)
   }
 
-  // Resolve the release credentials before publishing, so a missing token fails the run
-  // before anything reaches npm.
   const client = dryRun ? undefined : getGitHubClient(root)
   const decisions = await planPublish(targets, registry)
   let published = 0
@@ -394,8 +377,7 @@ export async function publish(options: PublishOptions): Promise<void> {
 
     console.log(`publishing ${label} (dist-tag: ${decision.tag})`)
 
-    // Auth comes from trusted publishing, so there is no token. --provenance makes a publish
-    // that cannot attest provenance fail instead of quietly succeeding without it.
+    // Trusted publishing supplies credentials. Require provenance even if npm would omit it.
     const args = ["publish", "--access", "public", "--tag", decision.tag, "--provenance"]
     const result = await withPublishableManifest(decision.directory, () =>
       runCommand("npm", args, { cwd: decision.directory }),
@@ -407,7 +389,6 @@ export async function publish(options: PublishOptions): Promise<void> {
     if (result.status !== 0) {
       if (!isPublishConflict(result.stderr)) throw new Error(`npm publish failed for ${label}.`)
 
-      // An earlier run published it. The release step then treats it like any skipped version.
       console.log(`skip ${label}: already on npm`)
       decision.skip = true
       continue
@@ -418,8 +399,7 @@ export async function publish(options: PublishOptions): Promise<void> {
 
   if (!published) console.log("nothing to publish: every version is already on npm")
 
-  // Releases cover every current version, not only the ones published in this run, so a
-  // re-run creates a release that failed after its packages reached npm.
+  // Include skipped versions so a retry can recover a missing GitHub release.
   for (const release of getReleases(decisions, releaseTag)) {
     if (!client) {
       if (release.targets.some(target => !target.skip)) {
