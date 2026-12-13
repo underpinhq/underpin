@@ -1,5 +1,5 @@
 import { sumBy } from "@underpin/utils"
-import { expect, fn, waitFor } from "storybook/test"
+import { expect, fn } from "storybook/test"
 import {
   DAILY_CHART_FORMATS,
   DAILY_VISITORS,
@@ -9,13 +9,15 @@ import {
 } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { ChevronDownIcon } from "../lib/icons"
-import { PLOT_HEIGHT } from "../lib/time-series-layout"
 import { Button } from "./button"
 import { CardHeader } from "./card"
 import { EmptyState } from "./empty-state"
 import { ErrorState } from "./error-state"
 import { PerformanceCard, type PerformanceSeries } from "./performance-card"
 import { Trend } from "./trend"
+
+const EXPECTED_PLOT_HEIGHT = 256
+const PLOT_WAIT = { timeout: 5000 }
 
 const REVENUE = DAILY_VISITS.map(({ date, bar, partial }) => ({
   date,
@@ -75,6 +77,10 @@ const SERIES: PerformanceSeries[] = [
   },
 ]
 
+function withoutData(item: PerformanceSeries) {
+  return item.chart ? { ...item, chart: { ...item.chart, data: [] } } : item
+}
+
 const HEADER = (
   <CardHeader
     size="panel"
@@ -100,9 +106,8 @@ export const Default = meta.story({
     await userEvent.click(pageviews)
     await expect(pageviews).toHaveAttribute("aria-pressed", "true")
     await expect(args.onValueChange).toHaveBeenCalledWith("pageviews")
-    await waitFor(() => expect(canvas.getByLabelText("Pageviews")).toBeInTheDocument(), {
-      timeout: 5000,
-    })
+    const plot = await canvas.findByLabelText("Pageviews", {}, PLOT_WAIT)
+    await expect(plot.getBoundingClientRect().height).toBe(EXPECTED_PLOT_HEIGHT)
   },
 })
 
@@ -121,8 +126,10 @@ export const WithFootnote = meta.story({
 export const Loading = meta.story({
   args: { isLoading: true },
   play: async ({ canvasElement }) => {
-    const skeleton = canvasElement.querySelector<HTMLElement>('[aria-busy="true"] > .animate-pulse')
-    await expect(skeleton?.offsetHeight).toBe(PLOT_HEIGHT)
+    const skeleton = canvasElement.querySelector<HTMLElement>(
+      '[aria-busy="true"] > [aria-hidden="true"]',
+    )
+    await expect(skeleton?.offsetHeight).toBe(EXPECTED_PLOT_HEIGHT)
   },
 })
 
@@ -135,25 +142,20 @@ export const Placeholder = meta.story({ args: { isPlaceholder: true } })
 export const RefreshError = meta.story({
   args: { error: <ErrorState /> },
   play: async ({ canvas }) => {
-    const plot = await canvas.findByLabelText("Visitors", {}, { timeout: 5000 })
-    await expect(plot.getBoundingClientRect().height).toBe(PLOT_HEIGHT)
+    const plot = await canvas.findByLabelText("Visitors", {}, PLOT_WAIT)
+    await expect(plot).toBeVisible()
+    await expect(plot.getBoundingClientRect().height).toBe(EXPECTED_PLOT_HEIGHT)
     await expect(canvas.queryByText("Couldn’t load this data")).not.toBeInTheDocument()
   },
 })
 
 export const Empty = meta.story({
-  args: {
-    series: SERIES.map(item =>
-      item.chart ? { ...item, chart: { ...item.chart, data: [] } } : item,
-    ),
-  },
+  args: { series: SERIES.map(withoutData) },
 })
 
-export const CustomEmpty = Empty.extend({
+export const CustomEmpty = meta.story({
   args: {
-    series: SERIES.map(item =>
-      item.id === "visitors" && item.chart ? { ...item, chart: { ...item.chart, data: [] } } : item,
-    ),
+    series: SERIES.map(item => (item.id === "visitors" ? withoutData(item) : item)),
     empty: (
       <EmptyState
         title="No visitors yet"
@@ -164,7 +166,7 @@ export const CustomEmpty = Empty.extend({
   play: async ({ canvas, canvasElement, userEvent }) => {
     const height = canvasElement.offsetHeight
     await userEvent.click(canvas.getByRole("button", { name: /^Pageviews/ }))
-    await canvas.findByLabelText("Pageviews", {}, { timeout: 5000 })
+    await canvas.findByLabelText("Pageviews", {}, PLOT_WAIT)
     await expect(canvasElement.offsetHeight).toBe(height)
     await userEvent.click(canvas.getByRole("button", { name: /^Visitors/ }))
     await expect(canvas.getByText("No visitors yet")).toBeVisible()

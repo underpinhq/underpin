@@ -65,7 +65,6 @@ class ChartBoundary extends Component<ChartBoundaryProps, ChartBoundaryState> {
       <div className={plotPlaceholderClasses}>
         <ErrorState
           title="Couldn’t load the chart"
-          className="text-center"
           onRetry={() => {
             this.props.onRetry()
             this.setState({ failed: false })

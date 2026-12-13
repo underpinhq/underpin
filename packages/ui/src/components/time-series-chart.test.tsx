@@ -9,7 +9,6 @@ const POINTS = [
   { date: new Date("2026-09-02T00:00:00Z"), value: 9 },
 ]
 
-/** The chart's props, with every reading formatted plainly. */
 const PROPS = {
   data: POINTS,
   label: "Visitors",
@@ -73,19 +72,24 @@ describe("TimeSeriesChart", () => {
     const { TimeSeriesChart, loadTimeSeriesChart } = await import("./time-series-chart")
     await loadTimeSeriesChart()
 
-    // Data the plot cannot read throws while it renders, as a chunk that failed to load would.
-    const broken = { ...PROPS, data: undefined as unknown as typeof POINTS }
-    const silenced = console.error
-    console.error = () => {}
+    function brokenFormatter(): string {
+      throw new Error("Cannot format the date")
+    }
 
-    const view = await render(
-      <main>
-        <p>Page marker</p>
-        <TimeSeriesChart {...broken} className="chart-marker" />
-      </main>,
-    )
-    await act(async () => new Promise(resolve => setTimeout(resolve, 0)))
-    console.error = silenced
+    const original = console.error
+    let view: Awaited<ReturnType<typeof render>>
+    try {
+      console.error = () => {}
+      view = await render(
+        <main>
+          <p>Page marker</p>
+          <TimeSeriesChart {...PROPS} formatDate={brokenFormatter} className="chart-marker" />
+        </main>,
+      )
+      await act(async () => new Promise(resolve => setTimeout(resolve, 0)))
+    } finally {
+      console.error = original
+    }
 
     expect(document.body.textContent).toContain("Page marker")
     expect(document.querySelector(".h-64")?.textContent).toContain("Couldn’t load the chart")

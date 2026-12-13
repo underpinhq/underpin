@@ -129,8 +129,8 @@ export function PerformanceCard({
   // Fall back to the first chart if the selected series disappears or loses its chart.
   const charted = series.filter(item => item.chart)
   const requested = value ?? uncontrolled
-  const selected = (charted.find(item => item.id === requested) ?? charted[0])?.id
-  const chart = charted.find(item => item.id === selected)?.chart
+  const selected = charted.find(item => item.id === requested) ?? charted[0]
+  const chart = selected?.chart
   const isEmpty = !chart?.data.length
 
   function select(id: string) {
@@ -147,7 +147,7 @@ export function PerformanceCard({
       ) : (
         <SeriesStrip
           series={series}
-          selected={selected}
+          selected={selected?.id}
           isLoading={isStripLoading}
           onSelect={select}
         />
