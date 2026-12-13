@@ -26,6 +26,8 @@ To stop, run `bun unlink` in `packages/ui/dist`, then `bun install` in the produ
 
 ## Checks
 
+Every pull request requires the `polish` skill. Run it before opening the pull request and report the commit range and final commit. Before merging, check that the report covers the current head. Rerun `polish` on any later commits, including review fixes and merges from the base branch. After a rebase, rerun it on the whole branch.
+
 ```bash
 bun run lint:check
 bun run lint:checks
