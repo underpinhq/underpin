@@ -20,11 +20,14 @@ const formHook: AppFormHook = /* @__PURE__ */ createFormHook({
 // oxlint-disable-next-line func-style -- Keep TanStack's inferred validator and submit types.
 export const useAppForm: AppFormHook["useAppForm"] = options =>
   formHook.useAppForm({
-    validationLogic: revalidateLogic(),
     ...options,
+    validationLogic: options.validationLogic ?? revalidateLogic(),
     // A submit validator clears stale server errors on retry. TanStack infers the validator
     // type from the caller alone, so it cannot see the fallback when the caller omits one.
-    validators: { onSubmit: () => undefined, ...options.validators } as typeof options.validators,
+    validators: {
+      ...options.validators,
+      onSubmit: options.validators?.onSubmit ?? (() => undefined),
+    } as typeof options.validators,
   })
 
 /** Reuses fields across forms. Map the group's names to each form's values with `fields`. */

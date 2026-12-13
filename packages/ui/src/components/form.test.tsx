@@ -700,6 +700,46 @@ describe("useAppForm", () => {
     await view.unmount()
   })
 
+  test("keeps dynamic validation and unchanged retries when overrides are undefined", async () => {
+    const { useAppForm } = await import("./app-form")
+    const { Form } = await import("./form")
+    const requests: string[] = []
+
+    function Profile() {
+      const form = useAppForm({
+        defaultValues: { name: "" },
+        validationLogic: undefined,
+        validators: {
+          onSubmit: undefined,
+          onDynamic: ({ value }) => (value.name ? undefined : "Enter a name."),
+        },
+        onSubmit: ({ value, formApi }) => {
+          requests.push(value.name)
+          if (requests.length === 1) {
+            formApi.setErrorMap({ onSubmit: { form: "Try again.", fields: {} } })
+          }
+        },
+      })
+      return (
+        <Form form={form}>
+          <form.FormError />
+          <form.AppField name="name">{field => <field.TextField label="Name" />}</form.AppField>
+        </Form>
+      )
+    }
+
+    const view = await render(<Profile />)
+    await submitForm()
+    expect(requests).toEqual([])
+    await typeInto(getInput(), "Ada")
+    await submitForm()
+    expect(document.querySelector('[role="alert"]')?.textContent).toBe("Try again.")
+    await submitForm()
+    expect(requests).toEqual(["Ada", "Ada"])
+    expect(document.querySelector('[role="alert"]')).toBeNull()
+    await view.unmount()
+  })
+
   test("keeps the caller's validation timing and submit validator", async () => {
     const { revalidateLogic } = await import("@tanstack/react-form")
     const { useAppForm } = await import("./app-form")
