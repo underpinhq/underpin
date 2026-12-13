@@ -1,5 +1,13 @@
 # @underpin/checks
 
+## 0.2.3
+
+### Patch Changes
+
+- Editors now show which matches `allow` exempts, how `exclude` combines with global exclusions and which paths `imports.entries` accepts. ([29fe58e](https://github.com/underpinhq/underpin/commit/29fe58e6819260d33167eba3182357a3123248e3))
+- Updated dependencies
+  - @underpin/utils@3.8.3
+
 ## 0.2.2
 
 ### Patch Changes

@@ -1,5 +1,43 @@
 # @underpin/ui
 
+## 3.4.0
+
+### Minor Changes
+
+- `Callout` accepts an optional `message` string for one paragraph styled with `CalloutText`. Children take precedence when you supply both. ([837e712](https://github.com/underpinhq/underpin/commit/837e712fc70aea6c76913c0a7ed473759b232f05))
+
+  `H5` and `H6` are deprecated and remain available. Use `<Heading size="h5" />` or `<Heading size="h6" />` and keep any explicit `size` or `as` overrides.
+- `useClipboard` from `@underpin/ui/clipboard` returns `copy` and `status` for custom controls. Pass `onCopy` and `onCopyError` to handle the result, or set `timeout` to change how long it stays visible (default 2000 milliseconds). ([6d75a46](https://github.com/underpinhq/underpin/commit/6d75a4693a5e4b2f2ba43a4fceeafe195db26560))
+
+  `CopyButton` and `CopyInput` now limit feedback and callbacks to the latest copy attempt, including the fallback that selects text for manual copying in `CopyInput`.
+- `FormCard` from `@underpin/ui/form-section` groups settings in a card. `FormDialogBody` from `@underpin/ui/dialog` adds a heading and footer inside your form. It provides Cancel and lets you supply the submit button. ([9e826f3](https://github.com/underpinhq/underpin/commit/9e826f3101af832374ef4ba9f6171fd4b06f6cb2))
+
+  `SettingsList` and `SettingsListRow` from `@underpin/ui/settings-list` keep rows visible during a refresh. Supply empty and error content for the first load.
+
+  `RowAction` from `@underpin/ui/row-action` pairs an icon button or link with a tooltip and an accessible name that identifies the row.
+- `useAppForm`, `withFieldGroup` and `withForm` from `@underpin/ui/app-form` register the shared fields and actions and let you reuse groups of fields. These helpers require `@tanstack/react-form` 1.17.0 or newer. Existing registrations from `@underpin/ui/form` still work on earlier 1.x versions. ([283e83d](https://github.com/underpinhq/underpin/commit/283e83d01c90457b4750aba287118351446eef07))
+
+  `useAppForm` runs `validators.onDynamic` on submit and then on every change. You can retry after a server error without editing a field. Pass your own `validationLogic` or `validators.onSubmit` to override either default.
+
+  `AuthForm` from `@underpin/ui/auth-form` wraps your `form` and fields in an `AuthCard` with a `submitLabel` and inline submission errors. The optional `error` disappears on the first submit attempt. Pass `providers`, `secondaryAction`, `captcha` and `footer` to add your own controls and links.
+- Use `shadow-resting` for buttons and cards, `shadow-raised` for hovered cards and tooltips, and `shadow-overlay` for menus and dialogs. Cards and dialogs now cast lighter shadows. The previous names still work, and `shadow-well` and `shadow-drawer` keep their existing appearance. ([a53babe](https://github.com/underpinhq/underpin/commit/a53babed0810b66829f0605ee779bc5c81df7936))
+- `createDataTableActionsColumn` from `@underpin/ui/data-table` wraps each row’s actions in `TableActionsCell`. The `menu` column has a visually hidden “Actions” heading, aligns to the end and reserves 3.5rem without a loading placeholder. Pass `id`, `meta` or `enableHiding` to change the defaults. ([10c0fb1](https://github.com/underpinhq/underpin/commit/10c0fb113eed2043a1a5dfc93b56f070353a7963))
+
+### Patch Changes
+
+- `Badge` gives small labels more room and uses smaller text on large badges. Icons sit closer to the label, and status dots have room to pulse without moving the text. Medium badges with text alone keep their size. ([b7bf621](https://github.com/underpinhq/underpin/commit/b7bf621cd3b14fb665deac68231ef9be3c705922))
+- Keep search values locked in disabled and read-only fields. Align field sizes, button icons and focus rings. ([3eded5a](https://github.com/underpinhq/underpin/commit/3eded5af83c76a5448fa66d1d612731f9e956a63))
+
+  On small screens, keep selection actions reachable in a popover, preserve filter removal and separate adjacent drag targets. Reveal the active tab when navigation changes. Wrap long labels in tooltips and shortcut lists, keep media actions clear of badges and show no bar for a zero value.
+- `cn` and `variants` ship less JavaScript when you use them together. `cn` now keeps the font weight when you switch to a custom font family. ([c4b28ac](https://github.com/underpinhq/underpin/commit/c4b28ac52fb26080ea722501fe81d7824c066c99))
+- `NotFound` and `DangerZoneCard` now show a description only when you pass `description`. `ShortcutsDialog` no longer tells users to press `?` in apps that may use a different shortcut. ([3518aea](https://github.com/underpinhq/underpin/commit/3518aea2d4f018207492f082dc9b77e36b206799))
+- `PerformanceCard` centers custom empty states at the same height as the chart. You can omit the height and alignment classes on `empty`. ([72ca2f0](https://github.com/underpinhq/underpin/commit/72ca2f0a2999d04511f40cc6733daeccf7eab827))
+
+  `TimeSeriesChartSkeleton` and chart errors keep the chart’s height when the page uses a different root font size. You can still set a custom skeleton height with `className`.
+- `Checkbox`, `Switch`, `RadioCard` and other components that accept a `className` callback now apply its classes on the first render and as state changes. Returning `undefined` keeps the default styles. ([b500c48](https://github.com/underpinhq/underpin/commit/b500c4805133ea6cc8d6a1f372738a77dbf9e0b0))
+- Updated dependencies
+  - @underpin/utils@3.8.3
+
 ## 3.3.0
 
 ### Minor Changes

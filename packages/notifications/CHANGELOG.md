@@ -1,5 +1,13 @@
 # @underpin/notifications
 
+## 0.5.1
+
+### Patch Changes
+
+- Clarify when `notify` adds an unsubscribe token to the preferences link. Only the shared `unsubscribe.preferencesUrl` gets a token, and only for categories users can turn off. ([0414a90](https://github.com/underpinhq/underpin/commit/0414a901174c1bfc7b5411bcf7b7e4450a0c8f0b))
+- Updated dependencies
+  - @underpin/email@0.17.2
+
 ## 0.5.0
 
 ### Minor Changes

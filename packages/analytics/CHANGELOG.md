@@ -1,5 +1,13 @@
 # @underpin/analytics
 
+## 0.4.1
+
+### Patch Changes
+
+- Clarify how `resolveReferrer` handles campaign tags after checkout and when `resolveGeo` keeps city details. Runtime behavior and types stay the same. ([06a0abb](https://github.com/underpinhq/underpin/commit/06a0abbff4540212c997e0e1ddaa72db4dee4a05))
+- Updated dependencies
+  - @underpin/utils@3.8.3
+
 ## 0.4.0
 
 ### Minor Changes

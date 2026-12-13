@@ -1,5 +1,14 @@
 # @underpin/favicon
 
+## 0.1.1
+
+### Patch Changes
+
+- The `findFavicon` docs now explain when you can cache a miss, when a provider failure rejects the lookup and why an invalid host returns `null` without a request. ([eb47448](https://github.com/underpinhq/underpin/commit/eb474482a8d115af8b8b2a4940f6d2d8f793d155))
+- Updated dependencies
+  - @underpin/fetch@0.1.2
+  - @underpin/utils@3.8.3
+
 ## 0.1.0
 
 ### Minor Changes
