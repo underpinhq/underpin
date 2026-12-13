@@ -1,5 +1,5 @@
 ---
-"@underpin/ui": minor
+"@underpin/ui": patch
 ---
 
-Breaking: `variants` drops `twMergeConfig` and `debug` and skips custom `twMerge` callbacks for a single class. If you rely on any of these behaviours, use `createTV({ twMergeConfig: MERGE_CONFIG })` with `createTV` from `tailwind-variants/config` and `MERGE_CONFIG` from `@underpin/ui/variants`. Apps that use both `cn` and `variants` now download one class merger, and bundlers can skip unused helpers.
+`cn` and `variants` ship less JavaScript when you use them together. `cn` now keeps the font weight when you switch to a custom font family.

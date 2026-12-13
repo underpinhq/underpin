@@ -1,6 +1,4 @@
-import type { CnFunction } from "cn"
-import { createCn, createTwMerge, fromTheme, validators } from "cn/config"
-import { tv, type TVLite } from "tailwind-variants/lite"
+import { cnMerge, createTV, type CnOptions } from "tailwind-variants/config"
 
 /*
  * Both helpers need the theme's text sizes and shadows, including the old names.
@@ -27,37 +25,12 @@ export const MERGE_CONFIG = {
   },
 }
 
-function createVariants(): TVLite {
-  // cn treats every unlabelled bracketed font value as a weight. In variants,
-  // only numbers set the weight so changing the family keeps the weight intact.
-  const weights = [
-    fromTheme("font-weight"),
-    validators.isArbitraryVariableWeight,
-    validators.isArbitraryNumber,
-    (value: string) => /^\[weight:.+\]$/.test(value),
-  ]
-  const families = [
-    validators.isArbitraryVariableFamilyName,
-    validators.isArbitraryFamilyName,
-    (value: string) => /^\[(?!\w[\w-]*:).+\]$/.test(value),
-    fromTheme("font"),
-  ]
-  const merge = createTwMerge({
-    ...MERGE_CONFIG,
-    override: {
-      classGroups: {
-        "font-weight": [{ font: weights }],
-        "font-family": [{ font: families }],
-      },
-    },
-  })
+const config = { twMergeConfig: MERGE_CONFIG }
 
-  // Lite needs a function even when the caller explicitly enables merging.
-  return (options, { twMerge = true } = {}) =>
-    tv(options, { twMerge: twMerge === true ? merge : twMerge })
+export function cn(...inputs: CnOptions) {
+  // Pass the list intact so cnMerge skips a lone zero instead of adding the class "0".
+  return cnMerge(inputs)(config)
 }
 
-// Each factory keeps its state local to the function it returns.
-export const cn: CnFunction = /* @__PURE__ */ createCn(MERGE_CONFIG)
-export const variants = /* @__PURE__ */ createVariants()
+export const variants = /* @__PURE__ */ createTV(config)
 export type { VariantProps } from "tailwind-variants"

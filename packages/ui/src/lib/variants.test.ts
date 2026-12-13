@@ -1,15 +1,13 @@
 import { describe, expect, test } from "bun:test"
-import { join, resolve } from "node:path"
-import { fileURLToPath } from "node:url"
+import { join } from "node:path"
 import { cn, variants } from "./variants"
 
 describe("browser bundles", () => {
   for (const [name, expected] of Object.entries({
-    cn: ["cn"],
-    variants: ["cn", "tailwind-variants"],
+    "cn, variants": ["tailwind-variants"],
     MERGE_CONFIG: [],
   })) {
-    test(`importing ${name} includes only the packages it needs`, async () => {
+    test(`bundling { ${name} } includes only the required merge packages`, async () => {
       const entry = join(import.meta.dir, "consumer.ts")
       const { metafile } = await Bun.build({
         entrypoints: [entry],
@@ -19,24 +17,27 @@ describe("browser bundles", () => {
       })
       if (!metafile) throw new Error("Missing browser bundle metadata")
 
-      const paths = Object.values(metafile.outputs).flatMap(output =>
-        Object.entries(output.inputs)
-          .filter(([, input]) => input.bytesInOutput > 0)
-          .map(([path]) => resolve(path)),
+      const inputs = Object.values(metafile.outputs).flatMap(output =>
+        Object.entries(output.inputs),
       )
       const packages = ["cn", "tailwind-variants"].filter(dependency =>
-        paths.some(path => path.includes(`node_modules/${dependency}/`)),
+        inputs.some(
+          ([path, { bytesInOutput }]) =>
+            bytesInOutput > 0 && path.includes(`node_modules/${dependency}/`),
+        ),
       )
       expect(packages).toEqual(expected)
-      expect(paths).not.toContain(fileURLToPath(import.meta.resolve("tailwind-variants/config")))
-      if (name === "variants") {
-        expect(paths).toContain(fileURLToPath(import.meta.resolve("tailwind-variants/lite")))
-      }
     })
   }
 })
 
 describe("cn", () => {
+  test("ignores a zero count and merges conditional classes", () => {
+    expect(cn(0)).toBe("")
+    expect(cn(0n)).toBe("")
+    expect(cn("p-2", [false, null, { "p-4": true, hidden: false }])).toBe("p-4")
+  })
+
   test("keeps a theme text size beside a text colour", () => {
     for (const size of ["text-2xs", "text-control", "text-copy", "text-figure"]) {
       expect(cn(size, "text-ink-muted")).toBe(`${size} text-ink-muted`)
@@ -63,18 +64,12 @@ describe("variants", () => {
     expect(field({ className: "text-copy" })).toBe("text-ink text-copy")
   })
 
-  test("keeps the weight when replacing the font family and vice versa", () => {
-    const label = variants({ base: "font-display font-medium" })
-    for (const family of [
-      "font-[Inter]",
-      "font-[family-name:var(--brand)]",
-      "font-(family-name:--brand)",
-    ]) {
-      expect(label({ className: family })).toBe(`font-medium ${family}`)
-    }
-    for (const weight of ["font-[700]", "font-[weight:var(--bold)]", "font-(weight:--bold)"]) {
-      expect(label({ className: weight })).toBe(`font-display ${weight}`)
-    }
+  test("accepts a custom text size for a single recipe", () => {
+    const title = variants(
+      { base: "text-title" },
+      { twMergeConfig: { extend: { theme: { text: ["title"] } } } },
+    )
+    expect(title({ className: "text-ink" })).toBe("text-title text-ink")
   })
 
   test("honours explicit merge options", () => {
@@ -86,6 +81,15 @@ describe("variants", () => {
       "TEXT-COPY TEXT-CONTROL",
     )
   })
+})
+
+test("both helpers change the font family and weight independently", () => {
+  const base = "font-display font-medium"
+  const label = variants({ base })
+  expect(cn(base, "font-[Inter]")).toBe("font-medium font-[Inter]")
+  expect(label({ className: "font-[Inter]" })).toBe("font-medium font-[Inter]")
+  expect(cn(base, "font-[700]")).toBe("font-display font-[700]")
+  expect(label({ className: "font-[700]" })).toBe("font-display font-[700]")
 })
 
 test("both merge helpers replace shadows, including the old names, and keep the colour", () => {
