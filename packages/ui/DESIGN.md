@@ -375,9 +375,11 @@ a table where the frame has prose), and only as part of design work on that scre
 - **Dialog footers** are a band on every dialog with actions: hairline above, buttons at the
   end, secondary then primary. A destructive dialog puts the danger button in the primary slot.
   On a phone sheet the buttons go full width and stack in reading order, primary nearest the
-  thumb.
-- **Settings pages** are a column of `Card`s, each a `FormSection` of `DetailRow`s at
-  `density="form"`. A card that edits what is saved renders its section as the form and ends
+  thumb. Place `FormDialogBody` inside the form to group its heading, fields and footer.
+  The caller supplies the submit button and handles submission.
+- **Settings pages** use a column of `FormCard`s with `DetailRow`s at `density="form"`.
+  For a custom outer card, place `FormSection` directly inside `Card`.
+  A card that edits what is saved renders its section as the form and ends
   in `<form.SaveChangesButton />` on the footer band: it reads "Save changes" and stays
   disabled, with "No changes to save." on hover, until a field differs from what is saved.
   The page's last card is the `DangerZoneCard` (`@underpin/ui/danger-zone-card`), one
@@ -385,6 +387,9 @@ a table where the frame has prose), and only as part of design work on that scre
   danger button opens a `ConfirmDialog`, which asks for the object's name when `confirm.text`
   is set. It is an `alertdialog` that opens on Cancel and closes only through Cancel, Escape or
   the action. ⌘Enter confirms. The card itself stays neutral: only the buttons are red.
+- **Settings lists** use `SettingsList` with one `SettingsListRow` per item. Keep the rows
+  visible during refreshes. Use `RowAction` for a single icon button or link. Give the
+  tooltip a short verb and include the item name in the accessible label.
 - **Detail pages** put the record's main lists on the left and a 360px side column on the
   right, from `lg` up, through `DetailLayout` (`@underpin/ui/detail-layout`). Its `status` slot
   holds the record's state card, which leads the side column and comes first on a phone. The

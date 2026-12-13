@@ -1,6 +1,6 @@
 import { expect, fn, screen, waitFor } from "storybook/test"
 import { NORTHWIND } from "../../.storybook/fixtures"
-import { expectOpen } from "../../.storybook/play"
+import { enterText, expectOpen } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { SidebarIcon } from "../lib/icons"
 import { Button } from "./button"
@@ -12,6 +12,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTrigger,
+  FormDialogBody,
   Sheet,
   SheetBody,
   SheetClose,
@@ -32,6 +33,7 @@ const meta = preview.meta({
     DialogBody,
     DialogFooter,
     DialogClose,
+    FormDialogBody,
     SideDrawer,
   },
   args: { defaultOpen: true, onOpenChange: fn() },
@@ -75,6 +77,51 @@ export const Default = meta.story({
   play: async () => {
     await expectOpen("dialog", "Edit site")
   },
+})
+
+export const Form = meta.type<{ args: { onSave: (name: string) => void } }>().story({
+  args: { onSave: fn() },
+  render: ({ onSave, ...args }) => (
+    <Dialog {...args}>
+      <DialogTrigger render={<Button />}>New API key…</DialogTrigger>
+      <DialogContent>
+        <form
+          className="contents"
+          onSubmit={event => {
+            event.preventDefault()
+            const name = new FormData(event.currentTarget).get("name")
+            if (typeof name === "string") onSave(name)
+          }}
+        >
+          <FormDialogBody title="New API key" submit={<Button type="submit">Create key</Button>}>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="key-name">Name</Label>
+              <Input id="key-name" name="name" required />
+            </div>
+          </FormDialogBody>
+        </form>
+      </DialogContent>
+    </Dialog>
+  ),
+  play: async ({ args, userEvent }) => {
+    await expectOpen("dialog", "New API key")
+    const field = screen.getByRole("textbox", { name: "Name" })
+    await userEvent.click(screen.getByRole("button", { name: "Create key" }))
+    await expect(field).toHaveFocus()
+    await expect(args.onSave).not.toHaveBeenCalled()
+    await enterText(userEvent, field, "Reporting")
+    await userEvent.keyboard("{Enter}")
+    await expect(args.onSave).toHaveBeenCalledWith("Reporting")
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    await expect(args.onSave).toHaveBeenCalledOnce()
+    await userEvent.click(screen.getByRole("button", { name: "New API key…" }))
+    await expectOpen("dialog", "New API key")
+  },
+})
+
+export const PhoneForm = Form.extend({
+  globals: { viewport: { value: "mobile1", isRotated: false } },
 })
 
 /** Use a bordered header when content scrolls beneath it. */
