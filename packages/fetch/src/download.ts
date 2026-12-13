@@ -7,13 +7,12 @@ import { timeoutSignal } from "@underpin/utils/helpers"
 import { isIp, isPublicIp } from "@underpin/utils/http"
 import { SECOND_MS } from "@underpin/utils/time"
 
-/** The most redirects a download follows by default, each checked like the first URL. */
+/** Default redirect limit for {@link downloadPublicUrl}. */
 export const MAX_REDIRECTS = 3
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
 
-// Headers that carry credentials or name the origin. A redirect to another origin drops them, as
-// a browser does, so a caller's token never reaches a server the first one points at.
+// Never forward credentials or the original Host header to another origin.
 const ORIGIN_HEADERS = new Set(["authorization", "cookie", "proxy-authorization", "host"])
 
 function withoutOriginHeaders(headers: Record<string, string>): Record<string, string> {
@@ -22,7 +21,7 @@ function withoutOriginHeaders(headers: Record<string, string>): Record<string, s
   )
 }
 
-/** Thrown when a URL, a redirect or a resolved address points to a private network. */
+/** A single private address blocks the whole download, including redirects. */
 export class PrivateAddressError extends Error {
   constructor() {
     super("The URL points to a private network")
@@ -30,7 +29,7 @@ export class PrivateAddressError extends Error {
   }
 }
 
-/** Thrown when a body is larger than the download's `maxBytes`. */
+/** The declared or streamed body size exceeds `maxBytes`. */
 export class DownloadTooLargeError extends Error {
   readonly maxBytes: number
 
@@ -41,10 +40,10 @@ export class DownloadTooLargeError extends Error {
   }
 }
 
-/** Thrown when a response is neither a success nor a redirect. */
+/** A non-2xx response without a redirect to follow. */
 export class HttpStatusError extends Error {
   readonly status: number
-  /** The URL that answered, after the redirects followed so far. */
+  /** URL that returned the error status, after redirects. */
   readonly url: URL | undefined
 
   constructor(status: number, url?: URL) {
@@ -55,46 +54,40 @@ export class HttpStatusError extends Error {
   }
 }
 
-/** One address a host name resolves to. */
 export interface ResolvedAddress {
   address: string
   family: number
 }
 
-/** Resolves a host name to every address it has. */
+/** Return every address so the guard can reject mixed public and private answers. */
 export type Resolver = (hostname: string) => Promise<ResolvedAddress[]>
 
 export interface DownloadOptions {
-  /** The largest body to accept. The download stops as soon as it passes this size. */
+  /** Stops the download as soon as `content-length` or the streamed byte count exceeds this limit. */
   maxBytes: number
-  /**
-   * `HEAD` follows the redirects and returns the final URL with an empty body, such as to find
-   * where a short link lands. Defaults to `GET`.
-   */
+  /** Use `HEAD` to follow redirects and get the final URL with an empty body. Defaults to `GET`. */
   method?: "GET" | "HEAD"
-  /** The time limit for the whole download, redirects included, in milliseconds. Defaults to 30 s. */
+  /** Milliseconds for the whole download, including redirects. Defaults to 30,000. */
   timeout?: number
-  /** The most redirects to follow. Defaults to {@link MAX_REDIRECTS}. */
+  /** Defaults to {@link MAX_REDIRECTS}. */
   maxRedirects?: number
   /**
-   * Request headers. `accept-encoding` is always `identity`, so the byte limit counts real bytes.
-   * A redirect to another origin drops `authorization`, `cookie`, `proxy-authorization` and `host`.
+   * Requests always use `accept-encoding: identity` to keep the byte count exact.
+   * Cross-origin redirects drop `authorization`, `cookie`, `proxy-authorization` and `host`.
    */
   headers?: Record<string, string>
-  /** Aborts the download, on top of the timeout. */
+  /** Can abort the download before the timeout. */
   signal?: AbortSignal
 }
 
 export interface Download {
-  /** The response body. */
   body: Uint8Array
-  /** The response's own `content-type`, which the server may have got wrong. Empty when missing. */
+  /** Server-reported type or an empty string if missing. Check the bytes before trusting it. */
   contentType: string
-  /** The URL that answered, after every redirect. */
+  /** Final URL after redirects. */
   url: URL
 }
 
-/** The checks a download runs. Tests replace them, so they never reach the network. */
 export interface Guard {
   resolve: Resolver
   isAllowed: (address: string) => boolean
@@ -111,18 +104,15 @@ function systemResolver(hostname: string): Promise<ResolvedAddress[]> {
 
 const defaultGuard: Guard = { resolve: systemResolver, isAllowed: isPublicIp }
 
-/** The URL parser keeps an IPv6 host in brackets. */
+// URL.hostname includes brackets around IPv6 addresses.
 function toHost(url: URL): string {
   return url.hostname.replace(/^\[|\]$/g, "")
 }
 
 /**
- * Throws unless a URL is http or https, carries no credentials and, when its host is an IP
- * address, that address is public. A host name is checked when the connection resolves it, so
- * this check alone cannot stop DNS rebinding: use {@link downloadPublicUrl} to fetch.
- * @param url - The URL to check.
- * @param isAllowed - The rule for an IP host. Defaults to `isPublicIp`.
- * @throws When the protocol, the credentials or the address is not allowed.
+ * Rejects credentials, protocols other than HTTP and HTTPS, and disallowed IP literals.
+ * This check skips DNS. Use {@link downloadPublicUrl} to guard against DNS rebinding.
+ * @param isAllowed - Checks literal IP addresses. Defaults to `isPublicIp`.
  */
 export function assertPublicUrl(url: URL, isAllowed: Guard["isAllowed"] = isPublicIp): void {
   if (url.protocol !== "http:" && url.protocol !== "https:") {
@@ -137,11 +127,7 @@ export function assertPublicUrl(url: URL, isAllowed: Guard["isAllowed"] = isPubl
   if (isIp(host) && !isAllowed(host)) throw new PrivateAddressError()
 }
 
-/**
- * A DNS lookup for the connection that fails unless every address is allowed. The connection uses
- * the addresses checked here, so a DNS answer that changes after an earlier check cannot send it
- * to a private network.
- */
+// A second lookup could return a private address. Connect using only the answers checked here.
 function createLookup(guard: Guard): LookupFunction {
   return (hostname, options, callback) => {
     guard.resolve(hostname).then(
@@ -168,7 +154,6 @@ function createLookup(guard: Guard): LookupFunction {
           return
         }
 
-        // Every address is public, but none is of the family the connection asked for.
         const error = Object.assign(new Error(`${hostname} has no IPv${family} address`), {
           code: "ENOTFOUND",
         })
@@ -179,7 +164,6 @@ function createLookup(guard: Guard): LookupFunction {
   }
 }
 
-/** Sends one request through the guarded lookup, without following redirects. */
 function requestOnce(
   url: URL,
   method: "GET" | "HEAD",
@@ -196,9 +180,8 @@ function requestOnce(
         method,
         lookup: createLookup(guard),
         signal,
-        // No connection pool, so a socket opened for one host never serves another.
+        // Force a fresh address check even on same-host redirects.
         agent: false,
-        // An uncompressed body keeps the byte count exact: nothing inflates after the count.
         headers: {
           "user-agent": "Mozilla/5.0 (compatible)",
           ...headers,
@@ -236,7 +219,6 @@ async function readBody(response: IncomingMessage, maxBytes: number): Promise<Ui
   return new Uint8Array(Buffer.concat(chunks))
 }
 
-/** {@link downloadPublicUrl} with its checks passed in, for tests. */
 export async function download(
   url: string | URL,
   options: DownloadOptions,
@@ -288,19 +270,12 @@ export async function download(
 }
 
 /**
- * Downloads a URL from the server without reaching its own network: server-side request forgery
- * protection for URLs a user supplies.
+ * Download a user-supplied URL on the server. Every resolved address must be public
+ * at connection time, including on each redirect.
  *
- * - Every address the host resolves to must be public, checked when the connection resolves it,
- *   so DNS rebinding cannot slip a private address in after the check.
- * - Redirects are followed by hand, at most {@link MAX_REDIRECTS}, and each one is checked again.
- * - The body streams against `maxBytes` and stops as soon as it passes it.
- * @param url - The URL to download.
- * @param options - The size and time limits.
- * @returns The body, its content type and the final URL.
- * @throws {PrivateAddressError} When the URL or a redirect points to a private network.
- * @throws {DownloadTooLargeError} When the body passes `maxBytes`.
- * @throws {HttpStatusError} When the response is not a success.
+ * @throws {PrivateAddressError} A host points to a private address.
+ * @throws {DownloadTooLargeError} The body exceeds `maxBytes`.
+ * @throws {HttpStatusError} The final response has a non-2xx status.
  * @example
  * const { body, contentType } = await downloadPublicUrl(imageUrl, { maxBytes: 5 * 1024 * 1024 })
  */

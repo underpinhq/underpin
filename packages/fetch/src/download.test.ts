@@ -12,8 +12,7 @@ import {
   type Resolver,
 } from "./download.js"
 
-// The test server listens on loopback. The test guard treats 127.0.0.1 as the one public
-// address and every other address as private, so no test reaches a real network.
+// The test guard treats only the loopback server as public.
 const SERVER = "127.0.0.1"
 const PRIVATE = "10.0.0.1"
 
@@ -67,7 +66,7 @@ beforeAll(async () => {
     } else if (path === "/to-missing") {
       redirect("/missing")
     } else if (path === "/drip") {
-      // Headers, then a body that never ends.
+      // Leave the body open to test timeouts during streaming.
       response.writeHead(200)
       response.write("a")
     } else if (path === "/large-chunked") {
@@ -158,8 +157,7 @@ describe("download", () => {
       return [{ address: calls === 1 ? SERVER : PRIVATE, family: 4 }]
     })
 
-    // `site.test` exists only in the test resolver, so the download succeeds only when the
-    // connection uses the one answer that was checked.
+    // Only the test resolver knows `site.test`.
     const result = await download(url("/ok"), { maxBytes: 1024 }, rebinding)
 
     expect(new TextDecoder().decode(result.body)).toBe("hello")
@@ -173,7 +171,6 @@ describe("download", () => {
       return [{ address: calls === 1 ? SERVER : PRIVATE, family: 4 }]
     })
 
-    // The redirect to the same host makes the connection resolve the name again.
     await expect(download(url("/to-self"), { maxBytes: 1024 }, rebinding)).rejects.toThrow(
       PrivateAddressError,
     )
