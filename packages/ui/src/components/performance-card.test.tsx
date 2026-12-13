@@ -18,9 +18,8 @@ const CHART = {
 }
 
 /** The chart's skeleton, apart from the figures' own. */
-const CHART_SKELETON = ".animate-pulse.h-64"
+const CHART_SKELETON = '[aria-busy="true"] > .animate-pulse'
 
-/** One series that draws the chart it is given, or a figure only without one. */
 function only(chart?: typeof CHART) {
   return [{ id: "visitors", label: "Visitors", value: 120, chart }]
 }
@@ -52,6 +51,7 @@ describe("PerformanceCard", () => {
     expect(card?.textContent).toContain("Excludes bots")
     expect(card?.querySelector(".chart-marker")).not.toBeNull()
     expect(card?.querySelector(".chart-marker")?.className).toContain("transition-none")
+    expect(card?.querySelector("[aria-busy]")).toBeNull()
 
     await view.unmount()
   })
@@ -71,7 +71,9 @@ describe("PerformanceCard", () => {
     const { PerformanceCard } = await import("./performance-card")
 
     const view = await render(<PerformanceCard series={only(CHART)} isPlaceholder />)
-    expect(document.querySelector(".chart-marker")?.className).toContain("opacity-50")
+    expect(document.querySelector("[aria-busy=true] .chart-marker")?.className).toContain(
+      "opacity-50",
+    )
 
     await view.unmount()
   })
@@ -80,13 +82,11 @@ describe("PerformanceCard", () => {
     const { PerformanceCard } = await import("./performance-card")
     const error = <p>Error marker</p>
 
-    // A first load that failed: no chart, and the error wins over the skeleton.
     const failed = await render(<PerformanceCard series={only()} isLoading error={error} />)
     expect(document.body.textContent).toContain("Error marker")
     expect(document.querySelector(CHART_SKELETON)).toBeNull()
     await failed.unmount()
 
-    // A refetch that failed keeps the series already on screen.
     const kept = await render(<PerformanceCard series={only(CHART)} error={error} />)
     expect(document.body.textContent).not.toContain("Error marker")
     expect(document.querySelector(".chart-marker")).not.toBeNull()
@@ -104,6 +104,22 @@ describe("PerformanceCard", () => {
     const own = await render(<PerformanceCard series={only(chart)} empty={<p>Nothing yet</p>} />)
     expect(document.body.textContent).toContain("Nothing yet")
     await own.unmount()
+  })
+
+  test("keeps an already sized empty state and the footnote separate", async () => {
+    const { PerformanceCard } = await import("./performance-card")
+    const { EmptyState } = await import("./empty-state")
+    const view = await render(
+      <PerformanceCard
+        series={only()}
+        empty={<EmptyState className="empty-marker h-64 justify-center" title="No visitors yet" />}
+        footnote="Excludes bots"
+      />,
+    )
+
+    expect(document.querySelector(".empty-marker")?.textContent).toBe("No visitors yet")
+    expect(document.body.textContent).toContain("Excludes bots")
+    await view.unmount()
   })
 
   test("draws the strip from its series and switches the chart on a pick", async () => {
@@ -162,18 +178,6 @@ describe("PerformanceCard", () => {
     expect(document.querySelector(".pv")).not.toBeNull()
 
     await view.unmount()
-  })
-
-  test("marks the chart busy while it loads or shows an earlier range", async () => {
-    const { PerformanceCard } = await import("./performance-card")
-
-    const view = await render(<PerformanceCard series={only(CHART)} isPlaceholder />)
-    expect(document.querySelector("[aria-busy=true] .chart-marker")).not.toBeNull()
-    await view.unmount()
-
-    const settled = await render(<PerformanceCard series={only(CHART)} />)
-    expect(document.querySelector("[aria-busy]")).toBeNull()
-    await settled.unmount()
   })
 
   test("a selection with no chart behind it falls back to the first chart", async () => {

@@ -1,5 +1,5 @@
 import { sumBy } from "@underpin/utils"
-import { expect, fn, waitFor } from "storybook/test"
+import { expect, fn } from "storybook/test"
 import {
   DAILY_CHART_FORMATS,
   DAILY_VISITORS,
@@ -13,8 +13,24 @@ import { Button } from "./button"
 import { CardHeader } from "./card"
 import { EmptyState } from "./empty-state"
 import { ErrorState } from "./error-state"
+import { Heading } from "./heading"
 import { PerformanceCard, type PerformanceSeries } from "./performance-card"
 import { Trend } from "./trend"
+
+const EXPECTED_PLOT_HEIGHT = 256
+const PLOT_WAIT = { timeout: 5000 }
+
+// Restore the preview's root size before the next paint, even if a measurement fails.
+function measureWithLargeText<T>(measure: () => T) {
+  const { style } = document.documentElement
+  const previous = style.fontSize
+  try {
+    style.fontSize = "18px"
+    return measure()
+  } finally {
+    style.fontSize = previous
+  }
+}
 
 const REVENUE = DAILY_VISITS.map(({ date, bar, partial }) => ({
   date,
@@ -74,6 +90,10 @@ const SERIES: PerformanceSeries[] = [
   },
 ]
 
+function withoutData(item: PerformanceSeries) {
+  return item.chart ? { ...item, chart: { ...item.chart, data: [] } } : item
+}
+
 const HEADER = (
   <CardHeader
     size="panel"
@@ -99,9 +119,8 @@ export const Default = meta.story({
     await userEvent.click(pageviews)
     await expect(pageviews).toHaveAttribute("aria-pressed", "true")
     await expect(args.onValueChange).toHaveBeenCalledWith("pageviews")
-    await waitFor(() => expect(canvas.getByLabelText("Pageviews")).toBeInTheDocument(), {
-      timeout: 5000,
-    })
+    const plot = await canvas.findByLabelText("Pageviews", {}, PLOT_WAIT)
+    await expect(plot.getBoundingClientRect().height).toBe(EXPECTED_PLOT_HEIGHT)
   },
 })
 
@@ -117,30 +136,80 @@ export const WithFootnote = meta.story({
   args: { footnote: "Today’s figures are still coming in." },
 })
 
-export const Loading = meta.story({ args: { isLoading: true } })
+export const Loading = meta.story({
+  args: { isLoading: true },
+  play: async ({ canvasElement }) => {
+    const skeleton = canvasElement.querySelector<HTMLElement>(
+      '[aria-busy="true"] > [aria-hidden="true"]',
+    )
+    await expect(skeleton?.offsetHeight).toBe(EXPECTED_PLOT_HEIGHT)
+    await expect(measureWithLargeText(() => skeleton?.offsetHeight)).toBe(EXPECTED_PLOT_HEIGHT)
+  },
+})
 
 export const StripLoading = meta.story({ args: { isStripLoading: true } })
 
 /** The previous range stays visible while the next one loads. */
 export const Placeholder = meta.story({ args: { isPlaceholder: true } })
 
-export const Empty = meta.story({
-  args: {
-    series: SERIES.map(item =>
-      item.chart ? { ...item, chart: { ...item.chart, data: [] } } : item,
-    ),
+/** A failed refresh leaves the previous figures and plot available. */
+export const RefreshError = meta.story({
+  args: { error: <ErrorState /> },
+  play: async ({ canvas }) => {
+    const plot = await canvas.findByLabelText("Visitors", {}, PLOT_WAIT)
+    await expect(plot).toBeVisible()
+    await expect(plot.getBoundingClientRect().height).toBe(EXPECTED_PLOT_HEIGHT)
+    await expect(canvas.queryByText("Couldn’t load this data")).not.toBeInTheDocument()
   },
 })
 
-export const CustomEmpty = Empty.extend({
+export const Empty = meta.story({
+  args: { series: SERIES.map(withoutData) },
+})
+
+export const CustomEmpty = meta.story({
   args: {
+    series: SERIES.map(item => (item.id === "visitors" ? withoutData(item) : item)),
     empty: (
       <EmptyState
         title="No visitors yet"
         description="Add the script to your site to start counting."
-        className="h-64 justify-center"
       />
     ),
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const height = canvasElement.offsetHeight
+    const largeTextHeight = measureWithLargeText(() => canvasElement.offsetHeight)
+    await userEvent.click(canvas.getByRole("button", { name: /^Pageviews/ }))
+    await canvas.findByLabelText("Pageviews", {}, PLOT_WAIT)
+    await expect(canvasElement.offsetHeight).toBe(height)
+    await expect(measureWithLargeText(() => canvasElement.offsetHeight)).toBe(largeTextHeight)
+    await userEvent.click(canvas.getByRole("button", { name: /^Visitors/ }))
+    await expect(canvas.getByText("No visitors yet")).toBeVisible()
+    await expect(canvasElement.offsetHeight).toBe(height)
+  },
+})
+
+export const EmptyWithAction = Empty.extend({
+  args: {
+    empty: (
+      <>
+        <Heading size="h6" as="h3">
+          No visitors yet
+        </Heading>
+        <Button className="mt-3" variant="secondary" size="sm">
+          View setup instructions
+        </Button>
+      </>
+    ),
+  },
+  play: async ({ canvas }) => {
+    const heading = canvas.getByRole("heading", { name: "No visitors yet" })
+    const action = canvas.getByRole("button", { name: "View setup instructions" })
+    const gap = measureWithLargeText(
+      () => action.getBoundingClientRect().top - heading.getBoundingClientRect().bottom,
+    )
+    await expect(gap).toBeGreaterThanOrEqual(0)
   },
 })
 
@@ -149,6 +218,10 @@ export const ChartError = meta.type<{ args: { onRetry: () => void } }>().story({
   render: ({ onRetry, ...args }) => (
     <PerformanceCard {...args} error={<ErrorState onRetry={onRetry} />} />
   ),
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Try again" }))
+    await expect(args.onRetry).toHaveBeenCalledOnce()
+  },
 })
 
 /** Missing figures should never read as zero. */

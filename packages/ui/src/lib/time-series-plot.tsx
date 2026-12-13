@@ -39,7 +39,6 @@ import {
   AREA_FADE,
   countPartialStart,
   countRunning,
-  countStepsBelow,
   domainTicks,
   extendTicksBelow,
   listUpcoming,
@@ -51,6 +50,8 @@ import {
   type TimeSeriesPoint,
   type TimeSeriesSeries,
 } from "./time-series"
+import { getBarScale, isOutlined } from "./time-series-bars"
+import { PLOT_HEIGHT } from "./time-series-layout"
 import { cn } from "./variants"
 
 const DEFAULT_COLOR = "var(--color-chart-1)"
@@ -60,11 +61,9 @@ const NOTE_COLOR = "var(--color-chart-3)"
 const LABEL_RISE = 8
 // Reserve space for labels inside the plot while grid lines span the full width.
 const PLOT_INSET = 40
-const PLOT_HEIGHT = 256
 const DATE_AXIS_HEIGHT = 27
 const PLOT_TOP = 8 + LABEL_RISE
 const PLOT_AREA_HEIGHT = PLOT_HEIGHT - PLOT_TOP - DATE_AXIS_HEIGHT
-const MIN_OUTLINE_HEIGHT = 2
 const TICK_FONT_SIZE = 11
 const GRID: ChartGuideLineStyle = {
   stroke: "var(--color-edge)",
@@ -188,11 +187,6 @@ function focusMarker(color: string) {
   return { radius: 4, fill: color, stroke: "var(--color-surface)", strokeWidth: 2 }
 }
 
-// Negative bars already show the loss. Stacking the refund would count it twice.
-function isOutlined(point: TimeSeriesPoint) {
-  return (point.outline ?? 0) > 0 && (point.bar ?? 0) >= 0
-}
-
 // Preserve empty buckets because the renderer derives bar width from spacing.
 function partialFill(
   isDrawn: (point: TimeSeriesPoint) => boolean,
@@ -206,11 +200,6 @@ function partialFill(
     fillOpacity: 0.15,
     maxThickness: BAR_MAX_WIDTH,
   }
-}
-
-function getStackTop(point: TimeSeriesPoint, minOutline = 0) {
-  if (!isOutlined(point)) return Math.max(point.bar ?? 0, 0)
-  return (point.bar ?? 0) + Math.max(point.outline ?? 0, minOutline)
 }
 
 interface PlotPoint extends TimeSeriesPoint {
@@ -447,28 +436,13 @@ export function TimeSeriesPlot({
     ? domainTicks(domain)
     : niceTicks(max, { integer: values.every(Number.isInteger), format: formatTick })
   const [low, top] = domain ?? [0, yTicks[yTicks.length - 1] ?? 1]
-  // Double the overlay scale to keep bars below the line. Extend both axes by whole intervals for
-  // negative bars so their grids stay aligned.
-  const previousBars = asBars ? data.flatMap(point => point.previous ?? []) : []
-  const barTops = [...data.map(point => getStackTop(point)), ...previousBars]
-  const barMax = Math.max(...barTops, 0)
-  const barMin = Math.min(...data.map(point => point.bar ?? 0), ...previousBars, 0)
-  const barReach = Math.max(barMax, -barMin)
-  const barScale = niceTicks(asBars ? barReach : barReach * 2, {
-    integer: [...barTops, barMin].every(Number.isInteger),
-    format: formatBarTick,
+  const { barTicks, barLow, barTop, stepsBelow, getDrawnTop } = getBarScale(data, {
+    asBars,
+    formatBarTick,
+    plotAreaHeight: PLOT_AREA_HEIGHT,
   })
-  const stepsBelow = countStepsBelow(barScale, barMin)
-  const barTicks = extendTicksBelow(barScale, stepsBelow)
-  const barLow = barTicks[0] ?? 0
-  const barTop = barTicks[barTicks.length - 1] ?? 1
   const lineTicks = extendTicksBelow(yTicks, stepsBelow)
   const lineLow = lineTicks[0] ?? low
-  // Keep small refunds visible without changing the amount in the tooltip.
-  const minOutline = (MIN_OUTLINE_HEIGHT * (barTop - barLow)) / PLOT_AREA_HEIGHT
-  function getDrawnTop(point: TimeSeriesPoint) {
-    return getStackTop(point, minOutline)
-  }
   function formatLineTick(value: number) {
     return value < low ? "" : formatTick(value)
   }

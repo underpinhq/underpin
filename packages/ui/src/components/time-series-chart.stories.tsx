@@ -154,3 +154,11 @@ export const HiddenValueAxis = meta.story({
 export const Loading = meta.story({
   render: ({ className }) => <TimeSeriesChartSkeleton className={className} />,
 })
+
+export const CustomSkeletonHeight = Loading.extend({
+  args: { className: "h-48" },
+  play: async ({ canvasElement }) => {
+    const skeleton = canvasElement.querySelector<HTMLElement>('[aria-hidden="true"]')
+    await expect(skeleton?.offsetHeight).toBe(192)
+  },
+})
