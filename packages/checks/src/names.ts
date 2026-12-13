@@ -5,15 +5,6 @@ import type { CheckResult } from "./checks.js"
 import type { NamesCheckOptions } from "./config.js"
 import type { Finding } from "./finding.js"
 
-/**
- * Checks the naming rule for lookups against each function's real return type: a `get*`
- * function always returns a value, and a `find*` function may return `undefined` or `null`.
- * It reads every named function declaration and every function assigned to a variable.
- *
- * TypeScript 7 has no JavaScript API and an oxlint plugin cannot read types, so the check
- * runs on the TypeScript 5 compiler API, installed under its own name.
- */
-
 const DEFAULT_PROJECTS = [
   "apps/*/tsconfig.json",
   "packages/*/tsconfig.json",
@@ -24,7 +15,7 @@ const TEST_FILES = ["**/*.test.ts", "**/*.test.tsx"]
 
 const LOOKUP = /^(get|find)[A-Z]/
 
-// A compound verb (`findOrCreateUser`) names a different action than the lookup.
+// Compound verbs such as `findOrCreateUser` can guarantee a result.
 const COMPOUND = /^(get|find)Or[A-Z]/
 
 const NOTHING = ts.TypeFlags.Undefined | ts.TypeFlags.Null | ts.TypeFlags.Void
@@ -52,10 +43,7 @@ function findLookup(node: ts.Node): Lookup | undefined {
   return { name: node.name.text, declaration: initializer }
 }
 
-/**
- * Returns whether the function may return `undefined`, `null` or nothing, or undefined when
- * its return type is `any` or `unknown` and cannot tell.
- */
+// Return `undefined` when the type gives us too little information to flag the name.
 function mayReturnNothing(checker: ts.TypeChecker, declaration: ts.SignatureDeclaration) {
   const signature = checker.getSignatureFromDeclaration(declaration)
 
@@ -64,7 +52,7 @@ function mayReturnNothing(checker: ts.TypeChecker, declaration: ts.SignatureDecl
   }
 
   const returned = checker.getReturnTypeOfSignature(signature)
-  // The resolved value of a promise, Prisma's own promise and query builders included.
+  // Include thenables such as Prisma query builders.
   const type = checker.getAwaitedType(returned) ?? returned
 
   if (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)) {
@@ -76,13 +64,7 @@ function mayReturnNothing(checker: ts.TypeChecker, declaration: ts.SignatureDecl
   return parts.some(part => part.flags & NOTHING)
 }
 
-/**
- * Shares parsed files between the projects. Most projects in a monorepo read the same
- * declaration files and workspace sources, and each used to parse and bind its own copy:
- * on Highseat, 19,000 parses for 14,600 distinct files. A file is shared only between
- * projects whose options parse and bind it the same way, by the key the TypeScript language
- * service uses to share files between the projects open in an editor.
- */
+// Projects can share a parsed file only when TypeScript parses and binds it the same way.
 function createSourceCache() {
   const registry = ts.createDocumentRegistry()
   const sources = new Map<string, ts.SourceFile | undefined>()
@@ -92,7 +74,7 @@ function createSourceCache() {
     const settings = registry.getKeyForCompilationSettings(options)
     const getSourceFile = host.getSourceFile.bind(host)
 
-    // Skips the JSDoc that cannot change a type, as `tsc` does.
+    // Match `tsc` and skip JSDoc that cannot affect types.
     host.jsDocParsingMode = ts.JSDocParsingMode.ParseForTypeErrors
     host.getSourceFile = (fileName, version, onError, shouldCreate) => {
       const { languageVersion, impliedNodeFormat } =
@@ -117,10 +99,7 @@ function createSourceCache() {
   return { createHost }
 }
 
-/**
- * Reads every project the globs match and reports each misnamed lookup. A file shared by
- * several projects is checked once, with the first project that includes it.
- */
+// The first project to include a file determines its lookup types.
 export function checkNames(root: string, options: NamesCheckOptions): CheckResult {
   const skipped = [...TEST_FILES, ...(options.exclude ?? [])].map(glob => new Bun.Glob(glob))
   const allowed = new Set(options.allow ?? [])

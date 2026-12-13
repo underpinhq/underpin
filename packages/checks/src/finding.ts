@@ -2,12 +2,9 @@ export interface Finding {
   file: string // Relative to the config file's directory.
   line?: number // Missing for a match in a binary file.
   message: string
-  text?: string // The offending source line, when the check has it.
+  text?: string // Source line, when available.
 }
 
-/**
- * Formats a finding as `path:line  message`, followed by the source line when known.
- */
 export function formatFinding(finding: Finding): string {
   const path = finding.line === undefined ? finding.file : `${finding.file}:${finding.line}`
   const location = `${path}  ${finding.message}`

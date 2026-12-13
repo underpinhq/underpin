@@ -35,17 +35,17 @@ export default defineConfig({
     intl: {
       paths: ["apps/web/src", "apps/api/src"],
       exclude: ["apps/web/src/lib/format.ts", "**/*.test.ts"],
-      // A country or currency name is a label, not a figure.
+      // Country and currency names need no number formatting.
       allow: [String.raw`Intl\.DisplayNames\(`],
     },
     colors: { paths: ["apps/web/src"], exclude: ["apps/web/src/styles.css"] },
     hosts: {
       paths: ["apps/web/src", "apps/web/index.html"],
-      // A URL that one of these overlaps passes.
+      // Include the URL in the match. `href=` alone would miss it.
       allow: [String.raw`href="https://[^"]*"`, String.raw`https://api\.example\.com`],
     },
     names: {
-      // A name customer code calls keeps its name whatever it returns.
+      // Renaming this function would break existing callers.
       allow: ["packages/sdk/src/index.ts:getAttributionId"],
     },
     imports: { entries: ["apps/api/src/index.ts", "packages/db/prisma.config.ts"] },

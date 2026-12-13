@@ -7,21 +7,9 @@ import type { ImportsCheckOptions } from "./config.js"
 import { ConfigError } from "./errors.js"
 import type { Finding } from "./finding.js"
 
-/**
- * Resolves every runtime import reachable from the entry modules, without running any of
- * them. A workspace that imports a package it does not declare resolves under a hoisted
- * install but fails under an isolated one, and in production that is a crash at boot.
- *
- * `import type` is skipped, but the scan keeps a plain import whose names are only used as
- * types, which Bun's runtime drops. An undeclared package used that way still fails the
- * check: declare it or switch to `import type`.
- */
-
 const SOURCE = /\.[cm]?[jt]sx?$/
 
-/**
- * Returns the 1-based line of the first quoted occurrence of the specifier, or 1.
- */
+// Bun gives no line number. Use the first quoted occurrence as an estimate.
 function findImportLine(source: string, specifier: string) {
   const positions = [`"${specifier}"`, `'${specifier}'`, `\`${specifier}\``]
     .map(quoted => source.indexOf(quoted))
@@ -42,6 +30,7 @@ function resolveEntry(root: string, entry: string) {
   }
 }
 
+// Resolve imports without running modules. Hoisting can hide missing dependencies.
 export async function checkImports(
   root: string,
   options: ImportsCheckOptions,
@@ -61,6 +50,7 @@ export async function checkImports(
 
     const source = await Bun.file(file).text()
 
+    // The scan skips `import type` but keeps plain imports used only as types.
     for (const { path } of transpiler.scanImports(source)) {
       if (isBuiltin(path) || path.startsWith("bun:") || path === "bun") {
         continue
@@ -79,8 +69,7 @@ export async function checkImports(
         continue
       }
 
-      // Follow the repository's own source, workspace packages included, but not into
-      // installed packages: their own imports are their own manifest's business.
+      // Real paths let us follow workspace links and skip third-party dependencies.
       if (
         resolved.startsWith(realRoot) &&
         !resolved.includes("/node_modules/") &&
