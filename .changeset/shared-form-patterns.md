@@ -2,6 +2,8 @@
 "@underpin/ui": minor
 ---
 
-Use `FormCard` from `@underpin/ui/form-section` to group settings in a card. Inside a dialog, `FormDialogBody` from `@underpin/ui/dialog` adds a heading, a cancel button and a place for your submit button. Your form still handles submission.
+`FormCard` from `@underpin/ui/form-section` groups settings in a card. `FormDialogBody` from `@underpin/ui/dialog` adds a heading and footer inside your form. It provides Cancel and lets you supply the submit button.
 
-`SettingsList` and `SettingsListRow` from `@underpin/ui/settings-list` keep existing rows visible during a refresh. Supply empty and error content for the first load. Use `RowAction` from `@underpin/ui/row-action` for an icon button or link with a short tooltip and a name that identifies the row.
+`SettingsList` and `SettingsListRow` from `@underpin/ui/settings-list` keep rows visible during a refresh. Supply empty and error content for the first load.
+
+`RowAction` from `@underpin/ui/row-action` pairs an icon button or link with a tooltip and an accessible name that identifies the row.

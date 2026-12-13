@@ -219,7 +219,7 @@ function DialogSurface({
   ...props
 }: DialogContentProps & { shape?: DialogShape; width?: number }) {
   const sheet = usePopupSheet()
-  // Important, because `tailwindcss-animate` emits `animate-in` after `animate-none`.
+  // The animation plugin emits `animate-in` after `animate-none`, so the override needs `!`.
   const instantClasses = instant ? "data-open:animate-none! data-closed:animate-none!" : undefined
 
   const body = (
@@ -376,6 +376,10 @@ function DialogHeader({
   )
 }
 
+// Extend the background under the home indicator while keeping actions above it.
+const sheetFooterInset =
+  "-mb-[env(safe-area-inset-bottom)] pb-[calc(1.75rem+env(safe-area-inset-bottom))]"
+
 /** Groups actions below the dialog body. Place the primary action last. */
 function DialogFooter({ className, ...props }: ComponentProps<"div">) {
   const sheet = useDialogSheet()
@@ -386,8 +390,7 @@ function DialogFooter({ className, ...props }: ComponentProps<"div">) {
         "flex flex-col flex-wrap gap-2 border-t bg-canvas px-6 py-4 sm:flex-row sm:justify-end",
         !sheet && "sticky bottom-0 z-10",
         "text-control",
-        // Extend the background into the safe area while keeping actions above the home indicator.
-        sheet && "-mb-[env(safe-area-inset-bottom)] pb-[calc(1.75rem+env(safe-area-inset-bottom))]",
+        sheet && sheetFooterInset,
         className,
       )}
       {...props}
@@ -403,7 +406,6 @@ export interface FormDialogBodyProps {
   title: ReactNode
   description?: ReactNode
   children: ReactNode
-  /** Pass a submit button owned by the surrounding form. */
   submit: ReactElement
   cancelLabel?: string
 }
@@ -423,7 +425,7 @@ export function FormDialogBody({
         {children}
       </DialogBody>
       <DialogFooter>
-        <DialogClose type="button">{cancelLabel}</DialogClose>
+        <DialogClose>{cancelLabel}</DialogClose>
         {submit}
       </DialogFooter>
     </>
@@ -577,7 +579,7 @@ function SheetFooter({ className, ...props }: ComponentProps<"div">) {
     <div
       className={cn(
         "flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-edge-subtle px-5 py-3.5 text-control",
-        sheet && "-mb-[env(safe-area-inset-bottom)] pb-[calc(1.75rem+env(safe-area-inset-bottom))]",
+        sheet && sheetFooterInset,
         className,
       )}
       {...props}

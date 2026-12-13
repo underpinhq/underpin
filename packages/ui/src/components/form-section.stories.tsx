@@ -4,7 +4,6 @@ import { withStoryWidth } from "../../.storybook/decorators"
 import { NORTHWIND } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { Button } from "./button"
-import { Card } from "./card"
 import { DetailRow } from "./detail-row"
 import { FormCard, FormSection } from "./form-section"
 import { Input } from "./input"
@@ -12,23 +11,24 @@ import { Label } from "./label"
 import { Switch } from "./switch"
 
 function SiteRows() {
-  const name = useId()
-  const domain = useId()
+  const nameId = useId()
+  const domainId = useId()
+
   return (
     <>
       <DetailRow
         density="form"
-        label={<Label htmlFor={name}>Name</Label>}
+        label={<Label htmlFor={nameId}>Name</Label>}
         description="Shown in reports and emails."
       >
-        <Input id={name} defaultValue={NORTHWIND.name} />
+        <Input id={nameId} defaultValue={NORTHWIND.name} />
       </DetailRow>
       <DetailRow
         density="form"
-        label={<Label htmlFor={domain}>Domain</Label>}
+        label={<Label htmlFor={domainId}>Domain</Label>}
         description="Where the tracking script runs."
       >
-        <Input id={domain} defaultValue={NORTHWIND.domain} />
+        <Input id={domainId} defaultValue={NORTHWIND.domain} />
       </DetailRow>
       <DetailRow
         density="form"
@@ -50,11 +50,7 @@ const meta = preview.meta({
     children: <SiteRows />,
   },
   decorators: [withStoryWidth("w-160")],
-  render: args => (
-    <Card>
-      <FormSection {...args} />
-    </Card>
-  ),
+  render: args => <FormCard {...args} />,
 })
 
 export const Default = meta.story({})

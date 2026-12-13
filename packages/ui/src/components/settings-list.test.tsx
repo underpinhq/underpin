@@ -18,11 +18,13 @@ describe("SettingsList", () => {
     const section = document.getElementById("keys")
     expect(section?.getAttribute("aria-busy")).toBe("true")
     expect(section?.textContent).toBe("API keys")
+    // Each of the three rows hides its leading icon, name, detail and copy field.
     expect(section?.querySelectorAll('[aria-hidden="true"]')).toHaveLength(12)
+
     await view.rerender(<SettingsList {...props} error="Try again" />)
     expect(section?.hasAttribute("aria-busy")).toBe(false)
     expect(section?.textContent).toBe("API keysTry again")
-    await view.rerender(<SettingsList {...props} />)
+    await view.rerender(<SettingsList {...props} error={false} />)
     expect(section?.textContent).toBe("API keysNo keys")
     await view.unmount()
   })

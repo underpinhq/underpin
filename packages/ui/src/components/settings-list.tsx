@@ -14,6 +14,30 @@ export interface SettingsListRowProps {
   className?: string
 }
 
+interface SkeletonOptions {
+  leading?: boolean
+  /** Width classes for the action placeholder, or false to hide it. */
+  actions?: string | false
+  below?: boolean
+}
+
+export interface SettingsListProps extends Pick<
+  ComponentProps<typeof FormCard>,
+  "title" | "description" | "actions" | "id" | "children" | "aria-label" | "aria-labelledby"
+> {
+  loading?: boolean
+  /** Shown instead of the empty state when the initial load fails. */
+  error?: ReactNode
+  empty: ReactNode
+  skeleton?: SkeletonOptions
+}
+
+const placeholders = [
+  { name: "w-32", detail: "w-56" },
+  { name: "w-24", detail: "w-44" },
+  { name: "w-40", detail: "w-52" },
+]
+
 /** Shows a named item and its actions. Badges wrap under the name when space runs out. */
 export function SettingsListRow({
   leading,
@@ -44,19 +68,6 @@ export function SettingsListRow({
   )
 }
 
-const placeholders = [
-  { name: "w-32", detail: "w-56" },
-  { name: "w-24", detail: "w-44" },
-  { name: "w-40", detail: "w-52" },
-]
-
-interface SkeletonOptions {
-  leading?: boolean
-  /** Width classes for the action placeholder, or false to hide it. */
-  actions?: string | false
-  below?: boolean
-}
-
 function LoadingRows({ leading, actions = "w-7", below }: SkeletonOptions) {
   return placeholders.map(row => (
     <SettingsListRow
@@ -70,17 +81,6 @@ function LoadingRows({ leading, actions = "w-7", below }: SkeletonOptions) {
   ))
 }
 
-export interface SettingsListProps extends Pick<
-  ComponentProps<typeof FormCard>,
-  "title" | "description" | "actions" | "id" | "children" | "aria-label" | "aria-labelledby"
-> {
-  loading?: boolean
-  /** Shown instead of the empty state when the initial load fails. */
-  error?: ReactNode
-  empty: ReactNode
-  skeleton?: SkeletonOptions
-}
-
 /** Groups settings rows in a card. Existing rows stay visible during refreshes and after a failed refresh. */
 export function SettingsList({
   children,
@@ -90,15 +90,18 @@ export function SettingsList({
   skeleton,
   ...props
 }: SettingsListProps) {
-  const hasError = Boolean(error)
-  const hasRows = Children.toArray(children).length > 0
+  let content = empty
+  if (Children.toArray(children).length > 0) content = children
+  else if (loading) content = <LoadingRows {...skeleton} />
+  else if (error) content = error
+
   return (
     <FormCard
       {...props}
       aria-busy={loading}
       className={cn("pb-1", !props.title && !props.actions && "pt-1")}
     >
-      {hasRows ? children : loading ? <LoadingRows {...skeleton} /> : hasError ? error : empty}
+      {content}
     </FormCard>
   )
 }

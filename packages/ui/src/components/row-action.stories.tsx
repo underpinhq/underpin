@@ -45,7 +45,14 @@ export const Danger = meta.story({
   args: { label: "Delete Reporting", tooltip: "Delete", icon: <DeleteIcon />, tone: "danger" },
 })
 
-export const Disabled = meta.story({ args: { disabled: true } })
+export const Disabled = meta.story({
+  args: { disabled: true, render: Link.input.args.render },
+  play: async ({ canvas, args }) => {
+    await expect(canvas.getByRole("button", { name: args.label })).toBeDisabled()
+    await expect(canvas.queryByRole("link")).not.toBeInTheDocument()
+  },
+})
+
 export const Pending = meta.story({
   args: { isPending: true },
   play: async ({ canvas, args }) => {

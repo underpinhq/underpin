@@ -1,11 +1,11 @@
 "use client"
 
-import type { ComponentProps, ReactElement } from "react"
-import { Button } from "./button"
+import type { ReactElement } from "react"
+import { Button, type ButtonProps } from "./button"
 import { Tooltip } from "./tooltip"
 
 export interface RowActionProps extends Pick<
-  ComponentProps<typeof Button>,
+  ButtonProps,
   "onClick" | "tone" | "isPending" | "disabled"
 > {
   /** Name both the action and its target, such as “Edit weekly report”. */
@@ -13,7 +13,7 @@ export interface RowActionProps extends Pick<
   tooltip: string
   icon: ReactElement
   /** Disabled and pending actions use a native button so links cannot navigate. */
-  render?: ComponentProps<typeof Button>["render"]
+  render?: ButtonProps["render"]
 }
 
 /** A small icon action with a short tooltip and a row-specific accessible name. */
