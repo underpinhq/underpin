@@ -43,8 +43,11 @@ export const Outline = meta.story({ args: { variant: "outline" } })
 export const Square = meta.story({ args: { label: "Acme", avatarShape: "square" } })
 
 export const SiteSwitcher = meta.story({
-  args: { label: NORTHWIND.name, avatarShape: "square", variant: "outline" },
-  parameters: { docs: { story: { inline: false, iframeHeight: "360px" } } },
+  args: { avatarShape: "square", variant: "outline" },
+  parameters: {
+    controls: { exclude: ["label"] },
+    docs: { story: { inline: false, iframeHeight: "360px" } },
+  },
   render: function Render(args) {
     const [site, setSite] = useState(NORTHWIND)
 

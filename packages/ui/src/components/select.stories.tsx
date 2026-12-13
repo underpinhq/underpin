@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { expect, fn, screen, waitFor } from "storybook/test"
+import { expect, fn, mocked, screen, waitFor } from "storybook/test"
 import { drawSiteIcon, SITES } from "../../.storybook/fixtures"
 import preview from "../../.storybook/preview"
 import { Favicon } from "./favicon"
@@ -75,7 +75,10 @@ export const Open = meta.story({
   },
 })
 
-/** Use one map for the trigger label and the flat list. Use `SelectField` inside a form. */
+/**
+ * Give the label an ID so the open list shares the trigger’s accessible name.
+ * Use `SelectField` to bind a single choice to a form field.
+ */
 export const FlatList = meta.type<{ args: { onBlur: () => void } }>().story({
   args: { defaultValue: undefined, onBlur: fn() },
   parameters: {
@@ -141,8 +144,10 @@ export function PlanPicker({ onBlur }: { onBlur: () => void }) {
     await userEvent.click(screen.getByRole("option", { name: "Free" }))
     await expect(args.onValueChange).toHaveBeenCalledWith("free", expect.anything())
     await expect(trigger).toHaveTextContent("Free")
+    await waitFor(() => expect(trigger).toHaveFocus())
+    mocked(args.onBlur).mockClear()
     await userEvent.tab()
-    await expect(args.onBlur).toHaveBeenCalled()
+    await expect(args.onBlur).toHaveBeenCalledOnce()
   },
 })
 

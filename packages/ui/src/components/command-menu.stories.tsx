@@ -183,8 +183,9 @@ export const AdvancedComposition = meta.story({
   args: { groups: RESULTS },
   render: function Render({ open, onOpenChange, groups, onQueryChange }) {
     const [query, setQuery] = useState("")
+    const domain = query.trim().toLowerCase()
     const matches = groups.flatMap(group => {
-      const items = group.items.filter(item => item.detail?.includes(query.trim().toLowerCase()))
+      const items = group.items.filter(item => item.detail?.includes(domain))
       return items.length ? [{ ...group, items }] : []
     })
 
@@ -232,6 +233,6 @@ export const AdvancedComposition = meta.story({
     await enterText(userEvent, screen.getByRole("combobox", { name: "Domain" }), ".io")
     await expect(args.onQueryChange).toHaveBeenLastCalledWith(".io")
     await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(1))
-    await expect(screen.getByRole("option", { name: /northwind.io/ })).toHaveTextContent("Pro")
+    await expect(screen.getByRole("option", { name: /northwind\.io/ })).toHaveTextContent("Pro")
   },
 })

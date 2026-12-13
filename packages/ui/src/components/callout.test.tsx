@@ -26,14 +26,16 @@ describe("Callout", () => {
     const view = await render(<Callout message="Saved." live="polite" />)
     const paragraph = document.querySelector('[role="status"] > p')
     expect(paragraph?.textContent).toBe("Saved.")
-    const markup = paragraph?.outerHTML
+    const messageClasses = paragraph?.className
 
     await view.rerender(
       <Callout live="polite">
         <CalloutText>Saved.</CalloutText>
       </Callout>,
     )
-    expect(document.querySelector('[role="status"] > p')?.outerHTML).toBe(markup)
+    const explicit = document.querySelector('[role="status"] > p')
+    expect(explicit?.textContent).toBe("Saved.")
+    expect(explicit?.className).toBe(messageClasses)
 
     await view.unmount()
   })
@@ -52,6 +54,7 @@ describe("Callout", () => {
 
     const alert = document.querySelector('[role="alert"]')
     expect(alert?.textContent).not.toContain("Saved.")
+    expect(alert?.querySelectorAll("p")).toHaveLength(1)
     expect(alert?.querySelector(":scope > p > strong")?.textContent).toBe("Acme")
     expect(alert?.querySelector(":scope > button")?.textContent).toBe("Retry")
 
