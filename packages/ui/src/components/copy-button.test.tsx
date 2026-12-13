@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, jest, mock, spyOn, test } from "bun:test"
-import { act } from "react"
+import { act, Suspense, use } from "react"
 import { registerDom, render } from "../test-dom"
 
 registerDom()
@@ -97,6 +97,54 @@ describe("CopyButton", () => {
     expect(outcome()).toBe("")
     await view.unmount()
   })
+
+  test.each([
+    [1000, 750],
+    [2100, 0],
+  ] as const)(
+    "keeps the original reset deadline when Suspense hides the button for %i ms",
+    async (hiddenFor, remaining) => {
+      const { CopyButton } = await import("./copy-button")
+      jest.useFakeTimers()
+      const pending = Promise.withResolvers<void>()
+      const onCopy = mock()
+
+      function Content({ suspend }: { suspend: boolean }) {
+        if (suspend) use(pending.promise)
+        return <CopyButton value="secret" label="Copy key" onCopy={onCopy} />
+      }
+
+      function boundary(suspend: boolean) {
+        return (
+          <Suspense fallback={<span>Loading</span>}>
+            <Content suspend={suspend} />
+          </Suspense>
+        )
+      }
+
+      const view = await render(boundary(false))
+      const write = await startCopy()
+      await write.succeed()
+      expect(outcome()).toBe("Copied")
+
+      await advance(250)
+      await view.rerender(boundary(true))
+      expect(document.body.textContent).toContain("Loading")
+      await advance(hiddenFor)
+      await act(async () => pending.resolve())
+      expect(document.body.textContent).not.toContain("Loading")
+      if (remaining > 0) {
+        expect(outcome()).toBe("Copied")
+        await advance(remaining - 1)
+        expect(outcome()).toBe("Copied")
+        await advance(1)
+      }
+      expect(outcome()).toBe("")
+      expect(onCopy).toHaveBeenCalledTimes(1)
+      await view.unmount()
+      expectNoReset()
+    },
+  )
 
   test("cancels the previous reset on retry and the next reset on unmount", async () => {
     jest.useFakeTimers()
