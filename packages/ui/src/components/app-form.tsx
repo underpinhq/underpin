@@ -14,8 +14,8 @@ const formHook: AppFormHook = /* @__PURE__ */ createFormHook({
 
 /**
  * Registers all fields and form actions with TanStack Form 1.17 or newer.
- * By default, `validators.onDynamic` runs on submit,
- * then on every change. Pass `validationLogic` to change the timing.
+ * By default, `validators.onDynamic` runs on submit and then on every change.
+ * Pass `validationLogic` to change the timing.
  */
 // oxlint-disable-next-line func-style -- Keep TanStack's inferred validator and submit types.
 export const useAppForm: AppFormHook["useAppForm"] = options =>

@@ -12,6 +12,12 @@ import type { NumberField } from "./form"
 
 registerDom()
 
+async function loadForm() {
+  const { Form } = await import("./form")
+  const { useAppForm, withFieldGroup, withForm } = await import("./app-form")
+  return { Form, useAppForm, withFieldGroup, withForm }
+}
+
 function getInput() {
   const input = document.querySelector("input")
   if (!input) throw new Error("Missing input")
@@ -30,8 +36,7 @@ async function submitForm(form = document.querySelector("form")) {
 
 describe("Form fields", () => {
   test("a checkbox shows its error, is marked invalid and takes focus", async () => {
-    const { useAppForm } = await import("./app-form")
-    const { Form } = await import("./form")
+    const { Form, useAppForm } = await loadForm()
 
     function Terms() {
       const form = useAppForm({
@@ -65,8 +70,7 @@ describe("Form fields", () => {
   })
 
   test("a switch shows its error and is marked invalid", async () => {
-    const { useAppForm } = await import("./app-form")
-    const { Form } = await import("./form")
+    const { Form, useAppForm } = await loadForm()
 
     function Consent() {
       const form = useAppForm({
@@ -105,8 +109,7 @@ describe("Form fields", () => {
   })
 
   test("a checkbox group keeps the options' order and shows its error", async () => {
-    const { useAppForm } = await import("./app-form")
-    const { Form } = await import("./form")
+    const { Form, useAppForm } = await loadForm()
     let submitted: string[] = []
 
     function Scopes() {
@@ -167,8 +170,7 @@ describe("Form fields", () => {
   })
 
   test("an unpicked radio-card field shows its error and focuses a card", async () => {
-    const { useAppForm } = await import("./app-form")
-    const { Form } = await import("./form")
+    const { Form, useAppForm } = await loadForm()
 
     function Plan() {
       const form = useAppForm({
@@ -209,8 +211,7 @@ describe("Form fields", () => {
   })
 
   test("a field under a reason stays reachable, reads the reason and cannot change", async () => {
-    const { useAppForm } = await import("./app-form")
-    const { Form } = await import("./form")
+    const { Form, useAppForm } = await loadForm()
     const { TooltipProvider } = await import("./tooltip")
     const { act } = await import("react")
     const reason = "Only an admin can change this."
@@ -294,8 +295,7 @@ describe("Form fields", () => {
   })
 
   test("a card under its own reason reads it and cannot be picked, beside one that can", async () => {
-    const { useAppForm } = await import("./app-form")
-    const { Form } = await import("./form")
+    const { Form, useAppForm } = await loadForm()
     const { TooltipProvider } = await import("./tooltip")
     const reason = "Only an admin can give write access."
 
@@ -352,8 +352,7 @@ function isLocked(button: HTMLButtonElement) {
 describe("SaveChangesButton", () => {
   test("stays locked with its reason until a field differs from the saved value", async () => {
     const { act, useEffect } = await import("react")
-    const { useAppForm } = await import("./app-form")
-    const { Form } = await import("./form")
+    const { Form, useAppForm } = await loadForm()
     const rendered: { form?: { setFieldValue: (field: "name", value: string) => void } } = {}
 
     function Profile() {
@@ -389,8 +388,7 @@ describe("SaveChangesButton", () => {
 
 describe("OtpField", () => {
   test("submits a pasted code and locks the input while the request is pending", async () => {
-    const { useAppForm } = await import("./app-form")
-    const { Form } = await import("./form")
+    const { Form, useAppForm } = await loadForm()
     const pending = Promise.withResolvers<void>()
     const onSubmit = mock((_code: string) => pending.promise)
 
@@ -437,8 +435,7 @@ describe("Field", () => {
   test.each(["stack", "rows"] as const)(
     "a text field in %s reads its character count with its description",
     async layout => {
-      const { useAppForm } = await import("./app-form")
-      const { Form } = await import("./form")
+      const { Form, useAppForm } = await loadForm()
 
       function Seo() {
         const form = useAppForm({ defaultValues: { title: "Figma", description: "" } })
@@ -485,8 +482,7 @@ describe("Field", () => {
     ["stack", true],
     ["rows", false],
   ] as const)("a %s field draws the counter on the label line: %s", async (layout, onLabelLine) => {
-    const { useAppForm } = await import("./app-form")
-    const { Form } = await import("./form")
+    const { Form, useAppForm } = await loadForm()
 
     function Checkout() {
       const form = useAppForm({ defaultValues: { tagline: "Figma" } })
@@ -534,8 +530,7 @@ describe("Field", () => {
   })
 
   test("a stack field draws its counter on the label line with no trailing", async () => {
-    const { useAppForm } = await import("./app-form")
-    const { Form } = await import("./form")
+    const { Form, useAppForm } = await loadForm()
 
     function Note() {
       const form = useAppForm({ defaultValues: { note: "Renewal" } })
@@ -563,8 +558,7 @@ describe("Field", () => {
   })
 
   test("a field keeps the caller's own aria-describedby beside its own ids", async () => {
-    const { useAppForm } = await import("./app-form")
-    const { Form } = await import("./form")
+    const { Form, useAppForm } = await loadForm()
 
     function Seo() {
       const form = useAppForm({ defaultValues: { title: "Figma" } })
@@ -602,8 +596,7 @@ describe("Field", () => {
 
 describe("useAppForm", () => {
   test("maps a typed field group to a different name and validates changes after submit", async () => {
-    const { useAppForm, withFieldGroup, withForm } = await import("./app-form")
-    const { Form } = await import("./form")
+    const { Form, useAppForm, withFieldGroup, withForm } = await loadForm()
     const submitted = mock()
     const Name = withFieldGroup({
       defaultValues: { name: "" },
@@ -663,8 +656,7 @@ describe("useAppForm", () => {
   })
 
   test("keeps a server field error through blur and retries with the same value", async () => {
-    const { useAppForm } = await import("./app-form")
-    const { Form } = await import("./form")
+    const { Form, useAppForm } = await loadForm()
     const { act } = await import("react")
     const requests: string[] = []
 
@@ -701,8 +693,7 @@ describe("useAppForm", () => {
   })
 
   test("keeps dynamic validation and unchanged retries when overrides are undefined", async () => {
-    const { useAppForm } = await import("./app-form")
-    const { Form } = await import("./form")
+    const { Form, useAppForm } = await loadForm()
     const requests: string[] = []
 
     function Profile() {
@@ -711,7 +702,8 @@ describe("useAppForm", () => {
         validationLogic: undefined,
         validators: {
           onSubmit: undefined,
-          onDynamic: ({ value }) => (value.name ? undefined : "Enter a name."),
+          onDynamic: ({ value }) =>
+            value.name ? undefined : { fields: { name: "Enter a name." } },
         },
         onSubmit: ({ value, formApi }) => {
           requests.push(value.name)
@@ -729,9 +721,12 @@ describe("useAppForm", () => {
     }
 
     const view = await render(<Profile />)
+    const input = getInput()
     await submitForm()
     expect(requests).toEqual([])
-    await typeInto(getInput(), "Ada")
+    expect(readDescription(input)).toBe("Enter a name.")
+    await typeInto(input, "Ada")
+    expect(readDescription(input)).toBe("")
     await submitForm()
     expect(document.querySelector('[role="alert"]')?.textContent).toBe("Try again.")
     await submitForm()
@@ -742,8 +737,7 @@ describe("useAppForm", () => {
 
   test("keeps the caller's validation timing and submit validator", async () => {
     const { revalidateLogic } = await import("@tanstack/react-form")
-    const { useAppForm } = await import("./app-form")
-    const { Form } = await import("./form")
+    const { Form, useAppForm } = await loadForm()
     const submitted = mock()
 
     function Profile() {
