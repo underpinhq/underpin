@@ -2,7 +2,7 @@
 
 import type { ComponentProps, ReactNode } from "react"
 import { buttonIconSizes } from "../lib/button-icon"
-import { type CopyStatus, useClipboard } from "../lib/clipboard"
+import { type ClipboardOptions, type CopyStatus, useClipboard } from "../lib/clipboard"
 import { CancelIcon, CheckIcon, CopyIcon } from "../lib/icons"
 import { cn } from "../lib/variants"
 import { Button } from "./button"
@@ -38,10 +38,10 @@ function CopyLabel({ status, icons, labels }: CopyLabelProps) {
   )
 }
 
-interface CopyButtonProps extends Omit<
-  ComponentProps<typeof Button>,
-  "prefix" | "onClick" | "children"
-> {
+interface CopyButtonProps
+  extends
+    Omit<ComponentProps<typeof Button>, "prefix" | "onClick" | "onCopy" | "children">,
+    Pick<ClipboardOptions, "onCopy" | "onCopyError"> {
   value: string
   /** Omit for an icon button with a tooltip. */
   label?: ReactNode
@@ -50,10 +50,6 @@ interface CopyButtonProps extends Omit<
   /** Defaults to “Copy failed”. */
   failedLabel?: ReactNode
   tooltip?: ReactNode
-  /** Runs if the latest copy succeeds. */
-  onCopy?: () => void
-  /** Use to offer a manual fallback if the latest copy fails. */
-  onCopyError?: () => void
 }
 
 /** Copies text to the clipboard and shows the result for two seconds. */

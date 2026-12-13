@@ -9,15 +9,6 @@ afterEach(() => {
   jest.useRealTimers()
 })
 
-function deferWrites() {
-  const first = Promise.withResolvers<void>()
-  const second = Promise.withResolvers<void>()
-  const writeText = spyOn(navigator.clipboard, "writeText")
-    .mockReturnValueOnce(first.promise)
-    .mockReturnValueOnce(second.promise)
-  return { first, second, writeText }
-}
-
 async function renderButton() {
   const { CopyButton } = await import("./copy-button")
   const onCopy = mock()
@@ -29,17 +20,27 @@ async function renderButton() {
   return { view, onCopy, onCopyError }
 }
 
-async function copy() {
+async function startCopy() {
+  const write = Promise.withResolvers<void>()
+  const writeText = spyOn(navigator.clipboard, "writeText")
+    .mockClear()
+    .mockReturnValueOnce(write.promise)
   await act(async () => document.querySelector("button")?.click())
+  expect(writeText).toHaveBeenCalledTimes(1)
+
+  return {
+    succeed: () => act(async () => write.resolve()),
+    fail: () => act(async () => write.reject(new Error("Denied"))),
+  }
 }
 
 function outcome() {
   return document.querySelector("output")?.textContent
 }
 
-async function advance(ms: number) {
+async function advance(milliseconds: number) {
   await act(async () => {
-    jest.advanceTimersByTime(ms)
+    jest.advanceTimersByTime(milliseconds)
   })
 }
 
@@ -51,13 +52,12 @@ function expectNoReset() {
 
 describe("CopyButton", () => {
   test("keeps the latest success when an earlier write fails late", async () => {
-    const { first, second } = deferWrites()
     const { view, onCopy, onCopyError } = await renderButton()
 
-    await copy()
-    await copy()
-    await act(async () => second.resolve())
-    await act(async () => first.reject(new Error("Denied")))
+    const first = await startCopy()
+    const second = await startCopy()
+    await second.succeed()
+    await first.fail()
 
     expect(outcome()).toBe("Copied")
     expect(onCopy).toHaveBeenCalledTimes(1)
@@ -66,16 +66,15 @@ describe("CopyButton", () => {
   })
 
   test("ignores an earlier success while the latest write is pending", async () => {
-    const { first, second } = deferWrites()
     const { view, onCopy, onCopyError } = await renderButton()
 
-    await copy()
-    await copy()
-    await act(async () => first.resolve())
+    const first = await startCopy()
+    const second = await startCopy()
+    await first.succeed()
     expect(outcome()).toBe("")
     expect(onCopy).not.toHaveBeenCalled()
 
-    await act(async () => second.reject(new Error("Denied")))
+    await second.fail()
     expect(outcome()).toBe("Copy failed")
     expect(document.querySelector('button [aria-hidden="false"]')?.textContent).toBe("Copy failed")
     expect(onCopyError).toHaveBeenCalledTimes(1)
@@ -84,14 +83,13 @@ describe("CopyButton", () => {
 
   test("gives the latest of two overlapping successes a full two seconds", async () => {
     jest.useFakeTimers()
-    const { first, second } = deferWrites()
     const { view, onCopy } = await renderButton()
 
-    await copy()
-    await copy()
-    await act(async () => first.resolve())
+    const first = await startCopy()
+    const second = await startCopy()
+    await first.succeed()
     await advance(100)
-    await act(async () => second.resolve())
+    await second.succeed()
     await advance(1999)
     expect(outcome()).toBe("Copied")
     expect(onCopy).toHaveBeenCalledTimes(1)
@@ -102,15 +100,14 @@ describe("CopyButton", () => {
 
   test("cancels the previous reset on retry and the next reset on unmount", async () => {
     jest.useFakeTimers()
-    const { first, second } = deferWrites()
     const { view, onCopy, onCopyError } = await renderButton()
 
-    await copy()
-    await act(async () => first.reject(new Error("Denied")))
+    const first = await startCopy()
+    await first.fail()
     expect(outcome()).toBe("Copy failed")
     await advance(100)
-    await copy()
-    await act(async () => second.resolve())
+    const second = await startCopy()
+    await second.succeed()
     await advance(1900)
     expect(outcome()).toBe("Copied")
     expect(onCopyError).toHaveBeenCalledTimes(1)
@@ -121,12 +118,11 @@ describe("CopyButton", () => {
 
   test("skips callbacks and resets when a write finishes after unmount", async () => {
     jest.useFakeTimers()
-    const { first } = deferWrites()
     const { view, onCopy, onCopyError } = await renderButton()
 
-    await copy()
+    const first = await startCopy()
     await view.unmount()
-    await act(async () => first.resolve())
+    await first.succeed()
     expect(onCopy).not.toHaveBeenCalled()
     expect(onCopyError).not.toHaveBeenCalled()
     expectNoReset()
@@ -136,21 +132,20 @@ describe("CopyButton", () => {
 describe("CopyInput", () => {
   test("selects the field for a current failure only", async () => {
     const { CopyInput } = await import("./copy-input")
-    const { first, second, writeText } = deferWrites()
     const onCopied = mock()
     const view = await render(<CopyInput value="secret" onCopied={onCopied} />)
     const input = document.querySelector("input")
     if (!input) throw new Error("Missing copy field")
 
-    await copy()
-    await copy()
-    await act(async () => second.resolve())
-    await act(async () => first.reject(new Error("Denied")))
+    const first = await startCopy()
+    const second = await startCopy()
+    await second.succeed()
+    await first.fail()
     expect(document.activeElement === input).toBe(false)
     expect(onCopied).toHaveBeenCalledTimes(1)
 
-    writeText.mockRejectedValueOnce(new Error("Denied"))
-    await copy()
+    const retry = await startCopy()
+    await retry.fail()
     expect(document.activeElement === input).toBe(true)
     expect(input.selectionStart).toBe(0)
     expect(input.selectionEnd).toBe(input.value.length)

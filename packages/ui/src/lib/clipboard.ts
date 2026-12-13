@@ -7,7 +7,9 @@ export type CopyStatus = "idle" | "copied" | "failed"
 export interface ClipboardOptions {
   /** Milliseconds to show the result. Defaults to 2000. */
   timeout?: number
+  /** Runs if the latest copy succeeds. */
   onCopy?: () => void
+  /** Use to offer a manual fallback if the latest copy fails. */
   onCopyError?: () => void
 }
 

@@ -2,6 +2,6 @@
 "@underpin/ui": minor
 ---
 
-`useClipboard` from `@underpin/ui/clipboard` lets a custom control copy text and show the result. The hook returns `copy` and `status` and accepts `onCopy` and `onCopyError`. The status resets after `timeout` milliseconds (default 2000).
+`useClipboard` from `@underpin/ui/clipboard` returns `copy` and `status` for custom controls. Pass `onCopy` and `onCopyError` to handle the result, or set `timeout` to change how long it stays visible (default 2000 milliseconds).
 
-`CopyButton` and `CopyInput` now show feedback and run callbacks only for the latest copy attempt. An earlier failure can no longer select the field after a successful retry.
+`CopyButton` and `CopyInput` now limit feedback and callbacks to the latest copy attempt, including the fallback that selects text for manual copying in `CopyInput`.
