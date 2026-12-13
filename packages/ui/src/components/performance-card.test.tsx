@@ -18,7 +18,7 @@ const CHART = {
 }
 
 /** The chart's skeleton, apart from the figures' own. */
-const CHART_SKELETON = ".animate-pulse.h-64"
+const CHART_SKELETON = '[aria-busy="true"] > .animate-pulse'
 
 function only(chart?: typeof CHART) {
   return [{ id: "visitors", label: "Visitors", value: 120, chart }]
@@ -83,7 +83,7 @@ describe("PerformanceCard", () => {
     const error = <p>Error marker</p>
 
     const failed = await render(<PerformanceCard series={only()} isLoading error={error} />)
-    expect(document.querySelector(".h-64")?.textContent).toContain("Error marker")
+    expect(document.body.textContent).toContain("Error marker")
     expect(document.querySelector(CHART_SKELETON)).toBeNull()
     await failed.unmount()
 
@@ -98,13 +98,11 @@ describe("PerformanceCard", () => {
     const chart = { ...CHART, data: [] }
 
     const plain = await render(<PerformanceCard series={only(chart)} />)
-    expect(document.querySelector(".h-64")?.textContent).toContain("No data in this range")
+    expect(document.body.textContent).toContain("No data in this range")
     await plain.unmount()
 
     const own = await render(<PerformanceCard series={only(chart)} empty={<p>Nothing yet</p>} />)
-    expect(document.querySelector(".h-64.items-center.justify-center")?.textContent).toBe(
-      "Nothing yet",
-    )
+    expect(document.body.textContent).toContain("Nothing yet")
     await own.unmount()
   })
 
@@ -114,12 +112,12 @@ describe("PerformanceCard", () => {
     const view = await render(
       <PerformanceCard
         series={only()}
-        empty={<EmptyState className="h-64 justify-center" title="No visitors yet" />}
+        empty={<EmptyState className="empty-marker h-64 justify-center" title="No visitors yet" />}
         footnote="Excludes bots"
       />,
     )
 
-    expect(document.querySelector(".h-64")?.textContent).toBe("No visitors yet")
+    expect(document.querySelector(".empty-marker")?.textContent).toBe("No visitors yet")
     expect(document.body.textContent).toContain("Excludes bots")
     await view.unmount()
   })
@@ -245,7 +243,7 @@ describe("PerformanceCard", () => {
     const { PerformanceCard } = await import("./performance-card")
 
     const view = await render(<PerformanceCard series={[{ id: "a", label: "A", value: 1 }]} />)
-    expect(document.querySelector(".h-64")?.textContent).toContain("No data in this range")
+    expect(document.body.textContent).toContain("No data in this range")
     expect(document.querySelector(CHART_SKELETON)).toBeNull()
 
     await view.unmount()

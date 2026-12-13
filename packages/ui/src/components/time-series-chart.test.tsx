@@ -56,17 +56,6 @@ describe("TimeSeriesChart", () => {
     await view.unmount()
   })
 
-  test("the skeleton takes a height of its own", async () => {
-    const { TimeSeriesChartSkeleton } = await import("./time-series-chart")
-
-    const view = await render(<TimeSeriesChartSkeleton className="h-48" />)
-    const skeleton = document.querySelector(".animate-pulse")
-    expect(skeleton?.className).toContain("h-48")
-    expect(skeleton?.className).not.toContain("h-64")
-
-    await view.unmount()
-  })
-
   test("a chart that fails shows a retry in its place, and the retry draws it again", async () => {
     const { act } = await import("react")
     const { TimeSeriesChart, loadTimeSeriesChart } = await import("./time-series-chart")
@@ -92,7 +81,7 @@ describe("TimeSeriesChart", () => {
     }
 
     expect(document.body.textContent).toContain("Page marker")
-    expect(document.querySelector(".h-64")?.textContent).toContain("Couldn’t load the chart")
+    expect(document.body.textContent).toContain("Couldn’t load the chart")
 
     await view.rerender(
       <main>

@@ -19,6 +19,18 @@ import { Trend } from "./trend"
 const EXPECTED_PLOT_HEIGHT = 256
 const PLOT_WAIT = { timeout: 5000 }
 
+// Restore the preview's root size before the next paint, even if a measurement fails.
+function measureWithLargeText<T>(measure: () => T) {
+  const { style } = document.documentElement
+  const previous = style.fontSize
+  try {
+    style.fontSize = "18px"
+    return measure()
+  } finally {
+    style.fontSize = previous
+  }
+}
+
 const REVENUE = DAILY_VISITS.map(({ date, bar, partial }) => ({
   date,
   value: 0,
@@ -130,6 +142,7 @@ export const Loading = meta.story({
       '[aria-busy="true"] > [aria-hidden="true"]',
     )
     await expect(skeleton?.offsetHeight).toBe(EXPECTED_PLOT_HEIGHT)
+    await expect(measureWithLargeText(() => skeleton?.offsetHeight)).toBe(EXPECTED_PLOT_HEIGHT)
   },
 })
 
@@ -165,9 +178,11 @@ export const CustomEmpty = meta.story({
   },
   play: async ({ canvas, canvasElement, userEvent }) => {
     const height = canvasElement.offsetHeight
+    const largeTextHeight = measureWithLargeText(() => canvasElement.offsetHeight)
     await userEvent.click(canvas.getByRole("button", { name: /^Pageviews/ }))
     await canvas.findByLabelText("Pageviews", {}, PLOT_WAIT)
     await expect(canvasElement.offsetHeight).toBe(height)
+    await expect(measureWithLargeText(() => canvasElement.offsetHeight)).toBe(largeTextHeight)
     await userEvent.click(canvas.getByRole("button", { name: /^Visitors/ }))
     await expect(canvas.getByText("No visitors yet")).toBeVisible()
     await expect(canvasElement.offsetHeight).toBe(height)
