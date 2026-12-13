@@ -1,7 +1,7 @@
 "use client"
 
 import { mergeProps } from "@base-ui/react/merge-props"
-import { createFormHook, createFormHookContexts, revalidateLogic } from "@tanstack/react-form"
+import { createFormHookContexts } from "@tanstack/react-form"
 import {
   cloneElement,
   type ComponentProps,
@@ -42,9 +42,15 @@ import {
 import { Switch } from "./switch"
 import { Textarea } from "./textarea"
 
+const contexts = createFormHookContexts()
+type FormContexts = ReturnType<typeof createFormHookContexts>
+
 /** Use these contexts with `createFormHook` to register custom components. */
-export const { fieldContext, formContext, useFieldContext, useFormContext } =
-  createFormHookContexts()
+export const { fieldContext, formContext } = contexts
+
+// TanStack's context hooks have different type parameters across 1.x releases.
+export const useFieldContext: FormContexts["useFieldContext"] = contexts.useFieldContext
+export const useFormContext: FormContexts["useFormContext"] = contexts.useFormContext
 
 /** Use `stack` for labels above controls and `rows` for labels beside them. */
 export type FieldLayout = "stack" | "rows"
@@ -865,32 +871,3 @@ export const fieldComponents = {
   RadioCardField,
 }
 export const formComponents = { SubmitButton, SaveChangesButton, FormError }
-
-type AppFormHook = ReturnType<typeof createFormHook<typeof fieldComponents, typeof formComponents>>
-
-const formHook: AppFormHook = /* @__PURE__ */ createFormHook({
-  fieldContext,
-  formContext,
-  fieldComponents,
-  formComponents,
-})
-
-/**
- * Registers all fields and form actions. By default, `validators.onDynamic` runs on submit,
- * then on every change. Pass `validationLogic` to change the timing.
- */
-// oxlint-disable-next-line func-style -- Keep TanStack's inferred validator and submit types.
-export const useAppForm: AppFormHook["useAppForm"] = options =>
-  formHook.useAppForm({
-    validationLogic: revalidateLogic(),
-    ...options,
-    // A submit validator clears stale server errors on retry. TanStack infers the validator
-    // type from the caller alone, so it cannot see the fallback when the caller omits one.
-    validators: { onSubmit: () => undefined, ...options.validators } as typeof options.validators,
-  })
-
-/** Reuses fields across forms. Map the group's names to each form's values with `fields`. */
-export const withFieldGroup: AppFormHook["withFieldGroup"] = formHook.withFieldGroup
-
-/** Splits a form into components that share the same values and field names. */
-export const withForm: AppFormHook["withForm"] = formHook.withForm

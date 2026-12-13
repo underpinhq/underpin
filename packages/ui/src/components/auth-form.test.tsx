@@ -12,7 +12,7 @@ registerDom()
 
 describe("AuthForm", () => {
   test("keeps providers and the footer outside the form and accepts app actions inside", async () => {
-    const { useAppForm } = await import("./form")
+    const { useAppForm } = await import("./app-form")
     const { AuthForm } = await import("./auth-form")
     const decline = mock()
     const submit = mock()
@@ -54,7 +54,7 @@ describe("AuthForm", () => {
   })
 
   test("retires the initial error on an invalid attempt and retries unchanged values after a failure", async () => {
-    const { useAppForm } = await import("./form")
+    const { useAppForm } = await import("./app-form")
     const { AuthForm } = await import("./auth-form")
     const { act } = await import("react")
     const pending = Promise.withResolvers<void>()
