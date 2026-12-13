@@ -27,7 +27,7 @@ export const MERGE_CONFIG = {
   },
 }
 
-// Both factories return functions with private state. Bundlers can drop either unused call.
+// Each factory keeps its state local to the function it returns.
 export const cn: CnFunction = /* @__PURE__ */ createCn(MERGE_CONFIG)
 export const variants = /* @__PURE__ */ createTV({ twMergeConfig: MERGE_CONFIG })
 export type { VariantProps } from "tailwind-variants"

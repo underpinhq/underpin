@@ -18,9 +18,14 @@ describe("browser bundles", () => {
       })
       if (!metafile) throw new Error("Missing browser bundle metadata")
 
-      const inputs = Object.values(metafile.outputs).flatMap(output => Object.keys(output.inputs))
+      const inputs = Object.values(metafile.outputs).flatMap(output =>
+        Object.entries(output.inputs),
+      )
       const engines = ["cn", "tailwind-variants"].filter(engine =>
-        inputs.some(path => path.includes(`node_modules/${engine}/`)),
+        inputs.some(
+          ([path, { bytesInOutput }]) =>
+            bytesInOutput > 0 && path.includes(`node_modules/${engine}/`),
+        ),
       )
       expect(engines).toEqual(expected)
     })
