@@ -1,5 +1,11 @@
 # @underpin/config
 
+## 2.0.1
+
+### Patch Changes
+
+- Clarify which settings override the Knip preset and shorten the setup notes for Oxlint. The presets and release commands work as before. ([e325543](https://github.com/underpinhq/underpin/commit/e32554357504d5e753c0c72fc90cc39a3b511c2f))
+
 ## 2.0.0
 
 ### Major Changes

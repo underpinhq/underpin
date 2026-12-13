@@ -1,5 +1,11 @@
 # @underpin/analytics-react
 
+## 0.1.3
+
+### Patch Changes
+
+- The type hints for `useFlag` and `useBrowserLogo` now explain when each hook returns `undefined` or `null`. `PreloadedImages` documents the country codes and browser names to pass. ([acce16c](https://github.com/underpinhq/underpin/commit/acce16cc0f555e6f1bd42d53b9cb0d76a030fbdc))
+
 ## 0.1.2
 
 ### Patch Changes

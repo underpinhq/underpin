@@ -1,5 +1,13 @@
 # @underpin/fetch
 
+## 0.1.2
+
+### Patch Changes
+
+- Clarify when `downloadPublicUrl` checks addresses and why `assertPublicUrl` alone cannot prevent DNS rebinding. ([3c3951e](https://github.com/underpinhq/underpin/commit/3c3951e06d0f2e3df9b9ace5f886c0ea5dc230c9))
+- Updated dependencies
+  - @underpin/utils@3.8.3
+
 ## 0.1.1
 
 ### Patch Changes

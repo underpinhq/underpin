@@ -1,5 +1,11 @@
 # @underpin/email
 
+## 0.17.2
+
+### Patch Changes
+
+- Clarify when a delivery key can be reused and why Chute can accept an email without sending it. Sending behavior is unchanged. ([7302a44](https://github.com/underpinhq/underpin/commit/7302a44f8eefe654cb112eb190ea53902e4b8d8c))
+
 ## 0.17.1
 
 ### Patch Changes

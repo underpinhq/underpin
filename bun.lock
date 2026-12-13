@@ -22,7 +22,7 @@
     },
     "packages/analytics": {
       "name": "@underpin/analytics",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "bin": {
         "underpin-referers": "./dist/referrer-dataset/cli.js",
       },
@@ -45,7 +45,7 @@
     },
     "packages/analytics-react": {
       "name": "@underpin/analytics-react",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "devDependencies": {
         "@arethetypeswrong/core": "^0.18.5",
         "@types/bun": "^1.2.21",
@@ -67,7 +67,7 @@
     },
     "packages/checks": {
       "name": "@underpin/checks",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "bin": {
         "underpin-checks": "./bin/underpin-checks.js",
       },
@@ -85,7 +85,7 @@
     },
     "packages/config": {
       "name": "@underpin/config",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "bin": {
         "kodeks": "./bin/underpin.js",
         "underpin": "./bin/underpin.js",
@@ -125,7 +125,7 @@
     },
     "packages/email": {
       "name": "@underpin/email",
-      "version": "0.17.1",
+      "version": "0.17.2",
       "dependencies": {
         "@aws-sdk/client-sesv2": "^3.1177.0",
         "@react-email/render": "^2.3.1",
@@ -159,7 +159,7 @@
     },
     "packages/favicon": {
       "name": "@underpin/favicon",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "dependencies": {
         "@underpin/fetch": "workspace:^",
         "@underpin/utils": "workspace:^",
@@ -174,7 +174,7 @@
     },
     "packages/fetch": {
       "name": "@underpin/fetch",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "dependencies": {
         "@underpin/utils": "workspace:^",
       },
@@ -188,7 +188,7 @@
     },
     "packages/mcp": {
       "name": "@underpin/mcp",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "devDependencies": {
         "@arethetypeswrong/core": "^0.18.5",
         "@modelcontextprotocol/server": "^2.5.0",
@@ -208,7 +208,7 @@
     },
     "packages/notifications": {
       "name": "@underpin/notifications",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "devDependencies": {
         "@arethetypeswrong/core": "^0.18.5",
         "@types/bun": "^1.2.21",
@@ -230,7 +230,7 @@
     },
     "packages/ui": {
       "name": "@underpin/ui",
-      "version": "3.3.0",
+      "version": "3.4.0",
       "dependencies": {
         "@fontsource-variable/geist-mono": "^5.3.0",
         "@hugeicons/core-free-icons": "^4.4.0",
@@ -305,7 +305,7 @@
     },
     "packages/utils": {
       "name": "@underpin/utils",
-      "version": "3.8.2",
+      "version": "3.8.3",
       "dependencies": {
         "@sindresorhus/slugify": "^3.0.1",
       },

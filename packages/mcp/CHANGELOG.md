@@ -1,5 +1,11 @@
 # @underpin/mcp
 
+## 0.1.1
+
+### Patch Changes
+
+- The type documentation now explains who validates tool inputs, when `onReplay` runs and how long a tool call can take by default. ([b8450f1](https://github.com/underpinhq/underpin/commit/b8450f18597472a2afd7c8197b50544136ba6b57))
+
 ## 0.1.0
 
 ### Minor Changes

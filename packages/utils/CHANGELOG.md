@@ -1,5 +1,11 @@
 # @underpin/utils
 
+## 3.8.3
+
+### Patch Changes
+
+- Shorten the documentation in editor tooltips and clarify how helpers handle duplicate keys, retry limits and trusted proxies. The public types and runtime behavior stay the same. ([ca26c41](https://github.com/underpinhq/underpin/commit/ca26c41ead8b685dd7fd58730792733ad931e371))
+
 ## 3.8.2
 
 ### Patch Changes
