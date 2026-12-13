@@ -20,10 +20,7 @@ export type UserAgentParser = new (userAgent: string) => {
 }
 
 export interface ParseUserAgentOptions {
-  /**
-   * The app's own parser. Its names are returned as it gives them, without the 1.x patterns and
-   * renames. Without one, the bundled `ua-parser-js` 1.x parses and its names are mapped to 2.x's.
-   */
+  /** A custom parser bypasses the bundled 1.x patterns and renames. Client Hints still apply. */
   parser?: UserAgentParser
 }
 
@@ -39,21 +36,9 @@ const EMPTY: ParsedUserAgent = {
 }
 
 /**
- * Reads the browser, OS and device a user agent names. The names match what `ua-parser-js` 2.x
- * returns, which is what Highseat and Wend store, so a product can switch to this function and
- * keep its stored data. Every field is an empty string when the user agent does not name it.
- *
- * `browser` keeps the parser's mobile prefix ("Mobile Safari"). `browserFamily` drops it
- * ("Safari"), so the two spellings of one browser group together.
- *
- * `deviceType` is "desktop" for a user agent that names no device, since the parser gives desktop
- * browsers no type. An empty user agent describes no device at all.
- *
- * @param userAgent - The `User-Agent` header.
- * @param hints - The request's `Sec-CH-UA*` headers, when the browser sent them. They fill in what a
- * reduced user agent leaves out, such as the Windows version or the model of an Android phone.
- * @param options - `parser` takes the app's own `ua-parser-js` 2.x or PRO class.
- * @returns The names, ready to store.
+ * Parse a `User-Agent` header. The bundled parser maps 1.x names to `ua-parser-js` 2.x names.
+ * Empty input returns empty strings in every field and skips the parser.
+ * @param hints - Pass `Sec-CH-UA*` headers to recover details a reduced user agent hides.
  * @example
  * parseUserAgent(request.headers.get("user-agent"), request.headers)
  * @example
@@ -66,7 +51,7 @@ export function parseUserAgent(
   hints?: ClientHints | Headers,
   options?: ParseUserAgentOptions,
 ): ParsedUserAgent {
-  // The parser reads `navigator.userAgent` when handed nothing, which a DOM test environment has.
+  // Without an explicit value the parser can read navigator.userAgent in DOM tests.
   if (!userAgent) return { ...EMPTY }
 
   const Parser = options?.parser

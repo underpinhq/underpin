@@ -45,7 +45,6 @@ describe("classifyReferrer", () => {
 
     expect(custom.classifyReferrer("old.example").source).toBe("Renamed")
     expect(custom.classifyReferrer("new.example").channel).toBe("AI")
-    // The built-in overrides are replaced, not merged.
     expect(custom.classifyReferrer("claude.ai").source).toBe("claude.ai")
   })
 
@@ -83,13 +82,11 @@ describe("classifyReferrer", () => {
       source: "Claude",
       channel: "AI",
     })
-    // An assistant named only in utm_medium goes through the same lookup.
     expect(custom.resolveReferrer({ utm_medium: "claude-user" })).toMatchObject({
       source: "Claude",
       channel: "AI",
     })
 
-    // A tag the dataset already knows never reaches it.
     seen.length = 0
     expect(custom.resolveReferrer({ utm_source: "producthunt" }).source).toBe("Product Hunt")
     expect(seen).toEqual([])
@@ -103,7 +100,6 @@ describe("classifyReferrer", () => {
       source: "",
       channel: "Direct",
     })
-    // The built-in pass-through hosts are replaced, not merged.
     expect(custom.resolveReferrer({ referrer: "https://checkout.stripe.com/" }).domain).toBe(
       "checkout.stripe.com",
     )

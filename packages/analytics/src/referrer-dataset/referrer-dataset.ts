@@ -3,7 +3,7 @@ import { SECOND_MS } from "@underpin/utils/time"
 import { parse } from "yaml"
 import type { Medium, ReferrerDataset, ReferrerEntry } from "../referrer/referrer.js"
 
-/** Snowplow's referer-parser list (GPL-3.0), which Plausible and PostHog also use. */
+/** Snowplow's referer-parser list (GPL-3.0). */
 export const REFERER_PARSER_URL =
   "https://raw.githubusercontent.com/snowplow-referer-parser/referer-parser/master/resources/referers.yml"
 
@@ -27,16 +27,13 @@ const MEDIUMS = new Set<string>(["search", "social", "email", "paid", "chatbot",
 type SourceList = Record<string, Record<string, { domains?: unknown[] } | null> | null>
 
 /**
- * Flattens referer-parser's YAML, keyed medium, then source, then domains, into one entry per
- * domain. A later medium wins on a duplicate domain: upstream lists "unknown" first, so the
- * specific mediums (search, social, email) override it. A domain that is not a string is skipped.
- * @param yamlText - The contents of `referers.yml`.
- * @returns The dataset for `createReferrerClassifier`.
+ * Index `referers.yml` by lowercase domain for `createReferrerClassifier`.
+ * Later entries override earlier ones so specific media win over the initial "unknown" group.
+ * Skips unsupported media and non-string domains.
  */
 export function parseReferrerDataset(yamlText: string): ReferrerDataset {
   const sources = (parse(yamlText) ?? {}) as SourceList
-  // A Map, so a domain such as `__proto__` becomes an own key of the result rather than its
-  // prototype: `Object.fromEntries` defines each key as a plain property.
+  // Map and Object.fromEntries keep `__proto__` as an own property.
   const entries = new Map<string, ReferrerEntry>()
 
   for (const [medium, sourceEntries] of Object.entries(sources)) {
@@ -59,12 +56,9 @@ export function parseReferrerDataset(yamlText: string): ReferrerDataset {
 }
 
 /**
- * Downloads and flattens referer-parser's list. Run it from a script and commit the JSON: the
- * list is GPL-3.0, so this package cannot bundle it, and a fixed copy keeps classification the same
- * between deploys. Refresh it every few months. The `underpin-referers` command does this and
- * writes the licence notice beside the file.
- * @param url - The YAML to download. Defaults to {@link REFERER_PARSER_URL}.
- * @returns The dataset for `createReferrerClassifier`.
+ * Download and flatten the YAML list from {@link REFERER_PARSER_URL} or a custom URL.
+ * Commit the JSON for consistent results across deploys. Refresh it every few months.
+ * The `underpin-referers` command also writes the GPL-3.0 notice beside the file.
  * @example
  * await writeFile("src/data/referers.json", JSON.stringify(await downloadReferrerDataset()))
  */
