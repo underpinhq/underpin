@@ -1,6 +1,6 @@
 "use client"
 
-import { cn } from "../lib/variants"
+import { mergeClassName } from "../lib/merge-class-name"
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -29,7 +29,7 @@ export function ViewPicker<T extends string>({
 }: ViewPickerProps<T>) {
   return (
     <SegmentedControl
-      className={cn("max-w-full overflow-x-auto [scrollbar-width:none]", className)}
+      className={mergeClassName(className, "max-w-full overflow-x-auto [scrollbar-width:none]")}
       value={value}
       onValueChange={(next: T) => onChange(next === defaultValue ? undefined : next)}
       {...props}

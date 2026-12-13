@@ -12,6 +12,7 @@ import {
   popupSurfaceClasses,
 } from "../lib/classes"
 import { CheckIcon, MoreIcon } from "../lib/icons"
+import { mergeClassName } from "../lib/merge-class-name"
 import {
   SEGMENTED_INDICATOR_BOX,
   SEGMENTED_UNMEASURED_KEY,
@@ -94,11 +95,11 @@ function MenuContent({
         <MenuPrimitive.Popup
           aria-label={label}
           // Match the trigger width unless a longer label needs more room.
-          className={cn(
+          className={mergeClassName(
+            className,
             popupSurfaceClasses,
             "flex max-h-(--available-height) min-w-[max(10rem,var(--anchor-width))] flex-col overflow-y-auto overscroll-contain p-1 outline-none",
             popoverAnimationClasses,
-            className,
           )}
           // Handle shortcuts before typeahead interprets them as the start of a label.
           onKeyDownCapture={event => {
@@ -149,12 +150,12 @@ function MenuItem({
           onPointerUp?.(event)
           reason.onPointerUp(event)
         }}
-        className={cn(
+        className={mergeClassName(
+          className,
           popupItemClasses,
           "relative m-0 gap-2 px-2 [&>svg]:size-4 [&>svg]:shrink-0",
           inset && "pl-8",
           danger && "text-danger-ink focus:text-danger-ink data-highlighted:text-danger-ink",
-          className,
         )}
       >
         {children}
@@ -176,7 +177,11 @@ function MenuCheckboxItem({
 }) {
   return (
     <MenuPrimitive.CheckboxItem
-      className={cn(popupItemClasses, "group/choice gap-2 px-2 data-checked:text-ink", className)}
+      className={mergeClassName(
+        className,
+        popupItemClasses,
+        "group/choice gap-2 px-2 data-checked:text-ink",
+      )}
       checked={checked}
       {...props}
     >
@@ -204,7 +209,11 @@ function MenuRadioItem({
 }) {
   return (
     <MenuPrimitive.RadioItem
-      className={cn(popupItemClasses, "group/choice gap-2 px-2 data-checked:text-ink", className)}
+      className={mergeClassName(
+        className,
+        popupItemClasses,
+        "group/choice gap-2 px-2 data-checked:text-ink",
+      )}
       {...props}
     >
       {children}
@@ -229,7 +238,7 @@ function MenuSegmentedGroup({ className, children, ...props }: MenuPrimitive.Rad
   return (
     <MenuPrimitive.RadioGroup
       ref={ref}
-      className={cn(SEGMENTED.root(), SEGMENTED_UNMEASURED_KEY, className)}
+      className={mergeClassName(className, SEGMENTED.root(), SEGMENTED_UNMEASURED_KEY)}
       {...props}
     >
       <span aria-hidden className={SEGMENTED.indicator({ className: SEGMENTED_INDICATOR_BOX })} />
@@ -242,10 +251,10 @@ function MenuSegmentedGroup({ className, children, ...props }: MenuPrimitive.Rad
 function MenuSegmentedItem({ className, ...props }: MenuPrimitive.RadioItem.Props) {
   return (
     <MenuPrimitive.RadioItem
-      className={cn(
+      className={mergeClassName(
+        className,
         SEGMENTED.item(),
         "cursor-pointer select-none data-checked:text-ink data-highlighted:text-ink",
-        className,
       )}
       {...props}
     />
@@ -277,14 +286,19 @@ function MenuGroupLabel({
 }) {
   return (
     <MenuPrimitive.GroupLabel
-      className={cn(popupGroupLabelClasses, inset && "pl-8", className)}
+      className={mergeClassName(className, popupGroupLabelClasses, inset && "pl-8")}
       {...props}
     />
   )
 }
 
 function MenuSeparator({ className, ...props }: MenuPrimitive.Separator.Props) {
-  return <MenuPrimitive.Separator className={cn(popupSeparatorClasses, className)} {...props} />
+  return (
+    <MenuPrimitive.Separator
+      className={mergeClassName(className, popupSeparatorClasses)}
+      {...props}
+    />
+  )
 }
 
 /** Adds a note below the menu items. Long notes wrap within the menu. */

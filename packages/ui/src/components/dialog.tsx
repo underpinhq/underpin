@@ -13,6 +13,7 @@ import {
 } from "react"
 import { CancelIcon } from "../lib/icons"
 import { usePopupSheet } from "../lib/media"
+import { mergeClassName } from "../lib/merge-class-name"
 import { cn, variants, type VariantProps } from "../lib/variants"
 import { Button } from "./button"
 import {
@@ -108,10 +109,10 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
     <Backdrop
       // Base UI omits nested backdrops by default, so each dialog needs its own.
       forceRender
-      className={cn(
+      className={mergeClassName(
+        className,
         "fixed inset-0 z-50 bg-scrim",
         sheet ? drawerBackdropClasses : dialogOverlayAnimationClasses,
-        className,
       )}
       {...props}
     />

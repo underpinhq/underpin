@@ -30,6 +30,7 @@ import {
 } from "../lib/combobox-create"
 import { isDevelopment } from "../lib/env"
 import { CancelIcon, CheckIcon, ChevronsUpDownIcon, PlusIcon, SearchIcon } from "../lib/icons"
+import { mergeClassName } from "../lib/merge-class-name"
 import { cn, variants, type VariantProps } from "../lib/variants"
 import { badgeVariants } from "./badge"
 import { inputVariants, passwordManagerAttributes, type PasswordManagerProps } from "./input"
@@ -200,10 +201,10 @@ function ComboboxTrigger(props: ComboboxTriggerProps) {
 
   return (
     <ComboboxPrimitive.Trigger
-      className={cn(
+      className={mergeClassName(
+        className,
         inputVariants({ interactive: true, size }),
         "flex items-center justify-between",
-        className,
       )}
       {...fieldProps}
     >
@@ -227,7 +228,7 @@ function ComboboxInput({
   PasswordManagerProps) {
   return (
     <ComboboxPrimitive.Input
-      className={cn(inputVariants({ interactive, size }), className)}
+      className={mergeClassName(className, inputVariants({ interactive, size }))}
       {...passwordManagerAttributes(allowPasswordManager)}
       {...props}
     />
@@ -243,9 +244,9 @@ function ComboboxSearch({ className, allowPasswordManager, ...props }: ComboboxS
     <div className="flex shrink-0 items-center gap-2 border-b px-3 text-ink-muted">
       <SearchIcon aria-hidden className="size-4 shrink-0" />
       <ComboboxPrimitive.Input
-        className={cn(
-          "h-9 min-w-0 flex-1 bg-transparent text-control text-ink outline-none placeholder:text-ink-muted pointer-coarse:h-10",
+        className={mergeClassName(
           className,
+          "h-9 min-w-0 flex-1 bg-transparent text-control text-ink outline-none placeholder:text-ink-muted pointer-coarse:h-10",
         )}
         {...passwordManagerAttributes(allowPasswordManager)}
         {...props}
@@ -339,7 +340,11 @@ function ComboboxChips({ className, size, announcements, children, ...props }: C
     <ComboboxPrimitive.Chips
       ref={fieldRef}
       data-size={size ?? "md"}
-      className={cn(inputVariants({ size }), comboboxChipsVariants({ size }), className)}
+      className={mergeClassName(
+        className,
+        inputVariants({ size }),
+        comboboxChipsVariants({ size }),
+      )}
       render={<ComboboxPrimitive.InputGroup />}
       {...props}
     >
@@ -370,10 +375,10 @@ function ComboboxChip({ className, children, label, ...props }: ComboboxChipProp
     <ComboboxPrimitive.Chip
       // `aria-readonly` belongs on the input. Base UI also applies it to the chip’s plain div.
       aria-readonly={undefined}
-      className={cn(
+      className={mergeClassName(
+        className,
         badgeVariants({ tone: "neutral", variant: "outline", size: "md" }),
         "max-w-full gap-1 pe-0.5 font-sans font-normal text-ink data-disabled:text-ink-secondary has-aria-disabled:pe-1.5",
-        className,
       )}
       {...props}
     >
@@ -494,9 +499,9 @@ function ComboboxChipsInput({
 
   return (
     <ComboboxPrimitive.Input
-      className={cn(
-        "min-w-16 flex-1 bg-transparent px-1.75 py-0.5 text-ink outline-none placeholder:text-ink-muted in-data-[size=sm]:px-1 disabled:cursor-default",
+      className={mergeClassName(
         className,
+        "min-w-16 flex-1 bg-transparent px-1.75 py-0.5 text-ink outline-none placeholder:text-ink-muted in-data-[size=sm]:px-1 disabled:cursor-default",
       )}
       {...passwordManagerAttributes(allowPasswordManager)}
       onKeyDown={event => {
@@ -532,11 +537,11 @@ function ComboboxContent({
         className="isolate z-50"
       >
         <ComboboxPrimitive.Popup
-          className={cn(
+          className={mergeClassName(
+            className,
             popupSurfaceClasses,
             "relative z-50 isolate flex max-h-(--available-height) min-w-(--anchor-width) flex-col overflow-hidden outline-none",
             popoverAnimationClasses,
-            className,
           )}
           {...props}
         >
@@ -554,9 +559,9 @@ function ComboboxContent({
 function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
   return (
     <ComboboxPrimitive.List
-      className={cn(
-        "max-h-[var(--available-height,18rem)] overflow-y-auto overscroll-contain p-1 empty:p-0",
+      className={mergeClassName(
         className,
+        "max-h-[var(--available-height,18rem)] overflow-y-auto overscroll-contain p-1 empty:p-0",
       )}
       {...props}
     />
@@ -576,7 +581,7 @@ function ComboboxItem({
 }) {
   return (
     <ComboboxPrimitive.Item
-      className={cn(popupItemClasses, "group/choice w-full gap-2 px-2", className)}
+      className={mergeClassName(className, popupItemClasses, "group/choice w-full gap-2 px-2")}
       {...props}
     >
       {/* `:where()` lets the icon override its default size. */}
@@ -631,16 +636,26 @@ function ComboboxCreateItem({
 
 function ComboboxGroupLabel({ className, ...props }: ComboboxPrimitive.GroupLabel.Props) {
   return (
-    <ComboboxPrimitive.GroupLabel className={cn(popupGroupLabelClasses, className)} {...props} />
+    <ComboboxPrimitive.GroupLabel
+      className={mergeClassName(className, popupGroupLabelClasses)}
+      {...props}
+    />
   )
 }
 
 function ComboboxSeparator({ className, ...props }: ComboboxPrimitive.Separator.Props) {
-  return <ComboboxPrimitive.Separator className={cn(popupSeparatorClasses, className)} {...props} />
+  return (
+    <ComboboxPrimitive.Separator
+      className={mergeClassName(className, popupSeparatorClasses)}
+      {...props}
+    />
+  )
 }
 
 function ComboboxEmpty({ className, ...props }: ComboboxPrimitive.Empty.Props) {
-  return <ComboboxPrimitive.Empty className={cn(popupEmptyClasses, className)} {...props} />
+  return (
+    <ComboboxPrimitive.Empty className={mergeClassName(className, popupEmptyClasses)} {...props} />
+  )
 }
 
 /**
@@ -648,7 +663,9 @@ function ComboboxEmpty({ className, ...props }: ComboboxPrimitive.Empty.Props) {
  * `filter={null}` on the root.
  */
 function ComboboxStatus({ className, ...props }: ComboboxPrimitive.Status.Props) {
-  return <ComboboxPrimitive.Status className={cn(popupEmptyClasses, className)} {...props} />
+  return (
+    <ComboboxPrimitive.Status className={mergeClassName(className, popupEmptyClasses)} {...props} />
+  )
 }
 
 interface ComboboxFooterProps extends ComponentProps<"div"> {}

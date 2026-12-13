@@ -4,6 +4,7 @@ import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"
 import { type ComponentProps, createContext, memo, use, useRef } from "react"
 import { useChoiceScroll } from "../lib/choice-scroll"
 import { interactiveVariants } from "../lib/interactive"
+import { mergeClassName } from "../lib/merge-class-name"
 import { type SegmentedStyle, segmentedVariants } from "../lib/segmented"
 import { cn, variants, type VariantProps } from "../lib/variants"
 
@@ -45,14 +46,14 @@ function TabsIndicator({ className, ...props }: TabsPrimitive.Indicator.Props) {
 
   return (
     <TabsPrimitive.Indicator
-      className={cn(
+      className={mergeClassName(
+        className,
         variant === "underline"
           ? UNDERLINE_CLASSES.indicator
           : [
               segmentedVariants({ variant, size }).indicator(),
               "h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) translate-y-(--active-tab-top)",
             ],
-        className,
       )}
       {...props}
     />
@@ -81,11 +82,11 @@ function TabsList({
     <TabsVariantContext value={{ variant, size }}>
       <TabsPrimitive.List
         ref={listRef}
-        className={cn(
+        className={mergeClassName(
+          className,
           variant === "underline"
             ? UNDERLINE_CLASSES.root
             : segmentedVariants({ variant, size }).root(),
-          className,
         )}
         {...props}
       >
@@ -102,12 +103,12 @@ const TabsTrigger = memo(function TabsTrigger({ className, ...props }: TabsPrimi
 
   return (
     <TabsPrimitive.Tab
-      className={cn(
+      className={mergeClassName(
+        className,
         variant === "underline"
           ? UNDERLINE_CLASSES.item
           : [segmentedVariants({ variant, size }).item(), "data-active:text-ink"],
         "not-disabled:cursor-pointer disabled:opacity-50",
-        className,
       )}
       {...props}
     />
