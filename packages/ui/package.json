@@ -73,6 +73,10 @@
       "types": "./src/lib/shortcuts.ts",
       "default": "./src/lib/shortcuts.ts"
     },
+    "./clipboard": {
+      "types": "./src/lib/clipboard.ts",
+      "default": "./src/lib/clipboard.ts"
+    },
     "./media": {
       "types": "./src/lib/media.ts",
       "default": "./src/lib/media.ts"

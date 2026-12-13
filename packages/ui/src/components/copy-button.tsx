@@ -1,52 +1,13 @@
 "use client"
 
-import {
-  type ComponentProps,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react"
+import type { ComponentProps, ReactNode } from "react"
 import { buttonIconSizes } from "../lib/button-icon"
+import { type ClipboardOptions, type CopyStatus, useClipboard } from "../lib/clipboard"
 import { CancelIcon, CheckIcon, CopyIcon } from "../lib/icons"
 import { cn } from "../lib/variants"
 import { Button } from "./button"
 import { IconSwap } from "./icon-swap"
 import { Tooltip } from "./tooltip"
-
-type CopyStatus = "idle" | "copied" | "failed"
-
-function useClipboard({ timeout = 2000 }: { timeout?: number } = {}) {
-  const [status, setStatus] = useState<CopyStatus>("idle")
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-
-  const copy = useCallback(
-    (value: string) => {
-      clearTimeout(timer.current)
-
-      function settle(next: CopyStatus) {
-        setStatus(next)
-        timer.current = setTimeout(() => setStatus("idle"), timeout)
-        return next === "copied"
-      }
-
-      // Treat a missing clipboard in an insecure context like a rejected write.
-      const write =
-        navigator.clipboard?.writeText(value) ?? Promise.reject(new Error("No clipboard"))
-
-      return write.then(
-        () => settle("copied"),
-        () => settle("failed"),
-      )
-    },
-    [timeout],
-  )
-
-  useEffect(() => () => clearTimeout(timer.current), [])
-
-  return { status, copy }
-}
 
 const COPY_STATUSES: CopyStatus[] = ["idle", "copied", "failed"]
 
@@ -77,10 +38,10 @@ function CopyLabel({ status, icons, labels }: CopyLabelProps) {
   )
 }
 
-interface CopyButtonProps extends Omit<
-  ComponentProps<typeof Button>,
-  "prefix" | "onClick" | "children"
-> {
+interface CopyButtonProps
+  extends
+    Omit<ComponentProps<typeof Button>, "prefix" | "onClick" | "onCopy" | "children">,
+    Pick<ClipboardOptions, "onCopy" | "onCopyError"> {
   value: string
   /** Omit for an icon button with a tooltip. */
   label?: ReactNode
@@ -89,10 +50,6 @@ interface CopyButtonProps extends Omit<
   /** Defaults to “Copy failed”. */
   failedLabel?: ReactNode
   tooltip?: ReactNode
-  /** Runs after a successful copy. */
-  onCopy?: () => void
-  /** Use to offer a manual fallback if the browser blocks copying. */
-  onCopyError?: () => void
 }
 
 /** Copies text to the clipboard and shows the result for two seconds. */
@@ -108,7 +65,7 @@ export function CopyButton({
   className,
   ...props
 }: CopyButtonProps) {
-  const clipboard = useClipboard({ timeout: 2000 })
+  const clipboard = useClipboard({ onCopy, onCopyError })
   const outcomes = { copied: copiedLabel, failed: failedLabel }
   const outcome = clipboard.status === "idle" ? undefined : outcomes[clipboard.status]
   const iconSize = buttonIconSizes[size]
@@ -128,10 +85,7 @@ export function CopyButton({
           aria-label={label ? undefined : "Copy to clipboard"}
           prefix={!label && <IconSwap value={clipboard.status} marks={icons} />}
           onClick={() => {
-            void clipboard.copy(value).then(copied => {
-              if (copied) onCopy?.()
-              else onCopyError?.()
-            })
+            void clipboard.copy(value)
           }}
           className={cn(!label && "pointer-coarse:size-10", className)}
           {...props}
