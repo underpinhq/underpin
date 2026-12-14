@@ -1,15 +1,7 @@
 "use client"
 
-import {
-  type KeyboardEvent,
-  type ReactElement,
-  type ReactNode,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react"
-import { formatAriaKeys, useIsMac } from "../lib/shortcuts"
+import { type ReactElement, type ReactNode, useEffect, useId, useRef, useState } from "react"
+import { formatAriaKeys, onModEnter, useIsMac } from "../lib/shortcuts"
 import { cn } from "../lib/variants"
 import { Button, type ButtonProps } from "./button"
 import { Callout, CalloutText } from "./callout"
@@ -194,11 +186,7 @@ export function ConfirmDialog({
     }
   }
 
-  function confirmOnModEnter(event: KeyboardEvent) {
-    const modOnly = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
-    if (event.key !== "Enter" || event.repeat || !modOnly || event.shiftKey || event.altKey) return
-    event.preventDefault()
-    event.stopPropagation()
+  function submit() {
     if (!lockedReason && !pending) void run()
   }
 
@@ -219,7 +207,7 @@ export function ConfirmDialog({
         initialFocus={confirmText ? inputRef : cancelRef}
         dismissible={false}
         hideClose
-        onKeyDown={confirmOnModEnter}
+        onKeyDown={event => onModEnter(submit)(event)}
       >
         {/* Guard form submission as well as button clicks to cover Enter in the field. */}
         <form
@@ -229,7 +217,7 @@ export function ConfirmDialog({
             // React portals bubble submit events to the parent form.
             event.preventDefault()
             event.stopPropagation()
-            if (!lockedReason && !pending) void run()
+            submit()
           }}
         >
           <DialogBody>

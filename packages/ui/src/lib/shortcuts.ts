@@ -1,7 +1,7 @@
 "use client"
 
 import { ucFirst, uniq } from "@underpin/utils"
-import { useEffect, useRef, useSyncExternalStore } from "react"
+import { type KeyboardEventHandler, useEffect, useRef, useSyncExternalStore } from "react"
 import { useHotkeys } from "react-hotkeys-hook"
 
 export interface Shortcut {
@@ -295,6 +295,21 @@ export function isMacUserAgent(userAgent: string): boolean {
 
 function readIsMac() {
   return typeof navigator !== "undefined" && isMacUserAgent(navigator.userAgent)
+}
+
+/** Handles Command+Enter on Mac or Ctrl+Enter elsewhere within a form or popup. */
+export function onModEnter(callback: () => void): KeyboardEventHandler {
+  return event => {
+    if (event.key !== "Enter" || event.defaultPrevented) return
+    if (event.repeat || event.nativeEvent.isComposing) return
+
+    const modOnly = readIsMac() ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
+    if (!modOnly || event.shiftKey || event.altKey) return
+
+    event.preventDefault()
+    event.stopPropagation()
+    callback()
+  }
 }
 
 function noSubscribe() {
