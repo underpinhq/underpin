@@ -366,7 +366,7 @@ function CodeForm() {
   const form = useAppForm({ defaultValues: { code: "" } })
 
   return (
-    <Form form={form} className="flex w-80 max-w-story flex-col gap-4">
+    <Form form={form} className="flex w-80 max-w-story flex-col items-center gap-4">
       <form.AppField name="code">
         {field => (
           <field.OtpField
@@ -390,13 +390,14 @@ export const Code = meta.story({ render: () => <CodeForm /> })
 export const CodeComplete = Code.extend({
   play: async ({ canvas, userEvent }) => {
     const field = canvas.getByLabelText("Sign-in code")
-    await userEvent.type(field, "482913")
-    await expect(await canvas.findByRole("status")).toHaveTextContent("Signing you in…")
     const form = field.closest("form")
     if (!form) throw new Error("Missing sign-in form")
     const bounds = field.getBoundingClientRect()
     const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
     await expect(bounds.width).toBe(Math.min(form.clientWidth, 18 * rem))
+
+    await userEvent.type(field, "482913")
+    await expect(await canvas.findByRole("status")).toHaveTextContent("Signing you in…")
     await expect(canvas.getByText("3").getBoundingClientRect().right).toBeCloseTo(bounds.right, 0)
   },
 })
