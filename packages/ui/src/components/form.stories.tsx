@@ -366,12 +366,13 @@ function CodeForm() {
   const form = useAppForm({ defaultValues: { code: "" } })
 
   return (
-    <Form form={form} className="flex w-80 flex-col gap-4">
+    <Form form={form} className="flex w-80 max-w-story flex-col gap-4">
       <form.AppField name="code">
         {field => (
           <field.OtpField
             label="Sign-in code"
             description="We sent it to ada@acme.com."
+            fullWidth
             submitOnComplete
           />
         )}
@@ -388,8 +389,13 @@ export const Code = meta.story({ render: () => <CodeForm /> })
 /** Filling the last slot submits the form automatically. */
 export const CodeComplete = Code.extend({
   play: async ({ canvas, userEvent }) => {
-    await userEvent.type(canvas.getByLabelText("Sign-in code"), "482913")
+    const field = canvas.getByLabelText("Sign-in code")
+    await userEvent.type(field, "482913")
     await expect(await canvas.findByRole("status")).toHaveTextContent("Signing you in…")
+    await expect(canvas.getByText("3").getBoundingClientRect().right).toBeCloseTo(
+      field.getBoundingClientRect().right,
+      0,
+    )
   },
 })
 

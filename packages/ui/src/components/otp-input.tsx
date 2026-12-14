@@ -23,8 +23,8 @@ const otpInputVariants = variants({
     input:
       "absolute inset-0 size-full min-w-0 cursor-text appearance-none border-0 bg-transparent p-0 text-base text-transparent caret-transparent outline-none transition-[background-color] duration-[9999s] selection:bg-transparent disabled:cursor-default read-only:cursor-default",
     slots: "pointer-events-none relative flex min-w-0 items-center",
-    group: "flex min-w-0 items-center",
-    separator: "h-0.5 shrink-0 rounded-full bg-edge-strong",
+    group: "flex min-w-0 items-center gap-[inherit]",
+    separator: "mx-0.5 h-0.5 shrink-0 rounded-full bg-edge-strong",
     slot: [
       "relative flex min-w-0 shrink items-center justify-center border border-edge-strong bg-field font-mono text-ink tabular-nums transition-[color,background-color,border-color] duration-75 ease-out",
       "group-data-invalid/otp:border-danger",
@@ -38,22 +38,23 @@ const otpInputVariants = variants({
   },
 
   variants: {
+    fullWidth: {
+      // Let all slots share one flex row, even when groups have different lengths.
+      true: { slots: "w-full", group: "contents", slot: "flex-1" },
+    },
     size: {
       sm: {
-        slots: "gap-1.5",
-        group: "gap-1",
+        slots: "gap-1",
         separator: "w-1.5",
         slot: "h-8 w-7 rounded-md text-sm",
       },
       md: {
-        slots: "gap-2",
-        group: "gap-1.5",
+        slots: "gap-1.5",
         separator: "w-2",
         slot: "h-10 w-9 rounded-md text-base",
       },
       lg: {
-        slots: "gap-2.5",
-        group: "gap-2",
+        slots: "gap-2",
         separator: "w-2.5",
         slot: "h-12 w-11 rounded-lg text-lg",
       },
@@ -86,6 +87,8 @@ export interface OtpInputProps
   characters?: OtpCharacters
   /** Group sizes must add up to `length`. Even lengths of six or more split in half by default. */
   groups?: number[]
+  /** Distributes the available width evenly across all slots. Keeps the height set by `size`. */
+  fullWidth?: boolean
   value?: string
   defaultValue?: string
   /** Receives the code without separators or invalid characters. */
@@ -106,6 +109,7 @@ function OtpInput({
   length = 6,
   characters = "numeric",
   groups,
+  fullWidth = false,
   value: valueProp,
   defaultValue = "",
   onValueChange,
@@ -136,7 +140,7 @@ function OtpInput({
   const [restore, setRestore] = useState<{ range: [number, number]; submit: boolean }>()
   const locked = disabled === true || readOnly === true || isPending === true
   const invalid = props["aria-invalid"] === true || props["aria-invalid"] === "true"
-  const classes = otpInputVariants({ size })
+  const classes = otpInputVariants({ size, fullWidth })
 
   useLayoutEffect(() => {
     const input = inputRef.current

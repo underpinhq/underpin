@@ -1,4 +1,5 @@
 import { expect, fn } from "storybook/test"
+import { withStoryWidth } from "../../.storybook/decorators"
 import preview from "../../.storybook/preview"
 import { OtpInput } from "./otp-input"
 
@@ -29,6 +30,23 @@ export const Paste = meta.story({
 })
 
 export const Filled = meta.story({ args: { defaultValue: "482913" } })
+
+export const FullWidth = Filled.extend({
+  args: { fullWidth: true },
+  decorators: [withStoryWidth("w-96")],
+  play: async ({ canvas }) => {
+    const field = canvas.getByRole("textbox").getBoundingClientRect()
+    const slots = canvas.getAllByText(/^\d$/).map(digit => digit.getBoundingClientRect())
+    await expect(slots[0]?.left).toBeCloseTo(field.left, 0)
+    await expect(slots.at(-1)?.right).toBeCloseTo(field.right, 0)
+    const widths = slots.map(slot => slot.width)
+    await expect(Math.max(...widths)).toBeCloseTo(Math.min(...widths), 0)
+  },
+})
+
+export const UnequalGroups = FullWidth.extend({
+  args: { length: 7, groups: [2, 5], defaultValue: "4829137" },
+})
 
 export const Sizes = meta.story({
   render: args => (
