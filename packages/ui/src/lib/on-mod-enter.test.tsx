@@ -16,17 +16,18 @@ describe("onModEnter", () => {
     { platform: "Macintosh", ctrlKey: false, metaKey: true },
     { platform: "Windows", ctrlKey: true, metaKey: false },
   ])(
-    "only the inner form handles the platform shortcut on $platform",
+    "only the inner field handles the platform shortcut on $platform",
     async ({ platform, ctrlKey, metaKey }) => {
       Object.defineProperty(navigator, "userAgent", { configurable: true, value: platform })
+      const { Popover, PopoverContent } = await import("../components/popover")
       const submit = mock(() => {})
       const outer = mock(() => {})
       const view = await render(
-        <div onKeyDown={onModEnter(outer)}>
-          <form onKeyDown={onModEnter(submit)}>
-            <textarea aria-label="Note" />
-          </form>
-        </div>,
+        <Popover open>
+          <PopoverContent onKeyDown={onModEnter(outer)}>
+            <textarea aria-label="Note" onKeyDown={onModEnter(submit)} />
+          </PopoverContent>
+        </Popover>,
       )
       const field = document.querySelector("textarea")
       if (!field) throw new Error("Missing textarea")

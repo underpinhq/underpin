@@ -207,7 +207,7 @@ export function ConfirmDialog({
         initialFocus={confirmText ? inputRef : cancelRef}
         dismissible={false}
         hideClose
-        onKeyDown={onModEnter(submit)}
+        onKeyDown={event => onModEnter(submit)(event)}
       >
         {/* Guard form submission as well as button clicks to cover Enter in the field. */}
         <form
