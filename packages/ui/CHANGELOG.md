@@ -1,5 +1,11 @@
 # @underpin/ui
 
+## 3.7.0
+
+### Minor Changes
+
+- `onModEnter` from `@underpin/ui/shortcuts` lets a form or popover handle Command+Enter on Mac and Ctrl+Enter elsewhere. Pass `onKeyDown={onModEnter(handleSubmit)}` to run the callback once per press. `ConfirmDialog` now ignores the shortcut during text composition and when a child has already cancelled the event. ([615bb8a](https://github.com/underpinhq/underpin/commit/615bb8a73d4454a5e64a7e2828188968b0223751))
+
 ## 3.6.0
 
 ### Minor Changes
