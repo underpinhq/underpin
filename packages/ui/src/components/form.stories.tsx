@@ -372,7 +372,7 @@ function CodeForm() {
           <field.OtpField
             label="Sign-in code"
             description="We sent it to ada@acme.com."
-            fullWidth
+            className="max-w-72"
             submitOnComplete
           />
         )}
@@ -392,10 +392,12 @@ export const CodeComplete = Code.extend({
     const field = canvas.getByLabelText("Sign-in code")
     await userEvent.type(field, "482913")
     await expect(await canvas.findByRole("status")).toHaveTextContent("Signing you in…")
-    await expect(canvas.getByText("3").getBoundingClientRect().right).toBeCloseTo(
-      field.getBoundingClientRect().right,
-      0,
-    )
+    const form = field.closest("form")
+    if (!form) throw new Error("Missing sign-in form")
+    const bounds = field.getBoundingClientRect()
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+    await expect(bounds.width).toBe(Math.min(form.clientWidth, 18 * rem))
+    await expect(canvas.getByText("3").getBoundingClientRect().right).toBeCloseTo(bounds.right, 0)
   },
 })
 
