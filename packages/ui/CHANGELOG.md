@@ -1,5 +1,13 @@
 # @underpin/ui
 
+## 3.6.0
+
+### Minor Changes
+
+- Breaking: `otpInputVariants()` no longer returns `group`. Render the boxes and separators directly in the row styled by `slots()`. ([33ba96c](https://github.com/underpinhq/underpin/commit/33ba96c54c1cd849392d2d066ff14728af279734))
+
+  `OtpInput` and `OtpField` now spread the boxes evenly across the available width. Use `className="max-w-72"` on either component to limit the width. `size` still controls height and text size.
+
 ## 3.5.0
 
 ### Minor Changes
