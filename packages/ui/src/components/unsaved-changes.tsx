@@ -23,16 +23,33 @@ export interface GuardedActionLabels {
   action?: ReactNode
 }
 
-interface PendingAction extends GuardedActionLabels {
+export interface GuardedActionOptions extends GuardedActionLabels {
+  /** Receives thrown errors and rejections. Defaults to logging the error to the console. */
+  onError?: (error: unknown) => void
+}
+
+interface PendingAction extends GuardedActionOptions {
   run: () => void | Promise<unknown>
 }
 
 interface Guard {
   register: (discard: () => void) => () => void
-  request: (run: PendingAction["run"], labels?: GuardedActionLabels) => void
+  request: (run: PendingAction["run"], options?: GuardedActionOptions) => void
 }
 
 const GuardContext = createContext<Guard | null>(null)
+
+function reportActionError(error: unknown) {
+  console.error(error)
+}
+
+async function runImmediately({ run, onError = reportActionError }: PendingAction) {
+  try {
+    await run()
+  } catch (error) {
+    onError(error)
+  }
+}
 
 function useGuard() {
   const guard = use(GuardContext)
@@ -76,13 +93,14 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
 
   const guard: Guard = {
     register,
-    request(run, labels) {
+    request(run, options) {
       if (pending || running.current || blocker.status === "blocked") return
+      const action = { ...options, run }
       if (!forms.size) {
-        void run()
+        void runImmediately(action)
         return
       }
-      setPending({ run, ...labels })
+      setPending(action)
     },
   }
 
@@ -95,14 +113,17 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
     if (running.current) return
     running.current = true
     try {
-      for (const discard of forms) discard()
+      // Only discard forms that the user confirmed and that still exist after the action.
+      const confirmed = new Set(forms)
       if (pending) {
         blocker.reset?.()
         await pending.run()
         setPending(null)
-      } else {
-        blocker.proceed?.()
       }
+      for (const discard of confirmed) {
+        if (forms.has(discard)) discard()
+      }
+      if (!pending) blocker.proceed?.()
     } finally {
       running.current = false
     }
@@ -121,6 +142,7 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
           if (!open) cancel()
         }}
         onConfirm={confirm}
+        onError={pending?.onError ?? reportActionError}
       />
     </GuardContext>
   )

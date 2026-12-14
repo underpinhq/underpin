@@ -1,4 +1,4 @@
-import { expect, mock, test } from "bun:test"
+import { expect, mock, spyOn, test } from "bun:test"
 import { click, registerDom, render } from "../test-dom"
 
 registerDom()
@@ -11,7 +11,7 @@ function button(label: string) {
   return match
 }
 
-async function setup(browser = false) {
+async function setup(browser = false, onError?: (error: unknown) => void) {
   const { act, useState } = await import("react")
   const {
     createRootRoute,
@@ -48,7 +48,7 @@ async function setup(browser = false) {
         <button type="button" onClick={() => setDetails(false)}>
           Remove
         </button>
-        <button type="button" onClick={() => guard(signOut)}>
+        <button type="button" onClick={() => guard(signOut, { onError })}>
           Sign out
         </button>
       </>
@@ -150,6 +150,61 @@ test("an explicit redirect after saving bypasses the blocker", async () => {
     expect(router.history.location.pathname).toBe("/saved")
     expect(first).not.toHaveBeenCalled()
   } finally {
+    await dispose()
+  }
+})
+
+test("a clean action reports a rejection and can run again", async () => {
+  const onError = mock((error: unknown) => error)
+  const { signOut, dispose } = await setup(false, onError)
+  const failure = new Error("Sign out failed")
+  signOut.mockRejectedValueOnce(failure)
+  try {
+    await click(button("Save"))
+    await click(button("Remove"))
+    await click(button("Sign out"))
+    expect(onError).toHaveBeenCalledWith(failure)
+    await click(button("Sign out"))
+    expect(signOut).toHaveBeenCalledTimes(2)
+    expect(onError).toHaveBeenCalledTimes(1)
+  } finally {
+    await dispose()
+  }
+})
+
+test("a rejected confirmation protects edits until a retry succeeds", async () => {
+  const onError = mock((error: unknown) => error)
+  const { signOut, first, second, dispose } = await setup(true, onError)
+  const failure = new Error("Sign out failed")
+  signOut.mockRejectedValueOnce(failure)
+  try {
+    await click(button("Sign out"))
+    await click(button("Discard changes"))
+    expect(onError).toHaveBeenCalledWith(failure)
+    expect(first).not.toHaveBeenCalled()
+    expect(second).not.toHaveBeenCalled()
+    expect(unloadBlocked()).toBe(true)
+    await click(button("Discard changes"))
+    expect(signOut).toHaveBeenCalledTimes(2)
+    expect(first).toHaveBeenCalledTimes(1)
+    expect(second).toHaveBeenCalledTimes(1)
+    expect(onError).toHaveBeenCalledTimes(1)
+  } finally {
+    await dispose()
+  }
+})
+
+test("an action without an error handler logs the failure", async () => {
+  const { signOut, dispose } = await setup()
+  const failure = new Error("Sign out failed")
+  signOut.mockRejectedValueOnce(failure)
+  const log = spyOn(console, "error").mockImplementation(() => {})
+  try {
+    await click(button("Sign out"))
+    await click(button("Discard changes"))
+    expect(log).toHaveBeenCalledWith(failure)
+  } finally {
+    log.mockRestore()
     await dispose()
   }
 })
