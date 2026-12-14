@@ -208,7 +208,7 @@
     },
     "packages/notifications": {
       "name": "@underpin/notifications",
-      "version": "0.5.1",
+      "version": "0.5.2",
       "devDependencies": {
         "@arethetypeswrong/core": "^0.18.5",
         "@types/bun": "^1.2.21",

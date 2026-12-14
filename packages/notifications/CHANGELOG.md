@@ -1,5 +1,11 @@
 # @underpin/notifications
 
+## 0.5.2
+
+### Patch Changes
+
+- Reissue 0.5.1 because npm never made it available for installation. The public API and runtime behavior are unchanged. ([3ecd527](https://github.com/underpinhq/underpin/commit/3ecd527dcf54e1a1380ea34d5e04113b791e7d4a))
+
 ## 0.5.1
 
 ### Patch Changes

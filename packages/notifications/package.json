@@ -1,6 +1,6 @@
 {
   "name": "@underpin/notifications",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Notification categories, per-channel preferences and one-click unsubscribe, with email as the first channel",
   "keywords": [
     "email",
