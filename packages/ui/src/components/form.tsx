@@ -361,7 +361,7 @@ export function OtpField(props: OtpFieldProps) {
   return (
     <form.Subscribe selector={state => state.isSubmitting}>
       {isSubmitting => (
-        <Field {...frame}>
+        <Field {...frame} className={cn("w-full min-w-0", frame.className)}>
           <OtpInput
             {...control}
             value={field.state.value}

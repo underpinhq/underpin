@@ -18,15 +18,14 @@ import { variants, type VariantProps } from "../lib/variants"
 
 const otpInputVariants = variants({
   slots: {
-    root: "group/otp relative flex w-full min-w-0 items-center",
+    root: "group/otp relative w-full min-w-0",
     // 16px text prevents iOS zoom. The long transition hides Chrome's autofill tint between slots.
     input:
       "absolute inset-0 size-full min-w-0 cursor-text appearance-none border-0 bg-transparent p-0 text-base text-transparent caret-transparent outline-none transition-[background-color] duration-[9999s] selection:bg-transparent disabled:cursor-default read-only:cursor-default",
-    slots: "pointer-events-none relative flex min-w-0 items-center",
-    group: "flex min-w-0 items-center",
-    separator: "h-0.5 shrink-0 rounded-full bg-edge-strong",
+    slots: "pointer-events-none relative flex items-center",
+    separator: "mx-0.5 h-0.5 shrink-0 rounded-full bg-edge-strong",
     slot: [
-      "relative flex min-w-0 shrink items-center justify-center border border-edge-strong bg-field font-mono text-ink tabular-nums transition-[color,background-color,border-color] duration-75 ease-out",
+      "relative flex min-w-0 flex-1 items-center justify-center border border-edge-strong bg-field font-mono text-ink tabular-nums transition-[color,background-color,border-color] duration-75 ease-out",
       "group-data-invalid/otp:border-danger",
       "group-data-disabled/otp:bg-fill-subtle group-data-disabled/otp:text-ink-secondary",
       "group-data-pending/otp:text-ink-muted",
@@ -40,22 +39,19 @@ const otpInputVariants = variants({
   variants: {
     size: {
       sm: {
-        slots: "gap-1.5",
-        group: "gap-1",
+        slots: "gap-1",
         separator: "w-1.5",
-        slot: "h-8 w-7 rounded-md text-sm",
+        slot: "h-8 rounded-md text-sm",
       },
       md: {
-        slots: "gap-2",
-        group: "gap-1.5",
+        slots: "gap-1.5",
         separator: "w-2",
-        slot: "h-10 w-9 rounded-md text-base",
+        slot: "h-10 rounded-md text-base",
       },
       lg: {
-        slots: "gap-2.5",
-        group: "gap-2",
+        slots: "gap-2",
         separator: "w-2.5",
-        slot: "h-12 w-11 rounded-lg text-lg",
+        slot: "h-12 rounded-lg text-lg",
       },
     },
   },
@@ -100,7 +96,7 @@ export interface OtpInputProps
 
 /**
  * Accepts a one-time code by typing, pasting or autofill in a single input. Typing over a complete
- * code starts a new one.
+ * code starts a new one. The boxes share the available width. Use `className="max-w-72"` to cap it.
  */
 function OtpInput({
   length = 6,
@@ -256,6 +252,33 @@ function OtpInput({
   const active = focused && !locked
   const runs = groups ?? getOtpGroups(length)
 
+  function renderSlot(index: number) {
+    const isCaret = active && start === end && start === index
+    // Keep the last slot highlighted when the caret moves past a complete code.
+    const isActive =
+      active &&
+      (isCaret ||
+        (end - start === 1 && start === index) ||
+        (start === end && start === length && index === length - 1))
+    const isSelected = active && end - start > 1 && index >= start && index < end
+
+    return (
+      <div
+        key={index}
+        ref={slot => {
+          slotRefs.current[index] = slot
+        }}
+        data-active={isActive || undefined}
+        data-selected={isSelected || undefined}
+        data-filled={index < value.length || undefined}
+        className={classes.slot()}
+      >
+        {value[index]}
+        {isCaret && <span className={classes.caret()} />}
+      </div>
+    )
+  }
+
   return (
     <div
       data-slot="otp-input"
@@ -294,35 +317,7 @@ function OtpInput({
 
           return [
             groupIndex > 0 && <span key={`separator-${first}`} className={classes.separator()} />,
-            <div key={first} className={classes.group()}>
-              {Array.from({ length: count }, (_, step) => {
-                const index = first + step
-                const isCaret = active && start === end && start === index
-                // Keep the last slot highlighted when the caret moves past a complete code.
-                const isActive =
-                  active &&
-                  (isCaret ||
-                    (end - start === 1 && start === index) ||
-                    (start === end && start === length && index === length - 1))
-                const isSelected = active && end - start > 1 && index >= start && index < end
-
-                return (
-                  <div
-                    key={index}
-                    ref={slot => {
-                      slotRefs.current[index] = slot
-                    }}
-                    data-active={isActive || undefined}
-                    data-selected={isSelected || undefined}
-                    data-filled={index < value.length || undefined}
-                    className={classes.slot()}
-                  >
-                    {value[index]}
-                    {isCaret && <span className={classes.caret()} />}
-                  </div>
-                )
-              })}
-            </div>,
+            Array.from({ length: count }, (_, step) => renderSlot(first + step)),
           ]
         })}
       </div>

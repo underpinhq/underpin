@@ -10,9 +10,7 @@ function getInput() {
 }
 
 function getSlots() {
-  return [
-    ...document.querySelectorAll<HTMLElement>('[data-slot="otp-input"] [aria-hidden] > div > div'),
-  ]
+  return [...document.querySelectorAll<HTMLElement>('[data-slot="otp-input"] [aria-hidden] > div')]
 }
 
 function readSlots() {
