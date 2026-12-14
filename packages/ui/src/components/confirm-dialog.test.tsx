@@ -580,7 +580,10 @@ describe("ConfirmDialog as a decision", () => {
     await view.unmount()
   })
 
-  test("ignores mod+Enter while locked", async () => {
+  test.each([
+    { state: "locked", confirm: { text: "acme" }, isPending: false },
+    { state: "pending", confirm: undefined, isPending: true },
+  ])("consumes mod+Enter without confirming while $state", async ({ confirm, isPending }) => {
     const { ConfirmDialog } = await import("./confirm-dialog")
     const onConfirm = mock(() => {})
 
@@ -590,17 +593,20 @@ describe("ConfirmDialog as a decision", () => {
         title="Delete this workspace?"
         description="Every site in it goes too."
         action="Delete workspace"
-        confirm={{ text: "acme" }}
+        confirm={confirm}
+        isPending={isPending}
         onConfirm={onConfirm}
       />,
     )
 
-    const { act } = await import("react")
-    await act(async () => {
-      getDialog().dispatchEvent(
-        new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true }),
-      )
+    const event = new KeyboardEvent("keydown", {
+      key: "Enter",
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
     })
+    getDialog().dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(true)
     expect(onConfirm).not.toHaveBeenCalled()
 
     await view.unmount()

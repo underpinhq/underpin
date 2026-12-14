@@ -18,6 +18,12 @@ Peers: `react` and `react-dom` 19 or newer, `@base-ui/react` 1, `tailwindcss` 4 
 
 `@underpin/ui/app-form` requires `@tanstack/react-form` 1.17.0 or newer. It exports `useAppForm`, `withFieldGroup` and `withForm`. Pass the result of `useAppForm` to `Form` or `AuthForm`. The hook runs `validators.onDynamic` on submit and then on every change. Override `validationLogic` to change the timing.
 
+## Local keyboard shortcuts
+
+Import `onModEnter` from `@underpin/ui/shortcuts`. Set `onKeyDown={onModEnter(handleGenerate)}` on `PopoverContent` or `onKeyDown={onModEnter(() => void form.handleSubmit())}` on a form.
+
+Command+Enter on Mac and Ctrl+Enter elsewhere call the innermost handler once, even in a text field. The handler prevents the browser’s default action and stops propagation. It ignores repeats, extra modifiers, text composition and events a child already cancelled. Use `useShortcuts` for global shortcuts.
+
 ## Styles
 
 Import the stylesheet once in your Tailwind entry, after Tailwind itself:
