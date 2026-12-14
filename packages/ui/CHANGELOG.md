@@ -1,5 +1,11 @@
 # @underpin/ui
 
+## 3.5.0
+
+### Minor Changes
+
+- `UnsavedChangesProvider` from `@underpin/ui/unsaved-changes` asks before leaving a page in TanStack Router, except when only the search string or hash changes. Register each form with `useUnsavedChanges({ when, onDiscard })`. The function from `useGuardedAction()` accepts an optional `onError` handler and logs failures to the console by default. ([5b0372d](https://github.com/underpinhq/underpin/commit/5b0372dbd4b658b19343aaf5db2f47614104cf33))
+
 ## 3.4.0
 
 ### Minor Changes
