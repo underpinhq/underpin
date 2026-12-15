@@ -402,8 +402,12 @@ a table where the frame has prose), and only as part of design work on that scre
   - Keep the column headings at every width, including above skeletons and a `TableMessage`.
     Give errors a retry action. When there are no keys, move “New key…” into the empty message.
   - Ask for Name in a `FormDialogBody`. On success, replace the form with `<CopySecret replacing />`
-    in the same `Dialog`. Show the full key only there. Confirm revocation in a
-    `ConfirmItemDialog` with the key name, prefix and what will stop working.
+    in the same `Dialog`. Focus the copy field to select the full key. Show the key only
+    in this view. Ignore outside clicks and swipes so users can’t dismiss the key by
+    accident. Hide the close button and sheet handle. “Done” closes the dialog.
+  - Confirm revocation with the key name, prefix and what will stop working. For long names,
+    use `ConfirmDialog` with a `wrap-anywhere` span in the title. `useDialogValue` keeps the
+    name and prefix visible as the dialog closes.
   - Each app decides who can manage keys, which scopes and site restrictions apply, when keys
     expire and whether revoked keys stay in the table.
 - **Detail pages** put the record's main lists on the left and a 360px side column on the

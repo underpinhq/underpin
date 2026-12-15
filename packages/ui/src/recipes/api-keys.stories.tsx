@@ -5,7 +5,7 @@ import { API_KEYS, type ApiKey, FIXED_DATE } from "../../.storybook/fixtures"
 import { enterText, expectOpen } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
 import { Button } from "../components/button"
-import { ConfirmItemDialog } from "../components/confirm-dialog"
+import { ConfirmDialog } from "../components/confirm-dialog"
 import { CopySecret } from "../components/copy-secret"
 import { DataTable } from "../components/data-table"
 import {
@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTrigger,
   FormDialogBody,
+  useDialogValue,
 } from "../components/dialog"
 import { Input } from "../components/input"
 import { Label } from "../components/label"
@@ -30,6 +31,7 @@ import { cn } from "../lib/variants"
 
 const BookIcon = icon(Book02Icon, "BookIcon")
 const helper = createDataTableColumnHelper<ApiKey>()
+const phoneGlobals = { viewport: { value: "mobile1", isRotated: false } }
 
 function createColumns(compact: boolean, onRevoke: (key: ApiKey) => void) {
   return helper.columns([
@@ -100,29 +102,20 @@ function createColumns(compact: boolean, onRevoke: (key: ApiKey) => void) {
   ])
 }
 
-function NewKey({ onCreate }: { onCreate: (name: string) => string }) {
+function focusCopyField(dialog: HTMLElement | null) {
+  dialog?.querySelector<HTMLInputElement>("input[readonly]")?.focus()
+}
+
+function NewKeyForm({ onCreate }: { onCreate: (name: string) => void }) {
   const nameId = useId()
   const [name, setName] = useState("")
-  const [value, setValue] = useState("")
-
-  if (value) {
-    return (
-      <CopySecret
-        replacing
-        title="Your new API key"
-        description="Copy the key now. You won’t see it again."
-        label="API key"
-        value={value}
-      />
-    )
-  }
 
   return (
     <form
       className="contents"
       onSubmit={event => {
         event.preventDefault()
-        setValue(onCreate(name.trim()))
+        onCreate(name.trim())
       }}
     >
       <FormDialogBody
@@ -157,7 +150,9 @@ function ApiKeys({ initialState }: ApiKeysProps) {
   const compact = useMediaQuery("(max-width: 22rem)")
   const [keys, setKeys] = useState(initialState === "populated" ? API_KEYS : [])
   const [failed, setFailed] = useState(initialState === "error")
+  const [secret, setSecret] = useState("")
   const [selected, setSelected] = useState<ApiKey | null>(null)
+  const shown = useDialogValue(selected)
   const nextId = useRef(1)
   const loading = initialState === "loading"
   const empty = !loading && !failed && keys.length === 0
@@ -170,7 +165,15 @@ function ApiKeys({ initialState }: ApiKeysProps) {
   return (
     <div className="page-container py-5">
       <div className="mx-auto flex max-w-3xl flex-col gap-5">
-        <Dialog>
+        <Dialog
+          disablePointerDismissal={!!secret}
+          onOpenChange={(_, details) => {
+            if (secret && details.reason === "swipe") details.cancel()
+          }}
+          onOpenChangeComplete={open => {
+            if (!open) setSecret("")
+          }}
+        >
           <SectionHeader
             title="API keys"
             description="Your keys for the Acme workspace."
@@ -223,30 +226,47 @@ function ApiKeys({ initialState }: ApiKeysProps) {
               )
             }
           />
-          <DialogContent>
-            <NewKey
-              onCreate={name => {
-                const prefix = `demo_${String(nextId.current++).padStart(4, "0")}`
-                setKeys(current => [
-                  { name, prefix, created: FIXED_DATE.toISOString(), lastUsed: null },
-                  ...current,
-                ])
-                return `${prefix}_fictional_example_only`
-              }}
-            />
+          <DialogContent
+            ref={secret ? focusCopyField : undefined}
+            dismissible={!secret}
+            hideClose={!!secret}
+          >
+            {secret ? (
+              <CopySecret
+                replacing
+                title="Copy your API key"
+                description="Copy the key now. You won’t see it again."
+                label="API key"
+                value={secret}
+              />
+            ) : (
+              <NewKeyForm
+                onCreate={name => {
+                  const prefix = `demo_${String(nextId.current++).padStart(4, "0")}`
+                  setKeys(current => [
+                    { name, prefix, created: FIXED_DATE.toISOString(), lastUsed: null },
+                    ...current,
+                  ])
+                  setSecret(`${prefix}_fictional_example_only`)
+                }}
+              />
+            )}
           </DialogContent>
         </Dialog>
-        <ConfirmItemDialog
-          item={selected}
-          onClose={() => setSelected(null)}
-          title={key => `Revoke ${key.name}?`}
-          description={key => (
+        <ConfirmDialog
+          open={selected !== null}
+          onOpenChange={open => !open && setSelected(null)}
+          title={<span className="wrap-anywhere">Revoke {shown?.name}?</span>}
+          description={
             <>
-              Integrations using <code>{key.prefix}…</code> will stop working immediately.
+              Integrations using <code>{shown?.prefix}…</code> will stop working immediately.
             </>
-          )}
+          }
           action="Revoke key"
-          onConfirm={async key => setKeys(current => current.filter(item => item !== key))}
+          onConfirm={() => {
+            setKeys(current => current.filter(key => key !== selected))
+            setSelected(null)
+          }}
         />
       </div>
     </div>
@@ -262,9 +282,7 @@ const meta = preview.meta({
 
 export const Default = meta.story({})
 
-export const Phone = Default.extend({
-  globals: { viewport: { value: "mobile1", isRotated: false } },
-})
+export const Phone = Default.extend({ globals: phoneGlobals })
 
 export const Loading = Default.extend({ args: { initialState: "loading" } })
 export const ErrorState = Default.extend({ name: "Error", args: { initialState: "error" } })
@@ -281,13 +299,33 @@ export const Empty = Default.extend({
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "New key…" }))
     const dialog = await expectOpen("dialog", "New key")
-    await enterText(userEvent, screen.getByRole("textbox", { name: "Name" }), "Reporting")
+    const name = "Reporting1".repeat(10)
+    await enterText(userEvent, screen.getByRole("textbox", { name: "Name" }), name)
     await userEvent.click(screen.getByRole("button", { name: "Create key" }))
-    const result = await expectOpen("dialog", "Your new API key")
+    const result = await expectOpen("dialog", "Copy your API key")
     await expect(result).toBe(dialog)
-    await expect(screen.getByRole("textbox", { name: "API key" })).toHaveValue(
-      "demo_0001_fictional_example_only",
-    )
+    const field = screen.getByRole("textbox", { name: "API key" })
+    await expect(field).toHaveFocus()
+    const exampleKey = "demo_0001_fictional_example_only"
+    await expect(field).toHaveValue(exampleKey)
+    await expect(field).toHaveSelection(exampleKey)
+    await Promise.all(dialog.getAnimations().map(animation => animation.finished))
+    const outside = document.elementFromPoint(1, 1)
+    if (!outside) throw new Error("Missing dialog backdrop")
+    await userEvent.click(outside)
+    await expect(dialog).toHaveAttribute("data-open")
+    if (dialog.hasAttribute("data-swipe-direction")) {
+      // Start on the sheet’s top edge. Its scrolling content ignores pointer drags.
+      const { top, bottom, width } = dialog.getBoundingClientRect()
+      const clientX = width / 2
+      await userEvent.pointer([
+        { target: dialog, keys: "[MouseLeft>]", coords: { clientX, clientY: top + 5 } },
+        { coords: { clientX, clientY: top + 40 } },
+        { coords: { clientX, clientY: bottom } },
+        { keys: "[/MouseLeft]" },
+      ])
+      await expect(dialog).toHaveAttribute("data-open")
+    }
     await userEvent.click(screen.getByRole("button", { name: "Done" }))
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     await expect(canvas.getByText("Never")).toBeVisible()
@@ -296,10 +334,14 @@ export const Empty = Default.extend({
     await expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("")
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }))
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
-    await userEvent.click(canvas.getByRole("button", { name: "Revoke Reporting" }))
-    const confirmation = await expectOpen("alertdialog", "Revoke Reporting?")
+    await userEvent.click(canvas.getByRole("button", { name: `Revoke ${name}` }))
+    const confirmation = await expectOpen("alertdialog", `Revoke ${name}?`)
+    const heading = screen.getByRole("heading", { name: `Revoke ${name}?` })
+    await expect(heading.scrollWidth).toBeLessThanOrEqual(confirmation.clientWidth)
     await expect(confirmation).toHaveTextContent("demo_0001…")
     await userEvent.click(screen.getByRole("button", { name: /Revoke key/ }))
     await waitFor(() => expect(canvas.getByText("No API keys yet")).toBeVisible())
   },
 })
+
+export const EmptyPhone = Empty.extend({ globals: phoneGlobals })
