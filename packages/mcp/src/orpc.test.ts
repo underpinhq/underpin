@@ -185,3 +185,26 @@ it("keeps required inputs for guests when only users get a default", () => {
   expect(schema(member.user)?.required).toBeUndefined()
   expect(schema(null)?.required).toEqual(["owner"])
 })
+it("removes omitted fields before a transform can serialize the root", async () => {
+  const endpoint = createMcpEndpoint({
+    info: { name: "Test", version: "1" },
+    instructions: () => "",
+    tools: () =>
+      createOrpcTools({
+        tools,
+        user: member.user,
+        filter: tool => tool.name === "list_items",
+        context: () => ({}),
+        transformResult: (key, value) => (key === "" ? JSON.stringify(value) : value),
+      }),
+  })
+  const body = await callMcp(endpoint, null, {
+    version: "2026-07-28",
+    method: "tools/call",
+    params: { name: "list_items", arguments: { id: "1", date: "2026-01-01" } },
+  })
+  const serialized = JSON.parse(body).result.content[0].text
+  const result = JSON.parse(JSON.parse(serialized))
+  expect(result).not.toHaveProperty("body")
+  expect(result.rows).toEqual([{ url: "/item" }])
+})

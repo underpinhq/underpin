@@ -126,7 +126,14 @@ export function createOrpcTools(options: OrpcToolOptions): McpTool[] {
             { ...input, ...args },
             { context: context(server), signal },
           )
-          const text = JSON.stringify(data ?? null, (key, value) => {
+          // A JSON replacer sees parents first. Strip their children before handing them to the host.
+          const result =
+            omit.size && transformResult
+              ? JSON.parse(
+                  JSON.stringify(data ?? null, (key, value) => (omit.has(key) ? undefined : value)),
+                )
+              : (data ?? null)
+          const text = JSON.stringify(result, (key, value) => {
             if (omit.has(key)) return undefined
             return transformResult ? transformResult(key, value, server, tool) : value
           })
