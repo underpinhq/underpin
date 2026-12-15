@@ -31,7 +31,7 @@ export interface OrpcToolOptions {
   onError?: (error: Error) => void
 }
 
-function inputSchema(schema: unknown, defaults: Record<string, unknown> = {}) {
+function inputSchema(schema: unknown, defaults: Record<string, unknown> = {}, guest = false) {
   if (!schema) return { type: "object", properties: {} }
   if (!(schema instanceof z.ZodType)) {
     throw new TypeError("An MCP tool's procedure must take a Zod input schema")
@@ -53,7 +53,9 @@ function inputSchema(schema: unknown, defaults: Record<string, unknown> = {}) {
       property.default = value
     }
   }
-  const required = json.required?.filter(key => !Object.hasOwn(defaults, key))
+  const required = json.required?.filter(
+    key => !Object.hasOwn(defaults, key) || (guest && typeof defaults[key] === "function"),
+  )
   return { ...json, required: required?.length ? required : undefined }
 }
 
@@ -99,14 +101,17 @@ function toolError(error: unknown, onError: OrpcToolOptions["onError"]): CallToo
 export function createOrpcTools(options: OrpcToolOptions): McpTool[] {
   const { tools, filter, user, context, transformResult, onError } = options
   return tools.filter(filter).map(tool => {
-    const { name, description, annotations, inputSchema, defaults, procedure } = tool
+    const { name, description, annotations, defaults, procedure } = tool
     const omit = new Set(tool.omit)
     return {
       name,
       title: annotations.title,
       description,
       annotations,
-      inputSchema,
+      inputSchema:
+        !user && defaults && Object.values(defaults).some(value => typeof value === "function")
+          ? inputSchema(procedure["~orpc"].inputSchema, defaults, true)
+          : tool.inputSchema,
       async call(args, signal, server) {
         try {
           if (!server) throw new Error("Call oRPC tools through createMcpEndpoint.")

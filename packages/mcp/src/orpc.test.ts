@@ -169,3 +169,19 @@ for (const version of ["2025-11-25", "2026-07-28"]) {
     expect(errors.at(-1)?.message).toBe("private details")
   })
 }
+
+it("keeps required inputs for guests when only users get a default", () => {
+  const withOwner = collectOrpcTools({
+    get: base
+      .meta({ mcp: { ...meta, defaults: { owner: (user: { id: string }) => user.id, limit: 1 } } })
+      .input(z.object({ owner: z.string(), limit: z.number() }))
+      .handler(({ input }) => input),
+  })
+  function schema(user: object | null) {
+    return createOrpcTools({ tools: withOwner, user, filter: () => true, context: () => ({}) })[0]
+      ?.inputSchema
+  }
+  expect(schema(null)?.required).toEqual(["owner"])
+  expect(schema(member.user)?.required).toBeUndefined()
+  expect(schema(null)?.required).toEqual(["owner"])
+})
