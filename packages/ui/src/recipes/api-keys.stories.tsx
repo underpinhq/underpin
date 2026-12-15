@@ -8,7 +8,14 @@ import { Button } from "../components/button"
 import { ConfirmItemDialog } from "../components/confirm-dialog"
 import { CopySecret } from "../components/copy-secret"
 import { DataTable } from "../components/data-table"
-import { Dialog, DialogContent, DialogTrigger, FormDialogBody } from "../components/dialog"
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogTrigger,
+  FormDialogBody,
+} from "../components/dialog"
 import { Input } from "../components/input"
 import { Label } from "../components/label"
 import { RelativeTime } from "../components/relative-time"
@@ -169,20 +176,22 @@ function ApiKeys({ initialState }: ApiKeysProps) {
             description="Your keys for the Acme workspace."
             actions={
               <>
-                <Button
-                  variant="secondary"
-                  prefix={<BookIcon />}
-                  render={
-                    <a
-                      aria-label={compact ? "API reference" : undefined}
-                      href="https://revinel.com/docs/api/authentication"
-                      target="_blank"
-                      rel="noreferrer"
-                    />
-                  }
-                >
-                  {!compact && (phone ? "Docs" : "API reference")}
-                </Button>
+                <Dialog>
+                  <DialogTrigger
+                    aria-label={compact ? "API reference" : undefined}
+                    render={<Button variant="secondary" prefix={<BookIcon />} />}
+                  >
+                    {!compact && (phone ? "Docs" : "API reference")}
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogBody>
+                      <DialogHeader
+                        title="API reference"
+                        description="This example uses fictional keys. In your app, link to the documentation for your API here."
+                      />
+                    </DialogBody>
+                  </DialogContent>
+                </Dialog>
                 {!empty && newKey}
               </>
             }
