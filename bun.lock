@@ -188,7 +188,7 @@
     },
     "packages/mcp": {
       "name": "@underpin/mcp",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "devDependencies": {
         "@arethetypeswrong/core": "^0.18.5",
         "@modelcontextprotocol/server": "^2.5.0",
