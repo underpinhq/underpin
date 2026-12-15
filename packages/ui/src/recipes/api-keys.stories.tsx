@@ -1,0 +1,296 @@
+import Book02Icon from "@hugeicons/core-free-icons/Book02Icon"
+import { useId, useRef, useState } from "react"
+import { expect, screen, waitFor } from "storybook/test"
+import { API_KEYS, type ApiKey, FIXED_DATE } from "../../.storybook/fixtures"
+import { enterText, expectOpen } from "../../.storybook/play"
+import preview from "../../.storybook/preview"
+import { Button } from "../components/button"
+import { ConfirmItemDialog } from "../components/confirm-dialog"
+import { CopySecret } from "../components/copy-secret"
+import { DataTable } from "../components/data-table"
+import { Dialog, DialogContent, DialogTrigger, FormDialogBody } from "../components/dialog"
+import { Input } from "../components/input"
+import { Label } from "../components/label"
+import { RelativeTime } from "../components/relative-time"
+import { SectionHeader } from "../components/section-header"
+import { TableCell, TableIdentityCell, TableMessage } from "../components/table"
+import { iconTileClasses } from "../lib/classes"
+import { createDataTableColumnHelper } from "../lib/data-table-state"
+import { icon } from "../lib/icon"
+import { KeyIcon, PlusIcon } from "../lib/icons"
+import { useBelowSm, useMediaQuery } from "../lib/media"
+import { cn } from "../lib/variants"
+
+const BookIcon = icon(Book02Icon, "BookIcon")
+const helper = createDataTableColumnHelper<ApiKey>()
+
+function createColumns(compact: boolean, onRevoke: (key: ApiKey) => void) {
+  return helper.columns([
+    helper.accessor("name", {
+      header: "Name",
+      cell: ({ row }) => (
+        <TableIdentityCell
+          className="gap-2 @max-2xl:gap-0"
+          leading={
+            <span
+              className={cn(iconTileClasses, "size-7 rounded-md @max-2xl:hidden [&_svg]:size-4")}
+            >
+              <KeyIcon />
+            </span>
+          }
+          title={row.original.name}
+          detail={<code>{row.original.prefix}…</code>}
+        />
+      ),
+    }),
+    helper.accessor("created", {
+      header: "Created",
+      meta: { width: "9rem", priority: "medium" },
+      cell: ({ getValue }) => (
+        <TableCell className="text-ink-muted tabular-nums">
+          <RelativeTime date={getValue()} reading="date" locale="en-US" timeZone="UTC" />
+        </TableCell>
+      ),
+    }),
+    helper.accessor("lastUsed", {
+      header: "Last used",
+      meta: { width: compact ? "5rem" : "clamp(6.5rem, 20cqw, 9rem)" },
+      cell: ({ getValue }) => {
+        const date = getValue()
+        return (
+          <TableCell className="text-ink-muted tabular-nums">
+            {date ? (
+              <RelativeTime
+                date={date}
+                locale="en-US"
+                timeZone="UTC"
+                agoStyle={compact ? "narrow" : "long"}
+              />
+            ) : (
+              "Never"
+            )}
+          </TableCell>
+        )
+      },
+    }),
+    helper.display({
+      id: "actions",
+      header: () => <span className="sr-only">Actions</span>,
+      meta: { align: "end", width: "5.75rem", skeleton: false },
+      cell: ({ row }) => (
+        <TableCell>
+          <Button
+            variant="secondary"
+            size="sm"
+            aria-label={`Revoke ${row.original.name}`}
+            onClick={() => onRevoke(row.original)}
+          >
+            Revoke
+          </Button>
+        </TableCell>
+      ),
+    }),
+  ])
+}
+
+function NewKey({ onCreate }: { onCreate: (name: string) => string }) {
+  const nameId = useId()
+  const [name, setName] = useState("")
+  const [value, setValue] = useState("")
+
+  if (value) {
+    return (
+      <CopySecret
+        replacing
+        title="Your new API key"
+        description="Copy the key now. You won’t see it again."
+        label="API key"
+        value={value}
+      />
+    )
+  }
+
+  return (
+    <form
+      className="contents"
+      onSubmit={event => {
+        event.preventDefault()
+        setValue(onCreate(name.trim()))
+      }}
+    >
+      <FormDialogBody
+        title="New key"
+        submit={
+          <Button type="submit" disabled={!name.trim()}>
+            Create key
+          </Button>
+        }
+      >
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={nameId}>Name</Label>
+          <Input
+            id={nameId}
+            value={name}
+            onChange={event => setName(event.target.value)}
+            required
+          />
+        </div>
+      </FormDialogBody>
+    </form>
+  )
+}
+
+interface ApiKeysProps {
+  initialState: "populated" | "empty" | "loading" | "error"
+}
+
+/** Try creating and revoking fictional keys. Changes last until the story reloads. */
+function ApiKeys({ initialState }: ApiKeysProps) {
+  const phone = useBelowSm()
+  const compact = useMediaQuery("(max-width: 22rem)")
+  const [keys, setKeys] = useState(initialState === "populated" ? API_KEYS : [])
+  const [failed, setFailed] = useState(initialState === "error")
+  const [selected, setSelected] = useState<ApiKey | null>(null)
+  const nextId = useRef(1)
+  const loading = initialState === "loading"
+  const empty = !loading && !failed && keys.length === 0
+  const newKey = (
+    <DialogTrigger disabled={loading || failed} render={<Button prefix={<PlusIcon />} />}>
+      New key…
+    </DialogTrigger>
+  )
+
+  return (
+    <div className="page-container py-5">
+      <div className="mx-auto flex max-w-3xl flex-col gap-5">
+        <Dialog>
+          <SectionHeader
+            title="API keys"
+            description="Your keys for the Acme workspace."
+            actions={
+              <>
+                <Button
+                  variant="secondary"
+                  prefix={<BookIcon />}
+                  render={
+                    <a
+                      aria-label={compact ? "API reference" : undefined}
+                      href="https://revinel.com/docs/api/authentication"
+                      target="_blank"
+                      rel="noreferrer"
+                    />
+                  }
+                >
+                  {!compact && (phone ? "Docs" : "API reference")}
+                </Button>
+                {!empty && newKey}
+              </>
+            }
+          />
+          <DataTable
+            aria-label="API keys"
+            size="identity"
+            columns={createColumns(compact, setSelected)}
+            data={keys}
+            getRowId={key => key.prefix}
+            loading={loading}
+            message={
+              failed ? (
+                <TableMessage
+                  kind="error"
+                  title="Couldn’t load API keys"
+                  onRetry={() => {
+                    setFailed(false)
+                    setKeys(API_KEYS)
+                  }}
+                />
+              ) : (
+                <TableMessage
+                  kind="empty"
+                  icon={<KeyIcon />}
+                  title="No API keys yet"
+                  action={newKey}
+                />
+              )
+            }
+          />
+          <DialogContent>
+            <NewKey
+              onCreate={name => {
+                const prefix = `demo_${String(nextId.current++).padStart(4, "0")}`
+                setKeys(current => [
+                  { name, prefix, created: FIXED_DATE.toISOString(), lastUsed: null },
+                  ...current,
+                ])
+                return `${prefix}_fictional_example_only`
+              }}
+            />
+          </DialogContent>
+        </Dialog>
+        <ConfirmItemDialog
+          item={selected}
+          onClose={() => setSelected(null)}
+          title={key => `Revoke ${key.name}?`}
+          description={key => (
+            <>
+              Integrations using <code>{key.prefix}…</code> will stop working immediately.
+            </>
+          )}
+          action="Revoke key"
+          onConfirm={async key => setKeys(current => current.filter(item => item !== key))}
+        />
+      </div>
+    </div>
+  )
+}
+
+const meta = preview.meta({
+  component: ApiKeys,
+  args: { initialState: "populated" },
+  render: args => <ApiKeys key={args.initialState} {...args} />,
+  parameters: { layout: "fullscreen", docs: { story: { inline: false, iframeHeight: "480px" } } },
+})
+
+export const Default = meta.story({})
+
+export const Phone = Default.extend({
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+})
+
+export const Loading = Default.extend({ args: { initialState: "loading" } })
+export const ErrorState = Default.extend({ name: "Error", args: { initialState: "error" } })
+
+export const Retry = ErrorState.extend({
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Try again" }))
+    await expect(canvas.getByRole("button", { name: "Revoke Production server" })).toBeEnabled()
+  },
+})
+
+export const Empty = Default.extend({
+  args: { initialState: "empty" },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "New key…" }))
+    const dialog = await expectOpen("dialog", "New key")
+    await enterText(userEvent, screen.getByRole("textbox", { name: "Name" }), "Reporting")
+    await userEvent.click(screen.getByRole("button", { name: "Create key" }))
+    const result = await expectOpen("dialog", "Your new API key")
+    await expect(result).toBe(dialog)
+    await expect(screen.getByRole("textbox", { name: "API key" })).toHaveValue(
+      "demo_0001_fictional_example_only",
+    )
+    await userEvent.click(screen.getByRole("button", { name: "Done" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    await expect(canvas.getByText("Never")).toBeVisible()
+    await userEvent.click(canvas.getByRole("button", { name: "New key…" }))
+    await expectOpen("dialog", "New key")
+    await expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("")
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    await userEvent.click(canvas.getByRole("button", { name: "Revoke Reporting" }))
+    const confirmation = await expectOpen("alertdialog", "Revoke Reporting?")
+    await expect(confirmation).toHaveTextContent("demo_0001…")
+    await userEvent.click(screen.getByRole("button", { name: /Revoke key/ }))
+    await waitFor(() => expect(canvas.getByText("No API keys yet")).toBeVisible())
+  },
+})

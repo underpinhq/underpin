@@ -271,7 +271,7 @@ a table where the frame has prose), and only as part of design work on that scre
   stops at two lines, and the title drops to 20px. Only the primary action keeps a label. Every
   other action, and every destructive one, goes into a "…" menu after it, on desktop and phone:
   `ActionsMenu` from `@underpin/ui/menu` with `placement="page"`, a secondary icon-only button
-  with `MoreIcon`. The settings pages' Help button is the one exception: it keeps its own button.
+  with `MoreIcon`. Settings pages keep a separate button for Help or the API reference.
   Header actions sit 6px apart, like toolbar controls. View controls (range, refresh) never sit
   in the header: they belong to the toolbar. A page with no visible title (the site dashboard)
   starts with its toolbar.
@@ -390,6 +390,22 @@ a table where the frame has prose), and only as part of design work on that scre
 - **Settings lists** use `SettingsList` with one `SettingsListRow` per item. Keep the rows
   visible during refreshes. Use `RowAction` for a single icon button or link. Give the
   tooltip a short verb and include the item name in the accessible label.
+- **API keys** use a centred column up to 768px wide. Explain whose keys these are in the
+  `SectionHeader` description. Put “API reference” and “New key…” on the right. Shorten
+  “API reference” to “Docs” on a phone. At 320px, keep the book icon and an accessible name.
+  See the [Storybook example](src/recipes/api-keys.stories.tsx) and
+  [API keys in Revinel](https://www.figma.com/design/njQTeFj9ZmKyPvQ5ee50Lz/Revinel-App?node-id=4-8615).
+  - Use a `DataTable` with identity rows. Under Name, put the prefix in monospace below the
+    name. Add a 28px key tile on desktop. Give Created `meta.priority: "medium"`. Keep Last
+    used visible and show “Never” for an unused key. End each row with a small secondary
+    “Revoke” button in a `TableCell` so it stays visible. Include the key name in its accessible label.
+  - Keep the column headings at every width, including above skeletons and a `TableMessage`.
+    Give errors a retry action. When there are no keys, move “New key…” into the empty message.
+  - Ask for Name in a `FormDialogBody`. On success, replace the form with `<CopySecret replacing />`
+    in the same `Dialog`. Show the full key only there. Confirm revocation in a
+    `ConfirmItemDialog` with the key name, prefix and what will stop working.
+  - Each app decides who can manage keys, which scopes and site restrictions apply, when keys
+    expire and whether revoked keys stay in the table.
 - **Detail pages** put the record's main lists on the left and a 360px side column on the
   right, from `lg` up, through `DetailLayout` (`@underpin/ui/detail-layout`). Its `status` slot
   holds the record's state card, which leads the side column and comes first on a phone. The
@@ -434,10 +450,10 @@ footer band in `@underpin/ui/pagination` and the selection bar in
 description naming its code part.
 
 - **Table, list or `BarList`.** A table holds records a reader compares across named columns:
-  sites, users, invoices. A list (`layout="list"`) holds records with no column names, where each
-  row reads on its own: members, API keys. A `BarList` holds one figure per label, ranked, with a
-  bar behind it: the dashboard's breakdowns. Never a table for a ranking, never a bar list for
-  records.
+  sites, users, invoices, API keys. A list (`layout="list"`) holds records with no column names,
+  where each row reads on its own, such as members. A `BarList` holds one figure per label,
+  ranked, with a bar behind it: the dashboard's breakdowns. Never a table for a ranking, never
+  a bar list for records.
 - **Grid, not table layout.** `Table` sets one grid template from its `columns`, and the header
   and every row take it as a subgrid. A row is a positioned box, so a `TableRowLink` on the name
   stretches over the whole row, in Safari too. The checkbox, the menu and any other control in a
