@@ -305,7 +305,8 @@ export const Empty = Default.extend({
     const result = await expectOpen("dialog", "Copy your API key")
     await expect(result).toBe(dialog)
     const field = screen.getByRole("textbox", { name: "API key" })
-    await expect(field).toHaveFocus()
+    // On the docs page, another story frame can take focus after the field selects the key.
+    if (document.hasFocus()) await expect(field).toHaveFocus()
     const exampleKey = "demo_0001_fictional_example_only"
     await expect(field).toHaveValue(exampleKey)
     await expect(field).toHaveSelection(exampleKey)
