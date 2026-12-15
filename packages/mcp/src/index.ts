@@ -3,6 +3,7 @@ import {
   createMcpHandler,
   fromJsonSchema,
   McpServer,
+  type ServerContext,
 } from "@modelcontextprotocol/server"
 
 /** Clients treat an omitted `destructiveHint` as true. */
@@ -21,7 +22,11 @@ export interface McpTool {
   /** The endpoint lists this schema but leaves validation to the tool or its route. */
   inputSchema: Record<string, unknown>
   annotations: ToolAnnotations
-  call: (args: Record<string, unknown>, signal: AbortSignal) => Promise<CallToolResult>
+  call: (
+    args: Record<string, unknown>,
+    signal: AbortSignal,
+    server?: ServerContext,
+  ) => Promise<CallToolResult>
 }
 
 export interface McpEndpointOptions<Session> {
@@ -79,7 +84,9 @@ export function createMcpEndpoint<Session>(
       )) {
         const schema = fromJsonSchema<Record<string, unknown>>(inputSchema, passThrough)
         const config = { title, description, annotations, inputSchema: schema }
-        server.registerTool(name, config, (args, context) => call(args, context.mcpReq.signal))
+        server.registerTool(name, config, (args, context) =>
+          call(args, context.mcpReq.signal, context),
+        )
       }
       return server
     },

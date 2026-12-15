@@ -1,6 +1,6 @@
 # @underpin/mcp
 
-An MCP server for a product that already has a REST API. It serves the 2026-07-28 protocol and older clients from one stateless Web Fetch handler, builds its tools from the API's OpenAPI document, and answers the OAuth discovery documents a client asks for. Hono routes and TanStack Start server routes mount it directly.
+An MCP server for a REST API or an oRPC router. It serves the 2026-07-28 protocol and older clients from one stateless Web Fetch handler, builds tools from OpenAPI operations or oRPC procedures, and answers the OAuth discovery documents a client asks for. Hono routes and TanStack Start server routes mount it directly.
 
 ```bash
 bun add @underpin/mcp @modelcontextprotocol/server
@@ -53,6 +53,38 @@ The `exposure` table names every operation, by `operationId`:
 Every tool states all four annotation hints. A read is read-only and idempotent. A write is destructive and idempotent.
 
 A call refuses an argument its route does not take, because the route would drop it and answer as if it applied. Each call stops after 30 seconds (`deadlineMs`), and the deadline is the request's signal, so the API can cancel its query. With `idempotency`, a `POST` carries an `Idempotency-Key` hashed from the call, so a model that repeats a create gets the first row back. When that row was deleted since, `onReplay` releases the stored answer and the create runs again.
+
+## Tools from an oRPC router
+
+Install the optional peers with `bun add @orpc/server zod`. Give each procedure you want to expose a `meta.mcp` of type `OrpcToolMeta`. Supply a name, description and all four annotation hints. Set `annotations.title` to give the tool a display name.
+
+```ts
+import { createMcpEndpoint } from "@underpin/mcp"
+import { collectOrpcTools, createOrpcTools } from "@underpin/mcp/orpc"
+
+const tools = collectOrpcTools(router)
+const endpoint = createMcpEndpoint<Session>({
+  info: { name: "Acme", version: "1.0.0" },
+  instructions: session => instructionsFor(session),
+  tools: session => createOrpcTools({
+    tools,
+    user: session.user,
+    filter: tool => canCall(session, tool.procedure["~orpc"].meta),
+    context: server => ({ user: session.user, headers: server.http?.req?.headers }),
+    transformResult: (key, value, server) =>
+      key === "url" && typeof value === "string" ? attributeLink(value, server) : value,
+    onError: reportError,
+  }),
+})
+```
+
+Collect the router once. Discovery keeps nested paths and registration order. Two procedures can share a name if the filter selects at most one per request. The endpoint registers only the selected tools, so the same filter governs discovery and direct calls. Keep authorization checks in the procedure too.
+
+Use a Zod object for input. The adapter lists dates as ISO date-time strings. Use `z.coerce.date()` to parse them. A procedure without input gets an empty object schema. The procedure validates each call and receives the request's abort signal.
+
+Set `defaults` in `meta.mcp` to fill missing arguments. Static values appear in the schema. Function values receive the current user and run only when `user` is non-null. Callers can override defaults, so enforce ownership in the procedure. List keys in `omit` to drop them at every depth before `transformResult` processes the remaining values during JSON serialization.
+
+Clients see oRPC error codes, messages and validation issues. Unexpected errors and internal server errors go to `onError`. The client gets a generic failure message.
 
 ## Test helpers
 

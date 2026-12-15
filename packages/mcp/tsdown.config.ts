@@ -1,7 +1,7 @@
 import { defineConfig } from "tsdown"
 
 export default defineConfig({
-  entry: ["src/index.ts", "src/oauth.ts", "src/openapi.ts", "src/testing.ts"],
+  entry: ["src/index.ts", "src/oauth.ts", "src/openapi.ts", "src/orpc.ts", "src/testing.ts"],
   format: "esm",
   platform: "node",
   // Emit `.js` and `.d.ts`, as the exports expect. The package is ESM-only.
