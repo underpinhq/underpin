@@ -1,0 +1,171 @@
+import { expect, it } from "bun:test"
+import { ORPCError, os } from "@orpc/server"
+import { z } from "zod"
+import { createMcpEndpoint } from "~/index"
+import { collectOrpcTools, createOrpcTools, type OrpcToolMeta } from "~/orpc"
+import { callMcp, measureToolsList } from "~/testing"
+
+const meta: OrpcToolMeta = {
+  name: "get_item",
+  description: "Get an item.",
+  annotations: {
+    title: "Get item",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+}
+const base = os.$meta<{ mcp?: OrpcToolMeta }>({})
+const tools = collectOrpcTools({
+  hidden: base.handler(() => "hidden"),
+  guest: {
+    get: base.meta({ mcp: meta }).handler(() => "guest"),
+  },
+  member: {
+    items: {
+      get: base
+        .meta({ mcp: { ...meta, description: "Get a private item." } })
+        .handler(() => "member"),
+      list: base
+        .$context<{ version: string; signal: AbortSignal }>()
+        .meta({
+          mcp: {
+            ...meta,
+            name: "list_items",
+            defaults: { limit: 5, notify: false, owner: (user: { id: string }) => user.id },
+            omit: ["body"],
+          },
+        })
+        .input(
+          z.object({
+            id: z.string(),
+            limit: z.number(),
+            owner: z.string().optional(),
+            notify: z.boolean().default(true),
+            date: z.coerce.date(),
+          }),
+        )
+        .handler(({ input, context, signal }) => ({
+          ...input,
+          version: context.version,
+          cancellable: signal === context.signal,
+          body: "private",
+          rows: [{ body: "private", url: "/item" }],
+        })),
+    },
+    fail: base
+      .meta({ mcp: { ...meta, name: "fail" } })
+      .input(z.object({ known: z.boolean() }))
+      .handler(({ input }) => {
+        if (input.known) throw new ORPCError("NOT_FOUND", { message: "Missing item." })
+        throw new Error("private details")
+      }),
+  },
+})
+const errors: Error[] = []
+const endpoint = createMcpEndpoint<{ member: boolean; user: { id: string } | null }>({
+  info: { name: "Test", version: "1" },
+  instructions: () => "",
+  tools: ({ member, user }) =>
+    createOrpcTools({
+      tools,
+      user,
+      filter: tool => tool.path[0] === (member ? "member" : "guest"),
+      context: server => ({
+        signal: server.mcpReq.signal,
+        version: server.http?.req?.headers.get("mcp-protocol-version"),
+      }),
+      transformResult: (key, value, server) =>
+        key === "url" ? `${value}?${server.http?.req?.headers.get("mcp-name")}` : value,
+      onError: error => errors.push(error),
+    }),
+})
+const member = { member: true, user: { id: "ada" } }
+const guest = { member: false, user: null }
+
+it("keeps paths, router order and same-name registrations across audiences", () => {
+  expect(tools.map(tool => tool.path.join("."))).toEqual([
+    "guest.get",
+    "member.items.get",
+    "member.items.list",
+    "member.fail",
+  ])
+  expect(tools[0]?.inputSchema).toEqual({ type: "object", properties: {} })
+  const schema = tools[2]?.inputSchema
+  expect(schema).not.toHaveProperty("$schema")
+  expect(schema).toMatchObject({
+    required: ["id", "date"],
+    properties: { notify: { default: false }, date: { type: "string", format: "date-time" } },
+  })
+})
+
+it("lists only the caller's registrations on both protocols", async () => {
+  for (const session of [member, guest]) {
+    for (const { tools, count, bytes } of await measureToolsList(endpoint, session)) {
+      expect(count).toBe(session.member ? 3 : 1)
+      expect(bytes).toBeLessThan(session.member ? 1800 : 600)
+      expect(tools[0]).toMatchObject({
+        name: meta.name,
+        title: meta.annotations.title,
+        annotations: meta.annotations,
+        description: session.member ? "Get a private item." : meta.description,
+      })
+    }
+  }
+})
+
+for (const version of ["2025-11-25", "2026-07-28"]) {
+  async function invoke(
+    session: Parameters<typeof endpoint>[1],
+    name: string,
+    args: Record<string, unknown> = {},
+  ) {
+    const body = await callMcp(endpoint, session, {
+      version,
+      method: "tools/call",
+      params: { name, arguments: args },
+    })
+    return JSON.parse(body)
+  }
+
+  it(`filters direct calls and binds defaults and links per request on ${version}`, async () => {
+    expect((await invoke(guest, "get_item")).result.content[0].text).toBe('"guest"')
+    expect((await invoke(member, "get_item")).result.content[0].text).toBe('"member"')
+    const args = { id: "1", date: "2026-01-01T00:00:00.000Z" }
+    const [allowed, denied, overridden, anonymous] = await Promise.all([
+      invoke(member, "list_items", args),
+      invoke(guest, "list_items", args),
+      invoke(member, "list_items", { ...args, owner: "bob", notify: true }),
+      invoke({ member: true, user: null }, "list_items", args),
+    ])
+    expect(denied.error ?? denied.result.isError).toBeTruthy()
+    expect(JSON.parse(allowed.result.content[0].text)).toEqual({
+      ...args,
+      limit: 5,
+      owner: "ada",
+      notify: false,
+      version,
+      cancellable: true,
+      rows: [{ url: "/item?list_items" }],
+    })
+    expect(JSON.parse(overridden.result.content[0].text)).toMatchObject({
+      owner: "bob",
+      notify: true,
+    })
+    expect(JSON.parse(anonymous.result.content[0].text)).not.toHaveProperty("owner")
+  })
+
+  it(`reports validation and procedure errors and hides unexpected failures on ${version}`, async () => {
+    const invalid = await invoke(member, "list_items")
+    expect(invalid.result.isError).toBe(true)
+    expect(invalid.result.content[0].text).toMatch(/^BAD_REQUEST: .*\n- id: /)
+    const known = await invoke(member, "fail", { known: true })
+    expect(known.result.content[0].text).toBe("NOT_FOUND: Missing item.")
+    const failed = await invoke(member, "fail", { known: false })
+    expect(failed.result.content[0].text).toBe(
+      "INTERNAL_SERVER_ERROR: The tool failed. Try again later.",
+    )
+    expect(errors.at(-1)?.message).toBe("private details")
+  })
+}

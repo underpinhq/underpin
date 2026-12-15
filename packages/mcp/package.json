@@ -1,12 +1,13 @@
 {
   "name": "@underpin/mcp",
   "version": "0.1.1",
-  "description": "A stateless MCP endpoint, OAuth resource metadata, tools built from an OpenAPI document, and test helpers",
+  "description": "A stateless MCP endpoint, OAuth resource metadata, tools built from OpenAPI or oRPC, and test helpers",
   "keywords": [
     "mcp",
     "model-context-protocol",
     "oauth",
     "openapi",
+    "orpc",
     "rfc-9728"
   ],
   "homepage": "https://github.com/underpinhq/underpin/tree/main/packages/mcp#readme",
@@ -42,6 +43,10 @@
       "types": "./dist/openapi.d.ts",
       "default": "./dist/openapi.js"
     },
+    "./orpc": {
+      "types": "./dist/orpc.d.ts",
+      "default": "./dist/orpc.js"
+    },
     "./testing": {
       "types": "./dist/testing.d.ts",
       "default": "./dist/testing.js"
@@ -60,17 +65,27 @@
     "@arethetypeswrong/core": "^0.18.5",
     "@modelcontextprotocol/server": "^2.5.0",
     "@orpc/openapi": "^1.17.3",
+    "@orpc/server": "^1.17.2",
     "@types/bun": "^1.2.21",
     "publint": "^0.3.25",
     "tsdown": "^0.23.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "zod": "^4.6.7"
   },
   "peerDependencies": {
     "@modelcontextprotocol/server": "^2.4.0",
-    "@orpc/openapi": "^1.17.0"
+    "@orpc/openapi": "^1.17.0",
+    "@orpc/server": "^1.17.2",
+    "zod": "^4.6.7"
   },
   "peerDependenciesMeta": {
     "@orpc/openapi": {
+      "optional": true
+    },
+    "@orpc/server": {
+      "optional": true
+    },
+    "zod": {
       "optional": true
     }
   },
