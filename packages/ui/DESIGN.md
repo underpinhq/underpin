@@ -435,8 +435,8 @@ a table where the frame has prose), and only as part of design work on that scre
 - `Badge` sizes `sm`, `md` and `lg` are 18, 20 and 24px tall. Their labels use `text-2xs`,
   `text-xs` and `text-copy` with 5, 6 and 8px of padding inside the 1px border. A prefix or
   suffix icon is 12, 14 or 16px wide. Leave 3, 3 or 4px between it and the label and reduce
-  the padding on its side by 2px. Leave 4px between a static dot and the label. For a pulsing
-  dot, measure the same gap from the edge of the 12px glow.
+  the padding on its side by 2px. A static dot uses the same gaps and the full padding.
+  For a pulsing dot, leave 4px between the 12px glow and the label.
 - **A record's status** (Published, Scheduled, Draft, Failed) is an outline `Badge` with `dot`:
   a 6px dot in the badge's tone before the label, at every badge size. A status that is live
   right now adds `pulse`. `Badge`'s `dot` is a boolean because the badge already carries a tone,

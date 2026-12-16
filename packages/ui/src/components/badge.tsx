@@ -155,20 +155,12 @@ function Badge({
 }: BadgeProps) {
   const iconSize = iconSizes[size]
   const lead = dot ? (
-    <span
-      className={cn(
-        "grid shrink-0 place-items-center",
-        pulse && "size-3",
-        size !== "lg" && "me-px",
-      )}
-    >
-      <Ping
-        tone={tone ?? "neutral"}
-        size="sm"
-        animate={pulse}
-        className={variant === "solid" ? "text-current" : undefined}
-      />
-    </span>
+    <Ping
+      tone={tone ?? "neutral"}
+      size="sm"
+      animate={pulse}
+      className={variant === "solid" ? "text-current" : undefined}
+    />
   ) : (
     slot(prefix, { className: cn("-ms-0.5 shrink-0", iconSize) })
   )
@@ -178,7 +170,15 @@ function Badge({
       className: badgeVariants({ tone, variant, size, className }),
       children: (
         <>
-          {lead}
+          {pulse ? (
+            <span
+              className={cn("grid size-3 shrink-0 place-items-center", size !== "lg" && "me-px")}
+            >
+              {lead}
+            </span>
+          ) : (
+            lead
+          )}
           {children}
           {slot(suffix, { className: cn("-me-0.5 shrink-0", iconSize) })}
         </>

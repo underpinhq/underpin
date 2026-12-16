@@ -4,7 +4,7 @@ import { listAxeViolations, registerDom, render } from "../test-dom"
 registerDom()
 
 function getDot() {
-  const dot = document.querySelector<HTMLElement>("[data-badge] > span > [aria-hidden=true]")
+  const dot = document.querySelector<HTMLElement>("[data-badge] [aria-hidden=true]")
   if (!dot) throw new Error("No dot")
   return dot
 }
@@ -87,8 +87,8 @@ describe("Badge", () => {
     )
 
     const [still, live] = document.querySelectorAll("span:has(> svg)")
-    expect(still?.firstElementChild?.classList.contains("size-3")).toBe(false)
-    expect(live?.firstElementChild?.classList.contains("size-3")).toBe(true)
+    expect(still?.firstElementChild?.className).toContain("size-1.5")
+    expect(live?.firstElementChild?.className).toContain("size-3")
     expect(still?.lastElementChild?.getAttribute("class")).toContain("-me-0.5")
     expect(live?.lastElementChild?.getAttribute("class")).toContain("-me-0.5")
     await view.unmount()
