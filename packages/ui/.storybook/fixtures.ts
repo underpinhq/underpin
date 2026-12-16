@@ -195,3 +195,31 @@ const PLAN_COLORS: Record<Site["plan"], string> = {
 export function drawSiteIcon(site: Site) {
   return drawImage(site.name.charAt(0), PLAN_COLORS[site.plan])
 }
+
+export interface ApiKey {
+  name: string
+  prefix: string
+  created: string
+  lastUsed: string | null
+}
+
+export const API_KEYS: ApiKey[] = [
+  {
+    name: "Production server",
+    prefix: "demo_T5st",
+    created: "2026-02-04T12:00:00Z",
+    lastUsed: "2026-03-03T11:58:00Z",
+  },
+  {
+    name: "Agents",
+    prefix: "demo_PvBh",
+    created: "2026-01-12T12:00:00Z",
+    lastUsed: "2026-02-25T12:00:00Z",
+  },
+  {
+    name: "Weekly export",
+    prefix: "demo_Smpl",
+    created: "2025-12-08T12:00:00Z",
+    lastUsed: null,
+  },
+]
