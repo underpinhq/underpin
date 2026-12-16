@@ -16,10 +16,10 @@ describe("Ping", () => {
     await view.unmount()
   })
 
-  test("is an image named by its label, and glows when asked", async () => {
+  test("is an image named by its label, and pulses when asked", async () => {
     const { Ping } = await import("./ping")
 
-    const view = await render(<Ping tone="success" label="Visitors online" animate />)
+    const view = await render(<Ping tone="success" label="Visitors online" pulse />)
 
     const dot = document.querySelector('[role="img"]')
     expect(dot?.getAttribute("aria-label")).toBe("Visitors online")
@@ -33,12 +33,12 @@ describe("Ping", () => {
     ["sm", "size-1.5", "size-3"],
     ["md", "size-2", "size-4"],
     ["lg", "size-2.5", "size-5"],
-  ] as const)("%s reserves space for the ring only when animated", async (size, dot, ring) => {
+  ] as const)("%s reserves space for the ring only when pulsing", async (size, dot, ring) => {
     const { Ping } = await import("./ping")
     const view = await render(
       <>
         <Ping size={size} label="Idle" />
-        <Ping size={size} label="Live" animate />
+        <Ping size={size} label="Live" pulse />
       </>,
     )
 

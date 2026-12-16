@@ -90,7 +90,7 @@ export function NavLink({
       suffix={
         hasEnd && (
           <span className="ml-auto flex items-center gap-1.5">
-            {dot && <Ping tone={dot} animate={pulse} size="sm" />}
+            {dot && <Ping tone={dot} pulse={pulse} size="sm" />}
             {count !== undefined && (
               <span className="font-medium text-2xs text-ink-muted tabular-nums">{count}</span>
             )}

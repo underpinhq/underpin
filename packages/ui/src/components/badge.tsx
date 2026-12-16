@@ -158,7 +158,7 @@ function Badge({
     <Ping
       tone={tone ?? "neutral"}
       size="sm"
-      animate={pulse}
+      pulse={pulse}
       className={variant === "solid" ? "text-current" : undefined}
     />
   ) : (
