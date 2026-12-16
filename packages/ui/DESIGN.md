@@ -390,9 +390,11 @@ a table where the frame has prose), and only as part of design work on that scre
 - **Settings lists** use `SettingsList` with one `SettingsListRow` per item. Keep the rows
   visible during refreshes. Use `RowAction` for a single icon button or link. Give the
   tooltip a short verb and include the item name in the accessible label.
-- **API keys** use a centred column up to 768px wide. Explain whose keys these are in the
-  `SectionHeader` description. Put “API reference” and “New key…” on the right. Shorten
-  “API reference” to “Docs” on a phone. At 320px, keep the book icon and an accessible name.
+- **API keys** use a centred column up to 768px wide. Name the workspace in the
+  `SectionHeader` description, for example “Manage API keys for Acme.” Keep “API reference”
+  and “New key…” on the right in every state so the table stays in place. Disable “New key…”
+  while loading or after an error. Shorten “API reference” to “Docs” on a phone. At 320px,
+  keep the book icon and an accessible name.
   See the [Storybook example](src/recipes/api-keys.stories.tsx) and
   [API keys in Revinel](https://www.figma.com/design/njQTeFj9ZmKyPvQ5ee50Lz/Revinel-App?node-id=4-8615).
   - Use a `DataTable` with identity rows. Under Name, put the prefix in monospace below the
@@ -400,7 +402,8 @@ a table where the frame has prose), and only as part of design work on that scre
     used visible and show “Never” for an unused key. End each row with a small secondary
     “Revoke” button in a `TableCell` so it stays visible. Include the key name in its accessible label.
   - Keep the column headings at every width, including above skeletons and a `TableMessage`.
-    Give errors a retry action. When there are no keys, move “New key…” into the empty message.
+    Give errors a retry action. When there are no keys, show only the key icon, “No API keys
+    yet” and “Use a separate key for each integration.”
   - Ask for Name in a `FormDialogBody`. On success, replace the form with `<CopySecret replacing />`
     in the same `Dialog`. Focus the copy field to select the full key. Show the key only
     in this view. Ignore outside clicks and swipes so users can’t dismiss the key by

@@ -155,12 +155,6 @@ function ApiKeys({ initialState }: ApiKeysProps) {
   const shown = useDialogValue(selected)
   const nextId = useRef(1)
   const loading = initialState === "loading"
-  const empty = !loading && !failed && keys.length === 0
-  const newKey = (
-    <DialogTrigger disabled={loading || failed} render={<Button prefix={<PlusIcon />} />}>
-      New key…
-    </DialogTrigger>
-  )
 
   return (
     <div className="page-container py-5">
@@ -176,7 +170,7 @@ function ApiKeys({ initialState }: ApiKeysProps) {
         >
           <SectionHeader
             title="API keys"
-            description="Your keys for the Acme workspace."
+            description="Manage API keys for Acme."
             actions={
               <>
                 <Dialog>
@@ -195,7 +189,12 @@ function ApiKeys({ initialState }: ApiKeysProps) {
                     </DialogBody>
                   </DialogContent>
                 </Dialog>
-                {!empty && newKey}
+                <DialogTrigger
+                  disabled={loading || failed}
+                  render={<Button prefix={<PlusIcon />} />}
+                >
+                  New key…
+                </DialogTrigger>
               </>
             }
           />
@@ -221,7 +220,7 @@ function ApiKeys({ initialState }: ApiKeysProps) {
                   kind="empty"
                   icon={<KeyIcon />}
                   title="No API keys yet"
-                  action={newKey}
+                  description="Use a separate key for each integration."
                 />
               )
             }
@@ -289,7 +288,10 @@ export const ErrorState = Default.extend({ name: "Error", args: { initialState: 
 
 export const Retry = ErrorState.extend({
   play: async ({ canvas, userEvent }) => {
+    const newKey = canvas.getByRole("button", { name: "New key…" })
+    await expect(newKey).toBeDisabled()
     await userEvent.click(canvas.getByRole("button", { name: "Try again" }))
+    await expect(newKey).toBeEnabled()
     await expect(canvas.getByRole("button", { name: "Revoke Production server" })).toBeEnabled()
   },
 })
@@ -297,7 +299,11 @@ export const Retry = ErrorState.extend({
 export const Empty = Default.extend({
   args: { initialState: "empty" },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "New key…" }))
+    const newKey = canvas.getByRole("button", { name: "New key…" })
+    const table = canvas.getByRole("table", { name: "API keys" })
+    const tableTop = table.getBoundingClientRect().top
+    await expect(table).not.toContainElement(newKey)
+    await userEvent.click(newKey)
     const dialog = await expectOpen("dialog", "New key")
     const name = "Reporting1".repeat(10)
     await enterText(userEvent, screen.getByRole("textbox", { name: "Name" }), name)
@@ -330,7 +336,8 @@ export const Empty = Default.extend({
     await userEvent.click(screen.getByRole("button", { name: "Done" }))
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     await expect(canvas.getByText("Never")).toBeVisible()
-    await userEvent.click(canvas.getByRole("button", { name: "New key…" }))
+    await expect(table.getBoundingClientRect().top).toBe(tableTop)
+    await userEvent.click(newKey)
     await expectOpen("dialog", "New key")
     await expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("")
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }))
@@ -342,6 +349,8 @@ export const Empty = Default.extend({
     await expect(confirmation).toHaveTextContent("demo_0001…")
     await userEvent.click(screen.getByRole("button", { name: /Revoke key/ }))
     await waitFor(() => expect(canvas.getByText("No API keys yet")).toBeVisible())
+    await expect(canvas.getByText("Use a separate key for each integration.")).toBeVisible()
+    await expect(table.getBoundingClientRect().top).toBe(tableTop)
   },
 })
 
