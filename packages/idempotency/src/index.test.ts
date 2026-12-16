@@ -37,7 +37,10 @@ function fixture() {
         }
       },
       lock: async () => true,
-      find: async tx => tx.receipt,
+      find: async tx => {
+        if (!allowed) throw new Error("Access denied")
+        return tx.receipt
+      },
       matches: receipt => receipt.input === input,
       expired: receipt => receipt.expiresAt <= now,
       replay: async (_, receipt) => ({ kind: "replayed", value: receipt.snapshot }),
@@ -53,7 +56,6 @@ function fixture() {
 
   return {
     async request(input: string, overrides: Partial<Operation<State, Receipt, string>> = {}) {
-      if (!allowed) throw new Error("Access denied")
       const result = await runOnce({ ...operation(input), ...overrides })
       if (result.kind === "created") effects++
       return result
@@ -74,8 +76,15 @@ test("replays the committed snapshot after edits and checks access on every retr
   await assertRetryContract(app)
   app.state().rows[0] = "edited"
   expect(await app.request("original")).toEqual({ kind: "replayed", value: "original" })
-  app.revoke()
-  await expect(app.request("original")).rejects.toThrow("Access denied")
+  const waiting = app.request("original", {
+    lock: async () => {
+      app.revoke()
+      return true
+    },
+  })
+  await expect(waiting).rejects.toThrow("Access denied")
+  expect(app.state().receipt?.snapshot).toBe("original")
+  expect(await app.counts()).toEqual({ writes: 1, effects: 1 })
 })
 
 test("busy keys do not read or write receipts", async () => {

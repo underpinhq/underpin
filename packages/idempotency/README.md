@@ -23,16 +23,16 @@ interface Receipt {
 interface Transaction {
   query: (sql: TemplateStringsArray, ...values: string[]) => Promise<unknown>
   find: (identity: string) => Promise<Receipt | null>
-  create: () => Promise<{ id: string }>
+  create: () => Promise<Receipt["response"]>
   save: (identity: string, receipt: Receipt, previous: Receipt | null) => Promise<void>
 }
 
 function createOnce(
-  transaction: Operation<Transaction, Receipt, { id: string }>["transaction"],
+  transaction: Operation<Transaction, Receipt, Receipt["response"]>["transaction"],
   identity: string,
   fingerprint: string,
 ) {
-  return runOnce<Transaction, Receipt, { id: string }>({
+  return runOnce<Transaction, Receipt, Receipt["response"]>({
     transaction,
     lock: tx => lockPostgres(tx.query.bind(tx), identity),
     find: tx => tx.find(identity),
