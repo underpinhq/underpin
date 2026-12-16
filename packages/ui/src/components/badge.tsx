@@ -129,7 +129,7 @@ type BadgeLead =
       /** Replaces `prefix` with a 6px status dot. */
       dot: true
 
-      /** Adds a pulsing glow for live status. */
+      /** Reserves 12px for the dot and its pulsing ring. */
       pulse?: boolean
     }
 
@@ -155,15 +155,12 @@ function Badge({
 }: BadgeProps) {
   const iconSize = iconSizes[size]
   const lead = dot ? (
-    // Reserve space for the glow so toggling `pulse` keeps the same gap.
-    <span className={cn("grid size-3 shrink-0 place-items-center", size !== "lg" && "me-px")}>
-      <Ping
-        tone={tone ?? "neutral"}
-        size="sm"
-        animate={pulse}
-        className={variant === "solid" ? "text-current" : undefined}
-      />
-    </span>
+    <Ping
+      tone={tone ?? "neutral"}
+      size="sm"
+      animate={pulse}
+      className={variant === "solid" ? "text-current" : undefined}
+    />
   ) : (
     slot(prefix, { className: cn("-ms-0.5 shrink-0", iconSize) })
   )
