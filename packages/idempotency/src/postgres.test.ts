@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 import { SQL, type TransactionSQL } from "bun"
-import { runOnce, type Outcome } from "./index"
+import { runOnce } from "./index"
 import { lockPostgres } from "./postgres"
 import { assertRetryContract } from "./testing"
 
@@ -13,8 +13,9 @@ test("rejects unexpected query results before the business write", async () => {
 test.if(!!url)(
   "coordinates independent PostgreSQL sessions and rolls back failed receipts",
   async () => {
-    const db = new SQL(url!)
-    const replica = new SQL(url!)
+    if (!url) throw new Error("Missing test database URL")
+    const db = new SQL(url)
+    const replica = new SQL(url)
     const table = db(`receipts_${crypto.randomUUID().replaceAll("-", "")}`)
     const identity = crypto.randomUUID()
     let effects = 0
@@ -61,7 +62,7 @@ test.if(!!url)(
         },
       })
       await db.close()
-      const result: Outcome<number> = await request(replica, "original")
+      const result = await request(replica, "original")
       expect(result.kind).toBe("replayed")
     } finally {
       await replica`DROP TABLE IF EXISTS ${table}`

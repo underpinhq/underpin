@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { isDeepStrictEqual } from "node:util"
 import type { Outcome } from "./index"
 
 export interface RetryFixture<Value> {
@@ -23,11 +24,13 @@ export async function assertRetryContract<Value>({
     other?.kind === "replayed" || (mode === "try" && other?.kind === "busy"),
     "Expected a replay or a busy key",
   )
-  if (other.kind === "replayed") assert.deepEqual(other.value, winner.value)
+  if (other.kind === "replayed") {
+    assert.ok(isDeepStrictEqual(other.value, winner.value), "Concurrent replay changed")
+  }
 
   const retry = await request("original")
   assert.equal(retry.kind, "replayed")
-  assert.deepEqual(retry.value, winner.value)
+  assert.ok(isDeepStrictEqual(retry.value, winner.value), "Saved response changed")
   assert.equal((await request("changed")).kind, "conflict")
   assert.deepEqual(await counts(), { writes: 1, effects: 1 })
 }

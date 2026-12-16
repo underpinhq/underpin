@@ -71,7 +71,7 @@ jobs:
           setup=("${install[@]}" .github/actions/setup ':(exclude,glob)**/*.md')
           changed ui "${setup[@]}" turbo.json packages/ui packages/utils
           changed utils "${setup[@]}" tsconfig.base.json packages/utils
-          changed quality "${install[@]}" .github/workflows/quality.yml
+          changed quality "${install[@]}" .github/workflows/quality.yml packages/idempotency
           changed docker "$ci" .github/workflows/docker-image.yml .github/fixtures/docker-image
           changed workflows .github/workflows .github/actions
           changed shipped packages \
@@ -96,6 +96,7 @@ jobs:
         test "$(git rev-list --count HEAD)" -gt 1
         mkdir -p .fixture-cache && date > .fixture-cache/stamp
         bun -e 'const [row] = await Bun.sql`select 1 as ok`; if (row.ok !== 1) process.exit(1)'
+        IDEMPOTENCY_TEST_DATABASE_URL="$DATABASE_URL" bun test packages/idempotency/src/postgres.test.ts
 
   # Builds the fixture's `check` stage. The fixture fails unless `file`, `context`, `target` and
   # `build-args` all reach the build.
