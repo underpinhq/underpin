@@ -1,5 +1,13 @@
 # @underpin/mcp
 
+## 0.3.0
+
+### Minor Changes
+
+- Pass `pathDefaults` to `createOpenApiTools` to supply omitted path parameters per connection. Callers can still override each value. ([ecc0ba3](https://github.com/underpinhq/underpin/commit/ecc0ba329db2dcb71e247e9dd1418cf5df160128))
+
+  OpenAPI tools now preserve error codes and messages from top-level oRPC responses as well as nested `error` objects.
+
 ## 0.2.0
 
 ### Minor Changes
