@@ -7,4 +7,4 @@ An MCP endpoint, OAuth resource metadata, tools built from an OpenAPI document, 
 - **Every adopter carries a line budget.** Its non-test MCP lines plus this package's must not grow from what the product had before it switched. A change that adds a concept must remove one.
 - **The package imports no product.** A product's call tracker plugs in through `onServer`.
 - **Every export carries an explicit type.** `isolatedDeclarations` is on.
-- In JSDoc, explain which inputs callers must supply or validate. Explain protocol constraints and retry risks inline.
+- In JSDoc, explain which inputs callers must validate. Explain protocol constraints and retry risks inline.
