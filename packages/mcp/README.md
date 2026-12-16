@@ -43,6 +43,10 @@ app.all("/mcp", async context => {
 
 `createOpenApiTools` turns the document's operations into tools. Each tool keeps the operation's `operationId`, summary, description and input schema, so the tool and the API cannot drift. A call is a request to the route with the caller's own bearer token, so the API's access rules, rate limits and error codes apply as they do over HTTP.
 
+Pass `pathDefaults: { workspaceId: session.workspaceId }` to let callers omit `workspaceId` on routes that use it in the path. The tool still lists the parameter as optional. Callers can override it, so check access in the route. Defaults leave query parameters and request bodies unchanged.
+
+When a request fails, the tool reads `code` and `message` from the response's `error` object or from the top level, as in oRPC.
+
 The `exposure` table names every operation, by `operationId`:
 
 - `"tool"`: a tool of its own. A `GET` reads, anything else writes.
