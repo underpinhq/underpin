@@ -129,7 +129,7 @@ type BadgeLead =
       /** Replaces `prefix` with a 6px status dot. */
       dot: true
 
-      /** Adds a pulsing glow for live status. */
+      /** Reserves extra space around the dot for a pulsing glow. */
       pulse?: boolean
     }
 
@@ -155,8 +155,13 @@ function Badge({
 }: BadgeProps) {
   const iconSize = iconSizes[size]
   const lead = dot ? (
-    // Reserve space for the glow so toggling `pulse` keeps the same gap.
-    <span className={cn("grid size-3 shrink-0 place-items-center", size !== "lg" && "me-px")}>
+    <span
+      className={cn(
+        "grid shrink-0 place-items-center",
+        pulse && "size-3",
+        size !== "lg" && "me-px",
+      )}
+    >
       <Ping
         tone={tone ?? "neutral"}
         size="sm"

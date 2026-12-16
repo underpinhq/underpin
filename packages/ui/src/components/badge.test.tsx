@@ -73,7 +73,7 @@ describe("Badge", () => {
     await view.unmount()
   })
 
-  test("reserves the same space for a static and a pulsing dot beside a suffix", async () => {
+  test("reserves room for the glow only when the dot pulses", async () => {
     const { Badge } = await import("./badge")
     const view = await render(
       <div>
@@ -87,8 +87,9 @@ describe("Badge", () => {
     )
 
     const [still, live] = document.querySelectorAll("span:has(> svg)")
-    expect(still?.firstElementChild?.className).toContain("size-3")
-    expect(live?.firstElementChild?.className).toBe(still?.firstElementChild?.className)
+    expect(still?.firstElementChild?.classList.contains("size-3")).toBe(false)
+    expect(live?.firstElementChild?.classList.contains("size-3")).toBe(true)
+    expect(still?.lastElementChild?.getAttribute("class")).toContain("-me-0.5")
     expect(live?.lastElementChild?.getAttribute("class")).toContain("-me-0.5")
     await view.unmount()
   })

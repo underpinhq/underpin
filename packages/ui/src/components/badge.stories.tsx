@@ -55,7 +55,6 @@ export const AsLink = meta.story({
   },
 })
 
-/** Toggling the pulse keeps the label in place. */
 export const Spacing = meta.story({
   render: () => (
     <div className="grid grid-cols-3 items-center justify-items-center gap-x-3 gap-y-4 sm:gap-x-8">
@@ -66,8 +65,8 @@ export const Spacing = meta.story({
         >
           <span className="font-mono text-xs text-ink-muted">{size}</span>
           <Badge size={size}>Published</Badge>
-          <Badge size={size} variant="outline" tone="success" dot>
-            Live
+          <Badge size={size} variant="outline" tone="danger" dot>
+            Bounced
           </Badge>
           <Badge size={size} variant="outline" tone="success" dot pulse>
             Live
