@@ -1,5 +1,18 @@
 # @underpin/ui
 
+## 3.8.0
+
+### Minor Changes
+
+- Breaking: Rename `animate` to `pulse` on `Ping`, including conditional uses such as `<Ping pulse={live} />`. ([adcedc9](https://github.com/underpinhq/underpin/commit/adcedc9c76882c1830a1c965796ef3779e785b3a))
+- `textareaVariants` from `@underpin/ui/textarea` gives a read-only preview the same styles as `Textarea`. Pass `className` to override individual styles. ([bb3a91f](https://github.com/underpinhq/underpin/commit/bb3a91f49aea0edac15c825b5e58ff85ea25eea2))
+
+### Patch Changes
+
+- `Badge` places static dots closer to the edge and the label. ([aa9c359](https://github.com/underpinhq/underpin/commit/aa9c359f7af81493a6e48cca0470cd7658fafe94))
+
+  `Ping` now reserves twice the dot's diameter for the translucent ring when the dot pulses. The expanding pulse adds no extra space.
+
 ## 3.7.0
 
 ### Minor Changes
