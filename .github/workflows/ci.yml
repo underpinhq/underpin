@@ -31,8 +31,57 @@ jobs:
         bun run test
         bun run build
 
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      ui: ${{ steps.paths.outputs.ui }}
+      utils: ${{ steps.paths.outputs.utils }}
+      quality: ${{ steps.paths.outputs.quality }}
+      docker: ${{ steps.paths.outputs.docker }}
+      workflows: ${{ steps.paths.outputs.workflows }}
+      shipped: ${{ steps.paths.outputs.shipped }}
+    steps:
+      - &full-checkout
+        name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Select checks
+        id: paths
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # Compare the pull request's merge commit with its base, or the whole push with
+          # the previous head. Manual runs and missing bases run every check.
+          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            BASE=""
+          fi
+
+          changed() {
+            local name=$1
+            shift
+            if [ -z "$BASE" ] || ! git diff --quiet "$BASE" HEAD -- "$@"; then
+              echo "$name=true" >> "$GITHUB_OUTPUT"
+            fi
+          }
+
+          ci=.github/workflows/ci.yml
+          install=("$ci" bun.lock bunfig.toml package.json)
+          setup=("${install[@]}" .github/actions/setup ':(exclude,glob)**/*.md')
+          changed ui "${setup[@]}" turbo.json packages/ui packages/utils
+          changed utils "${setup[@]}" tsconfig.base.json packages/utils
+          changed quality "${install[@]}" .github/workflows/quality.yml
+          changed docker "$ci" .github/workflows/docker-image.yml .github/fixtures/docker-image
+          changed workflows .github/workflows .github/actions
+          changed shipped packages \
+            ':(exclude,glob)**/*.md' ':(exclude,glob)**/*.test.ts' ':(exclude,glob)**/*.test.tsx' \
+            ':(exclude,glob)**/*.stories.tsx' ':(exclude,glob)packages/*/.storybook/**'
+
   # Tests the inputs of quality.yml that the `check` job leaves at their defaults.
   quality-fixture:
+    needs: changes
+    if: needs.changes.outputs.quality == 'true'
     uses: ./.github/workflows/quality.yml
     with:
       postgres-image: postgres:17-alpine
@@ -51,6 +100,8 @@ jobs:
   # Builds the fixture's `check` stage. The fixture fails unless `file`, `context`, `target` and
   # `build-args` all reach the build.
   docker-image:
+    needs: changes
+    if: needs.changes.outputs.docker == 'true'
     uses: ./.github/workflows/docker-image.yml
     with:
       context: .github/fixtures/docker-image
@@ -60,16 +111,21 @@ jobs:
       build-args: GREETING=hello
 
   actionlint:
+    needs: changes
+    if: needs.changes.outputs.workflows == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Checkout
+      - &checkout
+        name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Lint workflows
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
 
   test-node:
+    needs: changes
+    if: needs.changes.outputs.utils == 'true'
     # `@underpin/utils` supports Node.js 22.12 and later, so its suite also runs on Node.js.
     runs-on: ubuntu-latest
     strategy:
@@ -77,19 +133,10 @@ jobs:
       matrix:
         node-version: [22, 24, 26]
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      - *checkout
+      - uses: ./.github/actions/setup
         with:
           node-version: ${{ matrix.node-version }}
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
 
       - name: Test @underpin/utils on Node.js ${{ matrix.node-version }}
         run: bun run --filter @underpin/utils test:node
@@ -98,22 +145,13 @@ jobs:
   # package's own dependencies, and a Next.js app renders the packed tarball with its styles.
   # The tarball is attached to the run as a preview.
   ui-package:
+    needs: changes
+    if: needs.changes.outputs.ui == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
-        with:
-          node-version: 24
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
+      - *checkout
+      - uses: ./.github/actions/setup
 
       - name: Build
         run: bunx turbo run build --filter=@underpin/ui
@@ -161,46 +199,19 @@ jobs:
   # Builds the `@underpin/ui` Storybook, so a story or a Storybook config that breaks the build
   # fails the pull request. On `main`, the build goes to `deploy-storybook` when it changed.
   storybook:
+    needs: changes
+    if: needs.changes.outputs.ui == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    outputs:
-      changed: ${{ steps.changes.outputs.changed }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
-        with:
-          node-version: 24
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
+      - *checkout
+      - uses: ./.github/actions/setup
 
       - name: Build Storybook
         run: bunx turbo run build-storybook --filter=@underpin/ui
 
-      # A push deploys when the UI package, the utils it bundles, the lockfile or this workflow
-      # changed. A manual run always deploys, and so does a push whose previous head is gone.
-      - name: Find Storybook changes
-        id: changes
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        env:
-          BEFORE: ${{ github.event.before }}
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = push ] &&
-            git fetch --quiet --depth=1 origin "$BEFORE" &&
-            git diff --quiet "$BEFORE" HEAD -- packages/ui packages/utils bun.lock .github/workflows/ci.yml; then
-            echo "No Storybook input changed, so nothing is deployed."
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Upload the build
-        if: steps.changes.outputs.changed == 'true'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: storybook-static
@@ -208,11 +219,11 @@ jobs:
           retention-days: 7
 
   # Deploys the Storybook build to https://ui.kulp.in (the `underpin-ui-storybook` Worker,
-  # `packages/ui/wrangler.jsonc`) once every other job on `main` has passed. The `storybook`
+  # `packages/ui/wrangler.jsonc`) after the UI and repository checks pass. The `storybook`
   # environment holds the Cloudflare secrets, and only `main` may use it.
   deploy-storybook:
     needs: [check, ui-package, storybook, storybook-test]
-    if: needs.storybook.outputs.changed == 'true'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
@@ -222,16 +233,10 @@ jobs:
       group: deploy-storybook
       cancel-in-progress: false
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      - *checkout
+      - uses: ./.github/actions/setup
         with:
-          node-version: 24
+          install: "false"
 
       - name: Download the build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -249,24 +254,14 @@ jobs:
   # Runs every `@underpin/ui` story as a test in headless Chromium: it renders, its `play`
   # function passes, and axe finds no accessibility violation.
   storybook-test:
+    needs: changes
+    if: needs.changes.outputs.ui == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *checkout
+      - uses: ./.github/actions/setup
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
-        with:
-          node-version: 24
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      # The browser build follows the installed Playwright version, so that version keys the cache.
       - name: Read the Playwright version
         id: playwright
         working-directory: packages/ui
@@ -282,50 +277,33 @@ jobs:
       - name: Install Chromium
         if: steps.browsers.outputs.cache-hit != 'true'
         working-directory: packages/ui
-        run: bunx playwright install --with-deps --only-shell chromium
+        run: bunx playwright install --only-shell chromium
 
-      # A cached browser still needs the system libraries, which the runner image does not keep.
-      - name: Install Chromium's system libraries
-        if: steps.browsers.outputs.cache-hit == 'true'
+      # Check the runner's libraries even when Chromium came from the cache.
+      - name: Install missing Chromium libraries
         working-directory: packages/ui
-        run: bunx playwright install-deps chromium
+        run: |
+          node --input-type=module -e '
+            import { chromium } from "playwright"
+            const browser = await chromium.launch()
+            await browser.close()
+          ' || bunx playwright install-deps chromium
 
       - name: Test the stories
         working-directory: packages/ui
         run: bun run test-storybook
 
   changeset:
-    # The "Version Packages" pull request consumes the changesets, so it has none to check.
-    if: github.event_name == 'pull_request' && github.head_ref != 'changeset-release/main'
+    needs: changes
+    # The version pull request consumes the changesets.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.head_ref != 'changeset-release/main' &&
+      needs.changes.outputs.shipped == 'true'
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      # Markdown files, tests, stories and the Storybook config never change what a package
-      # does, so a pull request that only touches those in packages/ needs no changeset.
-      - name: Find shipped changes
-        id: shipped
-        run: |
-          files=$(git diff --name-only origin/main...HEAD -- packages \
-            ':(exclude,glob)**/*.md' ':(exclude,glob)**/*.test.ts' ':(exclude,glob)**/*.test.tsx' \
-            ':(exclude,glob)**/*.stories.tsx' ':(exclude,glob)packages/*/.storybook/**')
-          if [ -n "$files" ]; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "No shipped package files changed, so no changeset is needed."
-          fi
-
-      - name: Setup Bun
-        if: steps.shipped.outputs.changed == 'true'
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-
-      - name: Install dependencies
-        if: steps.shipped.outputs.changed == 'true'
-        run: bun install --frozen-lockfile
+      - *full-checkout
+      - uses: ./.github/actions/setup
 
       - name: Require a changeset
-        if: steps.shipped.outputs.changed == 'true'
         run: bunx changeset status --since=origin/main
