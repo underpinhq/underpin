@@ -10,6 +10,8 @@ export interface OpenApiToolsOptions {
   exposure: Record<string, ToolExposure>
   /** Supply this tool for routes selected by the `report` argument. */
   reports?: { name: string; title: string; description: string; parameters: Record<string, object> }
+  /** Fill omitted path parameters. Callers can override them, so check access in the route. */
+  pathDefaults?: Record<string, string>
   /** Tool schemas omit descriptions for these path and query parameters. */
   sharedParameters?: string[]
   /** Remove repeated text from standalone tool descriptions. */
@@ -53,6 +55,11 @@ interface Schema {
   required: string[]
 }
 
+interface ApiResponse extends Record<string, unknown> {
+  data?: { id?: unknown }
+  error?: Record<string, unknown>
+}
+
 const DEADLINE_MS = 30_000
 
 // Reads and writes assume retries have no extra effect and tools stay within the API.
@@ -77,15 +84,19 @@ export function listOperations(document: OpenAPI.Document): Operation[] {
   )
 }
 
-function formatToolPath(route: ToolRoute, args: Record<string, unknown>) {
+function formatToolPath(
+  route: ToolRoute,
+  pathArgs: Record<string, unknown>,
+  queryArgs: Record<string, unknown>,
+) {
   const query = new URLSearchParams()
   for (const name of route.queryParams) {
-    for (const value of [args[name]].flat()) {
+    for (const value of [queryArgs[name]].flat()) {
       if (value !== undefined && value !== null) query.append(name, String(value))
     }
   }
   const path = route.pathParams.reduce((template, name) => {
-    const value = args[name]
+    const value = pathArgs[name]
     const text = typeof value === "string" || typeof value === "number" ? String(value) : ""
     return template.replace(`{${name}}`, encodeURIComponent(text))
   }, route.path)
@@ -141,13 +152,14 @@ function sortKeys(_key: string, value: unknown) {
   return Object.fromEntries(Object.entries(value).toSorted(([a], [b]) => (a < b ? -1 : 1)))
 }
 
-function parseJson(text: string): Record<string, Record<string, unknown> | undefined> | undefined {
+function parseJson(text: string): ApiResponse | undefined {
   return text.startsWith("{") ? JSON.parse(text) : undefined
 }
 
 /** Builds tools from exposed operations. Each call uses the caller's bearer token. */
 export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] {
   const { document, exposure, reports, sharedParameters = [], descriptionCuts = [] } = options
+  const pathDefaults = options.pathDefaults ?? {}
   const reportRoutes = new Map<string, ToolRoute>()
   const saves = new Map<string, Operation[]>()
 
@@ -158,9 +170,12 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
       name,
       sharedParameters.includes(name) ? omit(schema, "description") : (schema ?? {}),
     ])
+    const required = parameters
+      .filter(p => p.required && (p.in !== "path" || !Object.hasOwn(pathDefaults, p.name)))
+      .map(p => p.name)
     return {
       properties: { ...Object.fromEntries(listed), ...body.properties },
-      required: [...parameters.filter(p => p.required).map(p => p.name), ...body.required],
+      required: [...required, ...body.required],
     }
   }
 
@@ -253,7 +268,9 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
 
   if (reports && reportRoutes.size > 0) {
     const routes = [...reportRoutes.values()]
-    const common = routes[0]?.pathParams.filter(p => routes.every(r => r.pathParams.includes(p)))
+    const common = routes[0]?.pathParams.filter(
+      name => !Object.hasOwn(pathDefaults, name) && routes.every(r => r.pathParams.includes(name)),
+    )
     const report = { enum: [...reportRoutes.keys()] }
     tools.unshift(
       createTool(
@@ -289,12 +306,13 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
     )
     const label = isReport ? String(args.report) : route.operationId
     if (extra.length > 0) return badRequest(`${label} takes no ${extra.join(", ")}.`)
-    const missing = pathParams.filter(name => args[name] === undefined || args[name] === "")
+    const pathArgs = { ...pathDefaults, ...args }
+    const missing = pathParams.filter(name => pathArgs[name] === undefined || pathArgs[name] === "")
     if (missing.length > 0) return badRequest(`Missing ${missing.join(", ")}.`)
 
     const deadline = AbortSignal.timeout(deadlineMs)
     const callSignal = AbortSignal.any([signal, deadline])
-    const url = new URL(`${baseUrl}${formatToolPath(route, args)}`)
+    const url = new URL(`${baseUrl}${formatToolPath(route, pathArgs, args)}`)
     const fields = Object.fromEntries(route.bodyParams.map(name => [name, args[name]]))
     const body = route.bodyParams.length > 0 ? JSON.stringify(fields, sortKeys) : undefined
     const headers = { authorization: `Bearer ${token}`, accept: "application/json" }
@@ -322,7 +340,7 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
     async function isRowDeleted(text: string) {
       const id = parseJson(text)?.data?.id
       if (!route?.row || typeof id !== "string") return false
-      const path = formatToolPath(route.row.route, { ...args, [route.row.param]: id })
+      const path = formatToolPath(route.row.route, { ...pathArgs, [route.row.param]: id }, args)
       const request = new Request(`${baseUrl}${path}`, { headers, signal: callSignal })
       return (await fetchApi(request)).status === 404
     }
@@ -337,7 +355,8 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
       const { response, text } = answer
       if (deadline.aborted) throw deadline.reason
       if (!response.ok) {
-        const { code, message, ...details } = parseJson(text)?.error ?? {}
+        const failure = parseJson(text)
+        const { code, message, ...details } = failure?.error ?? failure ?? {}
         const retryAfter = response.headers.get("retry-after")
         return typeof code === "string" && typeof message === "string"
           ? formatToolError(code, message, { ...details, retryAfter })

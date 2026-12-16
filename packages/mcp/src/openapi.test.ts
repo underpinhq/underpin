@@ -22,7 +22,12 @@ function body(properties: Record<string, unknown>, required: string[] = []) {
   return { requestBody: { content: { "application/json": { schema: { properties, required } } } } }
 }
 function operation(operationId: string, extra: Record<string, unknown> = {}) {
-  return { operationId, summary: `${operationId} summary`, responses: { 200: {} }, ...extra }
+  return {
+    operationId,
+    summary: `${operationId} summary`,
+    responses: { 200: { description: "OK" } },
+    ...extra,
+  }
 }
 
 const site = [path("site")]
@@ -259,6 +264,65 @@ describe("createOpenApiTools", () => {
   })
 })
 
+describe("path defaults", () => {
+  const pathDefaults = { site: "a/b", period: "30d", name: "Signup" }
+
+  it("keeps the path property optional for this connection only", () => {
+    const document = structuredClone(DOCUMENT)
+    const expected = { getValues: ["dimension"], getStats: ["report"], saveGoal: undefined }
+    for (const [name, required] of Object.entries(expected)) {
+      const { inputSchema } = getTool(name, { document, pathDefaults })
+      expect(inputSchema.properties).toMatchObject({ site: { type: "string" } })
+      expect(inputSchema.required).toEqual(required)
+    }
+    expect(document).toEqual(DOCUMENT)
+    expect(getTool("getSite", { document }).inputSchema.required).toEqual(["site"])
+  })
+
+  it("keeps required query and body fields with matching names", () => {
+    const document = {
+      ...DOCUMENT,
+      paths: {
+        "/goals": {
+          post: operation("createGoal", {
+            parameters: [{ ...query("period"), required: true }],
+            ...body({ name: text }, ["name"]),
+          }),
+        },
+      },
+    }
+    const exposure: Record<string, ToolExposure> = { createGoal: "tool" }
+    const tool = getTool("createGoal", { document, exposure, pathDefaults })
+    expect(tool.inputSchema.required).toEqual(["period", "name"])
+  })
+
+  it("fills only omitted path parameters on the selected route", async () => {
+    const { fetchApi, requests } = answer()
+    const options = { fetchApi, pathDefaults }
+    await call("getStats", { report: "pages" }, options)
+    await call("getSite", { site: "other" }, options)
+    await call("listSites", {}, options)
+    await call("saveSite", { domain: "a.com" }, options)
+    expect(requests.map(request => request.url)).toEqual([
+      `${BASE_URL}/sites/a%2Fb/pages`,
+      `${BASE_URL}/sites/other`,
+      `${BASE_URL}/sites`,
+      `${BASE_URL}/sites`,
+    ])
+    expect(requests[3]?.method).toBe("POST")
+    expect(await requests[3]?.json()).toEqual({ domain: "a.com" })
+  })
+
+  it("leaves explicit invalid values to the usual checks", async () => {
+    const { fetchApi, requests } = answer()
+    const options = { fetchApi, pathDefaults }
+    const { texts } = await call("getSite", { site: "" }, options)
+    expect(texts).toEqual(["BAD_REQUEST: Missing site."])
+    await call("getSite", { site: null }, options)
+    expect(requests.map(request => request.url)).toEqual([`${BASE_URL}/sites/`])
+  })
+})
+
 describe("a tool call", () => {
   it("escapes a path value and leaves out an argument sent as null", async () => {
     const { fetchApi, requests } = answer()
@@ -308,6 +372,16 @@ describe("a tool call", () => {
         "Retry after 120s.",
       ].join("\n"),
     )
+  })
+
+  it("preserves a top-level oRPC error and the retry delay", async () => {
+    const { fetchApi } = answer(
+      { defined: true, code: "TOO_MANY_REQUESTS", status: 429, message: "Try again later." },
+      { status: 429, headers: { "retry-after": "30" } },
+    )
+    const { result, texts } = await call("getSite", { site: "a.com" }, { fetchApi })
+    expect(result.isError).toBe(true)
+    expect(texts).toEqual(["TOO_MANY_REQUESTS: Try again later.\nRetry after 30s."])
   })
 
   it("answers a failure without an error body with the status text", async () => {
@@ -424,8 +498,8 @@ describe("a tool call", () => {
       }
       const { texts } = await call(
         "saveGoal",
-        { site: "a.com", name: "A" },
-        { fetchApi, idempotency },
+        { name: "A" },
+        { fetchApi, idempotency, pathDefaults: { site: "a.com" } },
       )
 
       expect(requests.map(request => request.method)).toEqual(["POST", "GET"])
