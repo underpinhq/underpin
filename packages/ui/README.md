@@ -18,6 +18,10 @@ Peers: `react` and `react-dom` 19 or newer, `@base-ui/react` 1, `tailwindcss` 4 
 
 `@underpin/ui/app-form` requires `@tanstack/react-form` 1.17.0 or newer. It exports `useAppForm`, `withFieldGroup` and `withForm`. Pass the result of `useAppForm` to `Form` or `AuthForm`. The hook runs `validators.onDynamic` on submit and then on every change. Override `validationLogic` to change the timing.
 
+### Read-only previews
+
+Import `textareaVariants` from `@underpin/ui/textarea` to give a preview the same padding, typography and border as `Textarea`. Both accept `size` (`"sm"`, `"md"` by default, or `"lg"`), `bordered` and `interactive`. Use `textareaVariants({ className: "max-h-none" })` to let the preview grow past 320px.
+
 ## Local keyboard shortcuts
 
 Import `onModEnter` from `@underpin/ui/shortcuts`. Set `onKeyDown={onModEnter(handleGenerate)}` on `PopoverContent` or `onKeyDown={onModEnter(() => void form.handleSubmit())}` on a form.
