@@ -25,13 +25,11 @@ What a screen looks like and how design work happens in Figma: [`DESIGN.md`](DES
 - A component that uses state, an effect, a browser API or a Base UI part opens with `"use client"`, so a Next.js server component can render it. One that renders only markup or `useRender` has none, and a server component renders it directly
 - The public surface (components, exported prop types) is not pruned here even when no product uses it yet: any product may install it
 
-## Keep copy and comments useful
+## Component changes
 
-- Review the text you touch before handing off. Delete stale explanations and lines that repeat a heading, prop name, type, class or visible example.
-- Give each documented component one short JSDoc introduction. Explain when to use it or what the caller must supply. Document a prop when its units, default, side effects or constraints would surprise a caller. Check the generated Storybook page.
-- Keep inline comments for reasons a maintainer could miss, such as a browser workaround, a focus constraint or a test race. Preserve directives and required exceptions. Explain shared conventions once here.
-- Put runnable examples in stories. Add a caption only when the example needs context. Share repeated setup through fixtures and decorators.
-- Keep accessible names, recovery actions and specific warnings. Add helper text when it changes what someone can decide or do. Test default and custom content when changing a shared default.
+- Put runnable examples in Storybook stories. Add a caption only when the example needs context. Use fixtures for shared data and decorators for shared setup.
+- Check the generated Storybook page after changing component or prop JSDoc.
+- When a component's default content changes, test both the default and custom content.
 - Mirror changed defaults and states in the Figma library. Replace outdated guidance in place and check the published component against Storybook. See [DESIGN.md](DESIGN.md) for product mockups.
 
 ## Writing stories
