@@ -186,6 +186,17 @@
         "typescript": "^5.9.3",
       },
     },
+    "packages/idempotency": {
+      "name": "@underpin/idempotency",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@arethetypeswrong/core": "^0.18.5",
+        "@types/bun": "^1.2.21",
+        "publint": "^0.3.25",
+        "tsdown": "^0.23.0",
+        "typescript": "^5.9.3",
+      },
+    },
     "packages/mcp": {
       "name": "@underpin/mcp",
       "version": "0.3.0",
@@ -1022,6 +1033,8 @@
 
     "@underpin/fetch": ["@underpin/fetch@workspace:packages/fetch"],
 
+    "@underpin/idempotency": ["@underpin/idempotency@workspace:packages/idempotency"],
+
     "@underpin/mcp": ["@underpin/mcp@workspace:packages/mcp"],
 
     "@underpin/notifications": ["@underpin/notifications@workspace:packages/notifications"],
@@ -1725,6 +1738,8 @@
     "@underpin/favicon/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 
     "@underpin/fetch/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
+
+    "@underpin/idempotency/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 
     "@underpin/mcp/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 

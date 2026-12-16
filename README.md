@@ -14,6 +14,7 @@ The source of the `@underpin` npm packages, shared by the products built on them
 | [`@underpin/favicon`](packages/favicon) | A server-side favicon lookup: the site's own icon, Google's service or logo.dev |
 | [`@underpin/email`](packages/email) | A server-side Amazon SES transport for rendered email |
 | [`@underpin/notifications`](packages/notifications) | Notification categories, per-channel preferences and one-click unsubscribe |
+| [`@underpin/idempotency`](packages/idempotency) | Save a write and its response together so callers can retry safely |
 | [`@underpin/checks`](packages/checks) | A CLI for repository checks: comments, Intl, colours, hosts, radii, get/find names and runtime imports |
 | [`@underpin/config`](packages/config) | Shared lint, format, commit, Knip and TypeScript configs, and the `underpin` release CLI and workflows ([npm](https://www.npmjs.com/package/@underpin/config)) |
 
