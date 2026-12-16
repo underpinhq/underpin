@@ -4,6 +4,8 @@ A client can lose the response after a successful write. Give each intended oper
 
 Use `runOnce` for operations that can commit to one database. The package has no database driver or web framework dependency. It ships ES modules for Node.js 22.12 and later and Bun.
 
+The public endpoint example uses `@underpin/idempotency@0.1.0`. The tool example adds `@underpin/mcp@0.4.0`. Both examples use the same receipt and transaction.
+
 ## Store the result
 
 Check current permissions and resolve the workspace before looking up a receipt. A receipt records the identity, request fingerprint and original result. Make the identity unique in the database. For example, combine a stable credential ID, workspace ID and digest of the retry key. Keep the route and input in the fingerprint so changing them under the same key returns a conflict.
@@ -73,11 +75,85 @@ Import `parseIdempotencyKey`, `IDEMPOTENCY_KEY`, `markReplayed` and `isReplayed`
 
 Prefer a caller-supplied request ID when two identical creates can be intentional. If a tool client changes its call ID on retries, `retryKey(prefix, method, target, body, hash?)` combines the prefix, a colon and the request digest. Resolve workspace defaults before hashing. Never trust a key prefix as proof of origin.
 
+## Example 1. A public create endpoint
+
+Consider `POST /workspaces/{workspaceId}/items`. A caller generates one random key for each intended item and repeats it after a lost response. Two requests without a key still create two items.
+
+The handler below uses `createOnce` and the types above. Your route authenticates the request, checks workspace access and validates the input first. Pass a transaction bound to that workspace and input. Its `find` method must check current access again after the lock wait. Its `create` method writes the validated item.
+
+```ts
+import { createHash } from "node:crypto"
+import { stableJson } from "@underpin/idempotency"
+import {
+  IDEMPOTENCY_KEY,
+  markReplayed,
+  parseIdempotencyKey,
+  requestFingerprint,
+} from "@underpin/idempotency/http"
+
+interface ItemRequest {
+  request: Request
+  credentialId: string
+  workspaceId: string
+  input: { label: string }
+  transaction: Parameters<typeof createOnce>[0]
+  createWithoutKey: () => Promise<Receipt["response"]>
+}
+
+async function postItem(call: ItemRequest) {
+  const { request, workspaceId, credentialId, input, transaction } = call
+  const key = parseIdempotencyKey(request.headers.get(IDEMPOTENCY_KEY))
+  if (key.kind === "invalid") return new Response(null, { status: 400 })
+  if (key.kind === "missing") return Response.json(await call.createWithoutKey(), { status: 201 })
+
+  const identity = createHash("sha256")
+    .update(stableJson([credentialId, workspaceId, key.key]))
+    .digest("hex")
+  const { pathname, search } = new URL(request.url)
+  const fingerprint = requestFingerprint(request.method, pathname + search, stableJson(input))
+  const result = await createOnce(transaction, identity, fingerprint)
+  if (result.kind === "conflict") return new Response(null, { status: 409 })
+  if (result.kind === "busy") return new Response(null, { status: 409, headers: { "Retry-After": "1" } })
+
+  const response = Response.json(result.value, { status: 201 })
+  if (result.kind === "replayed") markReplayed(response.headers)
+  return response
+}
+```
+
+An authorized retry within 24 hours returns the original ID, even after deletion. For a route that can return different success statuses, save the status alongside the response. Save serialized bytes if callers depend on the exact encoding. Apply rate limits on every request and generate fresh request IDs.
+
+## Example 2. A Model Context Protocol tool
+
+Suppose the OpenAPI document describes the same endpoint as `createItem`. The tool below treats two identical calls within 24 hours as one intent. The adapter sends the request to your application with the caller's token. Pass your authenticated HTTP router as `fetchApi` so tool calls use the same checks as direct calls.
+
+```ts
+import { createOpenApiTools, type OpenApiToolsOptions } from "@underpin/mcp/openapi"
+
+function itemTools(
+  options: Pick<OpenApiToolsOptions, "document" | "baseUrl" | "token" | "fetchApi">,
+  workspaceId: string,
+) {
+  return createOpenApiTools({
+    ...options,
+    exposure: { createItem: "tool" },
+    pathDefaults: { workspaceId },
+    idempotency: {},
+  })
+}
+```
+
+The caller can override the default workspace. Verify the resolved workspace in the route. The adapter sorts the JSON input and derives the key from the method, resolved target and body. A changed label produces a new key. Keep the key out of the tool schema. The replay header lets the adapter tell the caller that the retry wrote nothing.
+
+For existing tools, pass `idempotency: { hash }` to keep a custom hash. Omit the legacy `onReplay` callback once the route handles deletion. Keep the callback only where a `404` proves deletion. Some APIs also return `404` to callers who lack read access. If a tool can recreate a deleted item, identify internal calls in trusted application context and check the original row ID under the lock.
+
 ## External work
 
 Prepare remote media outside the transaction. Recheck the receipt under the lock before using prepared files. If preparation fails, check whether a competing request already committed. Discard files only after confirming the attempt lost or rolled back. If commit acknowledgement was lost, reconcile ownership before cleanup.
 
 For durable delivery, insert an outbox row or enqueue a job in the same database transaction. A process can stop between commit and an in-memory announcement. Give a downstream provider its own retry key. Keep event deduplication and acknowledgements tied to the delivery protocol.
+
+An incoming event already has an identity. Record the provider and event ID with the state transition, then acknowledge delivery after commit. For a payment, reuse the provider’s key for the same charge and reconcile an uncertain result with the provider before attempting another charge. A local receipt cannot establish whether a provider accepted a charge or delivered an email.
 
 ## Test an integration
 
