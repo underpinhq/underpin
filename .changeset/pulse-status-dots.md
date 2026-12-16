@@ -1,5 +1,5 @@
 ---
-"@underpin/ui": major
+"@underpin/ui": minor
 ---
 
-Breaking: On `Ping`, replace `animate` with `pulse` to match `Badge` and `NavLink`.
+Breaking: Rename `animate` to `pulse` on `Ping`, including conditional uses such as `<Ping pulse={live} />`.
