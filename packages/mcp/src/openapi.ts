@@ -1,5 +1,7 @@
 import type { CallToolResult } from "@modelcontextprotocol/server"
 import type { OpenAPI } from "@orpc/openapi"
+import { stableJson } from "@underpin/idempotency"
+import { IDEMPOTENCY_KEY, isReplayed, type RequestHash, retryKey } from "@underpin/idempotency/http"
 import { formatToolError, type McpTool, type ToolAnnotations } from "./index"
 
 /** Give a POST and PATCH the same `save` name to combine them into one tool. */
@@ -20,10 +22,12 @@ export interface OpenApiToolsOptions {
   baseUrl: string
   token: string
   readOnly?: boolean
+  /** Pass {} for stable POST keys. The write route must authorize and deduplicate each request. */
   idempotency?: {
-    hash: (method: string, target: string, body: string) => string
-    /** Release the stored response when the replayed row's GET returns 404. */
-    onReplay: (key: string, answer: string) => Promise<void>
+    /** Keep the existing hash when migrating a route with saved responses. */
+    hash?: RequestHash
+    /** Legacy only. Release this exact answer if a declared GET reliably signals deletion with 404. */
+    onReplay?: (key: string, answer: string) => Promise<void>
   }
   /** The request signal aborts after 30 seconds by default so the API can cancel queries. */
   deadlineMs?: number
@@ -134,22 +138,12 @@ function bodyOnly(a: ToolRoute, b: ToolRoute) {
   return a.bodyParams.filter(param => !b.bodyParams.includes(param))
 }
 
-function isReplayed(response: Response) {
-  return response.headers.get("idempotent-replayed") === "true"
-}
-
 function badRequest(message: string) {
   return formatToolError("BAD_REQUEST", message)
 }
 
 function formatFields(names: string[]) {
   return names.map(name => `\`${name}\``).join(", ")
-}
-
-// Reordering nested fields on retry must preserve the idempotency key.
-function sortKeys(_key: string, value: unknown) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return value
-  return Object.fromEntries(Object.entries(value).toSorted(([a], [b]) => (a < b ? -1 : 1)))
 }
 
 function parseJson(text: string): ApiResponse | undefined {
@@ -159,7 +153,8 @@ function parseJson(text: string): ApiResponse | undefined {
 /** Builds tools from exposed operations. Each call uses the caller's bearer token. */
 export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] {
   const { document, exposure, reports, sharedParameters = [], descriptionCuts = [] } = options
-  const pathDefaults = options.pathDefaults ?? {}
+  const { idempotency, pathDefaults = {} } = options
+  const hash = idempotency?.hash?.bind(idempotency)
   const reportRoutes = new Map<string, ToolRoute>()
   const saves = new Map<string, Operation[]>()
 
@@ -293,7 +288,7 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
     args: Record<string, unknown>,
     signal: AbortSignal,
   ): Promise<CallToolResult> {
-    const { fetchApi, baseUrl, token, idempotency, deadlineMs = DEADLINE_MS } = options
+    const { fetchApi, baseUrl, token, deadlineMs = DEADLINE_MS } = options
     const isReport = tool.name === reports?.name
     const route = tool.findRoute(args)
     if (!route) return badRequest(`Pick a report: ${[...reportRoutes.keys()].join(", ")}.`)
@@ -314,33 +309,37 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
     const callSignal = AbortSignal.any([signal, deadline])
     const url = new URL(`${baseUrl}${formatToolPath(route, pathArgs, args)}`)
     const fields = Object.fromEntries(route.bodyParams.map(name => [name, args[name]]))
-    const body = route.bodyParams.length > 0 ? JSON.stringify(fields, sortKeys) : undefined
+    const body = route.bodyParams.length > 0 ? stableJson(fields) : undefined
     const headers = { authorization: `Bearer ${token}`, accept: "application/json" }
     // Clients may change request ids between retries.
     const key =
       idempotency && route.method === "POST"
-        ? `mcp:${idempotency.hash(route.method, url.pathname + url.search, body ?? "")}`
+        ? retryKey("mcp", route.method, url.pathname + url.search, body ?? "", hash)
         : undefined
     const init = {
       method: route.method,
       headers: {
         ...headers,
         ...(body !== undefined && { "content-type": "application/json" }),
-        ...(key && { "idempotency-key": key }),
+        ...(key && { [IDEMPOTENCY_KEY]: key }),
       },
       body,
       signal: callSignal,
     }
     async function send() {
+      callSignal.throwIfAborted()
       const response = await fetchApi(new Request(url.href, init))
-      return { response, text: await response.text() }
+      const replayed = response.ok && isReplayed(response.headers)
+      return { response, text: await response.text(), replayed }
     }
 
     // Only a 404 justifies another create. Retrying on a transient error risks a duplicate.
     async function isRowDeleted(text: string) {
+      const row = route?.row
+      if (!row || !document.paths?.[row.route.path]?.get) return false
       const id = parseJson(text)?.data?.id
-      if (!route?.row || typeof id !== "string") return false
-      const path = formatToolPath(route.row.route, { ...pathArgs, [route.row.param]: id }, args)
+      if (typeof id !== "string" || !id) return false
+      const path = formatToolPath(row.route, { ...pathArgs, [row.param]: id }, args)
       const request = new Request(`${baseUrl}${path}`, { headers, signal: callSignal })
       return (await fetchApi(request)).status === 404
     }
@@ -348,11 +347,12 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
     try {
       let answer = await send()
       // Reuse the key so concurrent retries share one result.
-      if (key && isReplayed(answer.response) && (await isRowDeleted(answer.text))) {
-        await idempotency?.onReplay(key, answer.text)
+      if (key && idempotency?.onReplay && answer.replayed && (await isRowDeleted(answer.text))) {
+        callSignal.throwIfAborted()
+        await idempotency.onReplay(key, answer.text)
         answer = await send()
       }
-      const { response, text } = answer
+      const { response, text, replayed } = answer
       if (deadline.aborted) throw deadline.reason
       if (!response.ok) {
         const failure = parseJson(text)
@@ -362,7 +362,7 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
           ? formatToolError(code, message, { ...details, retryAfter })
           : formatToolError("INTERNAL_SERVER_ERROR", response.statusText, { retryAfter })
       }
-      const notice = isReplayed(response) ? [{ type: "text" as const, text: REPLAY_NOTICE }] : []
+      const notice = replayed ? [{ type: "text" as const, text: REPLAY_NOTICE }] : []
       return { content: [{ type: "text", text: text || "Done." }, ...notice] }
     } catch (error) {
       if (!deadline.aborted) throw error

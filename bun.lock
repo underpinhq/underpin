@@ -200,6 +200,9 @@
     "packages/mcp": {
       "name": "@underpin/mcp",
       "version": "0.3.0",
+      "dependencies": {
+        "@underpin/idempotency": "workspace:^",
+      },
       "devDependencies": {
         "@arethetypeswrong/core": "^0.18.5",
         "@modelcontextprotocol/server": "^2.5.0",

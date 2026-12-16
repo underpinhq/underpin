@@ -56,7 +56,29 @@ The `exposure` table names every operation, by `operationId`:
 
 Every tool states all four annotation hints. A read is read-only and idempotent. A write is destructive and idempotent.
 
-A call refuses an argument its route does not take, because the route would drop it and answer as if it applied. Each call stops after 30 seconds (`deadlineMs`), and the deadline is the request's signal, so the API can cancel its query. With `idempotency`, a `POST` carries an `Idempotency-Key` hashed from the call, so a model that repeats a create gets the first row back. When that row was deleted since, `onReplay` releases the stored answer and the create runs again.
+A call refuses an argument its route does not take, because the route would drop it and answer as if it applied. Each call stops after 30 seconds (`deadlineMs`), and the deadline is the request's signal, so the API can cancel its query.
+
+### Retry a create
+
+Pass `idempotency: {}` to `createOpenApiTools` once the API can handle concurrent retries. Omit the option to send requests without a key.
+
+```ts
+const tools = createOpenApiTools({
+  ...options,
+  pathDefaults: { workspaceId: session.workspaceId },
+  idempotency: {},
+})
+```
+
+Only `POST` gets an `Idempotency-Key` header. The adapter keeps the key out of tool inputs. By default it prefixes `mcp:` to the SHA-256 digest of `POST <path and query>\n<body>`. The path includes the workspace the caller selected. The adapter sorts nested JSON fields and preserves array order. Changing the workspace, query or body changes the key.
+
+Authorize each request and scope the key to the caller. Save the write and its response in one transaction. On a retry, return the saved response with `Idempotent-Replayed: true` so the tool tells the caller it wrote nothing. The adapter sends no follow-up read. The response can carry an id anywhere.
+
+If a retry should recreate a deleted row, check for deletion in the write transaction while holding the lock for that key. With `runOnce` from `@underpin/idempotency`, return `{ kind: "replace" }` from `replay` only after confirming deletion. A failed read or a permissions error leaves the saved response in place. Return the new row without the replay header.
+
+**Migrating an existing tool.** Keep `idempotency: { hash }` to preserve your existing keys. Remove `onReplay` once the write route handles deletion. Until then, a save tool with `onReplay` checks a replayed `data.id` only when the document declares a `GET` at the update path. A `404` calls `onReplay(key, answer)` and retries once with the same key. Release only the matching answer. Use this callback only where a `404` proves deletion. Some APIs also return `404` when the caller lacks read access.
+
+If two identical creates should both succeed during the retry window, require an explicit `requestId` in the operation. Have the caller reuse it for retries and choose a new one for each intended create. Check the id and arguments together in the API to reject reuse with different input. A client can change its JSON-RPC id between attempts.
 
 ## Tools from an oRPC router
 
