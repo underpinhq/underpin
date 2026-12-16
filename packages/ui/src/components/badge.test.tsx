@@ -73,7 +73,7 @@ describe("Badge", () => {
     await view.unmount()
   })
 
-  test("reserves room for the glow only when the dot pulses", async () => {
+  test("places both static and pulsing dots directly beside the label", async () => {
     const { Badge } = await import("./badge")
     const view = await render(
       <div>
@@ -87,10 +87,10 @@ describe("Badge", () => {
     )
 
     const [still, live] = document.querySelectorAll("span:has(> svg)")
-    expect(still?.firstElementChild?.className).toContain("size-1.5")
-    expect(live?.firstElementChild?.className).toContain("size-3")
-    expect(still?.lastElementChild?.getAttribute("class")).toContain("-me-0.5")
-    expect(live?.lastElementChild?.getAttribute("class")).toContain("-me-0.5")
+    for (const badge of [still, live]) {
+      expect(badge?.firstElementChild?.getAttribute("aria-hidden")).toBe("true")
+      expect(badge?.lastElementChild?.getAttribute("class")).toContain("-me-0.5")
+    }
     await view.unmount()
   })
 

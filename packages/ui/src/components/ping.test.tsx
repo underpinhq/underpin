@@ -29,6 +29,25 @@ describe("Ping", () => {
     await view.unmount()
   })
 
+  test.each([
+    ["sm", "size-1.5", "size-3"],
+    ["md", "size-2", "size-4"],
+    ["lg", "size-2.5", "size-5"],
+  ] as const)("%s reserves space for the ring only when animated", async (size, dot, ring) => {
+    const { Ping } = await import("./ping")
+    const view = await render(
+      <>
+        <Ping size={size} label="Idle" />
+        <Ping size={size} label="Live" animate />
+      </>,
+    )
+
+    const [idle, live] = document.querySelectorAll('[role="img"]')
+    expect(idle?.classList.contains(dot)).toBe(true)
+    expect(live?.classList.contains(ring)).toBe(true)
+    await view.unmount()
+  })
+
   test("takes the brand's colour in the brand tone", async () => {
     const { Ping } = await import("./ping")
 

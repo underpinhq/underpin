@@ -129,7 +129,7 @@ type BadgeLead =
       /** Replaces `prefix` with a 6px status dot. */
       dot: true
 
-      /** Reserves extra space around the dot for a pulsing glow. */
+      /** Reserves 12px for the dot and its pulsing ring. */
       pulse?: boolean
     }
 
@@ -170,15 +170,7 @@ function Badge({
       className: badgeVariants({ tone, variant, size, className }),
       children: (
         <>
-          {pulse ? (
-            <span
-              className={cn("grid size-3 shrink-0 place-items-center", size !== "lg" && "me-px")}
-            >
-              {lead}
-            </span>
-          ) : (
-            lead
-          )}
+          {lead}
           {children}
           {slot(suffix, { className: cn("-me-0.5 shrink-0", iconSize) })}
         </>

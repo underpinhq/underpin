@@ -30,7 +30,7 @@ export const Sizes = meta.story({
   ),
 })
 
-export const Animated = meta.story({ args: { tone: "success", animate: true, size: "lg" } })
+export const Animated = Sizes.extend({ args: { tone: "success", animate: true } })
 
 /** Use an outline when the dot overlaps another element. */
 export const Outline = meta.story({
