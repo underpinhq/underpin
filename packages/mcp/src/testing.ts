@@ -90,3 +90,8 @@ export function expectAnnotationsStated(tools: ListedTool[]): void {
     }
   }
 }
+
+/** Pin the deployment URL while preserving the document's field order. */
+export function formatOpenApiSnapshot(document: OpenAPI.Document, serverUrl: string): string {
+  return `${JSON.stringify({ ...document, servers: [{ url: serverUrl }] }, null, 2)}\n`
+}

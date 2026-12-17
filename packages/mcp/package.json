@@ -51,6 +51,14 @@
       "types": "./dist/testing.d.ts",
       "default": "./dist/testing.js"
     },
+    "./better-auth": {
+      "types": "./dist/better-auth.d.ts",
+      "default": "./dist/better-auth.js"
+    },
+    "./testing/oauth": {
+      "types": "./dist/testing-oauth.d.ts",
+      "default": "./dist/testing-oauth.js"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -62,30 +70,51 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@underpin/idempotency": "workspace:^"
+    "@underpin/idempotency": "workspace:^",
+    "tiny-lru": "^13.1.1"
   },
   "devDependencies": {
     "@arethetypeswrong/core": "^0.18.5",
+    "@better-auth/oauth-provider": "1.7.29",
+    "@modelcontextprotocol/client": "2.5.0",
     "@modelcontextprotocol/server": "^2.5.0",
     "@orpc/openapi": "^1.17.3",
     "@orpc/server": "^1.17.2",
     "@types/bun": "^1.2.21",
+    "better-auth": "1.7.29",
+    "jose": "6.2.15",
     "publint": "^0.3.25",
     "tsdown": "^0.23.0",
     "typescript": "^5.9.3",
     "zod": "^4.6.7"
   },
   "peerDependencies": {
+    "@better-auth/oauth-provider": "^1.7.29",
+    "@modelcontextprotocol/client": "^2.5.0",
     "@modelcontextprotocol/server": "^2.4.0",
     "@orpc/openapi": "^1.17.0",
     "@orpc/server": "^1.17.2",
+    "better-auth": "^1.7.29",
+    "jose": "^6.2.15",
     "zod": "^4.6.7"
   },
   "peerDependenciesMeta": {
+    "@better-auth/oauth-provider": {
+      "optional": true
+    },
+    "@modelcontextprotocol/client": {
+      "optional": true
+    },
     "@orpc/openapi": {
       "optional": true
     },
     "@orpc/server": {
+      "optional": true
+    },
+    "better-auth": {
+      "optional": true
+    },
+    "jose": {
       "optional": true
     },
     "zod": {
