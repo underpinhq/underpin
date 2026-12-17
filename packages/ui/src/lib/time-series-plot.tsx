@@ -3,20 +3,22 @@
 import {
   areaY,
   barY,
+  type ChartControl,
   type ChartGuideLineStyle,
   createMark,
   defineChart,
   dot,
   group,
   lineY,
+  type MarkFocusGuide,
+  type SceneNode,
 } from "@tanstack/charts"
 import { d3Curve } from "@tanstack/charts/d3/shape"
-import { focusGuideX } from "@tanstack/charts/focus/guide"
 import { motion } from "@tanstack/charts/motion"
 import { RendererChart } from "@tanstack/charts/react/tooltip"
 import { scaleBand } from "@tanstack/charts/scales/band"
 import { scaleLinear } from "@tanstack/charts/scales/linear"
-import { tooltip } from "@tanstack/charts/tooltip"
+import { type ChartTooltipExtension, tooltip } from "@tanstack/charts/tooltip"
 import { portal } from "@tanstack/charts/tooltip/portal"
 import { DAY_MS } from "@underpin/utils"
 import { curveLinear, curveMonotoneX } from "d3-shape"
@@ -29,6 +31,7 @@ import {
   useRef,
   useState,
 } from "react"
+import { flushSync } from "react-dom"
 import { type ChartTooltipItem, ChartTooltipContent } from "../components/chart"
 import { CHART_TRANSITION } from "./animation"
 import { splitCurve } from "./chart-curve"
@@ -73,6 +76,7 @@ const GRID: ChartGuideLineStyle = {
 const BAR_RADIUS = 2
 const BAR_MAX_WIDTH = 18
 const BAR_OPACITY = 0.7
+const PARTIAL_OPACITY = 0.15
 const BAR_SHARE = 0.8
 const LONE_BANDWIDTH = 48
 // A single point needs a marker because a line requires two points.
@@ -154,8 +158,10 @@ function NotesFooter({ notes, bucket, end, hint, color, formatDate }: NotesFoote
   )
 }
 
+type PlotSeries = TimeSeriesSeries & { color: string }
+
 interface SeriesLegendProps {
-  series: (TimeSeriesSeries & { color: string })[]
+  series: PlotSeries[]
   /** Omit for metrics that cannot be summed, such as rates. */
   totals?: Map<string, number>
   formatValue: (value: number) => string
@@ -183,23 +189,25 @@ function SeriesLegend({ series, totals, formatValue }: SeriesLegendProps) {
   )
 }
 
-function focusMarker(color: string) {
-  return { radius: 4, fill: color, stroke: "var(--color-surface)", strokeWidth: 2 }
+// Commit the latest portal update before the guide paints. A chart update can run inside
+// a React layout effect, so wait until the current call stack finishes before flushing.
+function syncTooltipBody<T>(notify: (target: T) => void) {
+  let revision = 0
+  return (target: T) => {
+    const current = ++revision
+    queueMicrotask(() => {
+      if (current === revision) flushSync(() => notify(target))
+    })
+  }
 }
 
-// Preserve empty buckets because the renderer derives bar width from spacing.
-function partialFill(
-  isDrawn: (point: TimeSeriesPoint) => boolean,
-  color: string | ((point: TimeSeriesPoint) => string),
-) {
-  return {
-    fill: (point: TimeSeriesPoint) => {
-      if (!isDrawn(point)) return "transparent"
-      return typeof color === "string" ? color : color(point)
-    },
-    fillOpacity: 0.15,
-    maxThickness: BAR_MAX_WIDTH,
-  }
+const syncedTooltip: ChartTooltipExtension = {
+  ...tooltip,
+  create(context) {
+    const change = context.bodyChange()
+    const notify = change && syncTooltipBody(change)
+    return tooltip.create({ ...context, bodyChange: () => notify })
+  },
 }
 
 interface PlotPoint extends TimeSeriesPoint {
@@ -208,38 +216,103 @@ interface PlotPoint extends TimeSeriesPoint {
   notes: TimeSeriesNote[]
 }
 
-// Diamonds distinguish notes from circular data markers.
-function noteMarkers(times: number[], baseline: number, scaleId: string, color: string) {
+// A focus-only guide updates its own layer. Retargeting marks would animate the entire plot.
+function focusGuide(lines: PlotSeries[], color: string, asBars: boolean) {
   return createMark<PlotPoint>(() => ({
-    id: "notes",
-    channels: {
-      x: { scale: "x", values: times },
-      y: { scale: scaleId, values: [baseline] },
+    id: "focus",
+    focusGuideOnly: true,
+    channels: {},
+    render({ chart, surface, scales }) {
+      const xScale = scales.x
+      const yScale = scales.y
+      if (!xScale || !yScale) return { nodes: [] }
+
+      const mapY = yScale.map
+      const bottom = chart.y + chart.height
+      const guide: MarkFocusGuide = {
+        key: "focus",
+        markId: "focus",
+        chart,
+        surface,
+        motion: false,
+        resolve({ focus }) {
+          if (!focus) return
+          // TanStack erases the datum type in guide resolvers. Every mark uses PlotPoint.
+          const point = focus.primary.datum as PlotPoint
+          const cx = xScale.map(point.time)
+          const children: SceneNode[] = [
+            {
+              kind: "rule",
+              key: "focus:rule",
+              x1: cx,
+              x2: cx,
+              y1: chart.y,
+              y2: bottom,
+              style: { stroke: "var(--chart-rule)", strokeWidth: 1 },
+            },
+          ]
+
+          function addMarker(key: string, value: number, fill: string) {
+            if (!Number.isFinite(value)) return
+            children.push({
+              kind: "dot",
+              key: `focus:${key}`,
+              x: cx,
+              y: mapY(value),
+              radius: 4,
+              style: { fill, stroke: "var(--color-surface)", strokeWidth: 2 },
+            })
+          }
+
+          if (lines.length) {
+            for (const line of lines) {
+              addMarker(`series-${line.key}`, point.values?.[line.key] ?? 0, line.color)
+            }
+          } else if (!asBars) {
+            addMarker("value", point.value, color)
+            if (point.previous !== undefined) addMarker("previous", point.previous, color)
+          }
+
+          return { kind: "group", key: "focus", children }
+        },
+      }
+      return { nodes: [], focusGuides: [guide] }
     },
-    render({ scales }) {
+  }))
+}
+
+// A control draws the diamonds in their own group, outside the chart's marks.
+function noteMarkers(
+  times: number[],
+  baseline: number,
+  scaleId: string,
+  color: string,
+): ChartControl {
+  return {
+    id: "notes",
+    resolve({ scales }) {
       const xScale = scales.x
       const yScale = scales[scaleId]
       if (!xScale || !yScale) return { nodes: [] }
       const cy = yScale.map(baseline)
 
-      return {
-        nodes: times.map(time => {
-          const cx = xScale.map(time)
-          return {
-            kind: "area" as const,
-            key: `note-${time}`,
-            points: [
-              [cx, cy - NOTE_RADIUS],
-              [cx + NOTE_RADIUS, cy],
-              [cx, cy + NOTE_RADIUS],
-              [cx - NOTE_RADIUS, cy],
-            ],
-            style: { fill: color, stroke: "var(--color-surface)", strokeWidth: 1.5 },
-          }
-        }),
-      }
+      const children: SceneNode[] = times.map(time => {
+        const cx = xScale.map(time)
+        return {
+          kind: "area",
+          key: `note-${time}`,
+          points: [
+            [cx, cy - NOTE_RADIUS],
+            [cx + NOTE_RADIUS, cy],
+            [cx, cy + NOTE_RADIUS],
+            [cx - NOTE_RADIUS, cy],
+          ],
+          style: { fill: color, stroke: "var(--color-surface)", strokeWidth: 1.5 },
+        }
+      })
+      return { nodes: [{ kind: "group", key: "notes", children }] }
     },
-  }))
+  }
 }
 
 export interface TimeSeriesChartProps extends Omit<ComponentProps<"div">, "children"> {
@@ -519,6 +592,15 @@ export function TimeSeriesPlot({
     scale: scaleBand<string>().domain(["previous", "bar"]).padding(PAIR_PADDING),
   })
 
+  // Keep every x for spacing and grouping. An undefined y2 skips the bar for that date.
+  const partialBar = {
+    x: "time",
+    y1: 0,
+    z: () => "bar",
+    yScale: "bar",
+    ...(pairs && { layout: pairLayout }),
+  } as const
+
   const definition = defineChart({
     marks: [
       // Keep one curve under both the solid and dashed segments.
@@ -584,14 +666,13 @@ export function TimeSeriesPlot({
               ? [
                   barY(points, {
                     id: "outline-running",
-                    x: "time",
-                    y1: 0,
-                    y2: getDrawnTop,
-                    z: () => "bar",
-                    yScale: "bar",
-                    ...partialFill(point => isOutlined(point) && !!point.partial, outlineColor),
+                    ...partialBar,
+                    y2: point =>
+                      point.partial && isOutlined(point) ? getDrawnTop(point) : undefined,
+                    fill: outlineColor,
+                    fillOpacity: PARTIAL_OPACITY,
+                    maxThickness: BAR_MAX_WIDTH,
                     radius: { end: BAR_RADIUS },
-                    ...(pairs && { layout: pairLayout }),
                   }),
                 ]
               : []),
@@ -628,36 +709,29 @@ export function TimeSeriesPlot({
               ? [
                   barY(points, {
                     id: "bar-running",
-                    x: "time",
-                    y1: 0,
-                    y2: point => (point.partial ? (point.bar ?? 0) : 0),
-                    z: () => "bar",
-                    yScale: "bar",
-                    ...partialFill(point => !!point.partial, getBarColor),
+                    ...partialBar,
+                    y2: point => (point.partial ? (point.bar ?? 0) : undefined),
+                    fill: getBarColor,
+                    fillOpacity: PARTIAL_OPACITY,
+                    maxThickness: BAR_MAX_WIDTH,
                     radius: { end: point => (isOutlined(point) ? 0 : BAR_RADIUS) },
-                    ...(pairs && { layout: pairLayout }),
                   }),
                   // Outline the whole stack to avoid a dashed seam between segments.
                   barY(points, {
                     id: "bar-running-edge",
-                    x: "time",
-                    y1: 0,
+                    ...partialBar,
                     y2: point => {
-                      if (!point.partial) return 0
+                      if (!point.partial) return
                       return (point.bar ?? 0) < 0 ? (point.bar ?? 0) : getDrawnTop(point)
                     },
-                    z: () => "bar",
-                    yScale: "bar",
                     fill: "transparent",
-                    stroke: point =>
-                      point.partial && (point.bar ?? 0) !== 0 ? getBarColor(point) : "transparent",
+                    stroke: point => ((point.bar ?? 0) !== 0 ? getBarColor(point) : "transparent"),
                     strokeOpacity: 0.7,
                     strokeDasharray: "3 2",
                     strokeWidth: 1,
                     inset: 0.5,
                     radius: { end: BAR_RADIUS },
                     maxThickness: BAR_MAX_WIDTH - 1,
-                    ...(pairs && { layout: pairLayout }),
                   }),
                 ]
               : []),
@@ -759,55 +833,11 @@ export function TimeSeriesPlot({
             }),
           )
         : []),
-      // Draw the guide before the dots because a crosshair would cover them.
-      focusGuideX(points, {
-        id: "rule",
-        x: "time",
-        y: () => low,
-        match: "x",
-        xRule: { stroke: "var(--chart-rule)", strokeOpacity: 1, strokeDasharray: "none" },
-        motion: false,
-        marker: false,
-      }),
-      ...(!asBars && !multi
-        ? [
-            focusGuideX(points, {
-              id: "value-marker",
-              x: "time",
-              y: "value",
-              match: "x",
-              xRule: false,
-              motion: false,
-              marker: focusMarker(color),
-            }),
-          ]
-        : []),
-      ...(compared && !asBars
-        ? [
-            focusGuideX(points, {
-              id: "previous-marker",
-              x: "time",
-              y: point => point.previous,
-              match: "x",
-              xRule: false,
-              motion: false,
-              marker: focusMarker(color),
-            }),
-          ]
-        : []),
-      ...lines.map(line =>
-        focusGuideX(points, {
-          id: `series-${line.key}-marker`,
-          x: "time",
-          y: point => point.values?.[line.key] ?? 0,
-          match: "x",
-          xRule: false,
-          motion: false,
-          marker: focusMarker(line.color),
-        }),
-      ),
-      noteMarkers([...bucketed.keys()], asBars ? 0 : low, asBars ? "bar" : "y", noteColor),
+      focusGuide(lines, color, asBars),
     ],
+    controls: bucketed.size
+      ? [noteMarkers([...bucketed.keys()], asBars ? 0 : low, asBars ? "bar" : "y", noteColor)]
+      : [],
     scales: {
       x: {
         scale: scaleLinear().domain(timeDomain),
@@ -907,7 +937,7 @@ export function TimeSeriesPlot({
     maxFocusDistance: Number.POSITIVE_INFINITY,
     focusRing: false,
     tooltip: {
-      use: tooltip,
+      use: syncedTooltip,
       // A portal keeps long notes visible outside the card.
       portal,
       sticky: false,
@@ -970,14 +1000,25 @@ export function TimeSeriesPlot({
             "[&_[data-ts-key^=bar-tick-label]]:stroke-surface [&_[data-ts-key^=bar-tick-label]]:stroke-3 [&_[data-ts-key^=bar-tick-label]]:[paint-order:stroke] [&_[data-ts-key^=y-tick-label]]:stroke-surface [&_[data-ts-key^=y-tick-label]]:stroke-3 [&_[data-ts-key^=y-tick-label]]:[paint-order:stroke]",
             "[--ts-chart-tooltip-background:transparent] [--ts-chart-tooltip-border:none] [--ts-chart-tooltip-max-width:none] [--ts-chart-tooltip-padding:0] [--ts-chart-tooltip-shadow:none]",
           )}
+          onRender={({ surface }) => {
+            if (!bucketed.size) return
+            // TanStack appends the guide on first focus and after each chart render.
+            // Create it hidden up front so the notes stay above it without work on hover.
+            const svg = surface.element
+            const selector = "[data-ts-focus-guide-layer=over]"
+            if (!svg.querySelector(selector)) surface.paintFocus(null)
+            const guide = svg.querySelector(selector)
+            const diamonds = svg.querySelector("[data-ts-key=notes]")
+            if (guide && diamonds) svg.querySelector(".ts-chart__marks")?.after(guide, diamonds)
+          }}
           onSelect={point => {
             dismissAfterTouch()
             if (!point || !onPointClick) return
             onPointClick(point.datum.date, new Date(point.datum.end))
           }}
-          renderTooltipBody={({ points: focused, dismiss }) => {
+          renderTooltipBody={({ primaryPoint, dismiss }) => {
             dismissTooltip.current = dismiss
-            const point = focused[0]?.datum
+            const point = primaryPoint?.datum
             if (!point) return null
             return (
               <ChartTooltipContent
