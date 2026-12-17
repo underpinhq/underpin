@@ -346,6 +346,7 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
 
     try {
       let answer = await send()
+      callSignal.throwIfAborted()
       // Reuse the key so concurrent retries share one result.
       if (key && idempotency?.onReplay && answer.replayed && (await isRowDeleted(answer.text))) {
         callSignal.throwIfAborted()

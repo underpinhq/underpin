@@ -562,32 +562,35 @@ describe("a tool call", () => {
     expect(texts[1]).toContain("wrote nothing")
   })
 
-  it("ignores a legacy 404 that arrives after the deadline", async () => {
-    const methods: string[] = []
-    async function fetchApi(request: Request) {
-      methods.push(request.method)
-      if (request.method === "GET") {
-        await new Promise(resolve => request.signal.addEventListener("abort", resolve))
-        return new Response(null, { status: 404 })
+  it.each(["POST", "GET"])(
+    "stops a legacy replay when the %s returns after the deadline",
+    async late => {
+      const methods: string[] = []
+      async function fetchApi(request: Request) {
+        methods.push(request.method)
+        if (request.method === late && !request.signal.aborted) {
+          await new Promise(resolve => request.signal.addEventListener("abort", resolve))
+        }
+        if (request.method === "GET") return new Response(null, { status: 404 })
+        return Response.json({ data: { id: "goal" } }, { headers: REPLAY_HEADERS })
       }
-      return Response.json({ data: { id: "goal" } }, { headers: REPLAY_HEADERS })
-    }
-    let released = false
-    const idempotency = {
-      hash: () => "key",
-      onReplay: async () => {
-        released = true
-      },
-    }
-    const { texts } = await call(
-      "saveGoal",
-      { site: "a.com", name: "A" },
-      { fetchApi, idempotency, deadlineMs: 10 },
-    )
-    expect(texts[0]).toMatch(/^WRITE_TIMEOUT:/)
-    expect(methods).toEqual(["POST", "GET"])
-    expect(released).toBe(false)
-  })
+      let released = false
+      const idempotency = {
+        hash: () => "key",
+        onReplay: async () => {
+          released = true
+        },
+      }
+      const { texts } = await call(
+        "saveGoal",
+        { site: "a.com", name: "A" },
+        { fetchApi, idempotency, deadlineMs: 10 },
+      )
+      expect(texts[0]).toMatch(/^WRITE_TIMEOUT:/)
+      expect(methods).toEqual(late === "POST" ? ["POST"] : ["POST", "GET"])
+      expect(released).toBe(false)
+    },
+  )
 
   it("reads a replayed row back, and keeps the replay unless the read says 404", async () => {
     for (const status of [200, 401, 403, 429, 500]) {
