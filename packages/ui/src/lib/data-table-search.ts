@@ -138,7 +138,7 @@ export function createDataTableSearch<const Keys extends DataTableSearchKeys = {
     }
   }
 
-  function getCountLabel(search: SearchParams, query: CountQuery) {
+  function formatCountLabel(search: SearchParams, query: CountQuery) {
     if (!query.data || query.isPlaceholderData) return
 
     const { isFiltered } = getTableFilterState(read(search))
@@ -186,7 +186,7 @@ export function createDataTableSearch<const Keys extends DataTableSearchKeys = {
     schema,
     read,
     write,
-    getCountLabel,
+    getCountLabel: formatCountLabel,
     hasUnreadablePage,
     getProps,
     clearValue,
