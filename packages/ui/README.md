@@ -22,6 +22,20 @@ Peers: `react` and `react-dom` 19 or newer, `@base-ui/react` 1, `tailwindcss` 4 
 
 Import `textareaVariants` from `@underpin/ui/textarea` to give a preview the same padding, typography and border as `Textarea`. Both accept `size` (`"sm"`, `"md"` by default, or `"lg"`), `bordered` and `interactive`. Use `textareaVariants({ className: "max-h-none" })` to let the preview grow past 320px.
 
+## Paged table counts
+
+When a query keeps the previous rows while loading, replace `table.getCountLabel(search, query)` with a call to `useDataTableCountLabel` at the top of your component. Pass the result to `SectionHeader` as `count`.
+
+```tsx
+import { useDataTableCountLabel } from "@underpin/ui/paged-data-table"
+
+const count = useDataTableCountLabel({ table, search, query, scope: ["sites", workspaceId] })
+```
+
+Start `scope` with the table name. Include the workspace and every other input that changes the overall count outside the search and filters that `table.read` returns. Leave out the view, page and sort.
+
+The hook keeps `counts.all` visible across those changes, including zero. Changing or clearing a search or filter hides the count until the new result arrives. The same applies when the scope changes. If the server omits `counts.all`, the hook shows the selected view’s `total` only when the query has real data. The original `getCountLabel` still hides all placeholders.
+
 ## Local keyboard shortcuts
 
 Import `onModEnter` from `@underpin/ui/shortcuts`. Set `onKeyDown={onModEnter(handleGenerate)}` on `PopoverContent` or `onKeyDown={onModEnter(() => void form.handleSubmit())}` on a form.

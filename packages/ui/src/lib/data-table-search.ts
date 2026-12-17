@@ -1,6 +1,5 @@
-import { formatCount, formatNumber } from "@underpin/utils"
 import { z } from "zod"
-import { getTableFilterState } from "./data-table-filters"
+import { type DataTableCountQuery, formatTableCountLabel } from "./data-table-filters"
 import type { DataTableChangeOptions, DataTableSort, DataTableState } from "./data-table-types"
 
 type DataTableSearchField = "page" | "perPage" | "sort" | "order" | "query"
@@ -14,11 +13,6 @@ type DataTableSearchKey<
 > = Keys[Field] extends string ? Keys[Field] : Field
 
 type SearchParams = Record<string, unknown>
-
-interface CountQuery<View extends string> {
-  data?: { total: number; counts?: Partial<Record<View | "all", number>> }
-  isPlaceholderData: boolean
-}
 
 // Routers that parse JSON can turn numeric queries or booleans into non-string values.
 const textParam = z
@@ -93,7 +87,8 @@ function isDescending(order: "asc" | "desc" | undefined, sort: DataTableSort | u
  *
  * `getCountLabel(search, query)` formats `data.counts.all` across views, falling back to
  * `data.total`. A search or active filter adds “match” or “matches”. Missing and placeholder
- * results return `undefined`.
+ * results return `undefined`. To keep the overall count while switching views, use
+ * `useDataTableCountLabel` from `@underpin/ui/paged-data-table`.
  */
 export function createDataTableSearch<const Keys extends DataTableSearchKeys = {}>({
   keys,
@@ -141,12 +136,12 @@ export function createDataTableSearch<const Keys extends DataTableSearchKeys = {
     }
   }
 
-  function formatCountLabel<View extends string>(search: SearchParams, query: CountQuery<View>) {
+  function formatCountLabel<View extends string>(
+    search: SearchParams,
+    query: DataTableCountQuery<View>,
+  ) {
     if (!query.data || query.isPlaceholderData) return
-
-    const { isFiltered } = getTableFilterState(read(search))
-    const total = query.data.counts?.all ?? query.data.total
-    return isFiltered ? formatCount(total, "match", "matches") : formatNumber(total)
+    return formatTableCountLabel(read(search), query.data)
   }
 
   function write(state: DataTableState): SearchParams {

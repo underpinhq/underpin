@@ -17,6 +17,7 @@ import {
   type PagedDataTableQuery,
   PagedDataTableTabs,
   type PagedDataTableViews,
+  useDataTableCountLabel,
 } from "./paged-data-table"
 import { RouterPagedDataTable } from "./router"
 import { SearchInput } from "./search-input"
@@ -123,6 +124,7 @@ function SitesPagedTable({
     query.data === undefined && !query.isPending && !query.error ? querySites(search) : undefined
   const result = data ? { ...query, data } : query
   const views = props.views && { ...props.views, counts: data?.counts }
+  const count = useDataTableCountLabel({ table: TABLE, search, query: result, scope: ["sites"] })
 
   function changeSearch(next: Record<string, unknown>, options: DataTableChangeOptions) {
     onSearchChange(next, options)
@@ -145,7 +147,7 @@ function SitesPagedTable({
     <div className="flex flex-col gap-4">
       <SectionHeader
         title="Sites"
-        count={TABLE.getCountLabel(search, result)}
+        count={count}
         tabs={
           <PagedDataTableTabs
             table={props.table}
