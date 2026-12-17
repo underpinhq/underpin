@@ -64,12 +64,30 @@ describe("getCountLabel", () => {
     readFilters: search => ({ plan: search.plan === "pro" ? ["pro"] : [] }),
   })
   const result = { data: { total: 19_311 }, isPlaceholderData: false }
+  const tabbed = { data: { total: 1, counts: { all: 1_234, active: 1 } }, isPlaceholderData: false }
 
   test("omits missing and placeholder results", () => {
     expect(table.getCountLabel({}, { isPlaceholderData: false })).toBeUndefined()
     expect(
-      table.getCountLabel({ q: "acme" }, { ...result, isPlaceholderData: true }),
+      table.getCountLabel({ q: "acme" }, { ...tabbed, isPlaceholderData: true }),
     ).toBeUndefined()
+  })
+
+  test("uses the overall count for totals and matches across views", () => {
+    expect(table.getCountLabel({ view: "active" }, tabbed)).toBe("1,234")
+    expect(table.getCountLabel({ view: "active", q: "a" }, tabbed)).toBe("1,234 matches")
+    const empty = { ...tabbed, data: { total: 1, counts: { all: 0 } } }
+    expect(table.getCountLabel({ plan: "pro" }, empty)).toBe("0 matches")
+  })
+
+  test("falls back to the selected view total when the counts omit all", () => {
+    interface ViewCounts {
+      active: number
+      archived: number
+    }
+    const counts: ViewCounts = { active: 1, archived: 3 }
+    const query = { data: { items: ["Acme"], total: 1, counts }, isPlaceholderData: false }
+    expect(table.getCountLabel({ view: "active", q: "acme" }, query)).toBe("1 match")
   })
 
   test("ignores whitespace, empty filters, sorting and pagination", () => {

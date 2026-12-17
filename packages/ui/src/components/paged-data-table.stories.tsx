@@ -72,7 +72,6 @@ const VIEWS: PagedDataTableViews<View> = {
       empty: { title: "No churned sites", description: "Every site is still on a plan." },
     },
   ],
-  counts: { all: 8, pro: 3, free: 3, churned: 0 },
 }
 
 const IDLE: PagedDataTableQuery<Site> = {
@@ -95,24 +94,22 @@ function sortSites(sites: Site[], sort: DataTableSort | undefined) {
   )
 }
 
-// Keep one view empty to exercise the empty state.
-function isInView(site: Site, view: unknown) {
-  if (view === "churned") return false
-  if (view === "pro" || view === "free") return site.plan.toLowerCase() === view
-  return true
-}
-
-function querySites(search: Record<string, unknown>): PagedDataTableQuery<Site>["data"] {
+function querySites(search: Record<string, unknown>) {
   const state = TABLE.read(search)
-  const query = state.search?.toLowerCase() ?? ""
-  const matches = sortSites(
-    SITES.filter(site => site.name.toLowerCase().includes(query) && isInView(site, search.view)),
-    state.sort,
+  const query = state.search?.trim().toLowerCase() ?? ""
+  const matches = SITES.filter(site => site.name.toLowerCase().includes(query))
+  const byView = Object.groupBy(matches, site => site.plan.toLowerCase())
+  byView.all = matches
+  const counts = Object.fromEntries(
+    VIEWS.options.map(({ value }) => [value, byView[value]?.length ?? 0]),
   )
+
+  const view = VIEWS.options.find(option => option.value === search[VIEWS.param])?.value ?? "all"
+  const sites = sortSites(byView[view] ?? [], state.sort)
   const perPage = state.perPage ?? 3
   const start = ((state.page ?? 1) - 1) * perPage
 
-  return { items: matches.slice(start, start + perPage), total: matches.length }
+  return { items: sites.slice(start, start + perPage), total: sites.length, counts }
 }
 
 function SitesPagedTable({
@@ -122,8 +119,10 @@ function SitesPagedTable({
   ...props
 }: PagedDataTableProps<Site, View>) {
   const [search, setSearch] = useState(initialSearch)
-  const answered = query.data === undefined && !query.isPending && !query.error
-  const result = answered ? { ...query, data: querySites(search) } : query
+  const data =
+    query.data === undefined && !query.isPending && !query.error ? querySites(search) : undefined
+  const result = data ? { ...query, data } : query
+  const views = props.views && { ...props.views, counts: data?.counts }
 
   function changeSearch(next: Record<string, unknown>, options: DataTableChangeOptions) {
     onSearchChange(next, options)
@@ -131,10 +130,16 @@ function SitesPagedTable({
   }
 
   const table = (
-    <PagedDataTable {...props} search={search} query={result} onSearchChange={changeSearch} />
+    <PagedDataTable
+      {...props}
+      views={views}
+      search={search}
+      query={result}
+      onSearchChange={changeSearch}
+    />
   )
 
-  if (props.tabs !== "header" || !props.views) return table
+  if (props.tabs !== "header" || !views) return table
 
   return (
     <div className="flex flex-col gap-4">
@@ -145,7 +150,7 @@ function SitesPagedTable({
           <PagedDataTableTabs
             table={props.table}
             search={search}
-            views={props.views}
+            views={views}
             format={props.format}
             onSearchChange={changeSearch}
           />
@@ -212,16 +217,24 @@ export const Views = meta.story({
   },
 })
 
-/** Place `PagedDataTableTabs` in `SectionHeader` to keep the tabs with the title. */
+/** The header uses `counts.all` across tabs. Pagination uses the selected tab’s `total`. */
 export const HeaderTabs = meta.story({
   args: { views: VIEWS, tabs: "header" },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.type(canvas.getByRole("textbox", { name: "Search sites" }), "Acme")
-    await expect(await canvas.findByRole("heading", { name: "Sites 1 match" })).toBeVisible()
-    await userEvent.click(canvas.getByRole("tab", { name: /Churned/ }))
-    await expect(await canvas.findByRole("heading", { name: "Sites 0 matches" })).toBeVisible()
-    await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }))
-    await expect(await canvas.findByText("No churned sites")).toBeInTheDocument()
+    await userEvent.type(canvas.getByRole("textbox", { name: "Search sites" }), "o")
+    await expect(await canvas.findByRole("heading", { name: "Sites 4 matches" })).toBeVisible()
+    await expect(canvas.getByRole("tab", { name: "All 4" })).toBeVisible()
+    await expect(canvas.getByRole("tab", { name: "Pro 3" })).toBeVisible()
+    await userEvent.click(canvas.getByRole("tab", { name: "Free 1" }))
+    await expect(await canvas.findByText("Hooli")).toBeVisible()
+    await expect(canvas.getByText(/^Showing/)).toHaveTextContent("Showing 1–1 of 1")
+    await expect(canvas.getByRole("heading", { name: "Sites 4 matches" })).toBeVisible()
+    await userEvent.click(canvas.getByRole("button", { name: "Clear search" }))
+    await expect(await canvas.findByRole("heading", { name: "Sites 8" })).toBeVisible()
+    await expect(canvas.getByRole("tab", { name: "Free 3" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
   },
 })
 

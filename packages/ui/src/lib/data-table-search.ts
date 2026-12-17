@@ -15,8 +15,8 @@ type DataTableSearchKey<
 
 type SearchParams = Record<string, unknown>
 
-interface CountQuery {
-  data?: { total: number }
+interface CountQuery<View extends string> {
+  data?: { total: number; counts?: Partial<Record<View | "all", number>> }
   isPlaceholderData: boolean
 }
 
@@ -89,8 +89,11 @@ function isDescending(order: "asc" | "desc" | undefined, sort: DataTableSort | u
  * Maps URL parameters to table state. Extend `schema` for custom fields. `read` accepts raw or
  * parsed parameters and falls back to defaults. `write` clears defaults when merged into existing
  * parameters. Use `hasUnreadablePage` to redirect invalid pages and explicit page 1. `getProps`
- * replaces history for typed searches and page corrections. `getCountLabel` formats the total
- * or, for a search or active filter, the number of matches.
+ * replaces history for typed searches and page corrections.
+ *
+ * `getCountLabel(search, query)` formats `data.counts.all` across views, falling back to
+ * `data.total`. A search or active filter adds “match” or “matches”. Missing and placeholder
+ * results return `undefined`.
  */
 export function createDataTableSearch<const Keys extends DataTableSearchKeys = {}>({
   keys,
@@ -138,11 +141,11 @@ export function createDataTableSearch<const Keys extends DataTableSearchKeys = {
     }
   }
 
-  function formatCountLabel(search: SearchParams, query: CountQuery) {
+  function formatCountLabel<View extends string>(search: SearchParams, query: CountQuery<View>) {
     if (!query.data || query.isPlaceholderData) return
 
     const { isFiltered } = getTableFilterState(read(search))
-    const { total } = query.data
+    const total = query.data.counts?.all ?? query.data.total
     return isFiltered ? formatCount(total, "match", "matches") : formatNumber(total)
   }
 
