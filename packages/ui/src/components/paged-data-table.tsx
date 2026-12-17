@@ -1,9 +1,14 @@
 "use client"
 
 import type { RowData } from "@tanstack/react-table"
-import type { ReactNode } from "react"
-import { getTableFilterState } from "../lib/data-table-filters"
+import { type ReactNode, useState } from "react"
+import {
+  type DataTableCountQuery,
+  formatTableCountLabel,
+  getTableFilterState,
+} from "../lib/data-table-filters"
 import type { DataTableSearch } from "../lib/data-table-search"
+import { formatRowSetKey } from "../lib/data-table-state"
 import type { DataTableChangeOptions } from "../lib/data-table-types"
 import { SearchIcon } from "../lib/icons"
 import { Button } from "./button"
@@ -67,6 +72,35 @@ export interface PagedDataTableQuery<TData> {
   /** Dims the previous page while the next page loads. */
   isPlaceholderData: boolean
   refetch: () => unknown
+}
+
+export interface UseDataTableCountLabelOptions<View extends string = string> {
+  table: Pick<DataTableSearch, "read">
+  search: Record<string, unknown>
+  query: DataTableCountQuery<View>
+  /** Table name and any other inputs that affect the count outside search and filters. */
+  scope: readonly [string, ...string[]]
+}
+
+/**
+ * Keeps the last confirmed `counts.all` label while a new view, page or sort loads.
+ * A fallback `total` belongs to one view, so it only appears on settled results.
+ */
+export function useDataTableCountLabel<View extends string>({
+  table,
+  search,
+  query,
+  scope,
+}: UseDataTableCountLabelOptions<View>) {
+  const { search: text, filters } = table.read(search)
+  const matches = { search: text, filters }
+  const all = query.data?.counts?.all
+  const key = all === undefined ? undefined : JSON.stringify([scope, formatRowSetKey(matches), all])
+  const [confirmedKey, setConfirmedKey] = useState(query.isPlaceholderData ? undefined : key)
+
+  if (query.isPlaceholderData && (key === undefined || key !== confirmedKey)) return
+  if (confirmedKey !== key) setConfirmedKey(key)
+  if (query.data) return formatTableCountLabel(matches, query.data)
 }
 
 export interface PagedDataTableEmpty {

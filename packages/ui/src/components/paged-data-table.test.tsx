@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, mock, test } from "bun:test"
 import type { DataTableChangeOptions } from "../lib/data-table-types"
 import { click, listAxeViolations, registerDom, render } from "../test-dom"
-import type { PagedDataTableProps, PagedDataTableQuery } from "./paged-data-table"
+import type {
+  PagedDataTableProps,
+  PagedDataTableQuery,
+  UseDataTableCountLabelOptions,
+} from "./paged-data-table"
 
 registerDom()
 
@@ -389,5 +393,92 @@ describe("PagedDataTableTabs", () => {
     expect(getTab("All").textContent).toBe("All#1204")
     await click(getTab("Archived"))
     expect(onSearchChange.mock.calls[0]?.[0]).toMatchObject({ page: undefined, status: "archived" })
+  })
+})
+
+describe("useDataTableCountLabel", () => {
+  const data = { total: 25, counts: { all: 35, active: 25, staff: 14 } }
+  const result = { data, isPlaceholderData: false }
+  const placeholder = { data, isPlaceholderData: true }
+
+  async function renderCount(initial: Partial<UseDataTableCountLabelOptions> = {}) {
+    const { createDataTableSearch } = await import("../lib/data-table-search")
+    const { useDataTableCountLabel } = await import("./paged-data-table")
+    const table = createDataTableSearch({
+      keys: { query: "q" },
+      readFilters: search => ({ plan: typeof search.plan === "string" ? [search.plan] : [] }),
+    })
+
+    function Count(props: UseDataTableCountLabelOptions) {
+      return useDataTableCountLabel(props)
+    }
+
+    const props: UseDataTableCountLabelOptions = {
+      table,
+      scope: ["accounts", "west"],
+      search: {},
+      query: result,
+      ...initial,
+    }
+    const view = await render(<Count {...props} />)
+    mounted.push(view)
+
+    return async (next: Partial<UseDataTableCountLabelOptions>) => {
+      await view.rerender(<Count {...props} {...next} />)
+      return document.body.textContent
+    }
+  }
+
+  test("keeps the overall count across overlapping views, pages and sorts until fresh data arrives", async () => {
+    const update = await renderCount()
+    expect(document.body.textContent).toBe("35")
+    for (const search of [{ view: "staff" }, { page: 2 }, { sort: "name", order: "desc" }]) {
+      expect(await update({ search, query: placeholder })).toBe("35")
+    }
+    const empty = { data: { total: 0, counts: { all: 0 } }, isPlaceholderData: false }
+    expect(await update({ query: empty })).toBe("0")
+    expect(await update({ query: { ...empty, isPlaceholderData: true } })).toBe("0")
+    expect(await update({ query: placeholder })).toBe("")
+  })
+
+  test("keeps matches only for the same search and filters", async () => {
+    const search = { q: "ada", plan: "pro" }
+    const update = await renderCount({ search })
+    expect(await update({ search: { ...search, page: 2 }, query: placeholder })).toBe("35 matches")
+    for (const next of [
+      { q: "grace", plan: "pro" },
+      { plan: "pro" },
+      { q: "ada", plan: "free" },
+      { q: "ada" },
+      {},
+    ]) {
+      expect(await update({ search: next, query: placeholder })).toBe("")
+    }
+  })
+
+  test("hides placeholders on a new search, for another table or in another workspace", async () => {
+    const update = await renderCount()
+    expect(await update({ search: { q: "ada" }, query: placeholder })).toBe("")
+    expect(await update({ scope: ["sites", "west"], query: placeholder })).toBe("")
+    expect(await update({ scope: ["accounts", "east"], query: placeholder })).toBe("")
+  })
+
+  test("hides the last search count when the search clears", async () => {
+    const update = await renderCount({ search: { q: "ada" } })
+    expect(await update({ search: {}, query: placeholder })).toBe("")
+    expect(await update({ search: { page: 2 }, query: placeholder })).toBe("")
+  })
+
+  test("requires a confirmed overall count and never carries over a view total", async () => {
+    const update = await renderCount({ query: placeholder })
+    expect(document.body.textContent).toBe("")
+    const view = { data: { total: 1, counts: { staff: 1 } }, isPlaceholderData: false }
+    expect(await update({ query: view, search: { q: "ada" } })).toBe("1 match")
+    expect(
+      await update({ query: { ...view, isPlaceholderData: true }, search: { q: "ada" } }),
+    ).toBe("")
+    expect(await update({ query: result })).toBe("35")
+    expect(await update({ query: { isPlaceholderData: false } })).toBe("")
+    expect(await update({ query: placeholder })).toBe("")
   })
 })
