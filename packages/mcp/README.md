@@ -14,7 +14,8 @@ bun add @underpin/mcp @modelcontextprotocol/server
 
 ```ts
 import { createMcpEndpoint, refuse } from "@underpin/mcp"
-import { bearerChallenge } from "@underpin/mcp/oauth"
+import { bearerChallenge, mcpCors } from "@underpin/mcp/oauth"
+import { cors } from "hono/cors"
 
 const challenge = bearerChallenge({ metadataUrl: `${MCP_URL}/.well-known/oauth-protected-resource/mcp`, scope: "read" })
 
@@ -26,6 +27,7 @@ const serveMcp = createMcpEndpoint<Session>({
   onError: error => reportError(error),
 })
 
+app.use("/mcp", cors(mcpCors))
 app.all("/mcp", async context => {
   const session = await authenticate(context.req.raw)
   if (!session) return refuse("Connect through OAuth.", { headers: { "WWW-Authenticate": challenge } })
@@ -38,6 +40,38 @@ app.all("/mcp", async context => {
 ## OAuth metadata
 
 `resourceMetadata({ resource, issuer, scopes })` answers the RFC 9728 document that points a client at the authorization server. Leave `offline_access` out of `scopes`: a refresh token is between the client and the authorization server, which lists it.
+
+Mount `cors(mcpCors)` before authentication on the MCP route only. A browser sends `OPTIONS` without a token and needs to read `WWW-Authenticate` on a 401. Forward preflight through any proxy. Keep cookie-based routes on their own origin.
+
+## Better Auth
+
+Install the optional peers for `@underpin/mcp/better-auth` together. Use matching Better Auth and provider versions.
+
+```bash
+bun add better-auth@^1.7.29 @better-auth/oauth-provider@^1.7.29 jose@^6.2.15
+```
+
+Keep your JWT and client metadata plugins. Replace the OAuth provider with `mcpOAuthProvider({ resources, loginPage, postLogin })`. Pass the resource URLs you trust and your existing picker as `postLogin`. The picker doubles as the consent page. Its `consentReferenceId` must resolve the grant the signed-in user approved. The provider puts that ID in `grant_id`. It allows 20 public registrations per hour per IP and infers the application type for loopback redirects.
+
+Each refresh gives the new token 90 days. If a response gets lost, retry the same request within 30 seconds. Better Auth stores the encrypted response on the old refresh token. Before enabling retries, check that `oauthRefreshToken` has the nullable fields `rotatedAt` and `rotationReplayExpiresAt` (dates) and `rotationReplayResponse` (string). Run your provider migrations first if any are missing.
+
+Two helpers in `@underpin/mcp/oauth` adapt the provider's HTTP routes. Pass `withDefaultResource(request, resource)` to your auth handler to fill in a missing resource on `GET /api/auth/oauth2/authorize`. Wrap the provider's discovery response with `bearerMetadata(response)` at both authorization metadata URLs. Clients then see only the bearer support the verifier accepts.
+
+Create a verifier once per issuer and key store. Pass your issuer URL, approved resources and a lookup for the public signing key.
+
+```ts
+import { createTokenVerifier } from "@underpin/mcp/better-auth"
+
+const verify = createTokenVerifier({
+  issuer,
+  resources,
+  findKey: id => db.jwks.findUnique({ where: { id }, select: { publicKey: true, alg: true } }),
+})
+```
+
+`await verify(token)` checks the EdDSA signature, issuer, audience, expiry and `read` scope on every call. It rejects proof-bound tokens. Invalid tokens return `null`. Storage failures propagate. The verifier caches public keys and misses separately for one minute. It never caches grants.
+
+Check `grantId` and `clientId` against the current grant and enforce permissions in your app. Older tokens can omit `subject`. If your app binds grants to users, reject a missing subject before querying and match the subject to the owner.
 
 ## Tools from an OpenAPI document
 
@@ -119,6 +153,10 @@ Clients see oRPC error codes, messages and validation issues. Unexpected errors 
 - `measureToolsList(endpoint, session)`: the tool count and bytes of `tools/list` on each protocol version.
 - `callMcp(endpoint, session, { version, method, params })`: one JSON-RPC call, answered off the wire.
 - `expectExposureComplete(document, exposure)`, `expectDescriptionsWithin(tools, 4096)` and `expectAnnotationsStated(tools)`.
+
+Use `formatOpenApiSnapshot(document, serverUrl)` to fix the server URL in a snapshot. The app chooses the URL and file path. The helper keeps field order and ends the JSON with a newline.
+
+To test OAuth, install `@modelcontextprotocol/client@^2.5.0` as a development dependency. Call `startConnection({ resource, issuer }, send)` from `@underpin/mcp/testing/oauth`. Route absolute URLs to your local app in `send(url, init)`. The helper checks browser preflight and the bearer challenge, then uses the MCP client for discovery and registration. Open `target` in your signed-in test session, approve a grant and pass the callback URL to `finish(redirect)` to exchange the code. Pass `registration` as the third argument on a second connection to reuse the client.
 
 ## Rules for a server's tools
 
