@@ -10,6 +10,7 @@ import {
 import { callMcp, expectAnnotationsStated, measureToolsList } from "~/testing"
 
 const BASE_URL = "https://api.example.test/v1"
+const REPLAY_HEADERS = { "Idempotent-Replayed": "true" }
 
 const text = { type: "string" }
 function path(name: string) {
@@ -452,6 +453,60 @@ describe("a tool call", () => {
     expect(hashes[1]).toBe(hashes[0])
   })
 
+  it("keys concurrent retries by the resolved workspace, query and sorted body", async () => {
+    const document = {
+      ...DOCUMENT,
+      paths: {
+        "/workspaces/{workspaceId}/tasks": {
+          post: operation("createTask", {
+            parameters: [path("workspaceId"), query("tag")],
+            ...body({ name: text, steps: { type: "array" } }),
+          }),
+        },
+      },
+    }
+    const { fetchApi, requests } = answer()
+    const tool = getTool("createTask", {
+      document,
+      exposure: { createTask: "tool" },
+      fetchApi,
+      pathDefaults: { workspaceId: "a/b" },
+      idempotency: {},
+    })
+    const args = { name: "Walk", steps: [{ z: 2, a: 1 }], tag: ["one two", "three"] }
+    const signal = new AbortController().signal
+    await Promise.all([
+      tool.call(args, signal),
+      tool.call(
+        { workspaceId: "a/b", tag: args.tag, steps: [{ a: 1, z: 2 }], name: "Walk" },
+        signal,
+      ),
+    ])
+    await tool.call({ ...args, workspaceId: "other" }, signal)
+    await tool.call({ ...args, tag: ["three", "one two"] }, signal)
+    await tool.call({ ...args, name: "Run" }, signal)
+    const keys = requests.map(request => request.headers.get("Idempotency-Key"))
+    expect(keys[0]).toBe("mcp:c8fe9de0aa3eb701e1557a33d0d62e44ea084227f261765ab15770ae7ee46109")
+    expect(keys[1]).toBe(keys[0])
+    expect(keys).not.toContain(null)
+    expect(new Set(keys).size).toBe(4)
+    expect(await requests[0]?.text()).toBe('{"name":"Walk","steps":[{"a":1,"z":2}]}')
+  })
+
+  it("leaves an unconfigured create unkeyed and refuses a caller's header", async () => {
+    const { fetchApi, requests } = answer()
+    const args = { site: "a.com", name: "A" }
+    await call("saveGoal", args, { fetchApi, idempotency: undefined })
+    expect(requests[0]?.headers.has("Idempotency-Key")).toBe(false)
+    const { result } = await call(
+      "saveGoal",
+      { ...args, "Idempotency-Key": "caller" },
+      { fetchApi },
+    )
+    expect(result.isError).toBe(true)
+    expect(requests).toHaveLength(1)
+  })
+
   it("sends an update as a PATCH of the row, without a key", async () => {
     const { fetchApi, requests } = answer({ data: { id: "goal" } })
     await call("saveGoal", { site: "a.com", id: "goal", name: "Renamed" }, { fetchApi })
@@ -481,16 +536,69 @@ describe("a tool call", () => {
     expect(texts[0]).toBe("GOAL_EXISTS: This goal exists.\nThe existing row's id is goal_1.")
   })
 
+  it("trusts the write route on replay regardless of where it returns the id", async () => {
+    for (const row of [{ id: "goal" }, { data: { id: "goal" } }]) {
+      const { fetchApi, requests } = answer(row, { headers: REPLAY_HEADERS })
+      const { texts } = await call(
+        "saveGoal",
+        { site: "a.com", name: "A" },
+        { fetchApi, idempotency: { hash: () => "custom" } },
+      )
+      expect(requests.map(request => request.method)).toEqual(["POST"])
+      expect(requests[0]?.headers.get("Idempotency-Key")).toBe("mcp:custom")
+      expect(texts).toEqual([
+        JSON.stringify(row),
+        "An identical call in the last 24 hours wrote this row, so this call wrote nothing.",
+      ])
+    }
+  })
+
+  it("keeps a legacy replay when the document has no read route", async () => {
+    const document = structuredClone(DOCUMENT)
+    delete document.paths?.["/sites/{site}/goals/{id}"]?.get
+    const { fetchApi, requests } = answer({ data: { id: "goal" } }, { headers: REPLAY_HEADERS })
+    const { texts } = await call("saveGoal", { site: "a.com", name: "A" }, { document, fetchApi })
+    expect(requests.map(request => request.method)).toEqual(["POST"])
+    expect(texts[1]).toContain("wrote nothing")
+  })
+
+  it.each(["POST", "GET"])(
+    "stops a legacy replay when the %s returns after the deadline",
+    async late => {
+      const methods: string[] = []
+      async function fetchApi(request: Request) {
+        methods.push(request.method)
+        if (request.method === late && !request.signal.aborted) {
+          await new Promise(resolve => request.signal.addEventListener("abort", resolve))
+        }
+        if (request.method === "GET") return new Response(null, { status: 404 })
+        return Response.json({ data: { id: "goal" } }, { headers: REPLAY_HEADERS })
+      }
+      let released = false
+      const idempotency = {
+        hash: () => "key",
+        onReplay: async () => {
+          released = true
+        },
+      }
+      const { texts } = await call(
+        "saveGoal",
+        { site: "a.com", name: "A" },
+        { fetchApi, idempotency, deadlineMs: 10 },
+      )
+      expect(texts[0]).toMatch(/^WRITE_TIMEOUT:/)
+      expect(methods).toEqual(late === "POST" ? ["POST"] : ["POST", "GET"])
+      expect(released).toBe(false)
+    },
+  )
+
   it("reads a replayed row back, and keeps the replay unless the read says 404", async () => {
-    for (const status of [200, 429, 500]) {
+    for (const status of [200, 401, 403, 429, 500]) {
       const released: string[] = []
       const { fetchApi, requests } = answer(undefined, {}, request =>
         request.method === "GET"
           ? Response.json({}, { status })
-          : Response.json(
-              { data: { id: "goal" } },
-              { status: 201, headers: { "idempotent-replayed": "true" } },
-            ),
+          : Response.json({ data: { id: "goal" } }, { status: 201, headers: REPLAY_HEADERS }),
       )
       const idempotency = {
         hash: () => "f".repeat(64),
@@ -516,7 +624,7 @@ describe("a tool call", () => {
     const { fetchApi, requests } = answer(undefined, {}, request => {
       if (request.method === "GET") return Response.json({}, { status: 404 })
       posts += 1
-      const headers = posts === 1 ? { "idempotent-replayed": "true" } : undefined
+      const headers = posts === 1 ? REPLAY_HEADERS : undefined
       return Response.json({ data: { id: `goal_${posts}` } }, { status: 201, headers })
     })
     const idempotency = {
@@ -530,6 +638,9 @@ describe("a tool call", () => {
     )
 
     expect(requests.map(request => request.method)).toEqual(["POST", "GET", "POST"])
+    expect(requests[2]?.headers.get("Idempotency-Key")).toBe(
+      requests[0]?.headers.get("Idempotency-Key"),
+    )
     expect(released).toEqual([[`mcp:${"a".repeat(64)}`, '{"data":{"id":"goal_1"}}']])
     expect(texts).toEqual(['{"data":{"id":"goal_2"}}'])
   })
