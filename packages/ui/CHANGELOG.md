@@ -1,5 +1,11 @@
 # @underpin/ui
 
+## 3.11.0
+
+### Minor Changes
+
+- `useDataTableCountLabel` accepts `getCount` to read the overall count from a row query or a separate query for tab counts. It still uses `counts.all` by default. ([1fa208e](https://github.com/underpinhq/underpin/commit/1fa208ebc005ef7374b0145535dbc58d6b151533))
+
 ## 3.10.1
 
 ### Patch Changes
