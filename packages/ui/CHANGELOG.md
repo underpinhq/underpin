@@ -1,5 +1,11 @@
 # @underpin/ui
 
+## 3.9.1
+
+### Patch Changes
+
+- `TimeSeriesChart` follows the pointer more smoothly on long date ranges and keeps the tooltip in sync with the highlighted date. ([e035558](https://github.com/underpinhq/underpin/commit/e035558474cfcfe8e110441e42bc3fb7912f6c2e))
+
 ## 3.9.0
 
 ### Minor Changes
