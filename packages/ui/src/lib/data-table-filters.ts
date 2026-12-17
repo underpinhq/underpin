@@ -3,6 +3,8 @@ import type { DataTableState } from "./data-table-types"
 
 export interface DataTableCountQuery<View extends string> {
   data?: { total: number; counts?: Partial<Record<View | "all", number>> }
+  /** TanStack Query's timestamp for the last successful data update. */
+  dataUpdatedAt?: number
   isPlaceholderData: boolean
 }
 
