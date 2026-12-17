@@ -36,7 +36,9 @@ Start `scope` with the table name. Include the workspace and every other input t
 
 The hook keeps `counts.all` visible across those changes, including zero. Changing or clearing a search or filter hides the count until the new result arrives. The same applies when the scope changes. If the server omits `counts.all`, the hook shows the selected view’s `total` only when the query has real data. The original `getCountLabel` still hides all placeholders.
 
-Pass the full TanStack Query result or forward `dataUpdatedAt` alongside `data` and `isPlaceholderData`. The hook uses this optional timestamp to keep the newest `counts.all` when you return to an older cached page, view or sort. Without it, the hook accepts each result that isn’t a placeholder.
+If the row query’s `total` covers all matches across views, pass `getCount: data => data.total`. If a separate query loads tab counts, pass that result as `query` with `getCount: data => data.all`. The selected count follows the same rules as `counts.all`. Return `undefined` to hide the label.
+
+Pass the full TanStack Query result or forward `dataUpdatedAt` alongside `data` and `isPlaceholderData`. The hook uses this optional timestamp to keep the newest overall count when you return to an older cached page, view or sort. Without it, the hook accepts each result that isn’t a placeholder.
 
 ## Local keyboard shortcuts
 

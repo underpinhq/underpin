@@ -433,6 +433,55 @@ describe("useDataTableCountLabel", () => {
     return { data: { total: all, counts: { all } }, isPlaceholderData: false, dataUpdatedAt }
   }
 
+  test("keeps a selected overall total across pages and hides an undefined count", async () => {
+    const { createDataTableSearch } = await import("../lib/data-table-search")
+    const { useDataTableCountLabel } = await import("./paged-data-table")
+    const table = createDataTableSearch()
+    function Count({ query = createQuery(), page = 1, hide = false }) {
+      return useDataTableCountLabel({
+        table,
+        scope: ["accounts"],
+        search: { page },
+        query,
+        getCount: data => (hide ? undefined : data.total),
+      })
+    }
+
+    const view = await render(<Count />)
+    mounted.push(view)
+    await view.rerender(<Count page={2} query={createQuery({ isPlaceholderData: true })} />)
+    expect(document.body.textContent).toBe("60")
+    await view.rerender(<Count hide />)
+    expect(document.body.textContent).toBe("")
+    await view.rerender(<Count query={createQuery({ data: undefined })} />)
+    expect(document.body.textContent).toBe("")
+  })
+
+  test("reads flat counts from a separate query and respects scope and timestamps", async () => {
+    const { createDataTableSearch } = await import("../lib/data-table-search")
+    const { useDataTableCountLabel } = await import("./paged-data-table")
+    const table = createDataTableSearch()
+    const counts = { data: { all: 0, staff: 0 }, dataUpdatedAt: 200, isPlaceholderData: false }
+    function Count({ query = counts, workspace = "west" }) {
+      return useDataTableCountLabel({
+        table,
+        scope: ["accounts", workspace],
+        search: { query: "ada" },
+        query,
+        getCount: data => data.all,
+      })
+    }
+
+    const view = await render(<Count />)
+    mounted.push(view)
+    expect(document.body.textContent).toBe("0 matches")
+    const older = { data: { all: 2, staff: 1 }, dataUpdatedAt: 100, isPlaceholderData: false }
+    await view.rerender(<Count query={older} />)
+    expect(document.body.textContent).toBe("0 matches")
+    await view.rerender(<Count workspace="east" query={{ ...counts, isPlaceholderData: true }} />)
+    expect(document.body.textContent).toBe("")
+  })
+
   test("keeps the overall count across overlapping views, pages and sorts until fresh data arrives", async () => {
     const update = await renderCount()
     expect(document.body.textContent).toBe("35")
