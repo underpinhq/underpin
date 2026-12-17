@@ -10,6 +10,7 @@
     "email",
     "notifications",
     "checks",
+    "idempotency",
     "mcp"
   ],
   "releaseTag": "package"
