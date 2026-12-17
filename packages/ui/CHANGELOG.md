@@ -1,5 +1,11 @@
 # @underpin/ui
 
+## 3.10.0
+
+### Minor Changes
+
+- `useDataTableCountLabel` from `@underpin/ui/paged-data-table` keeps `counts.all` visible while a new tab, page or sort loads. Pass `{ table, search, query, scope: ["sites", workspaceId] }` to hide the count when the search, filters or scope change. ([6027d07](https://github.com/underpinhq/underpin/commit/6027d07f2ba96dd69df7734f1d6ce81b0a074de4))
+
 ## 3.9.1
 
 ### Patch Changes
