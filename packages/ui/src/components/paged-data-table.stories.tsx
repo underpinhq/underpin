@@ -123,6 +123,7 @@ function SitesPagedTable({
 }: PagedDataTableProps<Site, View>) {
   const [search, setSearch] = useState(initialSearch)
   const answered = query.data === undefined && !query.isPending && !query.error
+  const result = answered ? { ...query, data: querySites(search) } : query
 
   function changeSearch(next: Record<string, unknown>, options: DataTableChangeOptions) {
     onSearchChange(next, options)
@@ -130,12 +131,7 @@ function SitesPagedTable({
   }
 
   const table = (
-    <PagedDataTable
-      {...props}
-      search={search}
-      query={answered ? { ...query, data: querySites(search) } : query}
-      onSearchChange={changeSearch}
-    />
+    <PagedDataTable {...props} search={search} query={result} onSearchChange={changeSearch} />
   )
 
   if (props.tabs !== "header" || !props.views) return table
@@ -144,6 +140,7 @@ function SitesPagedTable({
     <div className="flex flex-col gap-4">
       <SectionHeader
         title="Sites"
+        count={TABLE.getCountLabel(search, result)}
         tabs={
           <PagedDataTableTabs
             table={props.table}
@@ -219,7 +216,11 @@ export const Views = meta.story({
 export const HeaderTabs = meta.story({
   args: { views: VIEWS, tabs: "header" },
   play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByRole("textbox", { name: "Search sites" }), "Acme")
+    await expect(await canvas.findByRole("heading", { name: "Sites 1 match" })).toBeVisible()
     await userEvent.click(canvas.getByRole("tab", { name: /Churned/ }))
+    await expect(await canvas.findByRole("heading", { name: "Sites 0 matches" })).toBeVisible()
+    await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }))
     await expect(await canvas.findByText("No churned sites")).toBeInTheDocument()
   },
 })

@@ -1,6 +1,7 @@
 "use client"
 
 import { useRender } from "@base-ui/react/use-render"
+import { formatNumber } from "@underpin/utils"
 import {
   type ComponentProps,
   createContext,
@@ -79,12 +80,23 @@ const sectionHeaderTitles = {
   hero: { size: "h2", as: "h1" },
 } as const satisfies Record<SectionHeaderSize, { size: HeadingProps["size"]; as: string }>
 
-const SectionHeaderContext = createContext<{ size: SectionHeaderSize; wrap: boolean }>({
+const SectionHeaderContext = createContext<{
+  size: SectionHeaderSize
+  wrap: boolean
+  centered: boolean
+}>({
   size: "page",
   wrap: true,
+  centered: false,
 })
 
+interface SectionHeaderCountProps {
+  /** Shows a count beside the title. Only numbers get thousands separators. */
+  count?: ReactNode
+}
+
 type SectionHeaderProps = Omit<useRender.ComponentProps<"div">, "title"> &
+  SectionHeaderCountProps &
   Omit<VariantProps<typeof sectionHeaderVariants>, "wrap" | "tabs"> & {
     /** Set to `false` to keep actions beside the title. */
     wrap?: boolean
@@ -172,6 +184,7 @@ function SectionHeader({
   size = "page",
   wrap = true,
   title,
+  count,
   description,
   actions,
   back,
@@ -209,7 +222,7 @@ function SectionHeader({
               className={cn(alignment === "center" && "justify-center")}
             >
               {back && <SectionHeaderBack>{back}</SectionHeaderBack>}
-              {title && <SectionHeaderTitle>{title}</SectionHeaderTitle>}
+              {title && <SectionHeaderTitle count={count}>{title}</SectionHeaderTitle>}
               {description && <SectionHeaderDescription>{description}</SectionHeaderDescription>}
             </SectionHeaderBody>
           )}
@@ -225,16 +238,31 @@ function SectionHeader({
     },
   })
 
-  return <SectionHeaderContext value={{ size, wrap }}>{element}</SectionHeaderContext>
+  return (
+    <SectionHeaderContext value={{ size, wrap, centered: alignment === "center" }}>
+      {element}
+    </SectionHeaderContext>
+  )
 }
+
+type SectionHeaderTitleProps = HeadingProps & SectionHeaderCountProps
 
 /**
  * Inherits its heading level and style from the header. Override them separately with `as` and
  * `size`.
  */
-function SectionHeaderTitle({ size, as, className, ...props }: HeadingProps) {
+function SectionHeaderTitle({
+  size,
+  as,
+  count,
+  children,
+  className,
+  ...props
+}: SectionHeaderTitleProps) {
   const context = use(SectionHeaderContext)
   const preset = sectionHeaderTitles[context.size]
+  const hasCount =
+    typeof count === "string" ? !!count.trim() : count != null && typeof count !== "boolean"
 
   return (
     <Heading
@@ -242,10 +270,29 @@ function SectionHeaderTitle({ size, as, className, ...props }: HeadingProps) {
       as={as ?? preset.as}
       className={cn(
         context.size === "page" && "max-sm:text-xl max-sm:[grid-area:title]",
+        hasCount && "flex items-center gap-x-2.5",
+        hasCount && context.wrap && "flex-wrap [&.truncate]:flex-nowrap",
+        hasCount && context.centered && "justify-center",
         className,
       )}
       {...props}
-    />
+    >
+      {hasCount ? (
+        <>
+          <span
+            className={context.wrap ? "min-w-0 wrap-anywhere [.truncate>&]:truncate" : "truncate"}
+          >
+            {children}
+          </span>
+          {/* Keep the divider 16px tall and align the smaller digits with the title. */}
+          <span className="max-w-full shrink-0 translate-y-0.5 text-sm/4 wrap-anywhere text-ink-muted tabular-nums empty:hidden sm:border-s sm:border-edge sm:ps-2.5">
+            {typeof count === "number" ? formatNumber(count) : count}
+          </span>
+        </>
+      ) : (
+        children
+      )}
+    </Heading>
   )
 }
 

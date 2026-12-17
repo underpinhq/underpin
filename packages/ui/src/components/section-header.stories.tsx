@@ -42,6 +42,10 @@ export const Default = meta.story()
 
 export const WithActions = meta.story({ args: { actions: ACTIONS } })
 
+export const WithCount = WithActions.extend({ args: { count: 19_311 } })
+
+export const CenteredCount = meta.story({ args: { alignment: "center", count: "42 matches" } })
+
 export const WithBack = meta.story({
   args: {
     title: "acme.test",
@@ -87,6 +91,8 @@ export const WithTabs = meta.story({
 
 export const Card = meta.story({ args: { size: "card", actions: ACTIONS } })
 
+export const EmptyCard = Card.extend({ args: { count: 0 } })
+
 export const Panel = meta.story({ args: { size: "panel", description: undefined } })
 
 /** Use for sign-in and callback pages. */
@@ -112,6 +118,8 @@ export const NoWrap = meta.story({
   decorators: [Story => <div className="w-lg">{Story()}</div>],
 })
 
+export const NoWrapWithCount = NoWrap.extend({ args: { count: 325 } })
+
 export const Composed = meta.story({
   args: { title: undefined, description: undefined },
   render: args => (
@@ -127,8 +135,21 @@ export const Composed = meta.story({
   ),
 })
 
+export const CustomCount = meta.story({
+  args: { title: undefined, description: undefined },
+  render: args => (
+    <SectionHeader {...args}>
+      <SectionHeaderBody>
+        <SectionHeaderTitle count={<strong>3 of 10</strong>}>Sites</SectionHeaderTitle>
+      </SectionHeaderBody>
+    </SectionHeader>
+  ),
+})
+
 /** On phones the description spans the title and actions. */
 export const Phone = meta.story({
   args: { actions: ACTIONS },
   globals: { viewport: { value: "mobile1", isRotated: false } },
 })
+
+export const PhoneWithCount = Phone.extend({ args: { count: "324 matches" } })

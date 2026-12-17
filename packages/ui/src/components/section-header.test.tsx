@@ -14,6 +14,43 @@ function getHeader() {
 }
 
 describe("SectionHeader", () => {
+  test("groups numeric counts and keeps zero visible", async () => {
+    const { SectionHeader } = await import("./section-header")
+    const view = await render(<SectionHeader data-header title="Sites" count={19_311} />)
+
+    expect(getHeader().querySelector("h1")?.lastElementChild?.textContent).toBe("19,311")
+    await view.rerender(<SectionHeader data-header title="Sites" count={0} />)
+    expect(getHeader().querySelector("h1")?.lastElementChild?.textContent).toBe("0")
+    await view.unmount()
+  })
+
+  test("preserves text and custom counts in a composed card heading", async () => {
+    const { SectionHeader, SectionHeaderTitle } = await import("./section-header")
+    const view = await render(
+      <SectionHeader data-header size="card">
+        <SectionHeaderTitle count="19311 matches">Sites</SectionHeaderTitle>
+        <SectionHeaderTitle count={<strong>3 of 10</strong>}>Members</SectionHeaderTitle>
+      </SectionHeader>,
+    )
+
+    expect(getHeader().querySelector("h2")?.lastElementChild?.textContent).toBe("19311 matches")
+    expect(getHeader().querySelector("h2 strong")?.textContent).toBe("3 of 10")
+    await view.unmount()
+  })
+
+  test("leaves the plain title unchanged for empty counts", async () => {
+    const { SectionHeader } = await import("./section-header")
+    const view = await render(<SectionHeader data-header title="Sites" />)
+    const plain = getHeader().querySelector("h1")
+    expect(plain?.innerHTML).toBe("Sites")
+
+    for (const count of [null, false, true, "", "  "]) {
+      await view.rerender(<SectionHeader data-header title="Sites" count={count} />)
+      expect(getHeader().querySelector("h1")?.innerHTML).toBe("Sites")
+    }
+    await view.unmount()
+  })
+
   test("pins a sticky page header from lg and keeps it in place at rest", async () => {
     const { SectionHeader } = await import("./section-header")
 

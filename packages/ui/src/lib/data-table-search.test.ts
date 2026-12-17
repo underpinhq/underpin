@@ -57,6 +57,38 @@ describe("read", () => {
   })
 })
 
+describe("getCountLabel", () => {
+  const table = createDataTableSearch({
+    keys: { query: "q" },
+    perPageOptions: [25, 50],
+    readFilters: search => ({ plan: search.plan === "pro" ? ["pro"] : [] }),
+  })
+  const result = { data: { total: 19_311 }, isPlaceholderData: false }
+
+  test("omits missing and placeholder results", () => {
+    expect(table.getCountLabel({}, { isPlaceholderData: false })).toBeUndefined()
+    expect(
+      table.getCountLabel({ q: "acme" }, { ...result, isPlaceholderData: true }),
+    ).toBeUndefined()
+  })
+
+  test("ignores whitespace, empty filters, sorting and pagination", () => {
+    const search = { q: "  ", query: "ignored", page: 3, perPage: 25, sort: "name", order: "asc" }
+    expect(table.getCountLabel(search, result)).toBe("19,311")
+  })
+
+  test("uses the mapped search key and parsed filters to count matches", () => {
+    expect(table.getCountLabel({ q: 0 }, { ...result, data: { total: 1 } })).toBe("1 match")
+    expect(table.getCountLabel({ plan: "pro" }, result)).toBe("19,311 matches")
+  })
+
+  test("shows zero for both totals and matches", () => {
+    const empty = { ...result, data: { total: 0 } }
+    expect(newestFirst.getCountLabel({}, empty)).toBe("0")
+    expect(newestFirst.getCountLabel({ query: "acme" }, empty)).toBe("0 matches")
+  })
+})
+
 describe("write", () => {
   test("keeps the defaults out of the URL", () => {
     const state = { page: 1, perPage: 50, sort: { id: "createdAt", desc: true }, search: "" }

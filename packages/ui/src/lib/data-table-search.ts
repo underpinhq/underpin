@@ -1,4 +1,6 @@
+import { formatCount, formatNumber } from "@underpin/utils"
 import { z } from "zod"
+import { getTableFilterState } from "./data-table-filters"
 import type { DataTableChangeOptions, DataTableSort, DataTableState } from "./data-table-types"
 
 type DataTableSearchField = "page" | "perPage" | "sort" | "order" | "query"
@@ -12,6 +14,11 @@ type DataTableSearchKey<
 > = Keys[Field] extends string ? Keys[Field] : Field
 
 type SearchParams = Record<string, unknown>
+
+interface CountQuery {
+  data?: { total: number }
+  isPlaceholderData: boolean
+}
 
 // Routers that parse JSON can turn numeric queries or booleans into non-string values.
 const textParam = z
@@ -82,7 +89,8 @@ function isDescending(order: "asc" | "desc" | undefined, sort: DataTableSort | u
  * Maps URL parameters to table state. Extend `schema` for custom fields. `read` accepts raw or
  * parsed parameters and falls back to defaults. `write` clears defaults when merged into existing
  * parameters. Use `hasUnreadablePage` to redirect invalid pages and explicit page 1. `getProps`
- * replaces history for typed searches and page corrections.
+ * replaces history for typed searches and page corrections. `getCountLabel` formats the total
+ * or, for a search or active filter, the number of matches.
  */
 export function createDataTableSearch<const Keys extends DataTableSearchKeys = {}>({
   keys,
@@ -130,6 +138,14 @@ export function createDataTableSearch<const Keys extends DataTableSearchKeys = {
     }
   }
 
+  function getCountLabel(search: SearchParams, query: CountQuery) {
+    if (!query.data || query.isPlaceholderData) return
+
+    const { isFiltered } = getTableFilterState(read(search))
+    const { total } = query.data
+    return isFiltered ? formatCount(total, "match", "matches") : formatNumber(total)
+  }
+
   function write(state: DataTableState): SearchParams {
     const { page = 1, perPage, sort, search, filters } = state
     const defaultDesc = defaultSort?.desc ?? false
@@ -166,7 +182,16 @@ export function createDataTableSearch<const Keys extends DataTableSearchKeys = {
     }
   }
 
-  return { schema, read, write, hasUnreadablePage, getProps, clearValue, perPageOptions }
+  return {
+    schema,
+    read,
+    write,
+    getCountLabel,
+    hasUnreadablePage,
+    getProps,
+    clearValue,
+    perPageOptions,
+  }
 }
 
 export type DataTableSearch<Keys extends DataTableSearchKeys = {}> = ReturnType<

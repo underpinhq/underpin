@@ -2,8 +2,9 @@
 
 import type { RowData } from "@tanstack/react-table"
 import type { ReactNode } from "react"
+import { getTableFilterState } from "../lib/data-table-filters"
 import type { DataTableSearch } from "../lib/data-table-search"
-import type { DataTableChangeOptions, DataTableState } from "../lib/data-table-types"
+import type { DataTableChangeOptions } from "../lib/data-table-types"
 import { SearchIcon } from "../lib/icons"
 import { Button } from "./button"
 import { DataTable, type DataTableProps } from "./data-table"
@@ -141,10 +142,6 @@ const NO_ROWS: never[] = []
 const FILTERED_TITLE = "Nothing matches"
 const CLEAR_LABEL = "Clear filters"
 
-function hasFilters(filters: DataTableState["filters"]) {
-  return Object.values(filters ?? {}).some(values => values.length > 0)
-}
-
 export interface UsePagedDataTableViewOptions<Value extends string = string> {
   /** The table configuration from `createDataTableSearch`. */
   table: Pick<DataTableSearch, "getProps" | "write" | "clearValue">
@@ -246,7 +243,6 @@ export function PagedDataTable<TData extends RowData, Value extends string = str
     onSearchChange,
     views,
   })
-  const searched = !!state.search?.trim()
 
   function clearFilters() {
     onSearchChange(
@@ -270,7 +266,8 @@ export function PagedDataTable<TData extends RowData, Value extends string = str
       )
     }
 
-    if (searched || hasFilters(state.filters) || narrows) {
+    const { searched, isFiltered } = getTableFilterState(state)
+    if (isFiltered || narrows) {
       return (
         <TableMessage
           kind="filtered"
