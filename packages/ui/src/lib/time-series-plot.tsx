@@ -3,6 +3,7 @@
 import {
   areaY,
   barY,
+  type ChartControl,
   type ChartGuideLineStyle,
   createMark,
   defineChart,
@@ -216,7 +217,7 @@ interface PlotPoint extends TimeSeriesPoint {
 }
 
 // A focus-only guide updates its own layer. Retargeting marks would animate the entire plot.
-function focusGuide(lines: PlotSeries[], color: string, asBars: boolean, low: number) {
+function focusGuide(lines: PlotSeries[], color: string, asBars: boolean) {
   return createMark<PlotPoint>(() => ({
     id: "focus",
     focusGuideOnly: true,
@@ -228,7 +229,6 @@ function focusGuide(lines: PlotSeries[], color: string, asBars: boolean, low: nu
 
       const mapY = yScale.map
       const bottom = chart.y + chart.height
-      const baseline = asBars ? (scales.bar?.map(0) ?? bottom) : mapY(low)
       const guide: MarkFocusGuide = {
         key: "focus",
         markId: "focus",
@@ -240,21 +240,17 @@ function focusGuide(lines: PlotSeries[], color: string, asBars: boolean, low: nu
           // TanStack erases the datum type in guide resolvers. Every mark uses PlotPoint.
           const point = focus.primary.datum as PlotPoint
           const cx = xScale.map(point.time)
-          // Break the rule around the note, including when negative bars extend below it.
-          const gap = NOTE_RADIUS + 1
-          const rule = {
-            kind: "rule",
-            key: "focus:rule",
-            x1: cx,
-            x2: cx,
-            y1: chart.y,
-            y2: point.notes.length ? baseline - gap : bottom,
-            style: { stroke: "var(--chart-rule)", strokeWidth: 1 },
-          } as const
-          const children: SceneNode[] = [rule]
-          if (point.notes.length && baseline + gap < bottom) {
-            children.push({ ...rule, key: "focus:below-note", y1: baseline + gap, y2: bottom })
-          }
+          const children: SceneNode[] = [
+            {
+              kind: "rule",
+              key: "focus:rule",
+              x1: cx,
+              x2: cx,
+              y1: chart.y,
+              y2: bottom,
+              style: { stroke: "var(--chart-rule)", strokeWidth: 1 },
+            },
+          ]
 
           function addMarker(key: string, value: number, fill: string) {
             if (!Number.isFinite(value)) return
@@ -285,38 +281,38 @@ function focusGuide(lines: PlotSeries[], color: string, asBars: boolean, low: nu
   }))
 }
 
-// Diamonds distinguish notes from circular data markers.
-function noteMarkers(times: number[], baseline: number, scaleId: string, color: string) {
-  return createMark<PlotPoint>(() => ({
+// A control draws the diamonds in their own group, outside the chart's marks.
+function noteMarkers(
+  times: number[],
+  baseline: number,
+  scaleId: string,
+  color: string,
+): ChartControl {
+  return {
     id: "notes",
-    channels: {
-      x: { scale: "x", values: times },
-      y: { scale: scaleId, values: [baseline] },
-    },
-    render({ scales }) {
+    resolve({ scales }) {
       const xScale = scales.x
       const yScale = scales[scaleId]
       if (!xScale || !yScale) return { nodes: [] }
       const cy = yScale.map(baseline)
 
-      return {
-        nodes: times.map(time => {
-          const cx = xScale.map(time)
-          return {
-            kind: "area" as const,
-            key: `note-${time}`,
-            points: [
-              [cx, cy - NOTE_RADIUS],
-              [cx + NOTE_RADIUS, cy],
-              [cx, cy + NOTE_RADIUS],
-              [cx - NOTE_RADIUS, cy],
-            ],
-            style: { fill: color, stroke: "var(--color-surface)", strokeWidth: 1.5 },
-          }
-        }),
-      }
+      const children: SceneNode[] = times.map(time => {
+        const cx = xScale.map(time)
+        return {
+          kind: "area",
+          key: `note-${time}`,
+          points: [
+            [cx, cy - NOTE_RADIUS],
+            [cx + NOTE_RADIUS, cy],
+            [cx, cy + NOTE_RADIUS],
+            [cx - NOTE_RADIUS, cy],
+          ],
+          style: { fill: color, stroke: "var(--color-surface)", strokeWidth: 1.5 },
+        }
+      })
+      return { nodes: [{ kind: "group", key: "notes", children }] }
     },
-  }))
+  }
 }
 
 export interface TimeSeriesChartProps extends Omit<ComponentProps<"div">, "children"> {
@@ -837,9 +833,11 @@ export function TimeSeriesPlot({
             }),
           )
         : []),
-      focusGuide(lines, color, asBars, low),
-      noteMarkers([...bucketed.keys()], asBars ? 0 : low, asBars ? "bar" : "y", noteColor),
+      focusGuide(lines, color, asBars),
     ],
+    controls: bucketed.size
+      ? [noteMarkers([...bucketed.keys()], asBars ? 0 : low, asBars ? "bar" : "y", noteColor)]
+      : [],
     scales: {
       x: {
         scale: scaleLinear().domain(timeDomain),
@@ -1002,6 +1000,17 @@ export function TimeSeriesPlot({
             "[&_[data-ts-key^=bar-tick-label]]:stroke-surface [&_[data-ts-key^=bar-tick-label]]:stroke-3 [&_[data-ts-key^=bar-tick-label]]:[paint-order:stroke] [&_[data-ts-key^=y-tick-label]]:stroke-surface [&_[data-ts-key^=y-tick-label]]:stroke-3 [&_[data-ts-key^=y-tick-label]]:[paint-order:stroke]",
             "[--ts-chart-tooltip-background:transparent] [--ts-chart-tooltip-border:none] [--ts-chart-tooltip-max-width:none] [--ts-chart-tooltip-padding:0] [--ts-chart-tooltip-shadow:none]",
           )}
+          onRender={({ surface }) => {
+            if (!bucketed.size) return
+            // TanStack appends the guide on first focus and after each chart render.
+            // Create it hidden up front so the notes stay above it without work on hover.
+            const svg = surface.element
+            const selector = "[data-ts-focus-guide-layer=over]"
+            if (!svg.querySelector(selector)) surface.paintFocus(null)
+            const guide = svg.querySelector(selector)
+            const diamonds = svg.querySelector("[data-ts-key=notes]")
+            if (guide && diamonds) svg.querySelector(".ts-chart__marks")?.after(guide, diamonds)
+          }}
           onSelect={point => {
             dismissAfterTouch()
             if (!point || !onPointClick) return

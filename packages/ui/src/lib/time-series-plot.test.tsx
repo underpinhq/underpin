@@ -206,6 +206,7 @@ describe("TimeSeriesPlot", () => {
     await drawPlot({
       data: [{ date: MIDNIGHT, value: 0, values: { a: 10 }, bar: 9 }],
       domain: [0, 10],
+      notes: [{ date: MIDNIGHT, text: "Launch" }],
       series: [
         { key: "a", label: "A" },
         { key: "b", label: "B" },
@@ -225,6 +226,27 @@ describe("TimeSeriesPlot", () => {
       "var(--color-chart-2)",
     ])
     expect(guide.closest("[clip-path]")).toBeNull()
+    const note = layer(`note-${MIDNIGHT.getTime()}`)
+    expect(markers[1]?.compareDocumentPosition(note)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
+  test("a neighboring date's rule stays behind the note on a dense plot", async () => {
+    await drawPlot({
+      data: Array.from({ length: 365 }, (_, index) => ({
+        date: new Date(MIDNIGHT.getTime() + index * HOUR_MS),
+        value: 10,
+      })),
+      notes: [{ date: MIDNIGHT, text: "Launch" }],
+    })
+    const svg = plotSurface()
+    await press(svg, "Home")
+    await press(svg, "ArrowRight")
+    const rule = layer("focus:rule")
+    const note = layer(`note-${MIDNIGHT.getTime()}`)
+    const offset = Number(rule.getAttribute("x1"))
+    expect(offset).toBeGreaterThan(0)
+    expect(offset).toBeLessThan(6.4)
+    expect(rule.compareDocumentPosition(note)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
   test("only partial bars and refunds draw extra layers at the paired bar width and offset", async () => {
@@ -259,9 +281,6 @@ describe("TimeSeriesPlot", () => {
     await press(svg, "Home")
     const guide = layer("focus")
     expect(guide.querySelectorAll("circle")).toHaveLength(0)
-    // The rule leaves room for the note and continues below zero.
-    expect(guide.querySelectorAll("line")).toHaveLength(2)
-    await press(svg, "End")
     expect(guide.querySelectorAll("line")).toHaveLength(1)
   })
 })
