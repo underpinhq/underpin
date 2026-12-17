@@ -1,5 +1,11 @@
 # @underpin/ui
 
+## 3.10.1
+
+### Patch Changes
+
+- `useDataTableCountLabel` keeps the latest overall count when you return to an older cached page, view or sort. Pass the full TanStack Query result or include `dataUpdatedAt` in your query adapter. ([bf8dbf1](https://github.com/underpinhq/underpin/commit/bf8dbf178bbf87e6399c26d377121f23b630fff0))
+
 ## 3.10.0
 
 ### Minor Changes
