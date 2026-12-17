@@ -188,7 +188,7 @@
     },
     "packages/idempotency": {
       "name": "@underpin/idempotency",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "devDependencies": {
         "@arethetypeswrong/core": "^0.18.5",
         "@types/bun": "^1.2.21",

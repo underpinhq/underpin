@@ -1,6 +1,6 @@
 {
   "name": "@underpin/idempotency",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Store a write and its response in one transaction so callers can retry safely",
   "keywords": [
     "http",
