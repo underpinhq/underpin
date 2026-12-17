@@ -136,7 +136,7 @@ export function createDataTableSearch<const Keys extends DataTableSearchKeys = {
     }
   }
 
-  function getCountLabel<View extends string>(
+  function formatCountLabel<View extends string>(
     search: SearchParams,
     query: DataTableCountQuery<View>,
   ) {
@@ -184,7 +184,7 @@ export function createDataTableSearch<const Keys extends DataTableSearchKeys = {
     schema,
     read,
     write,
-    getCountLabel,
+    getCountLabel: formatCountLabel,
     hasUnreadablePage,
     getProps,
     clearValue,
