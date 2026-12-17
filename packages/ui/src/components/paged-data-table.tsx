@@ -82,19 +82,32 @@ export interface UseDataTableCountLabelOptions<View extends string = string> {
   scope: readonly [string, ...string[]]
 }
 
+interface SelectedCountOptions<Data> extends Omit<UseDataTableCountLabelOptions, "query"> {
+  query: Omit<DataTableCountQuery<string>, "data"> & { data?: Data }
+  /** Return the count across all views, or undefined to hide the label. */
+  getCount: (data: Data) => number | undefined
+}
+
 /**
- * Keeps the last confirmed `counts.all` label while a new view, page or sort loads.
+ * Keeps the last confirmed overall count while a new view, page or sort loads.
  * A fallback `total` belongs to one view, so it only appears on settled results.
  */
-export function useDataTableCountLabel<View extends string>({
-  table,
-  search,
-  query,
-  scope,
-}: UseDataTableCountLabelOptions<View>) {
+export function useDataTableCountLabel<View extends string, Data = unknown>(
+  options: UseDataTableCountLabelOptions<View> | SelectedCountOptions<Data>,
+) {
+  const { table, search, query, scope } = options
   const { search: text, filters } = table.read(search)
   const matches = { search: text, filters }
-  const all = query.data?.counts?.all
+  let all: number | undefined
+  let viewTotal: number | undefined
+  if ("getCount" in options) {
+    const { data } = options.query
+    if (data !== undefined) all = options.getCount(data)
+  } else {
+    all = options.query.data?.counts?.all
+    viewTotal = options.query.data?.total
+  }
+
   const key = JSON.stringify([scope, formatRowSetKey(matches)])
   const current = all === undefined ? undefined : { key, all, dataUpdatedAt: query.dataUpdatedAt }
   const [confirmed, setConfirmed] = useState(query.isPlaceholderData ? undefined : current)
@@ -116,7 +129,8 @@ export function useDataTableCountLabel<View extends string>({
     setConfirmed(current)
   }
 
-  if (query.data) return formatTableCountLabel(matches, query.data)
+  const total = all ?? viewTotal
+  if (total !== undefined) return formatTableCountLabel(matches, { total })
 }
 
 export interface PagedDataTableEmpty {
