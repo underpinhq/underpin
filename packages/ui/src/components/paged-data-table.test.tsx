@@ -429,6 +429,10 @@ describe("useDataTableCountLabel", () => {
     }
   }
 
+  function createCountQuery(all: number, dataUpdatedAt: number) {
+    return { data: { total: all, counts: { all } }, isPlaceholderData: false, dataUpdatedAt }
+  }
+
   test("keeps the overall count across overlapping views, pages and sorts until fresh data arrives", async () => {
     const update = await renderCount()
     expect(document.body.textContent).toBe("35")
@@ -439,6 +443,42 @@ describe("useDataTableCountLabel", () => {
     expect(await update({ query: empty })).toBe("0")
     expect(await update({ query: { ...empty, isPlaceholderData: true } })).toBe("0")
     expect(await update({ query: placeholder })).toBe("")
+  })
+
+  test("keeps the refreshed count when returning to an older cached page", async () => {
+    const first = createCountQuery(27, 100)
+    const update = await renderCount({ query: first })
+    expect(await update({ search: { page: 2 }, query: createCountQuery(26, 200) })).toBe("26")
+    expect(await update({ query: first })).toBe("26")
+    expect(await update({ query: createCountQuery(28, 300) })).toBe("28")
+    expect(await update({ query: { ...first, data: { total: 3 } } })).toBe("3")
+    expect(await update({ query: first })).toBe("27")
+  })
+
+  test("keeps the latest timestamp even when the count stays at zero", async () => {
+    const update = await renderCount({ query: createCountQuery(0, 100) })
+    expect(await update({ query: createCountQuery(0, 300) })).toBe("0")
+    const older = createCountQuery(1, 200)
+    for (const search of [{ view: "staff" }, { sort: "name", order: "desc" }]) {
+      expect(await update({ search, query: older })).toBe("0")
+    }
+    expect(await update({ query: { ...older, isPlaceholderData: true } })).toBe("")
+    expect(await update({ query: { ...createCountQuery(0, 0), isPlaceholderData: true } })).toBe(
+      "0",
+    )
+    expect(await update({ query: result })).toBe("35")
+  })
+
+  test("compares timestamps only within the same scope, search and filters", async () => {
+    const update = await renderCount({ query: createCountQuery(27, 500) })
+    const search = { q: "ada", plan: "pro" }
+    expect(await update({ search, query: createCountQuery(2, 400) })).toBe("2 matches")
+    expect(await update({ search, query: createCountQuery(4, 300) })).toBe("2 matches")
+    expect(await update({ search: { q: "ada" }, query: createCountQuery(3, 300) })).toBe(
+      "3 matches",
+    )
+    expect(await update({ query: createCountQuery(26, 200) })).toBe("26")
+    expect(await update({ scope: ["accounts", "east"], query: createCountQuery(5, 100) })).toBe("5")
   })
 
   test("keeps matches only for the same search and filters", async () => {

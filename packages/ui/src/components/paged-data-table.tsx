@@ -95,11 +95,27 @@ export function useDataTableCountLabel<View extends string>({
   const { search: text, filters } = table.read(search)
   const matches = { search: text, filters }
   const all = query.data?.counts?.all
-  const key = all === undefined ? undefined : JSON.stringify([scope, formatRowSetKey(matches), all])
-  const [confirmedKey, setConfirmedKey] = useState(query.isPlaceholderData ? undefined : key)
+  const key = JSON.stringify([scope, formatRowSetKey(matches)])
+  const current = all === undefined ? undefined : { key, all, dataUpdatedAt: query.dataUpdatedAt }
+  const [confirmed, setConfirmed] = useState(query.isPlaceholderData ? undefined : current)
 
-  if (query.isPlaceholderData && (key === undefined || key !== confirmedKey)) return
-  if (confirmedKey !== key) setConfirmedKey(key)
+  if (query.isPlaceholderData) {
+    if (confirmed?.key !== key || confirmed.all !== all) return
+  } else if (
+    confirmed?.key === key &&
+    confirmed.dataUpdatedAt !== undefined &&
+    current?.dataUpdatedAt !== undefined &&
+    current.dataUpdatedAt < confirmed.dataUpdatedAt
+  ) {
+    return formatTableCountLabel(matches, { total: confirmed.all })
+  } else if (
+    confirmed?.key !== current?.key ||
+    confirmed?.all !== current?.all ||
+    confirmed?.dataUpdatedAt !== current?.dataUpdatedAt
+  ) {
+    setConfirmed(current)
+  }
+
   if (query.data) return formatTableCountLabel(matches, query.data)
 }
 
