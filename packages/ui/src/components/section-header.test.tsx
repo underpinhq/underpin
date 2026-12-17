@@ -33,8 +33,8 @@ describe("SectionHeader", () => {
 
     input.focus()
     input.value = "Acme West"
-    for (const count of [undefined, 0]) {
-      await view.rerender(<SectionHeader data-header title={title} count={count} />)
+    for (const props of [{ count: undefined }, { count: 0 }, {}]) {
+      await view.rerender(<SectionHeader data-header title={title} {...props} />)
       expect(getHeader().querySelector("input")?.value).toBe("Acme West")
       expect(document.activeElement).toBe(input)
     }

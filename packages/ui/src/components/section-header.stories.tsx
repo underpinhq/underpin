@@ -105,20 +105,28 @@ export const Hero = meta.story({
   },
 })
 
+const LONG_TITLE = "blog.acme.test/how-we-cut-our-hosting-bill-in-half"
+
 /** The title truncates to leave room for actions. */
 export const NoWrap = meta.story({
   args: {
     wrap: false,
-    title: (
-      <span className="block truncate">blog.acme.test/how-we-cut-our-hosting-bill-in-half</span>
-    ),
+    title: <span className="block truncate">{LONG_TITLE}</span>,
     description: undefined,
     actions: ACTIONS,
   },
   decorators: [Story => <div className="w-lg">{Story()}</div>],
 })
 
-export const NoWrapWithCount = NoWrap.extend({ args: { count: 325 } })
+export const NoWrapWithCount = NoWrap.extend({
+  args: { count: 325, title: <span>{LONG_TITLE}</span> },
+  play: async ({ canvas }) => {
+    const title = canvas.getByText(LONG_TITLE)
+    await expect(title.scrollWidth).toBeGreaterThan(title.clientWidth)
+    await expect(title).toHaveStyle({ textOverflow: "ellipsis" })
+    await expect(canvas.getByText("325")).toBeVisible()
+  },
+})
 
 export const Composed = meta.story({
   args: { title: undefined, description: undefined },
