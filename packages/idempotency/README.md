@@ -63,7 +63,9 @@ Throw on a failed write, failed validation or failed receipt save. Let the trans
 
 Keep the snapshot independent of later edits. Validate the stored format on read. If access can change while waiting for a lock, check access again inside the transaction. Use a stable grant ID across credential refreshes. Invalidate receipts when the grant ends.
 
-The example expires receipts after 24 hours. Omit `expired` to replay until cleanup removes the receipt. An expired receipt skips input comparison. For an unexpired match, `replay` can return `{ kind: "replace" }` after the product confirms deletion in the same workspace and transaction. A timeout, a denied read or a missing route proves nothing about deletion. Keep a public conflict separate from any trusted internal replacement policy.
+The example stops replaying a receipt after 24 hours. An expired receipt skips input comparison. The stored response remains in the database until you replace or delete it. Schedule a cleanup job to delete expired receipts. Check the expiration time in the delete statement itself, such as `DELETE FROM receipts WHERE expires_at <= CURRENT_TIMESTAMP`. Deleting by key alone from an earlier scan can remove a newer receipt. If you omit `expired`, retries keep replaying until cleanup runs.
+
+For an unexpired match, `replay` can return `{ kind: "replace" }` after the product confirms deletion in the same workspace and transaction. A timeout, a denied read or a missing route proves nothing about deletion. Keep a public conflict separate from any trusted internal replacement policy.
 
 In `save`, insert when `previous` is null. Otherwise condition the replacement on the exact row or generation you read. Throw if the condition fails. Never overwrite another winner. During migration, preserve existing digests and serialized answers. Drain writers that use incompatible locks. Reconcile unfinished claims before retrying a write that may already have committed.
 
@@ -103,7 +105,12 @@ interface ItemRequest {
 async function postItem(call: ItemRequest) {
   const { request, workspaceId, credentialId, input, transaction } = call
   const key = parseIdempotencyKey(request.headers.get(IDEMPOTENCY_KEY))
-  if (key.kind === "invalid") return new Response(null, { status: 400 })
+  if (key.kind === "invalid") {
+    return Response.json(
+      { code: "BAD_REQUEST", message: "Idempotency-Key must contain 1 to 255 characters." },
+      { status: 400 },
+    )
+  }
   if (key.kind === "missing") return Response.json(await call.createWithoutKey(), { status: 201 })
 
   const identity = createHash("sha256")
@@ -112,8 +119,18 @@ async function postItem(call: ItemRequest) {
   const { pathname, search } = new URL(request.url)
   const fingerprint = requestFingerprint(request.method, pathname + search, stableJson(input))
   const result = await createOnce(transaction, identity, fingerprint)
-  if (result.kind === "conflict") return new Response(null, { status: 409 })
-  if (result.kind === "busy") return new Response(null, { status: 409, headers: { "Retry-After": "1" } })
+  if (result.kind === "conflict") {
+    return Response.json(
+      { code: "IDEMPOTENCY_KEY_REUSED", message: "This key belongs to a different request." },
+      { status: 409 },
+    )
+  }
+  if (result.kind === "busy") {
+    return Response.json(
+      { code: "IDEMPOTENCY_KEY_IN_USE", message: "A request with this key is still running." },
+      { status: 409, headers: { "Retry-After": "1" } },
+    )
+  }
 
   const response = Response.json(result.value, { status: 201 })
   if (result.kind === "replayed") markReplayed(response.headers)
