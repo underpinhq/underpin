@@ -1,5 +1,11 @@
 # @underpin/mcp
 
+## 0.4.0
+
+### Minor Changes
+
+- Pass `idempotency: {}` to `createOpenApiTools` to send stable keys on POST requests. The write route can now check for deletion in its transaction without a separate GET. Existing callers can keep `hash` and `onReplay`. The adapter skips the legacy check when the OpenAPI document has no matching GET and ignores a 404 after the deadline. ([d8b30b3](https://github.com/underpinhq/underpin/commit/d8b30b37feee8b8f51be40e49692b20066bb8715))
+
 ## 0.3.0
 
 ### Minor Changes
