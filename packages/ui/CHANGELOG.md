@@ -1,5 +1,13 @@
 # @underpin/ui
 
+## 3.9.0
+
+### Minor Changes
+
+- `SectionHeader` and `SectionHeaderTitle` accept an optional `count` beside the title. The header groups numbers with commas, shows zero and leaves strings and custom content unchanged. ([538ec84](https://github.com/underpinhq/underpin/commit/538ec841b3866977baeb58a986f07441af900c2d))
+
+  `createDataTableSearch` now returns `getCountLabel(search, query)`, which uses `data.counts.all` across tabs and falls back to `data.total`. A search or filter changes the label to `1 match` or `42 matches`. Missing and placeholder results return `undefined`.
+
 ## 3.8.0
 
 ### Minor Changes
