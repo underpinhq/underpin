@@ -10,6 +10,7 @@ import {
 import { callMcp, expectAnnotationsStated, measureToolsList } from "~/testing"
 
 const BASE_URL = "https://api.example.test/v1"
+const REPLAY_HEADERS = { "Idempotent-Replayed": "true" }
 
 const text = { type: "string" }
 function path(name: string) {
@@ -487,6 +488,7 @@ describe("a tool call", () => {
     const keys = requests.map(request => request.headers.get("Idempotency-Key"))
     expect(keys[0]).toBe("mcp:c8fe9de0aa3eb701e1557a33d0d62e44ea084227f261765ab15770ae7ee46109")
     expect(keys[1]).toBe(keys[0])
+    expect(keys).not.toContain(null)
     expect(new Set(keys).size).toBe(4)
     expect(await requests[0]?.text()).toBe('{"name":"Walk","steps":[{"a":1,"z":2}]}')
   })
@@ -536,14 +538,11 @@ describe("a tool call", () => {
 
   it("trusts the write route on replay regardless of where it returns the id", async () => {
     for (const row of [{ id: "goal" }, { data: { id: "goal" } }]) {
-      const { fetchApi, requests } = answer(row, { headers: { "Idempotent-Replayed": "true" } })
+      const { fetchApi, requests } = answer(row, { headers: REPLAY_HEADERS })
       const { texts } = await call(
         "saveGoal",
         { site: "a.com", name: "A" },
-        {
-          fetchApi,
-          idempotency: { hash: () => "custom" },
-        },
+        { fetchApi, idempotency: { hash: () => "custom" } },
       )
       expect(requests.map(request => request.method)).toEqual(["POST"])
       expect(requests[0]?.headers.get("Idempotency-Key")).toBe("mcp:custom")
@@ -557,12 +556,7 @@ describe("a tool call", () => {
   it("keeps a legacy replay when the document has no read route", async () => {
     const document = structuredClone(DOCUMENT)
     delete document.paths?.["/sites/{site}/goals/{id}"]?.get
-    const { fetchApi, requests } = answer(
-      { data: { id: "goal" } },
-      {
-        headers: { "Idempotent-Replayed": "true" },
-      },
-    )
+    const { fetchApi, requests } = answer({ data: { id: "goal" } }, { headers: REPLAY_HEADERS })
     const { texts } = await call("saveGoal", { site: "a.com", name: "A" }, { document, fetchApi })
     expect(requests.map(request => request.method)).toEqual(["POST"])
     expect(texts[1]).toContain("wrote nothing")
@@ -576,7 +570,7 @@ describe("a tool call", () => {
         await new Promise(resolve => request.signal.addEventListener("abort", resolve))
         return new Response(null, { status: 404 })
       }
-      return Response.json({ data: { id: "goal" } }, { headers: { "Idempotent-Replayed": "true" } })
+      return Response.json({ data: { id: "goal" } }, { headers: REPLAY_HEADERS })
     }
     let released = false
     const idempotency = {
@@ -588,11 +582,7 @@ describe("a tool call", () => {
     const { texts } = await call(
       "saveGoal",
       { site: "a.com", name: "A" },
-      {
-        fetchApi,
-        idempotency,
-        deadlineMs: 10,
-      },
+      { fetchApi, idempotency, deadlineMs: 10 },
     )
     expect(texts[0]).toMatch(/^WRITE_TIMEOUT:/)
     expect(methods).toEqual(["POST", "GET"])
@@ -605,10 +595,7 @@ describe("a tool call", () => {
       const { fetchApi, requests } = answer(undefined, {}, request =>
         request.method === "GET"
           ? Response.json({}, { status })
-          : Response.json(
-              { data: { id: "goal" } },
-              { status: 201, headers: { "idempotent-replayed": "true" } },
-            ),
+          : Response.json({ data: { id: "goal" } }, { status: 201, headers: REPLAY_HEADERS }),
       )
       const idempotency = {
         hash: () => "f".repeat(64),
@@ -634,7 +621,7 @@ describe("a tool call", () => {
     const { fetchApi, requests } = answer(undefined, {}, request => {
       if (request.method === "GET") return Response.json({}, { status: 404 })
       posts += 1
-      const headers = posts === 1 ? { "idempotent-replayed": "true" } : undefined
+      const headers = posts === 1 ? REPLAY_HEADERS : undefined
       return Response.json({ data: { id: `goal_${posts}` } }, { status: 201, headers })
     })
     const idempotency = {

@@ -72,7 +72,7 @@ const tools = createOpenApiTools({
 
 Only `POST` gets an `Idempotency-Key` header. The adapter keeps the key out of tool inputs. By default it prefixes `mcp:` to the SHA-256 digest of `POST <path and query>\n<body>`. The path includes the workspace the caller selected. The adapter sorts nested JSON fields and preserves array order. Changing the workspace, query or body changes the key.
 
-Authorize each request and scope the key to the caller. Save the write and its response in one transaction. On a retry, return the saved response with `Idempotent-Replayed: true` so the tool tells the caller it wrote nothing. The adapter sends no follow-up read. The response can carry an id anywhere.
+Authorize each request and scope the key to the caller. Save the write and its response in one transaction. On a retry, return the saved response with `Idempotent-Replayed: true` so the tool tells the caller it wrote nothing. The notice assumes a 24-hour retry window. The adapter sends no follow-up read and accepts any response shape.
 
 If a retry should recreate a deleted row, check for deletion in the write transaction while holding the lock for that key. With `runOnce` from `@underpin/idempotency`, return `{ kind: "replace" }` from `replay` only after confirming deletion. A failed read or a permissions error leaves the saved response in place. Return the new row without the replay header.
 
