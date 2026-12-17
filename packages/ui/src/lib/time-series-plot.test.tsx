@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, test } from "bun:test"
+import { afterEach, describe, expect, mock, test } from "bun:test"
 import { HOUR_MS } from "@underpin/utils"
-import { registerDom, render } from "../test-dom"
+import { press, registerDom, render } from "../test-dom"
 import type { TimeSeriesChartProps } from "./time-series-plot"
 
 registerDom()
@@ -33,6 +33,21 @@ async function drawPlot(props: Partial<TimeSeriesChartProps> & Pick<TimeSeriesCh
   await act(async () => {
     await new Promise(resolve => setTimeout(resolve, 0))
   })
+}
+
+function plotSurface() {
+  const svg = document.querySelector("svg.ts-chart")
+  if (!svg) throw new Error("Missing chart")
+  // happy-dom has no layout. Map pointer coordinates directly to the plot's viewBox.
+  const [, , width, height] = svg.getAttribute("viewBox")?.split(" ").map(Number) ?? []
+  svg.getBoundingClientRect = () => new DOMRect(0, 0, width, height)
+  return svg
+}
+
+function layer(key: string) {
+  const group = document.querySelector(`[data-ts-key="${key}"]`)
+  if (!group) throw new Error(`Missing layer ${key}`)
+  return group
 }
 
 function getDots() {
@@ -76,9 +91,7 @@ describe("TimeSeriesPlot", () => {
     const xs = [...(line?.getAttribute("d") ?? "").matchAll(/(-?[\d.]+),-?[\d.]+/g)].map(match =>
       Number(match[1]),
     )
-    const width = Number(
-      document.querySelector("svg.ts-chart")?.getAttribute("viewBox")?.split(" ")[2],
-    )
+    const width = plotSurface().getBoundingClientRect().width
     expect(xs.length).toBeGreaterThan(0)
     expect(Math.max(...xs)).toBeLessThan(width / 4)
   })
@@ -122,5 +135,133 @@ describe("TimeSeriesPlot", () => {
     await drawPlot({ data: [{ date: MIDNIGHT, value: 12, bar: 12 }], shape: "bar" })
 
     expect(getDots()).toHaveLength(0)
+  })
+
+  test("rapid moves update the date and comparison markers together without redrawing bars", async () => {
+    const { act } = await import("react")
+    const nextHour = new Date(MIDNIGHT.getTime() + HOUR_MS)
+    const onPointClick = mock()
+    await drawPlot({
+      data: [
+        { date: MIDNIGHT, value: 5, previous: 0, bar: 8 },
+        { date: nextHour, value: 10, bar: 4, partial: true },
+      ],
+      notes: [{ date: nextHour, text: "Launch" }],
+      formatBarValue: value => `$${value}`,
+      onPointClick,
+    })
+    const svg = plotSurface()
+    const width = svg.getBoundingClientRect().width
+    const bars = layer("bar")
+    const onMutation = mock()
+    const observer = new MutationObserver(onMutation)
+    observer.observe(bars, { attributes: true, childList: true, subtree: true })
+
+    await act(async () => {
+      for (const clientX of [0, width, 0, width]) {
+        svg.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX, clientY: 210 }))
+        await Promise.resolve()
+        const guide = layer("focus")
+        expect(guide.firstElementChild?.getAttribute("x1")).toBe(String(clientX))
+        expect(guide.querySelectorAll("circle")).toHaveLength(clientX === 0 ? 2 : 1)
+        expect(document.querySelector(".ts-chart-tooltip")?.textContent).toContain(
+          (clientX === 0 ? MIDNIGHT : nextHour).toISOString(),
+        )
+      }
+    })
+    expect(layer("bar")).toBe(bars)
+    expect(onMutation).not.toHaveBeenCalled()
+    expect(observer.takeRecords()).toHaveLength(0)
+    observer.disconnect()
+    const tooltip = document.querySelector(".ts-chart-tooltip")?.textContent
+    expect(tooltip).toContain("$4")
+    expect(tooltip).toContain("Launch")
+    await press(svg, "Home")
+    await press(svg, "Enter")
+    expect(onPointClick).toHaveBeenCalledWith(MIDNIGHT, nextHour)
+  })
+
+  test("a touch selects the day and dismisses its tooltip after the click", async () => {
+    const { act } = await import("react")
+    const onPointClick = mock()
+    await drawPlot({ data: [{ date: MIDNIGHT, value: 3 }], onPointClick })
+    const svg = plotSurface()
+    const touch = { bubbles: true, pointerType: "touch", clientX: 10, clientY: 100 }
+    await act(async () => {
+      svg.dispatchEvent(new PointerEvent("pointermove", touch))
+    })
+    expect(document.querySelector(".ts-chart-tooltip")?.textContent).toContain(
+      MIDNIGHT.toISOString(),
+    )
+    await act(async () => {
+      svg.dispatchEvent(new PointerEvent("pointerup", touch))
+      svg.dispatchEvent(new MouseEvent("click", touch))
+      await new Promise(resolve => setTimeout(resolve, 0))
+    })
+    expect(onPointClick).toHaveBeenCalledWith(MIDNIGHT, new Date(MIDNIGHT.getTime() + HOUR_MS))
+    expect(document.querySelector(".ts-chart-tooltip:not([hidden])")).toBeNull()
+  })
+
+  test("focus on a bar marks every line, including zero at the plot edge", async () => {
+    await drawPlot({
+      data: [{ date: MIDNIGHT, value: 0, values: { a: 10 }, bar: 9 }],
+      domain: [0, 10],
+      series: [
+        { key: "a", label: "A" },
+        { key: "b", label: "B" },
+      ],
+    })
+    const svg = plotSurface()
+    await press(svg, "Home")
+    const guide = layer("focus")
+    const rule = layer("focus:rule")
+    const markers = [...guide.querySelectorAll("circle")]
+    expect(markers.map(marker => marker.getAttribute("cy"))).toEqual([
+      rule.getAttribute("y1"),
+      rule.getAttribute("y2"),
+    ])
+    expect(markers.map(marker => marker.getAttribute("fill"))).toEqual([
+      "var(--color-chart-1)",
+      "var(--color-chart-2)",
+    ])
+    expect(guide.closest("[clip-path]")).toBeNull()
+  })
+
+  test("only partial bars and refunds draw extra layers at the paired bar width and offset", async () => {
+    await drawPlot({
+      shape: "bar",
+      notes: [{ date: MIDNIGHT, text: "Pricing change" }],
+      data: Array.from({ length: 40 }, (_, index) => ({
+        date: new Date(MIDNIGHT.getTime() + index * HOUR_MS),
+        value: 0,
+        previous: 7,
+        bar: index === 0 ? 0 : index === 1 ? -5 : 10,
+        partial: index === 0 || index === 39,
+        outline: index === 39 ? 4 : 0,
+      })),
+    })
+    const fill = layer("bar-running")
+    const edge = layer("bar-running-edge")
+    const refunds = layer("outline-running")
+    expect(fill.children).toHaveLength(2)
+    expect(edge.children).toHaveLength(2)
+    expect(edge.firstElementChild?.getAttribute("stroke")).toBe("transparent")
+    expect(refunds.children).toHaveLength(1)
+    for (const [partial, backing] of [
+      [fill, layer("bar-mask")],
+      [refunds, layer("outline-mask")],
+    ] as const) {
+      const path = partial.lastElementChild?.getAttribute("d")
+      expect(path).toBeTruthy()
+      expect(path).toBe(backing.lastElementChild?.getAttribute("d"))
+    }
+    const svg = plotSurface()
+    await press(svg, "Home")
+    const guide = layer("focus")
+    expect(guide.querySelectorAll("circle")).toHaveLength(0)
+    // The rule leaves room for the note and continues below zero.
+    expect(guide.querySelectorAll("line")).toHaveLength(2)
+    await press(svg, "End")
+    expect(guide.querySelectorAll("line")).toHaveLength(1)
   })
 })
