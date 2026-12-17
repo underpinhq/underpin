@@ -184,7 +184,6 @@ function SectionHeader({
   size = "page",
   wrap = true,
   title,
-  count,
   description,
   actions,
   back,
@@ -194,8 +193,10 @@ function SectionHeader({
   children,
   render,
   ref: forwardedRef,
-  ...props
+  ...rest
 }: SectionHeaderProps) {
+  const { count, ...props } = rest
+  const countProps = "count" in rest ? { count } : {}
   const { ref, stuck } = useStuck(sticky)
   const element = useRender({
     render,
@@ -222,7 +223,7 @@ function SectionHeader({
               className={cn(alignment === "center" && "justify-center")}
             >
               {back && <SectionHeaderBack>{back}</SectionHeaderBack>}
-              {title && <SectionHeaderTitle count={count}>{title}</SectionHeaderTitle>}
+              {title && <SectionHeaderTitle {...countProps}>{title}</SectionHeaderTitle>}
               {description && <SectionHeaderDescription>{description}</SectionHeaderDescription>}
             </SectionHeaderBody>
           )}
@@ -251,18 +252,14 @@ type SectionHeaderTitleProps = HeadingProps & SectionHeaderCountProps
  * Inherits its heading level and style from the header. Override them separately with `as` and
  * `size`.
  */
-function SectionHeaderTitle({
-  size,
-  as,
-  count,
-  children,
-  className,
-  ...props
-}: SectionHeaderTitleProps) {
+function SectionHeaderTitle(titleProps: SectionHeaderTitleProps) {
+  const { size, as, count, children, className, ...props } = titleProps
   const context = use(SectionHeaderContext)
   const preset = sectionHeaderTitles[context.size]
   const hasCount =
     typeof count === "string" ? !!count.trim() : count != null && typeof count !== "boolean"
+  // Keep custom titles mounted while a query temporarily clears its count.
+  const wrapTitle = hasCount || ("count" in titleProps && typeof children === "object")
 
   return (
     <Heading
@@ -277,20 +274,20 @@ function SectionHeaderTitle({
       )}
       {...props}
     >
-      {hasCount ? (
-        <>
-          <span
-            className={context.wrap ? "min-w-0 wrap-anywhere [.truncate>&]:truncate" : "truncate"}
-          >
-            {children}
-          </span>
-          {/* Keep the divider 16px tall and align the smaller digits with the title. */}
-          <span className="max-w-full shrink-0 translate-y-0.5 text-sm/4 wrap-anywhere text-ink-muted tabular-nums empty:hidden sm:border-s sm:border-edge sm:ps-2.5">
-            {typeof count === "number" ? formatNumber(count) : count}
-          </span>
-        </>
+      {wrapTitle ? (
+        <span
+          className={context.wrap ? "min-w-0 wrap-anywhere [.truncate>&]:truncate" : "truncate"}
+        >
+          {children}
+        </span>
       ) : (
         children
+      )}
+      {/* Keep the divider 16px tall and align the smaller digits with the title. */}
+      {hasCount && (
+        <span className="max-w-full shrink-0 translate-y-0.5 text-sm/4 wrap-anywhere text-ink-muted tabular-nums empty:hidden sm:border-s sm:border-edge sm:ps-2.5">
+          {typeof count === "number" ? formatNumber(count) : count}
+        </span>
       )}
     </Heading>
   )

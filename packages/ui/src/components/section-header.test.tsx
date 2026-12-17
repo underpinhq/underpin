@@ -24,6 +24,31 @@ describe("SectionHeader", () => {
     await view.unmount()
   })
 
+  test("keeps the title focused and edited while the count reloads", async () => {
+    const { SectionHeader } = await import("./section-header")
+    const title = <input aria-label="Site name" defaultValue="Acme" />
+    const view = await render(<SectionHeader data-header title={title} count={42} />)
+    const input = getHeader().querySelector("input")
+    if (!input) throw new Error("No title input")
+
+    input.focus()
+    input.value = "Acme West"
+    for (const count of [undefined, 0]) {
+      await view.rerender(<SectionHeader data-header title={title} count={count} />)
+      expect(getHeader().querySelector("input")?.value).toBe("Acme West")
+      expect(document.activeElement).toBe(input)
+    }
+    await view.unmount()
+  })
+
+  test("keeps a custom title directly inside the heading when count is omitted", async () => {
+    const { SectionHeader } = await import("./section-header")
+    const view = await render(<SectionHeader data-header title={<strong>Acme</strong>} />)
+
+    expect(getHeader().querySelector("h1 > strong")?.textContent).toBe("Acme")
+    await view.unmount()
+  })
+
   test("preserves text and custom counts in a composed card heading", async () => {
     const { SectionHeader, SectionHeaderTitle } = await import("./section-header")
     const view = await render(
