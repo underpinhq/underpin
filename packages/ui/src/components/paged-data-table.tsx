@@ -74,39 +74,29 @@ export interface PagedDataTableQuery<TData> {
   refetch: () => unknown
 }
 
-export interface UseDataTableCountLabelOptions<View extends string = string> {
+export interface UseDataTableCountLabelOptions<Data> {
   table: Pick<DataTableSearch, "read">
   search: Record<string, unknown>
-  query: DataTableCountQuery<View>
+  query: Omit<DataTableCountQuery<string>, "data"> & { data?: Data }
   /** Table name and any other inputs that affect the count outside search and filters. */
   scope: readonly [string, ...string[]]
-}
-
-interface SelectedCountOptions<Data> extends Omit<UseDataTableCountLabelOptions, "query"> {
-  query: Omit<DataTableCountQuery<string>, "data"> & { data?: Data }
   /** Return the count across all views, or undefined to hide the label. */
   getCount: (data: Data) => number | undefined
 }
 
 /**
  * Keeps the last confirmed overall count while a new view, page or sort loads.
- * A fallback `total` belongs to one view, so it only appears on settled results.
  */
-export function useDataTableCountLabel<View extends string, Data = unknown>(
-  options: UseDataTableCountLabelOptions<View> | SelectedCountOptions<Data>,
-) {
-  const { table, search, query, scope } = options
+export function useDataTableCountLabel<Data>({
+  table,
+  search,
+  query,
+  scope,
+  getCount,
+}: UseDataTableCountLabelOptions<Data>) {
   const { search: text, filters } = table.read(search)
   const matches = { search: text, filters }
-  let all: number | undefined
-  let viewTotal: number | undefined
-  if ("getCount" in options) {
-    const { data } = options.query
-    if (data !== undefined) all = options.getCount(data)
-  } else {
-    all = options.query.data?.counts?.all
-    viewTotal = options.query.data?.total
-  }
+  const all = query.data === undefined ? undefined : getCount(query.data)
 
   const key = JSON.stringify([scope, formatRowSetKey(matches)])
   const current = all === undefined ? undefined : { key, all, dataUpdatedAt: query.dataUpdatedAt }
@@ -129,8 +119,7 @@ export function useDataTableCountLabel<View extends string, Data = unknown>(
     setConfirmed(current)
   }
 
-  const total = all ?? viewTotal
-  if (total !== undefined) return formatTableCountLabel(matches, { total })
+  if (all !== undefined) return formatTableCountLabel(matches, { total: all })
 }
 
 export interface PagedDataTableEmpty {

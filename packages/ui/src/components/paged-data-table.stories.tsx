@@ -124,7 +124,13 @@ function SitesPagedTable({
     query.data === undefined && !query.isPending && !query.error ? querySites(search) : undefined
   const result = data ? { ...query, data } : query
   const views = props.views && { ...props.views, counts: data?.counts }
-  const count = useDataTableCountLabel({ table: TABLE, search, query: result, scope: ["sites"] })
+  const count = useDataTableCountLabel({
+    table: TABLE,
+    search,
+    query: result,
+    scope: ["sites"],
+    getCount: sites => data?.counts.all ?? sites.total,
+  })
 
   function changeSearch(next: Record<string, unknown>, options: DataTableChangeOptions) {
     onSearchChange(next, options)

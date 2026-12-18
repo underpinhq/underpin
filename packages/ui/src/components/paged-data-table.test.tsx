@@ -401,7 +401,9 @@ describe("useDataTableCountLabel", () => {
   const result = { data, isPlaceholderData: false }
   const placeholder = { data, isPlaceholderData: true }
 
-  async function renderCount(initial: Partial<UseDataTableCountLabelOptions> = {}) {
+  type CountOptions = UseDataTableCountLabelOptions<{ total: number; counts: { all: number } }>
+
+  async function renderCount(initial: Partial<CountOptions> = {}) {
     const { createDataTableSearch } = await import("../lib/data-table-search")
     const { useDataTableCountLabel } = await import("./paged-data-table")
     const table = createDataTableSearch({
@@ -409,21 +411,22 @@ describe("useDataTableCountLabel", () => {
       readFilters: search => ({ plan: typeof search.plan === "string" ? [search.plan] : [] }),
     })
 
-    function Count(props: UseDataTableCountLabelOptions) {
+    function Count(props: CountOptions) {
       return useDataTableCountLabel(props)
     }
 
-    const props: UseDataTableCountLabelOptions = {
+    const props: CountOptions = {
       table,
       scope: ["accounts", "west"],
       search: {},
       query: result,
+      getCount: count => count.counts.all,
       ...initial,
     }
     const view = await render(<Count {...props} />)
     mounted.push(view)
 
-    return async (next: Partial<UseDataTableCountLabelOptions>) => {
+    return async (next: Partial<CountOptions>) => {
       await view.rerender(<Count {...props} {...next} />)
       return document.body.textContent
     }
@@ -500,7 +503,11 @@ describe("useDataTableCountLabel", () => {
     expect(await update({ search: { page: 2 }, query: createCountQuery(26, 200) })).toBe("26")
     expect(await update({ query: first })).toBe("26")
     expect(await update({ query: createCountQuery(28, 300) })).toBe("28")
-    expect(await update({ query: { ...first, data: { total: 3 } } })).toBe("3")
+    expect(
+      await update({
+        query: { ...first, dataUpdatedAt: undefined, data: { total: 3, counts: { all: 3 } } },
+      }),
+    ).toBe("3")
     expect(await update({ query: first })).toBe("27")
   })
 
@@ -556,18 +563,5 @@ describe("useDataTableCountLabel", () => {
     const update = await renderCount({ search: { q: "ada" } })
     expect(await update({ search: {}, query: placeholder })).toBe("")
     expect(await update({ search: { page: 2 }, query: placeholder })).toBe("")
-  })
-
-  test("requires a confirmed overall count and never carries over a view total", async () => {
-    const update = await renderCount({ query: placeholder })
-    expect(document.body.textContent).toBe("")
-    const view = { data: { total: 1, counts: { staff: 1 } }, isPlaceholderData: false }
-    expect(await update({ query: view, search: { q: "ada" } })).toBe("1 match")
-    expect(
-      await update({ query: { ...view, isPlaceholderData: true }, search: { q: "ada" } }),
-    ).toBe("")
-    expect(await update({ query: result })).toBe("35")
-    expect(await update({ query: { isPlaceholderData: false } })).toBe("")
-    expect(await update({ query: placeholder })).toBe("")
   })
 })
