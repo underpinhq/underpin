@@ -1,5 +1,11 @@
 # @underpin/ui
 
+## 3.12.0
+
+### Minor Changes
+
+- Breaking: `useDataTableCountLabel` requires `getCount` and no longer reads `counts.all` or `total` on its own. Add `getCount: data => data.counts.all` for a table with view tabs, or `getCount: data => data.total` for a table without them. `UseDataTableCountLabelOptions` now takes the query data type as its parameter. ([450f68c](https://github.com/underpinhq/underpin/commit/450f68cc2a8c5931b8f2e25f0defdce8b062a594))
+
 ## 3.11.0
 
 ### Minor Changes
