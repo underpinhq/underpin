@@ -1,5 +1,11 @@
 # @underpin/ui
 
+## 3.13.0
+
+### Minor Changes
+
+- `DataTableView` takes `hideEmpty`, which leaves a view's tab out of `DataTableViews` and `PagedDataTable` while its count is 0 or still loading. The selected view always keeps its tab. Counts follow the current search and filters, so a search can hide the tab too. ([c8829b1](https://github.com/underpinhq/underpin/commit/c8829b17a76ddf1abb16b33d850ccc441202f6fb))
+
 ## 3.12.0
 
 ### Minor Changes
