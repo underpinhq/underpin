@@ -57,25 +57,28 @@ export default Button
 ## 3. Early Returns
 
 Use early returns for validation and edge cases to keep the main logic flat.
-Always brace the body of `if`, `else`, `for`, and `while`, with the body on its
-own line, even for a single `return`.
+A guard that fits on one line (`if (!user) return`, `if (!site) throw notFound()`)
+takes no braces. Brace every longer body of `if`, `else`, `for` and `while`, with
+the body on its own lines.
 
 ```typescript
 // Correct
-export function processUser(user: User | null) {
-  if (!user) {
-    return
-  }
+export async function processUser(user: User | null) {
+  if (!user) return
+  if (!user.isActive) throw new InactiveUserError(user.id)
 
-  if (!user.isActive) {
+  if (user.isLocked) {
+    await notifyOwner(user)
     return
   }
 
   return doSomething(user)
 }
 
-// Avoid: unbraced one-line guard
-if (!user) return
+// Avoid: braces on a one-line guard
+if (!user) {
+  return
+}
 ```
 
 ---
@@ -298,14 +301,10 @@ When a function returns `| undefined`, use a bare `return` instead of `return un
 
 ```typescript
 // Correct
-if (!item) {
-  return
-}
+if (!item) return
 
 // Avoid
-if (!item) {
-  return undefined
-}
+if (!item) return undefined
 ```
 
 ---
@@ -410,9 +409,7 @@ Maintain strict TypeScript usage. Never use `any`. Use `unknown` if the type is 
 ```typescript
 // Correct
 export function handleData(data: unknown) {
-  if (typeof data === "string") {
-    return data.toUpperCase()
-  }
+  if (typeof data === "string") return data.toUpperCase()
 }
 
 // Avoid
