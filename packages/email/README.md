@@ -501,15 +501,29 @@ It also takes `firstName`, `lastName` and `properties`. Pass `ipAddress` as one 
 
 `contact` holds Chute's contact for the other three results.
 
+### Contacts
+
+`upsertContact` creates or updates a contact by email, such as a buyer after a purchase, so Chute segments can filter on its properties:
+
+```ts
+const { contact, created } = await chute.upsertContact({
+  email,
+  properties: { plan: "pro" },
+  source: "checkout",
+})
+```
+
+Unlike `subscribe`, it records no consent, never changes the contact's status and adds the contact to no topic. The properties merge into the stored ones, so a later call with `plan: "pro"` replaces a `basic` plan and keeps the rest. A `null` property removes it, a `null` name clears it, and a field left out stays as it is. Chute keeps `source` only when it creates the contact, and `created` says whether it did. Chute checks the address only for a new contact. The call sends the names as given, and Chute answers `400` for a blank one or one over 200 characters.
+
 ### Errors
 
 Each call makes one attempt within `timeoutMs`, with no retries, and throws when it fails, so a page can show the failure and let the reader try again:
 
 | Error | When |
 | --- | --- |
-| `ChuteAddressRejectedError` | `subscribe` got an address that failed Chute's checks. `reason` holds the same reasons as a send's `rejectReason`: `invalid_format`, `no_mail_host`, `disposable`, `blocked` or `unknown`. |
+| `ChuteAddressRejectedError` | `subscribe` or `upsertContact` got an address that failed Chute's checks. `reason` holds the same reasons as a send's `rejectReason`: `invalid_format`, `no_mail_host`, `disposable`, `blocked` or `unknown`. |
 | `ChuteResubscribeError` | The reader complained or unsubscribed from everything. Only the reader can subscribe again, from the preferences page, so show the link from `getPreferencesUrl`. |
-| `ChuteError` | Anything else: a timeout, a network error, a refused key, a rate limit (`429`), an unknown topic, a workspace without a sender or public domain, a server error or an answer without the expected shape. `status` holds the HTTP status when Chute answered. |
+| `ChuteError` | Anything else: a timeout, a network error, a refused key, a rate limit (`429`), an unknown topic, a property the workspace does not define, a workspace without a sender or public domain, a server error or an answer without the expected shape. `status` holds the HTTP status when Chute answered. |
 
 Both other errors extend `ChuteError`. No message quotes Chute's own, which may contain the reader's address.
 

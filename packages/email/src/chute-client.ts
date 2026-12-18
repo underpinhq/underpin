@@ -43,6 +43,17 @@ export interface ChuteContact {
   workspaceId: string
 }
 
+// A null name clears it and a null property removes it. A field left out stays as it is.
+export type ChuteUpsertContactInput = Pick<
+  ChuteSubscribeInput,
+  "email" | "firstName" | "lastName" | "properties" | "source"
+>
+
+export interface ChuteUpsertContactResult {
+  contact: ChuteContact
+  created: boolean
+}
+
 // Chute keeps no contact for a suppressed address. `messageId` identifies the confirmation
 // email when Chute sends one.
 export type ChuteSubscribeResult =
@@ -62,6 +73,9 @@ export interface ChuteClient {
   getPreferencesUrl(email: string): Promise<string>
   // Chute checks the address before subscribing the reader.
   subscribe(input: ChuteSubscribeInput): Promise<ChuteSubscribeResult>
+  // Creates or updates the contact by email and merges its properties. Records no consent
+  // and never changes the contact's status.
+  upsertContact(input: ChuteUpsertContactInput): Promise<ChuteUpsertContactResult>
   // Deletes consent and topic choices with the contact. Sent emails stay in the log.
   // Returns `false` if the contact was already absent.
   deleteContact(email: string): Promise<boolean>
@@ -147,6 +161,14 @@ function toSubscribeResult(body: unknown): ChuteSubscribeResult {
   }
 
   throw new ChuteError("Chute answered without a subscribe result.")
+}
+
+function toUpsertResult(body: unknown): ChuteUpsertContactResult {
+  if (isRecord(body) && isContact(body.contact) && typeof body.created === "boolean") {
+    return { contact: body.contact, created: body.created }
+  }
+
+  throw new ChuteError("Chute answered without a contact.")
 }
 
 // Chute's error message may include the reader's address. Keep it out of exceptions.
@@ -243,6 +265,10 @@ export function createChuteClient(options: ChuteOptions): ChuteClient {
 
     async subscribe(input) {
       return toSubscribeResult(await send("POST", "contacts/subscribe", toSubscribeBody(input)))
+    },
+
+    async upsertContact(input) {
+      return toUpsertResult(await send("PUT", "contacts", input))
     },
 
     async deleteContact(email) {
