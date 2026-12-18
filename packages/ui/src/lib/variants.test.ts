@@ -48,6 +48,11 @@ describe("cn", () => {
     expect(cn("text-control", "text-copy")).toBe("text-copy")
     expect(cn("text-xs", "text-2xs")).toBe("text-2xs")
   })
+
+  test("lets a later height replace the control height", () => {
+    expect(cn("h-control", "h-7")).toBe("h-7")
+    expect(cn("min-h-control", "min-h-0")).toBe("min-h-0")
+  })
 })
 
 describe("variants", () => {

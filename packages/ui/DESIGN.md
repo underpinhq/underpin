@@ -101,13 +101,15 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
   illustrations. An empty state is a muted icon, a title, a sentence and at most one button.
 - Edges are 1px borders in the edge tokens, the ink at a fraction (white in dark), so a line
   takes its tone from what it sits on. Shadows carry depth alone.
-  Each control (a field, a button, a raised key, a checkbox) takes the strong edge and
+  Each control (a field, a button, a switch knob, a checkbox) takes the strong edge and
   darkens to the solid edge under the pointer, except a member of a button group, whose edges its
   neighbours share, so it answers with its fill; a card, a dialog and a divider take the plain
   edge; a menu, a popover, a tooltip and a toast take the float edge, plain in light and strong
   in dark, where a shadow barely shows. A selected row or radio card is a grey fill. The chosen
-  segment is a raised key flush with its track, and a switch's knob a raised key inset 2px in its
-  track; both tracks are the well, a tone below the card in dark, so the key is the lighter part.
+  segment is a key inset 2px in its track, with corners one step smaller than the track's, the
+  plain edge and the overlay fill, so in dark it sits a step above the card. A switch's knob is a
+  raised key inset 2px in its track. Both tracks are the well, a tone below the card in dark, so
+  the key is the lighter part.
   The chosen stat in a strip carries a 2px underline in the first series colour.
 - A control that holds a value someone types or picks is a field: an input, a textarea, a
   select, a combobox, a date picker, a search or copy input. Every field takes the field ground,
@@ -139,7 +141,7 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
 - Use `shadow-resting` for buttons, checkboxes and cards. A clickable card moves to
   `shadow-raised` on hover. Tooltips use the same level. Menus, popovers, toasts, dialogs,
   bottom sheets and dragged rows use `shadow-overlay` to separate them from the page.
-  Two shapes need their own shadows. `shadow-well` falls inside a switch or segmented track.
+  Two shapes need their own shadows. `shadow-well` falls inside a switch track.
   `shadow-drawer` spreads evenly along the edge of a full-height side panel.
 - A disabled button fades its label and icons to half strength and keeps its fill and edge, so a
   disabled member of a button group still draws its seams; on its own it also goes flat. A

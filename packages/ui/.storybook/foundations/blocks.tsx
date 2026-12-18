@@ -1,10 +1,7 @@
 import type { ReactNode } from "react"
 import { CopyButton } from "../../src/components/composites/copy-button"
 import { Badge } from "../../src/components/primitives/badge"
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from "../../src/components/primitives/segmented-control"
+import { Switch } from "../../src/components/primitives/switch"
 import { THEMES, type Theme } from "../../src/lib/color"
 import { cn } from "../../src/lib/variants"
 import { formatPercent } from "../fixtures"
@@ -357,11 +354,7 @@ function ShadowSample({ token }: { token: ShadowToken }) {
   if (token.name === "shadow/well") {
     return (
       <div className="flex h-24 items-center justify-center rounded-lg border bg-surface">
-        <SegmentedControl defaultValue="day" aria-label="Time interval" data-specimen={token.name}>
-          <SegmentedControlItem value="day">Day</SegmentedControlItem>
-          <SegmentedControlItem value="week">Week</SegmentedControlItem>
-          <SegmentedControlItem value="month">Month</SegmentedControlItem>
-        </SegmentedControl>
+        <Switch aria-label="Sample setting" data-specimen={token.name} />
       </div>
     )
   }

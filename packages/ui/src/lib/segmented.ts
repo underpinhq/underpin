@@ -24,9 +24,10 @@ export const segmentedVariants = variants({
 
   variants: {
     variant: {
+      // The key sits 2px inside the track, with corners one step smaller so they stay concentric.
       segmented: {
-        root: "rounded-md bg-well shadow-well",
-        indicator: "rounded-md border border-edge-strong bg-surface shadow-resting",
+        root: "rounded-md bg-well p-0.5",
+        indicator: "rounded-sm border border-edge bg-overlay shadow-resting",
       },
       plain: {
         root: "gap-0.5",
@@ -43,7 +44,17 @@ export const segmentedVariants = variants({
     },
   },
 
-  compoundVariants: [{ size: "xs", icon: true, class: { item: "[&_svg]:size-3" } }],
+  compoundVariants: [
+    { size: "xs", icon: true, class: { item: "[&_svg]:size-3" } },
+    // The track keeps the size's height, so the key inside it is 4px shorter.
+    { variant: "segmented", size: "md", class: { item: "h-7 rounded-sm" } },
+    { variant: "segmented", size: "sm", class: { item: "h-6 rounded-sm" } },
+    {
+      variant: "segmented",
+      size: "xs",
+      class: { indicator: "rounded-xs", item: "h-5 rounded-xs" },
+    },
+  ],
 
   defaultVariants: {
     variant: "segmented",
@@ -56,7 +67,7 @@ export const SEGMENTED_INDICATOR_BOX =
 
 // Show the checked option before the first measurement to avoid a flash.
 export const SEGMENTED_UNMEASURED_KEY =
-  "[&:not([data-measured])_[data-checked]]:bg-surface [&:not([data-measured])_[data-checked]]:shadow-resting [&:not([data-measured])_[data-checked]]:outline [&:not([data-measured])_[data-checked]]:-outline-offset-1 [&:not([data-measured])_[data-checked]]:outline-edge-strong"
+  "[&:not([data-measured])_[data-checked]]:bg-overlay [&:not([data-measured])_[data-checked]]:shadow-resting [&:not([data-measured])_[data-checked]]:outline [&:not([data-measured])_[data-checked]]:-outline-offset-1 [&:not([data-measured])_[data-checked]]:outline-edge"
 
 function measure(root: HTMLElement) {
   const checked = root.querySelector<HTMLElement>(
