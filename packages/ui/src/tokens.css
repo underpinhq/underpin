@@ -134,7 +134,7 @@
    * sits on: a card, the canvas, a fill or a tinted callout. Two bordered boxes must not overlap,
    * or the shared line doubles. The strength follows the role: `edge-subtle` a quiet divider,
    * `edge` a card, a dialog or a divider, `edge-strong` anything operated (a field, a button, a
-   * raised key, a checkbox), `edge-solid` a control under the pointer, and `edge-float` whatever
+   * switch knob, a checkbox), `edge-solid` a control under the pointer, and `edge-float` whatever
    * floats over the page.
    */
   --color-edge-subtle: light-dark(
@@ -248,7 +248,7 @@
     0 1px 2px var(--color-drop), 0 4px 8px -4px var(--color-drop-strong),
     0 16px 24px -8px var(--color-drop-ambient);
 
-  /* Switches and segmented controls cast a shadow inside the track. */
+  /* Switches cast a shadow inside the track. */
   --shadow-well: inset 0 1px 2px var(--color-drop-soft);
   /* Full-height side panels use a centred shadow so either edge can face the page. */
   --shadow-drawer: 0 0 2px var(--color-drop), 0 0 48px -12px var(--color-drop-ambient);
