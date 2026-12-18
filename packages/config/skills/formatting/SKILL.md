@@ -1,6 +1,6 @@
 ---
 name: formatting
-description: Code formatting and style rules not handled by auto-formatters (oxfmt). Use when writing or modifying TypeScript/React code. Covers function declarations, exports, types, comments, JSX, naming conventions, import patterns, and reusing shared helpers before writing one.
+description: Use when writing or modifying TypeScript or React code. Covers declarations, exports, types, JSX, naming, imports, helper reuse, and cleanup of comments, JSDoc, interface copy and repeated test setup.
 ---
 
 # Code Formatting Rules
@@ -21,10 +21,10 @@ export function processData(input: string): string {
   return `Processed: ${input}`
 }
 
-// Correct — inline callback stays an arrow
+// Correct: an inline callback stays an arrow
 const ids = users.map(user => user.id)
 
-// Avoid — named function written as an arrow const
+// Avoid: a named function written as an arrow const
 export const processData = (input: string): string => {
   return `Processed: ${input}`
 }
@@ -57,25 +57,28 @@ export default Button
 ## 3. Early Returns
 
 Use early returns for validation and edge cases to keep the main logic flat.
-Always brace the body of `if`, `else`, `for`, and `while`, with the body on its
-own line, even for a single `return`.
+A guard that fits on one line (`if (!user) return`, `if (!site) throw notFound()`)
+takes no braces. Brace every longer body of `if`, `else`, `for` and `while`, with
+the body on its own lines.
 
 ```typescript
 // Correct
-export function processUser(user: User | null) {
-  if (!user) {
-    return
-  }
+export async function processUser(user: User | null) {
+  if (!user) return
+  if (!user.isActive) throw new InactiveUserError(user.id)
 
-  if (!user.isActive) {
+  if (user.isLocked) {
+    await notifyOwner(user)
     return
   }
 
   return doSomething(user)
 }
 
-// Avoid: unbraced one-line guard
-if (!user) return
+// Avoid: braces on a one-line guard
+if (!user) {
+  return
+}
 ```
 
 ---
@@ -152,15 +155,15 @@ Function declarations always use a braced body with an explicit `return`.
 Trivial inline callbacks may stay in concise (shorthand) form.
 
 ```typescript
-// Correct — declaration has a braced body
+// Correct: a declaration has a braced body
 export function getName(user: User) {
   return user.name
 }
 
-// Correct — trivial inline callback stays concise
+// Correct: a trivial inline callback stays concise
 const ids = users.map(user => user.id)
 
-// Avoid — pointless braces and return on a trivial callback
+// Avoid: braces and return on a trivial callback
 const ids = users.map(user => {
   return user.id
 })
@@ -191,46 +194,61 @@ const btn = document.querySelector("button")
 **Function name prefixes:**
 - `parse*` (e.g., `parseInput`)
 - `generate*` (e.g., `generateId`)
-- `get*` / `fetch*` (e.g., `getUser`)
+- `get*` always returns a value or throws (e.g., `getUser`)
+- `find*` may return `undefined` or `null` (e.g., `findUser`)
 - `is*` / `has*` (e.g., `isValid`, `hasPermission`)
 - `validate*` (e.g., `validateEmail`)
 
 ---
 
-## 8. Comments
+## 8. Comments, examples and interface copy
 
-Write comments as full sentences with proper capitalization and punctuation. Place them above the subject.
+Review the code you touched. Remove stale explanations, commented-out code and
+lines that repeat a name, type, class, assertion or visible example. Keep the
+reason a maintainer might miss, such as a browser workaround or a test race.
+Preserve directives and explain required exceptions. Document shared conventions
+once in the nearest common `AGENTS.md`.
+
+Write full sentences above the subject. Only array entries, object properties
+and type members may take trailing comments. Describe current behavior. Leave
+out development history, ticket and pull request numbers, authors and agent markers.
 
 ```typescript
-// Correct
-// This calculates the final price including tax and discounts.
-const finalPrice = calculatePrice(items)
-
-// Avoid
-const finalPrice = calculatePrice(items) // calculate price
+// The spreadsheet counts the header toward its row limit.
+const maxRecords = rowLimit - 1
 ```
 
-**Inline comments** are allowed for arrays, object properties, and complex types:
+### JSDoc
+
+Give each documented component or helper one short introduction. Say when to
+use it or what the caller must supply. Explain surprising units, defaults,
+side effects and constraints. Follow the repo's public documentation rules
+and check generated docs when you change their source.
+
 ```typescript
-export interface Config {
-  timeout: number // Timeout in milliseconds.
-  retries: number // Number of retry attempts.
+/** Use these settings for requests that callers can safely repeat. */
+export interface RetryOptions {
+  /** Delay in milliseconds before the first retry. Each retry doubles the delay. */
+  delay: number
+  /** The initial request counts as one attempt. */
+  maxAttempts: number
 }
 ```
 
-Comments describe what the code does and why, **timelessly**. Never reference
-issue or ticket IDs (`ANA-10`, `#128`), the development process, or internal
-narrative — no "we decided", "for now", "smoke test", or tool/agent markers
-like `ponytail:`. A comment must read the same a year later to someone who
-never saw the change that introduced it.
+### Tests and examples
 
-```typescript
-// Correct
-// Both credentials unset disables telemetry; errors still go to stdout.
+Put runnable examples in tests, stories or checked snippets. Share repeated
+setup through a fixture or decorator. Keep each case's inputs and expected
+result visible. For example, a browser fixture can install the page globals
+while each navigation test supplies its own URL and referrer.
 
-// Avoid
-// Observability (ANA-10). ponytail: one endpoint, low-volume for now.
-```
+### Interface copy
+
+Keep helper text when it changes what someone can decide or do. Under a
+“Name” field, drop “Enter a name” and keep “Shown on invoices.” Preserve
+accessible names, recovery actions and specific warnings. When changing a
+shared default, test both the default and an explicit override. Follow the
+repo's guidance for design files and component previews.
 
 ---
 
@@ -283,11 +301,7 @@ When a function returns `| undefined`, use a bare `return` instead of `return un
 
 ```typescript
 // Correct
-export function findItem(items: Item[], id: string): Item | undefined {
-  const item = items.find(i => i.id === id)
-  if (!item) return
-  return item
-}
+if (!item) return
 
 // Avoid
 if (!item) return undefined
@@ -311,10 +325,11 @@ trackEvent("page_view")
 
 ## 14. Empty Catch
 
-Use an empty `catch {}` block for expected or ignorable failures, and return a safe default.
+Let an error propagate. Catch it only where the product defines a degraded mode for that failure: an empty `catch {}` returns the mode's default, and a comment above the `try` names the mode.
 
 ```typescript
-export function safeParseJson(json: string): unknown {
+export function readSavedDraft(json: string): unknown {
+  // A corrupt saved draft opens the editor empty.
   try {
     return JSON.parse(json)
   } catch {}
@@ -375,7 +390,7 @@ const title = mode === "image" ? "Insert image" : isEditing ? "Edit link" : "Ins
 
 ## 18. Path Aliases
 
-Always use `~/*` path aliases for imports. Never use relative paths like `./` or `../`.
+Follow the repo's import rule: some packages require relative imports. When the repo sets none, import through the `~/*` path alias instead of `../` paths.
 
 ```typescript
 // Correct
@@ -394,9 +409,7 @@ Maintain strict TypeScript usage. Never use `any`. Use `unknown` if the type is 
 ```typescript
 // Correct
 export function handleData(data: unknown) {
-  if (typeof data === "string") {
-    return data.toUpperCase()
-  }
+  if (typeof data === "string") return data.toUpperCase()
 }
 
 // Avoid
@@ -408,6 +421,8 @@ export function handleData(data: any) {
 ---
 
 ## 20. Reuse Before Writing a Helper
+
+Compose class names with the repo's merge helper (`cn()` or its equivalent), never a template literal. Format figures, dates and money with the repo's shared formatters, never a local `Intl` formatter.
 
 Before writing a generic helper (formatting a count or a date, initials, slugs, byte sizes, array grouping, URL handling), check the utility packages the repo already depends on. A search of the repo's own source never reaches them. List the package's exports from its entry type file and look for the job you need:
 

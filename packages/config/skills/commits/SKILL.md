@@ -19,17 +19,17 @@ Guidelines for writing consistent and clear commit messages.
 
 ## Types
 
-- `feat` — new feature or capability
-- `fix` — bug fix
-- `docs` — documentation only changes
-- `style` — code style/formatting (no logic changes)
-- `refactor` — code restructuring (no feature, no fix)
-- `perf` — performance improvements
-- `test` — adding or updating tests
-- `build` — build system or dependency changes
-- `ci` — CI/CD configuration changes
-- `chore` — maintenance tasks, configs
-- `revert` — reverting a previous commit
+- `feat`: new feature or capability
+- `fix`: bug fix
+- `docs`: documentation only changes
+- `style`: code style/formatting (no logic changes)
+- `refactor`: code restructuring (no feature, no fix)
+- `perf`: performance improvements
+- `test`: adding or updating tests
+- `build`: build system or dependency changes
+- `ci`: CI/CD configuration changes
+- `chore`: maintenance tasks, configs
+- `revert`: reverting a previous commit
 
 ## Subject Rules
 
@@ -46,15 +46,9 @@ One logical change per commit. If the description requires "and", consider split
 
 ## Folding Into the Previous Commit
 
-If a change is small and belongs to the logical change you *just* committed — a
-follow-up tweak, a cleanup you missed, removing something the last commit made
-unused — fold it into that previous commit with `git commit --amend` instead of
-creating a new one. Don't leave a trail of tiny `fix: typo` / `refactor: drop
-unused x` commits behind a change that was really one unit of work.
+When a small change belongs to the logical change you just committed (a missed cleanup, removing something that commit made unused), fold it in with `git commit --amend` instead of adding a `fix: typo` commit. Fold only into the same logical change.
 
-- Only fold into a commit that is genuinely part of the *same* logical change.
-- If the previous commit is already pushed, amend + `git push --force-with-lease`.
-- When it's a distinct logical change, keep it a separate commit (see Atomic Commits).
+Amend only a commit that no open pull request contains yet, and push an amended branch with `git push --force-with-lease`. Once a PR contains it, never amend, rebase, squash or force-push unless the task asks for a history shape, and then use `--force-with-lease`.
 
 ## Breaking Changes
 

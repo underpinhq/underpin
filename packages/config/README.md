@@ -632,13 +632,13 @@ jobs:
 
 ### Skills
 
-This package includes agent skills for code formatting, testing, and commit conventions.
+This package includes agent skills for code style, testing, commits, dependency upgrades and code review.
 
 **Available skills:**
-- `formatting` - Code formatting rules not handled by auto-formatters (arrow functions, exports, types, naming, comments, JSX)
-- `testing` - Best practices, structure, coverage categories, and formatting conventions for writing tests
-- `commits` - Conventional commit types, scopes, and message formatting guidelines
-- `dependencies` - Safely upgrade project dependencies to their latest versions across workspaces
+- `formatting` - Code style rules oxfmt does not enforce: declarations, exports, types, naming, imports, JSX, comments and JSDoc, interface copy, and reusing shared helpers
+- `testing` - Which tests are worth writing, flat or nested structure, `.todo` for planned tests, and formatting conventions
+- `commits` - Conventional commit types, subject rules, atomic commits, and when to amend
+- `dependencies` - Upgrade dependencies to their latest versions across workspaces, including exact pins with taze's `-l` flag
 - `dhh` - DHH-style code review for TypeScript/React - direct, opinionated, allergic to over-engineering
 
 Install all skills using [skills.sh](https://skills.sh):
