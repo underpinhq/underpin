@@ -5,34 +5,22 @@ import { createMcpEndpoint } from "~/index"
 import { collectOrpcTools, createOrpcTools, type OrpcToolMeta } from "~/orpc"
 import { callMcp, measureToolsList } from "~/testing"
 
-const meta: OrpcToolMeta = {
-  name: "get_item",
-  description: "Get an item.",
-  annotations: {
-    title: "Get item",
-    readOnlyHint: true,
-    destructiveHint: false,
-    idempotentHint: true,
-    openWorldHint: false,
-  },
-}
 const base = os.$meta<{ mcp?: OrpcToolMeta }>({})
+const read = base.route({ method: "GET" })
 const tools = collectOrpcTools({
   hidden: base.handler(() => "hidden"),
   guest: {
-    get: base.meta({ mcp: meta }).handler(() => "guest"),
+    items: { get: read.meta({ mcp: { description: "Get an item." } }).handler(() => "guest") },
   },
   member: {
     items: {
-      get: base
-        .meta({ mcp: { ...meta, description: "Get a private item." } })
-        .handler(() => "member"),
+      get: read.meta({ mcp: { description: "Get a private item." } }).handler(() => "member"),
       list: base
         .$context<{ version: string; signal: AbortSignal }>()
+        .route({ method: "GET" })
         .meta({
           mcp: {
-            ...meta,
-            name: "list_items",
+            description: "List items.",
             defaults: { limit: 5, notify: false, owner: (user: { id: string }) => user.id },
             omit: ["body"],
           },
@@ -55,7 +43,7 @@ const tools = collectOrpcTools({
         })),
     },
     fail: base
-      .meta({ mcp: { ...meta, name: "fail" } })
+      .meta({ mcp: { description: "Fail." } })
       .input(z.object({ known: z.boolean() }))
       .handler(({ input }) => {
         if (input.known) throw new ORPCError("NOT_FOUND", { message: "Missing item." })
@@ -85,13 +73,13 @@ const member = { member: true, user: { id: "ada" } }
 const guest = { member: false, user: null }
 
 it("keeps paths, router order and same-name registrations across audiences", () => {
-  expect(tools.map(tool => tool.path.join("."))).toEqual([
-    "guest.get",
-    "member.items.get",
-    "member.items.list",
-    "member.fail",
+  expect(tools.map(tool => [tool.path.join("."), tool.name, tool.action])).toEqual([
+    ["guest.items.get", "items_read", "get"],
+    ["member.items.get", "items_read", "get"],
+    ["member.items.list", "items_read", "list"],
+    ["member.fail", "member_write", "fail"],
   ])
-  expect(tools[0]?.inputSchema).toEqual({ type: "object", properties: {} })
+  expect(tools[0]?.inputSchema).toEqual({})
   const schema = tools[2]?.inputSchema
   expect(schema).not.toHaveProperty("$schema")
   expect(schema).toMatchObject({
@@ -103,13 +91,15 @@ it("keeps paths, router order and same-name registrations across audiences", () 
 it("lists only the caller's registrations on both protocols", async () => {
   for (const session of [member, guest]) {
     for (const { tools, count, bytes } of await measureToolsList(endpoint, session)) {
-      expect(count).toBe(session.member ? 3 : 1)
+      expect(count).toBe(session.member ? 2 : 1)
       expect(bytes).toBeLessThan(session.member ? 1800 : 600)
       expect(tools[0]).toMatchObject({
-        name: meta.name,
-        title: meta.annotations.title,
-        annotations: meta.annotations,
-        description: session.member ? "Get a private item." : meta.description,
+        name: "items_read",
+        title: "Read items",
+        annotations: { readOnlyHint: true },
+        description: session.member
+          ? "- `get`: Get a private item.\n- `list`: List items. Requires `id`, `date`."
+          : "- `get`: Get an item.",
       })
     }
   }
@@ -130,24 +120,26 @@ for (const version of ["2025-11-25", "2026-07-28"]) {
   }
 
   it(`filters direct calls and binds defaults and links per request on ${version}`, async () => {
-    expect((await invoke(guest, "get_item")).result.content[0].text).toBe('"guest"')
-    expect((await invoke(member, "get_item")).result.content[0].text).toBe('"member"')
-    const args = { id: "1", date: "2026-01-01T00:00:00.000Z" }
+    const get = { action: "get" }
+    expect((await invoke(guest, "items_read", get)).result.content[0].text).toBe('"guest"')
+    expect((await invoke(member, "items_read", get)).result.content[0].text).toBe('"member"')
+    const args = { action: "list", id: "1", date: "2026-01-01T00:00:00.000Z" }
     const [allowed, denied, overridden, anonymous] = await Promise.all([
-      invoke(member, "list_items", args),
-      invoke(guest, "list_items", args),
-      invoke(member, "list_items", { ...args, owner: "bob", notify: true }),
-      invoke({ member: true, user: null }, "list_items", args),
+      invoke(member, "items_read", args),
+      invoke(guest, "items_read", args),
+      invoke(member, "items_read", { ...args, owner: "bob", notify: true }),
+      invoke({ member: true, user: null }, "items_read", args),
     ])
-    expect(denied.error ?? denied.result.isError).toBeTruthy()
+    expect(denied.result.isError).toBe(true)
     expect(JSON.parse(allowed.result.content[0].text)).toEqual({
-      ...args,
+      id: args.id,
+      date: args.date,
       limit: 5,
       owner: "ada",
       notify: false,
       version,
       cancellable: true,
-      rows: [{ url: "/item?list_items" }],
+      rows: [{ url: "/item?items_read" }],
     })
     expect(JSON.parse(overridden.result.content[0].text)).toMatchObject({
       owner: "bob",
@@ -157,12 +149,12 @@ for (const version of ["2025-11-25", "2026-07-28"]) {
   })
 
   it(`reports validation and procedure errors and hides unexpected failures on ${version}`, async () => {
-    const invalid = await invoke(member, "list_items")
+    const invalid = await invoke(member, "items_read", { action: "list", id: 1, date: "2026" })
     expect(invalid.result.isError).toBe(true)
-    expect(invalid.result.content[0].text).toMatch(/^BAD_REQUEST: .*\n- id: /)
-    const known = await invoke(member, "fail", { known: true })
+    expect(invalid.result.content[0].text).toMatch(/^BAD_REQUEST: .*\n- id: [^]*`list` requires/)
+    const known = await invoke(member, "member_write", { action: "fail", known: true })
     expect(known.result.content[0].text).toBe("NOT_FOUND: Missing item.")
-    const failed = await invoke(member, "fail", { known: false })
+    const failed = await invoke(member, "member_write", { action: "fail", known: false })
     expect(failed.result.content[0].text).toBe(
       "INTERNAL_SERVER_ERROR: The tool failed. Try again later.",
     )
@@ -171,19 +163,22 @@ for (const version of ["2025-11-25", "2026-07-28"]) {
 }
 
 it("keeps required inputs for guests when only users get a default", () => {
+  const defaults = { owner: (user: { id: string }) => user.id, limit: 1 }
   const withOwner = collectOrpcTools({
-    get: base
-      .meta({ mcp: { ...meta, defaults: { owner: (user: { id: string }) => user.id, limit: 1 } } })
-      .input(z.object({ owner: z.string(), limit: z.number() }))
-      .handler(({ input }) => input),
+    items: {
+      get: read
+        .meta({ mcp: { description: "Get.", defaults } })
+        .input(z.object({ owner: z.string(), limit: z.number() }))
+        .handler(({ input }) => input),
+    },
   })
-  function schema(user: object | null) {
+  function describe(user: object | null) {
     return createOrpcTools({ tools: withOwner, user, filter: () => true, context: () => ({}) })[0]
-      ?.inputSchema
+      ?.description
   }
-  expect(schema(null)?.required).toEqual(["owner"])
-  expect(schema(member.user)?.required).toBeUndefined()
-  expect(schema(null)?.required).toEqual(["owner"])
+  expect(describe(null)).toBe("- `get`: Get. Requires `owner`.")
+  expect(describe(member.user)).toBe("- `get`: Get.")
+  expect(describe(null)).toBe("- `get`: Get. Requires `owner`.")
 })
 it("removes omitted fields before a transform can serialize the root", async () => {
   const endpoint = createMcpEndpoint({
@@ -193,7 +188,7 @@ it("removes omitted fields before a transform can serialize the root", async () 
       createOrpcTools({
         tools,
         user: member.user,
-        filter: tool => tool.name === "list_items",
+        filter: tool => tool.action === "list",
         context: () => ({}),
         transformResult: (key, value) => (key === "" ? JSON.stringify(value) : value),
       }),
@@ -201,7 +196,7 @@ it("removes omitted fields before a transform can serialize the root", async () 
   const body = await callMcp(endpoint, null, {
     version: "2026-07-28",
     method: "tools/call",
-    params: { name: "list_items", arguments: { id: "1", date: "2026-01-01" } },
+    params: { name: "items_read", arguments: { action: "list", id: "1", date: "2026-01-01" } },
   })
   const serialized = JSON.parse(body).result.content[0].text
   const result = JSON.parse(JSON.parse(serialized))

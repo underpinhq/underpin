@@ -23,12 +23,32 @@ function body(properties: Record<string, unknown>, required: string[] = []) {
   return { requestBody: { content: { "application/json": { schema: { properties, required } } } } }
 }
 function operation(operationId: string, extra: Record<string, unknown> = {}) {
+  // The router key `goals.create` gives the tag and the action of `createGoal`.
+  const [tag = "", action = ""] = ROUTER_KEYS[operationId]?.split(".") ?? []
   return {
     operationId,
+    tags: [tag],
+    "x-action": action,
     summary: `${operationId} summary`,
     responses: { 200: { description: "OK" } },
     ...extra,
   }
+}
+
+const ROUTER_KEYS: Record<string, string> = {
+  getCredential: "credential.get",
+  listSites: "sites.list",
+  createSite: "sites.create",
+  getSite: "sites.get",
+  updateSite: "sites.update",
+  getPages: "stats.getPages",
+  getRealtime: "stats.getRealtime",
+  createGoal: "goals.create",
+  getGoal: "goals.get",
+  updateGoal: "goals.update",
+  deleteGoal: "goals.delete",
+  getValues: "stats.getValues",
+  createTask: "tasks.create",
 }
 
 const site = [path("site")]
@@ -84,22 +104,15 @@ const EXPOSURE: Record<string, ToolExposure> = {
   getCredential: { hidden: "Names the credential, which an agent has no use for." },
   listSites: "tool",
   getSite: "tool",
-  createSite: { save: "saveSite" },
-  updateSite: { save: "saveSite" },
-  getPages: { report: "pages" },
-  getRealtime: { report: "realtime" },
-  createGoal: { save: "saveGoal" },
-  updateGoal: { save: "saveGoal" },
+  createSite: "tool",
+  updateSite: "tool",
+  getPages: "tool",
+  getRealtime: "tool",
+  createGoal: "tool",
+  updateGoal: "tool",
   getGoal: { hidden: "Its list answers every field." },
   deleteGoal: "tool",
   getValues: "tool",
-}
-
-const REPORTS = {
-  name: "getStats",
-  title: "Get a report",
-  description: "One report: pages or realtime.",
-  parameters: { site: text, period: text, filter: text },
 }
 
 function answer(body: unknown = {}, init: ResponseInit = {}, respond?: (r: Request) => Response) {
@@ -115,16 +128,12 @@ function createTools(overrides: Partial<OpenApiToolsOptions> = {}) {
   return createOpenApiTools({
     document: DOCUMENT,
     exposure: EXPOSURE,
-    reports: REPORTS,
     sharedParameters: ["period", "filter"],
     descriptionCuts: [" Walk it by passing a cursor."],
     fetchApi: answer().fetchApi,
     baseUrl: BASE_URL,
     token: "token",
-    idempotency: {
-      hash: (...parts) => parts.join("|").length.toString(16).padStart(64, "0"),
-      onReplay: async () => {},
-    },
+    idempotency: { hash: (...parts) => parts.join("|").length.toString(16).padStart(64, "0") },
     ...overrides,
   })
 }
@@ -147,54 +156,68 @@ async function call(
   }
 }
 
+const NEW_GOAL = { action: "create", site: "a.com", name: "A", match: "A" }
+
 describe("createOpenApiTools", () => {
-  it("makes the report tool first, a tool per exposed operation and one per save", () => {
+  it("makes a read and a write tool per tag, in order of appearance", () => {
     expect(createTools().map(tool => tool.name)).toEqual([
-      "getStats",
-      "listSites",
-      "getSite",
-      "deleteGoal",
-      "getValues",
-      "saveSite",
-      "saveGoal",
+      "sites_read",
+      "sites_write",
+      "stats_read",
+      "goals_write",
     ])
+    expect(getTool("goals_write").inputSchema.properties).toMatchObject({
+      action: { enum: ["create", "update", "delete"] },
+    })
   })
 
   it("lists only the reads to a read-only caller", () => {
     expect(createTools({ readOnly: true }).map(tool => tool.name)).toEqual([
-      "getStats",
-      "listSites",
-      "getSite",
-      "getValues",
+      "sites_read",
+      "stats_read",
     ])
   })
 
-  it("states every hint, with a save and a delete as destructive writes", () => {
+  it("states every hint, with a write tool as destructive", () => {
     const tools = createTools()
     expectAnnotationsStated(tools)
-    for (const name of ["saveGoal", "deleteGoal"]) {
-      const { annotations } = tools.find(tool => tool.name === name) ?? {}
-      expect(annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true })
-    }
-    expect(tools[0]?.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false })
+    expect(
+      tools.map(tool => [tool.annotations.readOnlyHint, tool.annotations.destructiveHint]),
+    ).toEqual([
+      [true, false],
+      [false, true],
+      [true, false],
+      [false, true],
+    ])
   })
 
-  it("takes the route's description and input, a shared parameter by schema alone", () => {
-    const values = getTool("getValues")
-    const properties = values.inputSchema.properties as Record<string, { description?: string }>
+  it("takes each route's input as optional fields, a shared parameter by schema alone", () => {
+    const stats = getTool("stats_read")
+    const properties = stats.inputSchema.properties as Record<string, { description?: string }>
 
-    expect(values.description).toBe("getValues summary")
-    expect(values.inputSchema.required).toEqual(["site", "dimension"])
     // Highseat's golden `tools/list` files fix the key order.
-    expect(Object.keys(values.inputSchema)).toEqual([
+    expect(Object.keys(stats.inputSchema)).toEqual([
       "type",
       "properties",
       "required",
       "additionalProperties",
     ])
+    expect(stats.inputSchema.required).toEqual(["action"])
+    expect(Object.keys(properties)).toEqual([
+      "action",
+      "site",
+      "period",
+      "filter",
+      "dimension",
+      "limit",
+    ])
+    expect(properties.action as object).toEqual({
+      type: "string",
+      enum: ["get_pages", "get_realtime", "get_values"],
+    })
     expect(properties.filter as object).toEqual(text)
     expect(properties.limit?.description).toBe("limit")
-    expect(values.findRoute({})).toEqual({
+    expect(stats.findRoute({ action: "get_values" })).toEqual({
       operationId: "getValues",
       method: "GET",
       path: "/sites/{site}/values/{dimension}",
@@ -202,66 +225,32 @@ describe("createOpenApiTools", () => {
       queryParams: ["period", "filter", "limit"],
       bodyParams: [],
     })
+    expect(stats.findRoute({ action: "constructor" })).toBeUndefined()
   })
 
-  it("cuts the given text from a description", () => {
-    expect(getTool("listSites").description).toBe("Lists sites.")
-  })
-
-  it("routes the report tool by `report`, which it requires with the shared path", () => {
-    const stats = getTool("getStats")
-    expect(stats.findRoute({ report: "pages" })?.path).toBe("/sites/{site}/pages")
-    expect(stats.findRoute({ report: "constructor" })).toBeUndefined()
-    expect(stats.inputSchema.required).toEqual(["site", "report"])
-    expect(stats.inputSchema.properties).toMatchObject({ report: { enum: ["pages", "realtime"] } })
-  })
-
-  it("routes a save by the id it carries, and takes both routes' fields", () => {
-    const save = getTool("saveGoal")
-    const properties = save.inputSchema.properties as Record<string, Record<string, unknown>>
-
-    expect(save.findRoute({ site: "a.com" })?.operationId).toBe("createGoal")
-    expect(save.findRoute({ site: "a.com", id: null })?.operationId).toBe("createGoal")
-    expect(save.findRoute({ site: "a.com", id: "g" })?.operationId).toBe("updateGoal")
-    // An empty id must fail validation to avoid creating a duplicate.
-    expect(save.findRoute({ site: "a.com", id: "" })?.operationId).toBe("updateGoal")
-    expect(save.inputSchema.required).toEqual(["site"])
-    expect(Object.keys(properties).toSorted()).toEqual([
-      "id",
-      "match",
-      "name",
-      "site",
-      "steps",
-      "unit",
-    ])
+  it("leaves create defaults and the key header out of a write tool", () => {
+    const properties = getTool("goals_write").inputSchema.properties as Record<string, object>
+    expect(properties.unit).toEqual({})
     // The server sets the key itself.
     expect(properties["Idempotency-Key"]).toBeUndefined()
   })
 
-  it("states what a create needs and defaults, since `required` cannot", () => {
-    const save = getTool("saveGoal")
-    const properties = save.inputSchema.properties as Record<string, Record<string, unknown>>
-
-    expect(save.title).toBe("createGoal summary, or update one")
-    expect(save.description).toContain("With `id` it updates that row")
-    expect(save.description).toContain("needs `name`, `match`.")
-    expect(save.description).toContain('A new row\'s `unit` is "visitor" unless sent.')
-    expect(save.description).toContain("Only a create takes `steps`, `unit`.")
-    expect(properties.unit?.default).toBeUndefined()
+  it("describes each action on one line with its required fields", () => {
+    expect(getTool("sites_read").description).toBe(
+      "- `list`: Lists sites.\n- `get`: getSite summary Requires `site`.",
+    )
+    expect(getTool("sites_write").description).toBe(
+      "- `create`: Creates a site. Requires `domain`.\n- `update`: Updates a site. Requires `site`.",
+    )
   })
 
-  it("makes `site` the target of saveSite, and names the fields one route takes", () => {
-    const save = getTool("saveSite")
-    expect(save.inputSchema.required).toBeUndefined()
-    expect(save.findRoute({ domain: "a.com" })?.operationId).toBe("createSite")
-    expect(save.findRoute({ site: "a.com" })?.operationId).toBe("updateSite")
-    expect(save.description).toContain("With `site` it updates")
-    expect(save.description).toContain("Only an update takes `model`.")
-  })
-
-  it("refuses a save without both of its operations", () => {
-    const exposure = { ...EXPOSURE, updateGoal: "tool" as const }
-    expect(() => createTools({ exposure })).toThrow("saveGoal needs a POST and a PATCH operation")
+  it("refuses an exposed operation without one tag and an x-action", () => {
+    const document = structuredClone(DOCUMENT)
+    const listSites = document.paths?.["/sites"]?.get as Record<string, unknown>
+    delete listSites["x-action"]
+    expect(() => createTools({ document })).toThrow(
+      "listSites needs one tag and an x-action to become an MCP action",
+    )
   })
 })
 
@@ -270,14 +259,13 @@ describe("path defaults", () => {
 
   it("keeps the path property optional for this connection only", () => {
     const document = structuredClone(DOCUMENT)
-    const expected = { getValues: ["dimension"], getStats: ["report"], saveGoal: undefined }
-    for (const [name, required] of Object.entries(expected)) {
-      const { inputSchema } = getTool(name, { document, pathDefaults })
-      expect(inputSchema.properties).toMatchObject({ site: { type: "string" } })
-      expect(inputSchema.required).toEqual(required)
-    }
+    const { description, inputSchema } = getTool("stats_read", { document, pathDefaults })
+    expect(inputSchema.properties).toMatchObject({ site: { type: "string" } })
+    expect(description).toContain("`get_values`: getValues summary Requires `dimension`.")
     expect(document).toEqual(DOCUMENT)
-    expect(getTool("getSite", { document }).inputSchema.required).toEqual(["site"])
+    expect(getTool("stats_read", { document }).description).toContain(
+      "Requires `site`, `dimension`.",
+    )
   })
 
   it("keeps required query and body fields with matching names", () => {
@@ -293,17 +281,17 @@ describe("path defaults", () => {
       },
     }
     const exposure: Record<string, ToolExposure> = { createGoal: "tool" }
-    const tool = getTool("createGoal", { document, exposure, pathDefaults })
-    expect(tool.inputSchema.required).toEqual(["period", "name"])
+    const tool = getTool("goals_write", { document, exposure, pathDefaults })
+    expect(tool.description).toBe("- `create`: createGoal summary Requires `period`, `name`.")
   })
 
   it("fills only omitted path parameters on the selected route", async () => {
     const { fetchApi, requests } = answer()
     const options = { fetchApi, pathDefaults }
-    await call("getStats", { report: "pages" }, options)
-    await call("getSite", { site: "other" }, options)
-    await call("listSites", {}, options)
-    await call("saveSite", { domain: "a.com" }, options)
+    await call("stats_read", { action: "get_pages" }, options)
+    await call("sites_read", { action: "get", site: "other" }, options)
+    await call("sites_read", { action: "list" }, options)
+    await call("sites_write", { action: "create", domain: "a.com" }, options)
     expect(requests.map(request => request.url)).toEqual([
       `${BASE_URL}/sites/a%2Fb/pages`,
       `${BASE_URL}/sites/other`,
@@ -317,9 +305,9 @@ describe("path defaults", () => {
   it("leaves explicit invalid values to the usual checks", async () => {
     const { fetchApi, requests } = answer()
     const options = { fetchApi, pathDefaults }
-    const { texts } = await call("getSite", { site: "" }, options)
-    expect(texts).toEqual(["BAD_REQUEST: Missing site."])
-    await call("getSite", { site: null }, options)
+    const { texts } = await call("sites_read", { action: "get", site: "" }, options)
+    expect(texts).toEqual(["BAD_REQUEST: Missing site.\n`get` requires no fields."])
+    await call("sites_read", { action: "get", site: null }, options)
     expect(requests.map(request => request.url)).toEqual([`${BASE_URL}/sites/`])
   })
 })
@@ -327,15 +315,16 @@ describe("path defaults", () => {
 describe("a tool call", () => {
   it("escapes a path value and leaves out an argument sent as null", async () => {
     const { fetchApi, requests } = answer()
-    await call("getValues", { site: "a/b", dimension: "os", period: null, limit: 5 }, { fetchApi })
+    const args = { action: "get_values", site: "a/b", dimension: "os", period: null, limit: 5 }
+    await call("stats_read", args, { fetchApi })
     expect(requests[0]?.url).toBe(`${BASE_URL}/sites/a%2Fb/values/os?limit=5`)
   })
 
   it("sends a GET of the route with the caller's token, and answers its body", async () => {
     const { fetchApi, requests } = answer({ data: [{ path: "/" }], nextCursor: null })
     const { result, texts } = await call(
-      "getStats",
-      { site: "example.com", report: "pages", period: "30d", filter: ["country:is:DE", "a"] },
+      "stats_read",
+      { action: "get_pages", site: "example.com", period: "30d", filter: ["country:is:DE", "a"] },
       { fetchApi },
     )
 
@@ -362,7 +351,11 @@ describe("a tool call", () => {
       },
       { status: 429, headers: { "retry-after": "120" } },
     )
-    const { result, texts } = await call("getSite", { site: "a.com" }, { fetchApi })
+    const { result, texts } = await call(
+      "sites_read",
+      { action: "get", site: "a.com" },
+      { fetchApi },
+    )
 
     expect(result.isError).toBe(true)
     expect(texts[0]).toBe(
@@ -380,7 +373,11 @@ describe("a tool call", () => {
       { defined: true, code: "TOO_MANY_REQUESTS", status: 429, message: "Try again later." },
       { status: 429, headers: { "retry-after": "30" } },
     )
-    const { result, texts } = await call("getSite", { site: "a.com" }, { fetchApi })
+    const { result, texts } = await call(
+      "sites_read",
+      { action: "get", site: "a.com" },
+      { fetchApi },
+    )
     expect(result.isError).toBe(true)
     expect(texts).toEqual(["TOO_MANY_REQUESTS: Try again later.\nRetry after 30s."])
   })
@@ -391,38 +388,43 @@ describe("a tool call", () => {
       {},
       () => new Response("oops", { status: 502, statusText: "Bad Gateway" }),
     )
-    const { texts } = await call("getSite", { site: "a.com" }, { fetchApi })
+    const { texts } = await call("sites_read", { action: "get", site: "a.com" }, { fetchApi })
     expect(texts[0]).toBe("INTERNAL_SERVER_ERROR: Bad Gateway")
   })
 
   it("refuses a call it cannot route before sending anything", async () => {
     const { fetchApi, requests } = answer()
     const refusals = await Promise.all([
-      call("getStats", { report: "pages" }, { fetchApi }),
-      call("getStats", { site: "a.com", report: "constructor" }, { fetchApi }),
-      call("getStats", { site: "a.com", report: "realtime", period: "30d" }, { fetchApi }),
-      call("saveGoal", { site: "a.com", name: "A", position: 2 }, { fetchApi }),
+      call("stats_read", { action: "get_pages" }, { fetchApi }),
+      call("stats_read", { action: "constructor", site: "a.com" }, { fetchApi }),
+      call("stats_read", { action: "get_realtime", site: "a.com", period: "30d" }, { fetchApi }),
+      call("goals_write", { ...NEW_GOAL, position: 2 }, { fetchApi }),
     ])
 
     expect(refusals.map(({ texts }) => texts[0])).toEqual([
-      "BAD_REQUEST: Missing site.",
-      "BAD_REQUEST: Pick a report: pages, realtime.",
-      "BAD_REQUEST: realtime takes no period.",
-      "BAD_REQUEST: createGoal takes no position.",
+      "BAD_REQUEST: Missing `site`. `get_pages` requires `site`.",
+      [
+        "BAD_REQUEST: Pick an action:",
+        "- `get_pages` requires `site`.",
+        "- `get_realtime` requires `site`.",
+        "- `get_values` requires `site`, `dimension`.",
+      ].join("\n"),
+      "BAD_REQUEST: `get_realtime` takes no `period`. `get_realtime` requires `site`.",
+      "BAD_REQUEST: `create` takes no `position`. `create` requires `site`, `name`, `match`.",
     ])
     expect(requests).toHaveLength(0)
   })
 
   it("sends a create as a POST with its fields, and an Idempotency-Key", async () => {
     const { fetchApi, requests } = answer({ data: { id: "goal" } }, { status: 201 })
-    await call("saveGoal", { site: "a.com", name: "Signup", match: "Signup" }, { fetchApi })
+    await call("goals_write", NEW_GOAL, { fetchApi })
 
     const [request] = requests
     expect(request?.method).toBe("POST")
     expect(request?.url).toBe(`${BASE_URL}/sites/a.com/goals`)
     expect(request?.headers.get("content-type")).toBe("application/json")
     expect(request?.headers.get("idempotency-key")).toMatch(/^mcp:[0-9a-f]{64}$/)
-    expect(await request?.json()).toEqual({ name: "Signup", match: "Signup" })
+    expect(await request?.json()).toEqual({ name: "A", match: "A" })
   })
 
   it("gives a repeat of a create the same key, in any argument order", async () => {
@@ -432,18 +434,19 @@ describe("a tool call", () => {
         hashes.push(`${method} ${target}\n${sent}`)
         return "0".repeat(64)
       },
-      onReplay: async () => {},
     }
     const { fetchApi } = answer({ data: {} }, { status: 201 })
     const steps = [{ type: "page", match: "/" }]
+    await call("goals_write", { ...NEW_GOAL, match: "B", steps }, { fetchApi, idempotency })
     await call(
-      "saveGoal",
-      { site: "a.com", name: "A", match: "B", steps },
-      { fetchApi, idempotency },
-    )
-    await call(
-      "saveGoal",
-      { steps: [{ match: "/", type: "page" }], match: "B", name: "A", site: "a.com" },
+      "goals_write",
+      {
+        steps: [{ match: "/", type: "page" }],
+        match: "B",
+        name: "A",
+        site: "a.com",
+        action: "create",
+      },
       { fetchApi, idempotency },
     )
 
@@ -466,19 +469,30 @@ describe("a tool call", () => {
       },
     }
     const { fetchApi, requests } = answer()
-    const tool = getTool("createTask", {
+    const tool = getTool("tasks_write", {
       document,
       exposure: { createTask: "tool" },
       fetchApi,
       pathDefaults: { workspaceId: "a/b" },
       idempotency: {},
     })
-    const args = { name: "Walk", steps: [{ z: 2, a: 1 }], tag: ["one two", "three"] }
+    const args = {
+      action: "create",
+      name: "Walk",
+      steps: [{ z: 2, a: 1 }],
+      tag: ["one two", "three"],
+    }
     const signal = new AbortController().signal
     await Promise.all([
       tool.call(args, signal),
       tool.call(
-        { workspaceId: "a/b", tag: args.tag, steps: [{ a: 1, z: 2 }], name: "Walk" },
+        {
+          action: "create",
+          workspaceId: "a/b",
+          tag: args.tag,
+          steps: [{ a: 1, z: 2 }],
+          name: "Walk",
+        },
         signal,
       ),
     ])
@@ -495,12 +509,11 @@ describe("a tool call", () => {
 
   it("leaves an unconfigured create unkeyed and refuses a caller's header", async () => {
     const { fetchApi, requests } = answer()
-    const args = { site: "a.com", name: "A" }
-    await call("saveGoal", args, { fetchApi, idempotency: undefined })
+    await call("goals_write", NEW_GOAL, { fetchApi, idempotency: undefined })
     expect(requests[0]?.headers.has("Idempotency-Key")).toBe(false)
     const { result } = await call(
-      "saveGoal",
-      { ...args, "Idempotency-Key": "caller" },
+      "goals_write",
+      { ...NEW_GOAL, "Idempotency-Key": "caller" },
       { fetchApi },
     )
     expect(result.isError).toBe(true)
@@ -509,7 +522,8 @@ describe("a tool call", () => {
 
   it("sends an update as a PATCH of the row, without a key", async () => {
     const { fetchApi, requests } = answer({ data: { id: "goal" } })
-    await call("saveGoal", { site: "a.com", id: "goal", name: "Renamed" }, { fetchApi })
+    const args = { action: "update", site: "a.com", id: "goal", name: "Renamed" }
+    await call("goals_write", args, { fetchApi })
 
     expect(requests[0]?.method).toBe("PATCH")
     expect(requests[0]?.url).toBe(`${BASE_URL}/sites/a.com/goals/goal`)
@@ -519,7 +533,8 @@ describe("a tool call", () => {
 
   it("sends a delete with no body, and answers its empty 204", async () => {
     const { fetchApi, requests } = answer(undefined, {}, () => new Response(null, { status: 204 }))
-    const { result, texts } = await call("deleteGoal", { site: "a.com", id: "g" }, { fetchApi })
+    const args = { action: "delete", site: "a.com", id: "g" }
+    const { result, texts } = await call("goals_write", args, { fetchApi })
 
     expect(requests[0]?.method).toBe("DELETE")
     expect(requests[0]?.body).toBeNull()
@@ -532,133 +547,34 @@ describe("a tool call", () => {
       { error: { code: "GOAL_EXISTS", message: "This goal exists.", id: "goal_1" } },
       { status: 409 },
     )
-    const { texts } = await call("saveGoal", { site: "a.com", name: "A" }, { fetchApi })
+    const { texts } = await call("goals_write", NEW_GOAL, { fetchApi })
     expect(texts[0]).toBe("GOAL_EXISTS: This goal exists.\nThe existing row's id is goal_1.")
   })
 
-  it("trusts the write route on replay regardless of where it returns the id", async () => {
-    for (const row of [{ id: "goal" }, { data: { id: "goal" } }]) {
-      const { fetchApi, requests } = answer(row, { headers: REPLAY_HEADERS })
-      const { texts } = await call(
-        "saveGoal",
-        { site: "a.com", name: "A" },
-        { fetchApi, idempotency: { hash: () => "custom" } },
-      )
-      expect(requests.map(request => request.method)).toEqual(["POST"])
-      expect(requests[0]?.headers.get("Idempotency-Key")).toBe("mcp:custom")
-      expect(texts).toEqual([
-        JSON.stringify(row),
-        "An identical call in the last 24 hours wrote this row, so this call wrote nothing.",
-      ])
-    }
-  })
-
-  it("keeps a legacy replay when the document has no read route", async () => {
-    const document = structuredClone(DOCUMENT)
-    delete document.paths?.["/sites/{site}/goals/{id}"]?.get
+  it("tells the caller a replayed create wrote nothing", async () => {
     const { fetchApi, requests } = answer({ data: { id: "goal" } }, { headers: REPLAY_HEADERS })
-    const { texts } = await call("saveGoal", { site: "a.com", name: "A" }, { document, fetchApi })
-    expect(requests.map(request => request.method)).toEqual(["POST"])
-    expect(texts[1]).toContain("wrote nothing")
-  })
-
-  it.each(["POST", "GET"])(
-    "stops a legacy replay when the %s returns after the deadline",
-    async late => {
-      const methods: string[] = []
-      async function fetchApi(request: Request) {
-        methods.push(request.method)
-        if (request.method === late && !request.signal.aborted) {
-          await new Promise(resolve => request.signal.addEventListener("abort", resolve))
-        }
-        if (request.method === "GET") return new Response(null, { status: 404 })
-        return Response.json({ data: { id: "goal" } }, { headers: REPLAY_HEADERS })
-      }
-      let released = false
-      const idempotency = {
-        hash: () => "key",
-        onReplay: async () => {
-          released = true
-        },
-      }
-      const { texts } = await call(
-        "saveGoal",
-        { site: "a.com", name: "A" },
-        { fetchApi, idempotency, deadlineMs: 10 },
-      )
-      expect(texts[0]).toMatch(/^WRITE_TIMEOUT:/)
-      expect(methods).toEqual(late === "POST" ? ["POST"] : ["POST", "GET"])
-      expect(released).toBe(false)
-    },
-  )
-
-  it("reads a replayed row back, and keeps the replay unless the read says 404", async () => {
-    for (const status of [200, 401, 403, 429, 500]) {
-      const released: string[] = []
-      const { fetchApi, requests } = answer(undefined, {}, request =>
-        request.method === "GET"
-          ? Response.json({}, { status })
-          : Response.json({ data: { id: "goal" } }, { status: 201, headers: REPLAY_HEADERS }),
-      )
-      const idempotency = {
-        hash: () => "f".repeat(64),
-        onReplay: async (key: string) => void released.push(key),
-      }
-      const { texts } = await call(
-        "saveGoal",
-        { name: "A" },
-        { fetchApi, idempotency, pathDefaults: { site: "a.com" } },
-      )
-
-      expect(requests.map(request => request.method)).toEqual(["POST", "GET"])
-      expect(requests[1]?.url).toBe(`${BASE_URL}/sites/a.com/goals/goal`)
-      expect(requests[1]?.headers.get("authorization")).toBe("Bearer token")
-      expect(texts[1]).toContain("wrote nothing")
-      expect(released).toEqual([])
-    }
-  })
-
-  it("releases a replay whose row is gone, and creates the row again", async () => {
-    let posts = 0
-    const released: [string, string][] = []
-    const { fetchApi, requests } = answer(undefined, {}, request => {
-      if (request.method === "GET") return Response.json({}, { status: 404 })
-      posts += 1
-      const headers = posts === 1 ? REPLAY_HEADERS : undefined
-      return Response.json({ data: { id: `goal_${posts}` } }, { status: 201, headers })
+    const { texts } = await call("goals_write", NEW_GOAL, {
+      fetchApi,
+      idempotency: { hash: () => "custom" },
     })
-    const idempotency = {
-      hash: () => "a".repeat(64),
-      onReplay: async (key: string, stored: string) => void released.push([key, stored]),
-    }
-    const { texts } = await call(
-      "saveGoal",
-      { site: "a.com", name: "A" },
-      { fetchApi, idempotency },
-    )
-
-    expect(requests.map(request => request.method)).toEqual(["POST", "GET", "POST"])
-    expect(requests[2]?.headers.get("Idempotency-Key")).toBe(
-      requests[0]?.headers.get("Idempotency-Key"),
-    )
-    expect(released).toEqual([[`mcp:${"a".repeat(64)}`, '{"data":{"id":"goal_1"}}']])
-    expect(texts).toEqual(['{"data":{"id":"goal_2"}}'])
+    expect(requests[0]?.headers.get("Idempotency-Key")).toBe("mcp:custom")
+    expect(texts).toEqual([
+      '{"data":{"id":"goal"}}',
+      "An identical call in the last 24 hours wrote this row, so this call wrote nothing.",
+    ])
   })
 
   it("tells a read or a write past its deadline what to do", async () => {
-    const { fetchApi } = answer(undefined, {}, () => {
-      throw new Error("unreachable")
-    })
     async function hang(request: Request) {
       await new Promise(resolve => request.signal.addEventListener("abort", resolve))
-      return fetchApi(request)
+      return Response.json({})
     }
-    const write = await call(
-      "saveGoal",
-      { site: "a.com", name: "A" },
+    const write = await call("goals_write", NEW_GOAL, { fetchApi: hang, deadlineMs: 10 })
+    const read = await call(
+      "sites_read",
+      { action: "get", site: "a.com" },
       { fetchApi: hang, deadlineMs: 10 },
     )
-    const read = await call("getSite", { site: "a.com" }, { fetchApi: hang, deadlineMs: 10 })
 
     expect(write.texts[0]).toMatch(
       /^WRITE_TIMEOUT: This call ran past 0.01s.*Repeating the call is safe\.$/,
@@ -684,10 +600,10 @@ describe("the tools behind an endpoint", () => {
     const write = await measureToolsList(endpoint, { access: "write", fetchApi: answer().fetchApi })
 
     expect(read.map(({ version, count }) => [version, count])).toEqual([
-      ["2025-11-25", 4],
-      ["2026-07-28", 4],
+      ["2025-11-25", 2],
+      ["2026-07-28", 2],
     ])
-    expect(write.map(({ count }) => count)).toEqual([7, 7])
+    expect(write.map(({ count }) => count)).toEqual([4, 4])
     for (const { bytes, tools } of [...read, ...write]) {
       expect(bytes).toBeGreaterThan(1000)
       expectAnnotationsStated(tools)
@@ -698,13 +614,13 @@ describe("the tools behind an endpoint", () => {
   it("refuses a write tool called with a read key, before any API call", async () => {
     for (const version of ["2025-11-25", "2026-07-28"]) {
       const caller = answer()
-      const params = { name: "saveGoal", arguments: { site: "a.com", name: "A", match: "A" } }
+      const params = { name: "goals_write", arguments: NEW_GOAL }
       const body = await callMcp(
         endpoint,
         { access: "read", fetchApi: caller.fetchApi },
         { version, method: "tools/call", params },
       )
-      expect(body).toMatch(/saveGoal/)
+      expect(body).toMatch(/goals_write/)
       expect(body).toMatch(/not found/i)
       expect(caller.requests).toHaveLength(0)
     }
@@ -715,14 +631,19 @@ describe("the tools behind an endpoint", () => {
       { error: { code: "BAD_REQUEST", message: "Bad", issues: [] } },
       { status: 400 },
     )
-    const params = { name: "getValues", arguments: { site: 5, dimension: ["x"] } }
+    const params = {
+      name: "stats_read",
+      arguments: { action: "get_values", site: 5, dimension: ["x"] },
+    }
     const body = await callMcp(
       endpoint,
       { access: "read", fetchApi: caller.fetchApi },
       { version: "2026-07-28", method: "tools/call", params },
     )
     expect(caller.requests[0]?.url).toBe(`${BASE_URL}/sites/5/values/`)
-    expect(body).toContain("BAD_REQUEST: Bad")
+    expect(JSON.parse(body).result.content[0].text).toBe(
+      "BAD_REQUEST: Bad\n`get_values` requires `site`, `dimension`.",
+    )
   })
 
   it("tells each caller its own instructions", async () => {

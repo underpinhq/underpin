@@ -73,24 +73,49 @@ const verify = createTokenVerifier({
 
 Check `grantId` and `clientId` against the current grant and enforce permissions in your app. Older tokens can omit `subject`. If your app binds grants to users, reject a missing subject before querying and match the subject to the owner.
 
+## Grouped tools
+
+Both adapters build at most two tools per router namespace: `<namespace>_read` holds the operations a `GET` route serves, and `<namespace>_write` holds every other one, deletes included. An `action` argument picks the operation by its router leaf in snake_case, so `links_write` with `action: "create"` calls `links.create`. A tool exists only when the caller can use at least one of its actions. The naming rules for namespaces, leaves and routes are in the [`@underpin/orpc` README](https://github.com/underpinhq/underpin/blob/main/packages/orpc/README.md).
+
+The input schema is one flat object. `action` is a required enum, and every field of every action is optional, because Claude's API refuses `anyOf`, `oneOf` and `allOf` at the top of a tool's input. A write tool drops `default` from its fields, since a create's default would read as the value an update writes.
+
+The description has one line per action with the fields it requires. Before calling the operation, the tool refuses an unknown action, a missing required field and a field the action does not take, and names the action's required fields. A `BAD_REQUEST` from the operation itself gets the same line.
+
+A `_read` tool is read-only and idempotent. A `_write` tool is destructive and idempotent. Both state all four hints, with `openWorldHint: false`.
+
 ## Tools from an OpenAPI document
 
-`createOpenApiTools` turns the document's operations into tools. Each tool keeps the operation's `operationId`, summary, description and input schema, so the tool and the API cannot drift. A call is a request to the route with the caller's own bearer token, so the API's access rules, rate limits and error codes apply as they do over HTTP.
+`createOpenApiTools` turns the document's operations into grouped tools. Each action keeps its operation's description (or summary) and input, so the tool and the API cannot drift. A call is a request to the route with the caller's own bearer token, so the API's access rules, rate limits and error codes apply as they do over HTTP.
 
-Pass `pathDefaults: { workspaceId: session.workspaceId }` to let callers omit `workspaceId` on routes that use it in the path. The tool still lists the parameter as optional. Callers can override it, so check access in the route. Defaults leave query parameters and request bodies unchanged.
+Each exposed operation needs one tag, which names its router namespace (`links`, `apiKeys` or `API keys`), and an `x-action` extension holding its router leaf. A document generated from an oRPC router gets them after generation:
+
+```ts
+import { traverseContractProcedures } from "@orpc/server"
+import { listOperations } from "@underpin/mcp/openapi"
+
+const document = await generator.generate(router)
+const operations = listOperations(document).map(entry => entry.operation)
+traverseContractProcedures({ router, path: [] }, ({ contract, path }) => {
+  const id = contract["~orpc"].route.operationId ?? path.join(".")
+  const operation = operations.find(entry => entry.operationId === id)
+  if (operation) Object.assign(operation, { tags: [path.at(-2)], "x-action": path.at(-1) })
+})
+```
+
+A product whose tags already name its namespaces sets only `x-action`.
+
+Pass `pathDefaults: { workspaceId: session.workspaceId }` to let callers omit `workspaceId` on routes that use it in the path. The action then no longer requires it. Callers can override it, so check access in the route. Defaults leave query parameters and request bodies unchanged.
+
+`sharedParameters` names path and query parameters whose description the instructions give once. `descriptionCuts` removes repeated text from each action's line.
 
 When a request fails, the tool reads `code` and `message` from the response's `error` object or from the top level, as in oRPC.
 
 The `exposure` table names every operation, by `operationId`:
 
-- `"tool"`: a tool of its own. A `GET` reads, anything else writes.
-- `{ report: "pages" }`: one value of the report tool's `report` argument. The `reports` option names that tool and describes its parameters once.
-- `{ save: "saveGoal" }`: one half of a save tool, which joins a `POST` and a `PATCH` of one entity. A call that names the row's id updates it, and one without creates a row.
-- `{ hidden: "reason" }`: no tool, with the reason written down.
+- `"tool"`: an action of its namespace's tool.
+- `{ hidden: "reason" }`: no action, with the reason written down.
 
-Every tool states all four annotation hints. A read is read-only and idempotent. A write is destructive and idempotent.
-
-A call refuses an argument its route does not take, because the route would drop it and answer as if it applied. Each call stops after 30 seconds (`deadlineMs`), and the deadline is the request's signal, so the API can cancel its query.
+Each call stops after 30 seconds (`deadlineMs`), and the deadline is the request's signal, so the API can cancel its query. `findRoute({ action })` on a tool returns the route an action calls, for a product's own tests.
 
 ### Retry a create
 
@@ -110,13 +135,13 @@ Authorize each request and scope the key to the caller. Save the write and its r
 
 If a retry should recreate a deleted row, check for deletion in the write transaction while holding the lock for that key. With `runOnce` from `@underpin/idempotency`, return `{ kind: "replace" }` from `replay` only after confirming deletion. A failed read or a permissions error leaves the saved response in place. Return the new row without the replay header.
 
-**Migrating an existing tool.** Keep `idempotency: { hash }` to preserve your existing keys. Remove `onReplay` once the write route handles deletion. Until then, a save tool with `onReplay` checks a replayed `data.id` only when the document declares a `GET` at the update path. A `404` calls `onReplay(key, answer)` and retries once with the same key. Release only the matching answer. Use this callback only where a `404` proves deletion. Some APIs also return `404` when the caller lacks read access.
+**Migrating an existing tool.** Keep `idempotency: { hash }` to preserve your existing keys.
 
 If two identical creates should both succeed during the retry window, require an explicit `requestId` in the operation. Have the caller reuse it for retries and choose a new one for each intended create. Check the id and arguments together in the API to reject reuse with different input. A client can change its JSON-RPC id between attempts.
 
 ## Tools from an oRPC router
 
-Install the optional peers with `bun add @orpc/server zod`. Give each procedure you want to expose a `meta.mcp` of type `OrpcToolMeta`. Supply a name, description and all four annotation hints. Set `annotations.title` to give the tool a display name.
+Install the optional peers with `bun add @orpc/server zod`. Give each procedure you want to expose a `meta.mcp` of type `OrpcToolMeta`, with the line its tool's description shows for it. The router path names the tool and the action: `links.create` is `links_write` with `action: "create"`, and `admin.links.list` is `links_read` with `action: "list"`. A procedure with `.route({ method: "GET" })` reads. Every other procedure writes.
 
 ```ts
 import { createMcpEndpoint } from "@underpin/mcp"
@@ -138,13 +163,17 @@ const endpoint = createMcpEndpoint<Session>({
 })
 ```
 
-Collect the router once. Discovery keeps nested paths and registration order. Two procedures can share a name if the filter selects at most one per request. The endpoint registers only the selected tools, so the same filter governs discovery and direct calls. Keep authorization checks in the procedure too.
+Collect the router once. Each collected entry is one procedure, with its tool's `name`, its `action` and its router `path`. Two procedures can share a tool and an action if the filter selects at most one per request. The endpoint registers only the tools whose actions the filter selected, so the same filter governs discovery and direct calls. Keep authorization checks in the procedure too.
 
-Use a Zod object for input. The adapter lists dates as ISO date-time strings. Use `z.coerce.date()` to parse them. A procedure without input gets an empty object schema. The procedure validates each call and receives the request's abort signal.
+Use a Zod object for input. The adapter lists dates as ISO date-time strings. Use `z.coerce.date()` to parse them. The procedure validates each call and receives the request's abort signal.
 
 Set `defaults` in `meta.mcp` to fill missing arguments. Static values appear in the schema. Function values receive the current user and run only when `user` is non-null. Callers can override defaults, so enforce ownership in the procedure. List keys in `omit` to drop them at every depth before `transformResult` processes the remaining values during JSON serialization.
 
 Clients see oRPC error codes, messages and validation issues. Unexpected errors and internal server errors go to `onError`. The client gets a generic failure message.
+
+## Recording tool calls
+
+A tracker attached in `onServer` wraps `registerTool`, so each handler receives the call's arguments first. Record `arguments.action` beside the tool name. It is one value of the tool's enum, never conversation data.
 
 ## Test helpers
 
@@ -162,7 +191,7 @@ These come from passing the Claude and OpenAI directory reviews:
 
 - **Budget `tools/list`.** Most clients load it into context every session. Hold the count and the bytes in a test with `measureToolsList`, and describe a parameter every tool shares once, in the instructions.
 - **Declare no `outputSchema`.** Claude Code drops it before the model sees it, and it doubles `tools/list`.
-- **Keep a tool's input one flat object.** Claude's API refuses a union at the top of a tool's input.
+- **Keep a tool's input one flat object.** Claude's API refuses a union at the top of a tool's input, so grouped tools list every field as optional.
 - **Keep a description under 4,096 characters**, where Claude Code cuts it.
 - **State every annotation hint.** A client reads a missing `destructiveHint` as true.
-- **Leave validation to the route.** The endpoint accepts any input, and the route's own error body becomes the tool's error text.
+- **Leave field validation to the operation.** The tool checks only the action, the required fields and unknown fields. The operation's own error becomes the tool's error text.
