@@ -154,8 +154,6 @@ Clients see oRPC error codes, messages and validation issues. Unexpected errors 
 - `callMcp(endpoint, session, { version, method, params })`: one JSON-RPC call, answered off the wire.
 - `expectExposureComplete(document, exposure)`, `expectDescriptionsWithin(tools, 4096)` and `expectAnnotationsStated(tools)`.
 
-Use `formatOpenApiSnapshot(document, serverUrl)` to fix the server URL in a snapshot. The app chooses the URL and file path. The helper keeps field order and ends the JSON with a newline.
-
 To test OAuth, install `@modelcontextprotocol/client@^2.5.0` as a development dependency. Call `startConnection({ resource, issuer }, send)` from `@underpin/mcp/testing/oauth`. Route absolute URLs to your local app in `send(url, init)`. The helper checks browser preflight and the bearer challenge, then uses the MCP client for discovery and registration. Open `target` in your signed-in test session, approve a grant and pass the callback URL to `finish(redirect)` to exchange the code. Pass `registration` as the third argument on a second connection to reuse the client.
 
 ## Rules for a server's tools
