@@ -2,6 +2,8 @@
 
 The source monorepo of the `@underpin` npm packages. Bun workspaces and Turborepo, one package per directory in `packages/`.
 
+Every package except `ui` and `config` turns on `isolatedDeclarations`, so tsdown can emit its declarations without type-checking. Every export in those packages carries an explicit type.
+
 ## Where each package is developed
 
 Every package is developed here, by pull request, and so are the root files (this file, `package.json`, `bun.lock`, the workflows, the configs).
