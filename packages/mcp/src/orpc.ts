@@ -1,13 +1,13 @@
 import type { CallToolResult, ServerContext } from "@modelcontextprotocol/server"
 import { type AnyProcedure, call, isProcedure, ORPCError, ValidationError } from "@orpc/server"
 import { z } from "zod"
-import { formatToolError, type McpTool, type ToolAnnotations } from "./index"
+import { groupActions, toSnakeCase } from "./actions"
+import { formatToolError, type McpTool } from "./index"
 
-/** Declare this on a procedure's `meta.mcp` to include it in discovery. */
+/** Declare this on a procedure's `meta.mcp` to make it an action of its namespace's tool. */
 export interface OrpcToolMeta {
-  name: string
+  /** One line in the tool's description. */
   description: string
-  annotations: ToolAnnotations & { title?: string }
   /** Functions receive the calling user. Guests get only static defaults. */
   defaults?: Record<string, unknown>
   /** Remove these keys at every depth before transforming result values. */
@@ -15,14 +15,19 @@ export interface OrpcToolMeta {
 }
 
 export interface OrpcTool extends OrpcToolMeta {
+  /** The router namespace in snake_case, such as `links` or `admin_links`. */
+  namespace: string
+  /** The router leaf in snake_case, such as `create`. */
+  action: string
+  readOnly: boolean
   path: string[]
   procedure: AnyProcedure
-  inputSchema: Record<string, unknown>
+  inputSchema: { properties?: Record<string, unknown>; required?: string[] }
 }
 
 export interface OrpcToolOptions {
   tools: readonly OrpcTool[]
-  /** Select only procedures this caller may use. Names must be unique after filtering. */
+  /** Select only procedures this caller may use. Actions must be unique per tool after filtering. */
   filter: (tool: OrpcTool) => boolean
   user: object | null
   context: (server: ServerContext) => object
@@ -31,8 +36,19 @@ export interface OrpcToolOptions {
   onError?: (error: Error) => void
 }
 
-function inputSchema(schema: unknown, defaults: Record<string, unknown> = {}, guest = false) {
-  if (!schema) return { type: "object", properties: {} }
+// As `@underpin/orpc` reads it: a procedure without a method reads when its verb is list or get.
+function isRead(procedure: AnyProcedure, leaf: string) {
+  const { method, operationId } = procedure["~orpc"].route
+  if (method) return method === "GET"
+  return /^(list|get)_/.test(`${toSnakeCase(operationId ?? leaf)}_`)
+}
+
+function inputSchema(
+  schema: unknown,
+  defaults: Record<string, unknown> = {},
+  guest = false,
+): OrpcTool["inputSchema"] {
+  if (!schema) return {}
   if (!(schema instanceof z.ZodType)) {
     throw new TypeError("An MCP tool's procedure must take a Zod input schema")
   }
@@ -56,10 +72,10 @@ function inputSchema(schema: unknown, defaults: Record<string, unknown> = {}, gu
   const required = json.required?.filter(
     key => !Object.hasOwn(defaults, key) || (guest && typeof defaults[key] === "function"),
   )
-  return { ...json, required: required?.length ? required : undefined }
+  return { properties: json.properties, required }
 }
 
-/** Collect once in router order. Keep same-name procedures for different audiences. */
+/** Collect once in router order. Keep procedures that share an action for different audiences. */
 export function collectOrpcTools(router: object): OrpcTool[] {
   const tools: OrpcTool[] = []
   function visit(node: object, path: string[]) {
@@ -69,8 +85,14 @@ export function collectOrpcTools(router: object): OrpcTool[] {
         // oRPC erases application metadata on AnyProcedure.
         const { mcp } = definition.meta as { mcp?: OrpcToolMeta }
         if (mcp) {
+          if (path.length === 0) {
+            throw new Error(`${key} needs a router namespace to become an MCP action`)
+          }
           tools.push({
             ...mcp,
+            namespace: toSnakeCase(path.join(".")),
+            action: toSnakeCase(key),
+            readOnly: isRead(value, key),
             path: [...path, key],
             procedure: value,
             inputSchema: inputSchema(definition.inputSchema, mcp.defaults),
@@ -100,48 +122,54 @@ function toolError(error: unknown, onError: OrpcToolOptions["onError"]): CallToo
 /** Bind the permitted procedures to one request. The procedure validates the merged input. */
 export function createOrpcTools(options: OrpcToolOptions): McpTool[] {
   const { tools, filter, user, context, transformResult, onError } = options
-  return tools.filter(filter).map(tool => {
-    const { name, description, annotations, defaults, procedure } = tool
-    const omit = new Set(tool.omit)
-    return {
-      name,
-      title: annotations.title,
-      description,
-      annotations,
-      inputSchema:
+  return groupActions(
+    tools.filter(filter).map(tool => {
+      const { namespace, action, readOnly, description, defaults, procedure } = tool
+      const omit = new Set(tool.omit)
+      const { properties = {}, required = [] } =
         !user && defaults && Object.values(defaults).some(value => typeof value === "function")
           ? inputSchema(procedure["~orpc"].inputSchema, defaults, true)
-          : tool.inputSchema,
-      async call(args, signal, server) {
-        try {
-          if (!server) throw new Error("Call oRPC tools through createMcpEndpoint.")
-          const input = Object.fromEntries(
-            Object.entries(defaults ?? {}).flatMap(([key, value]) => {
-              if (typeof value !== "function") return [[key, value]]
-              return user ? [[key, value(user)]] : []
-            }),
-          )
-          const data = await call(
-            procedure,
-            { ...input, ...args },
-            { context: context(server), signal },
-          )
-          // A JSON replacer sees parents first. Strip their children before handing them to the host.
-          const result =
-            omit.size && transformResult
-              ? JSON.parse(
-                  JSON.stringify(data ?? null, (key, value) => (omit.has(key) ? undefined : value)),
-                )
-              : (data ?? null)
-          const text = JSON.stringify(result, (key, value) => {
-            if (omit.has(key)) return undefined
-            return transformResult ? transformResult(key, value, server, tool) : value
-          })
-          return { content: [{ type: "text", text }] }
-        } catch (error) {
-          return toolError(error, onError)
-        }
-      },
-    }
-  })
+          : tool.inputSchema
+      return {
+        namespace,
+        action,
+        readOnly,
+        description,
+        properties,
+        required,
+        async call(args, signal, server): Promise<CallToolResult> {
+          try {
+            if (!server) throw new Error("Call oRPC tools through createMcpEndpoint.")
+            const input = Object.fromEntries(
+              Object.entries(defaults ?? {}).flatMap(([key, value]) => {
+                if (typeof value !== "function") return [[key, value]]
+                return user ? [[key, value(user)]] : []
+              }),
+            )
+            const data = await call(
+              procedure,
+              { ...input, ...args },
+              { context: context(server), signal },
+            )
+            // A JSON replacer sees parents first. Strip their children before handing them to the host.
+            const result =
+              omit.size && transformResult
+                ? JSON.parse(
+                    JSON.stringify(data ?? null, (key, value) =>
+                      omit.has(key) ? undefined : value,
+                    ),
+                  )
+                : (data ?? null)
+            const text = JSON.stringify(result, (key, value) => {
+              if (omit.has(key)) return undefined
+              return transformResult ? transformResult(key, value, server, tool) : value
+            })
+            return { content: [{ type: "text", text }] }
+          } catch (error) {
+            return toolError(error, onError)
+          }
+        },
+      }
+    }),
+  )
 }
