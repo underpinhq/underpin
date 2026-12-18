@@ -327,7 +327,7 @@ describe("expectRouterNaming", () => {
 
       expect(expectRouterNaming({ appRouter }, { report: true })).toHaveLength(1)
       expect(log).toHaveBeenCalledWith(
-        "1 API naming findings:\nlinks.remove: rename to links.delete (remove is replaced by delete)",
+        "1 API naming finding:\nlinks.remove: rename to links.delete (remove is replaced by delete)",
       )
     })
   })

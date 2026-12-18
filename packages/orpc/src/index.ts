@@ -528,7 +528,8 @@ export function expectRouterNaming(
 
   const unique = new Map(results.map(finding => [formatFinding(finding), finding]))
   const lines = [...unique.keys()]
-  const message = `${lines.length} API naming findings:\n${lines.join("\n")}`
+  const noun = lines.length === 1 ? "finding" : "findings"
+  const message = `${lines.length} API naming ${noun}:\n${lines.join("\n")}`
   if (options.report) {
     console.log(message)
   } else if (lines.length > 0) {
