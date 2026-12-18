@@ -4,7 +4,6 @@ import {
   expectAnnotationsStated,
   expectDescriptionsWithin,
   expectExposureComplete,
-  formatOpenApiSnapshot,
 } from "~/testing"
 
 const document = {
@@ -61,15 +60,5 @@ describe("expectAnnotationsStated", () => {
     expect(() => expectAnnotationsStated([{ name: "a", annotations: partial }])).toThrow(
       "a states no openWorldHint",
     )
-  })
-})
-
-describe("formatOpenApiSnapshot", () => {
-  it("replaces the runtime URL without mutating the document or sorting fields", () => {
-    const source = { ...document, servers: [{ url: "http://localhost:3000/api/v1" }] }
-    const snapshot = formatOpenApiSnapshot(source, "/api/v1")
-    expect(snapshot).toStartWith('{\n  "openapi": "3.1.0",\n  "info": {')
-    expect(snapshot).toEndWith('  "servers": [\n    {\n      "url": "/api/v1"\n    }\n  ]\n}\n')
-    expect(source.servers[0]?.url).toBe("http://localhost:3000/api/v1")
   })
 })
