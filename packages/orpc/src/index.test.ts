@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, type Mock, spyOn } from "bun:test"
-import { os, type Route } from "@orpc/server"
+import { type AnyRouter, lazy, os, type Route } from "@orpc/server"
 import { expectRouterNaming, type RouterNamingOptions } from "./index"
 
 function procedure(route: Route = {}) {
   return os.route(route).handler(() => null)
 }
 
-function findings(roots: Record<string, object>, options: RouterNamingOptions = {}) {
+function findings(roots: Record<string, AnyRouter>, options: RouterNamingOptions = {}) {
   return expectRouterNaming(roots, { ...options, report: true }).map(
     ({ path, fix, rule }) => `${path}: ${fix} (${rule})`,
   )
@@ -202,6 +202,14 @@ describe("expectRouterNaming", () => {
         findings({ appRouter: { domains: { list } }, restRouter: { domains: { listAll: list } } }),
       ).toEqual([
         "domains.listAll: mount this procedure under one key, it is also at domains.list (a procedure has one name)",
+      ])
+    })
+
+    it("fails a lazy router, which it cannot read", () => {
+      const appRouter = { links: lazy(async () => ({ default: { remove: procedure() } })) }
+
+      expect(findings({ appRouter })).toEqual([
+        "links: pass the root through unlazyRouter from @orpc/server first (the check reads a lazy router only once it is loaded)",
       ])
     })
 

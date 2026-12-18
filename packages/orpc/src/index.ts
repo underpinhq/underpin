@@ -1,5 +1,9 @@
 import assert from "node:assert/strict"
-import { type AnyProcedure, isProcedure } from "@orpc/server"
+import {
+  type AnyRouter,
+  type TraverseContractProcedureCallbackOptions,
+  traverseContractProcedures,
+} from "@orpc/server"
 
 export interface RouterNamingOptions {
   /** Verbs this product adds to the shared list, each with the reason the shared verbs don't fit. */
@@ -23,10 +27,12 @@ export interface NamingFinding {
   rule: string
 }
 
+type Procedure = TraverseContractProcedureCallbackOptions["contract"]
+
 interface Mount {
   root: string
-  path: string[]
-  procedure: AnyProcedure
+  path: readonly string[]
+  procedure: Procedure
 }
 
 const SHARED_VERBS = new Set([
@@ -169,21 +175,17 @@ function formatFinding({ path, fix, rule }: NamingFinding) {
   return `${path}: ${fix} (${rule})`
 }
 
-function collectMounts(roots: Record<string, object>) {
+/** Collects every procedure, and the paths of lazy routers, which load only when called. */
+function collectMounts(roots: Record<string, AnyRouter>) {
   const mounts: Mount[] = []
-  function visit(root: string, node: object, path: string[]) {
-    for (const [key, value] of Object.entries(node)) {
-      if (isProcedure(value)) {
-        mounts.push({ root, path: [...path, key], procedure: value })
-      } else if (value && typeof value === "object") {
-        visit(root, value, [...path, key])
-      }
-    }
-  }
+  const lazyPaths: string[] = []
   for (const [root, router] of Object.entries(roots)) {
-    visit(root, router, [])
+    const lazy = traverseContractProcedures({ router, path: [] }, ({ contract, path }) => {
+      mounts.push({ root, path, procedure: contract })
+    })
+    lazyPaths.push(...lazy.map(({ path }) => path.join(".") || root))
   }
-  return mounts
+  return { mounts, lazyPaths }
 }
 
 /** The name with a replaced verb swapped, one per replacement, and the rule that replaces it. */
@@ -230,14 +232,14 @@ function suggestOperationId(
  * with one line per finding. Pass every root that mounts procedures, keyed by the name to print.
  */
 export function expectRouterNaming(
-  roots: Record<string, object>,
+  roots: Record<string, AnyRouter>,
   options: RouterNamingOptions = {},
 ): NamingFinding[] {
   const verbs = new Set([...SHARED_VERBS, ...Object.keys(options.verbs ?? {})])
   const qualifiers = new Set([...SHARED_QUALIFIERS, ...(options.qualifiers ?? [])])
   const singletons = new Set(options.singletons)
   const findings: NamingFinding[] = []
-  const mounts = collectMounts(roots)
+  const { mounts, lazyPaths } = collectMounts(roots)
 
   function add(path: string, fix: string, rule: string) {
     findings.push({ path, fix, rule })
@@ -425,10 +427,18 @@ export function expectRouterNaming(
   }
 
   const byKey = new Map<string, Mount>()
-  const byProcedure = new Map<AnyProcedure, string>()
+  const byProcedure = new Map<Procedure, string>()
   const byTool = new Map<string, string>()
-  const checked = new Map<string, Set<AnyProcedure>>()
+  const checked = new Map<string, Set<Procedure>>()
   const namespaces = new Set<string>()
+
+  for (const path of lazyPaths) {
+    add(
+      path,
+      "pass the root through unlazyRouter from @orpc/server first",
+      "the check reads a lazy router only once it is loaded",
+    )
+  }
 
   for (const mount of mounts) {
     const key = mount.path.join(".")
