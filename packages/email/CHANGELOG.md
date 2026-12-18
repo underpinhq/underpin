@@ -1,5 +1,12 @@
 # @underpin/email
 
+## 0.18.0
+
+### Minor Changes
+
+- Add `upsertContact` to the Chute client. It creates or updates a contact by email through Chute's `PUT /v1/workspaces/{workspace}/contacts`, merges its properties and resolves `{ contact, created }`. It records no consent and never changes the contact's status, so use it for contacts who did not sign up, such as buyers tagged with their plan. A refused address throws `ChuteAddressRejectedError`, as `subscribe` does. ([bc26a17](https://github.com/underpinhq/underpin/commit/bc26a17c4c0d97b79789ee1e782f87c9805cebae))
+- Add `scheduledAt` to the email message. The Chute transport sends it to Chute, which holds the email until that time, so a follow-up can go out a week after a purchase. The SES and Mailpit transports cannot hold an email: they refuse one with `scheduledAt` with the `invalid-message` code instead of sending it early. A Chute server without scheduling refuses the field too, so deploy Chute first. ([616eef3](https://github.com/underpinhq/underpin/commit/616eef3a4ba4f9b02a018e51b999a353f27fae36))
+
 ## 0.17.2
 
 ### Patch Changes
