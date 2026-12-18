@@ -43,7 +43,6 @@ export interface ChuteContact {
   workspaceId: string
 }
 
-// A null name clears it and a null property removes it. A field left out stays as it is.
 export type ChuteUpsertContactInput = Pick<
   ChuteSubscribeInput,
   "email" | "firstName" | "lastName" | "properties" | "source"
@@ -73,8 +72,8 @@ export interface ChuteClient {
   getPreferencesUrl(email: string): Promise<string>
   // Chute checks the address before subscribing the reader.
   subscribe(input: ChuteSubscribeInput): Promise<ChuteSubscribeResult>
-  // Creates or updates the contact by email and merges its properties. Records no consent
-  // and never changes the contact's status.
+  // Records no consent and never changes the contact's status. A null name or property clears
+  // it, and a field left out stays as it is.
   upsertContact(input: ChuteUpsertContactInput): Promise<ChuteUpsertContactResult>
   // Deletes consent and topic choices with the contact. Sent emails stay in the log.
   // Returns `false` if the contact was already absent.

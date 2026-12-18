@@ -523,7 +523,7 @@ Each call makes one attempt within `timeoutMs`, with no retries, and throws when
 | --- | --- |
 | `ChuteAddressRejectedError` | `subscribe` or `upsertContact` got an address that failed Chute's checks. `reason` holds the same reasons as a send's `rejectReason`: `invalid_format`, `no_mail_host`, `disposable`, `blocked` or `unknown`. |
 | `ChuteResubscribeError` | The reader complained or unsubscribed from everything. Only the reader can subscribe again, from the preferences page, so show the link from `getPreferencesUrl`. |
-| `ChuteError` | Anything else: a timeout, a network error, a refused key, a rate limit (`429`), an unknown topic, a property the workspace does not define, a workspace without a sender or public domain, a server error or an answer without the expected shape. `status` holds the HTTP status when Chute answered. |
+| `ChuteError` | Anything else: a timeout, a network error, a refused key, a rate limit (`429`), an unknown topic, a property that breaks the workspace's schema, a workspace without a sender or public domain, a server error or an answer without the expected shape. `status` holds the HTTP status when Chute answered. |
 
 Both other errors extend `ChuteError`. No message quotes Chute's own, which may contain the reader's address.
 

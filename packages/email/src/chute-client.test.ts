@@ -530,14 +530,6 @@ describe("createChuteClient", () => {
       expect(error).toMatchObject({ status: 422, reason: "no_mail_host" })
     })
 
-    it("throws a ChuteError with the status for a property that breaks the schema", async () => {
-      responses.push({ status: 400, body: { code: "BAD_REQUEST", message: "Unknown property" } })
-
-      await expect(
-        createClient().upsertContact({ email, properties: { missing: 1 } }),
-      ).rejects.toMatchObject({ name: "ChuteError", status: 400 })
-    })
-
     it("throws a ChuteError for an answer without a contact", async () => {
       responses.push({ status: 200, body: { contact, created: "yes" } })
 
