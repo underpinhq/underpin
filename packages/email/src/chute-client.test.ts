@@ -531,10 +531,10 @@ describe("createChuteClient", () => {
     })
 
     it("throws a ChuteError for an answer without a contact", async () => {
-      responses.push({ status: 200, body: { contact, created: "yes" } })
+      responses.push({ status: 200, body: { created: true } })
 
       await expect(createClient().upsertContact({ email })).rejects.toThrow(
-        new ChuteError("Chute answered without a contact."),
+        new ChuteError("Chute answered without an upsert result."),
       )
     })
   })

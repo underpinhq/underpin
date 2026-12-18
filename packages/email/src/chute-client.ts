@@ -167,7 +167,7 @@ function toUpsertResult(body: unknown): ChuteUpsertContactResult {
     return { contact: body.contact, created: body.created }
   }
 
-  throw new ChuteError("Chute answered without a contact.")
+  throw new ChuteError("Chute answered without an upsert result.")
 }
 
 // Chute's error message may include the reader's address. Keep it out of exceptions.
