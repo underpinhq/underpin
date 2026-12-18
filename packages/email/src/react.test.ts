@@ -166,11 +166,14 @@ describe("createReactMailer", () => {
     })
 
     it("renders and logs a dry run without calling the transport", async () => {
+      const scheduledAt = new Date("2026-12-25T09:00:00.000Z")
+
       expect(
         await createTestMailer({ dryRun: true }).send({
           to: "reader@example.net",
           subject: "Welcome",
           react: createElement(Greeting, { name: "Reader" }),
+          scheduledAt,
         }),
       ).toEqual({ status: "skipped" })
 
@@ -186,6 +189,7 @@ describe("createReactMailer", () => {
             subject: "Welcome",
             html: expect.stringContaining("<p>Hello, Reader.</p>"),
             text: "Hello, Reader.",
+            scheduledAt,
           },
         },
       ])

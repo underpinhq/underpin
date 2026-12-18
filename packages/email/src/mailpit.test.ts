@@ -86,6 +86,19 @@ describe("createMailpitTransport", () => {
     })
   })
 
+  it("refuses a scheduled email before any request, so it never goes out early", async () => {
+    const result = await createMailpitTransport({ url }).send({
+      ...message,
+      scheduledAt: new Date(),
+    })
+
+    expect(result).toEqual({
+      status: "rejected",
+      error: { code: "invalid-message", message: "Mailpit cannot schedule an email." },
+    })
+    expect(requests).toHaveLength(0)
+  })
+
   it("keeps a path in the base URL", async () => {
     await createMailpitTransport({ url: `${url}/mailpit/` }).send(message)
 
