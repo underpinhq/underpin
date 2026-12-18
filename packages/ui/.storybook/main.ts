@@ -74,8 +74,11 @@ function getBrowserImports() {
 
 export default defineMain({
   stories: ["../src/**/*.stories.tsx", "./foundations/*.stories.tsx"],
-  // The foundations pages, generated from the tokens, sit above the components.
-  storySorts: [{ order: ["Foundations"] }],
+  // The foundations pages, generated from the tokens, sit above the components, and the tiers
+  // follow the order they build on each other. Titles come from the lowercase folder names.
+  storySorts: [
+    { order: ["Foundations", "components", ["primitives", "composites", "patterns"], "recipes"] },
+  ],
   addons: [
     getAbsolutePath("@storybook/addon-a11y"),
     getAbsolutePath("@storybook/addon-docs"),
