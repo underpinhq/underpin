@@ -1,5 +1,12 @@
 # @underpin/ui
 
+## 3.13.1
+
+### Patch Changes
+
+- The segmented `SegmentedControl`, `Tabs` and `MenuSegmentedGroup` draw the chosen option as a key inset 2px in its track, with corners one step smaller than the track's. The key takes the plain edge and the overlay fill, so in dark it sits a step above the card, and the track loses its inner shadow. Each size keeps its height (32, 28 and 24px), so the control still lines up with fields and buttons. `cn` and `variants` now treat `h-control`, `min-h-control` and the other `control` spacing classes as sizes, so a later `h-7` replaces `h-control` instead of sitting beside it. ([d1161e8](https://github.com/underpinhq/underpin/commit/d1161e80aeb33db1b4dfaafd6d8a4250e1e7673d))
+- `exports` lists each component by name instead of one `./*` pattern. Import paths stay the same. ([419b155](https://github.com/underpinhq/underpin/commit/419b155a6fef569b3514b5c3bb1033dbf22a9dfb))
+
 ## 3.13.0
 
 ### Minor Changes
