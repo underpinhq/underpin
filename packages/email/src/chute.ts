@@ -14,6 +14,8 @@ export type {
   ChutePreferences,
   ChuteSubscribeInput,
   ChuteSubscribeResult,
+  ChuteUpsertContactInput,
+  ChuteUpsertContactResult,
 } from "./chute-client.js"
 export { createChuteTransport } from "./chute-transport.js"
 export type { ChuteOptions, ChuteTransportOptions } from "./chute-transport.js"

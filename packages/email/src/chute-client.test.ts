@@ -4,6 +4,7 @@ import {
   type ChuteOptions,
   type ChuteSubscribeInput,
   type ChuteSubscribeResult,
+  type ChuteUpsertContactResult,
   ChuteAddressRejectedError,
   ChuteError,
   ChuteResubscribeError,
@@ -482,6 +483,58 @@ describe("createChuteClient", () => {
 
       await expect(createClient().subscribe({ email })).rejects.toThrow(
         new ChuteError("Chute answered without a subscribe result."),
+      )
+    })
+  })
+
+  describe("upsertContact", () => {
+    it("puts the contact and resolves it with whether Chute created it", async () => {
+      const answer: ChuteUpsertContactResult = {
+        contact: { ...contact, properties: { plan: "pro" } },
+        created: false,
+      }
+      responses.push({ status: 200, body: answer })
+      const input = {
+        email,
+        firstName: "Ada",
+        lastName: null,
+        properties: { plan: "pro", trial: null },
+        source: "polar",
+      }
+
+      const result = await createClient().upsertContact(input)
+
+      expect(result).toEqual(answer)
+      expect(requests).toEqual([
+        {
+          method: "PUT",
+          path: "/v1/workspaces/open%20alternative/contacts",
+          authorization: "Bearer chute_test_key",
+          contentType: "application/json",
+          body: JSON.stringify(input),
+        },
+      ])
+    })
+
+    it("throws a ChuteAddressRejectedError with Chute's reason for a refused address", async () => {
+      responses.push({
+        status: 422,
+        body: { code: "ADDRESS_REJECTED", data: { reason: "no_mail_host" } },
+      })
+
+      const error = await createClient()
+        .upsertContact({ email })
+        .catch((error: unknown) => error)
+
+      expect(error).toBeInstanceOf(ChuteAddressRejectedError)
+      expect(error).toMatchObject({ status: 422, reason: "no_mail_host" })
+    })
+
+    it("throws a ChuteError for an answer without a contact", async () => {
+      responses.push({ status: 200, body: { created: true } })
+
+      await expect(createClient().upsertContact({ email })).rejects.toThrow(
+        new ChuteError("Chute answered without an upsert result."),
       )
     })
   })
