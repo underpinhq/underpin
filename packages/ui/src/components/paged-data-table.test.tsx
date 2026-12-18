@@ -292,8 +292,7 @@ describe("PagedDataTable", () => {
   test("keeps a view that hides when empty while it is selected", async () => {
     await renderExample({
       search: { status: "archived" },
-      query: createQuery({ data: { items: [], total: 0 } }),
-      views: { ...QUEUE_VIEWS, counts: { all: 4, archived: 0 } },
+      views: { ...QUEUE_VIEWS, counts: { archived: 0 } },
     })
 
     expect(getTab("Archived").getAttribute("aria-selected")).toBe("true")

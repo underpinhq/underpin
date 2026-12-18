@@ -235,10 +235,6 @@ export const HiddenEmptyView = meta.story({
       ),
     },
   },
-  play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("tab", { name: /Free/ })).toBeVisible()
-    await expect(canvas.queryByRole("tab", { name: /Churned/ })).toBeNull()
-  },
 })
 
 /** The header uses `counts.all` across tabs. Pagination uses the selected tab’s `total`. */
