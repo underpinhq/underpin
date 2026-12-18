@@ -1,5 +1,11 @@
 # @underpin/config
 
+## 2.1.2
+
+### Patch Changes
+
+- Update the bundled agent skills. `formatting` now follows the repo's import rule before preferring `~/*` aliases, names `get*` and `find*` as the `names` check in `@underpin/checks` does, leaves one-line guards unbraced, allows an empty `catch` only for a degraded mode the product defines, and covers comment cleanup, JSDoc and interface copy. `testing` decides which tests are worth writing instead of asking for full coverage. `commits` amends only commits that no open pull request contains. `dependencies` checks exact pins with taze's `-l` flag. ([3ad5e42](https://github.com/underpinhq/underpin/commit/3ad5e42b1ff4ca218749316f904fc5491d04c26f))
+
 ## 2.1.1
 
 ### Patch Changes
