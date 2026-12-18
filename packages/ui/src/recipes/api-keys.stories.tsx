@@ -296,8 +296,12 @@ export const Retry = ErrorState.extend({
   },
 })
 
-export const Empty = Default.extend({
-  args: { initialState: "empty" },
+export const Empty = Default.extend({ args: { initialState: "empty" } })
+
+// The docs page loads every story in a frame of its own, which runs its `play`, so the flows
+// that open dialogs stay off it.
+export const EmptyFlow = Empty.extend({
+  tags: ["!autodocs"],
   play: async ({ canvas, userEvent }) => {
     const newKey = canvas.getByRole("button", { name: "New key…" })
     const table = canvas.getByRole("table", { name: "API keys" })
@@ -354,4 +358,4 @@ export const Empty = Default.extend({
   },
 })
 
-export const EmptyPhone = Empty.extend({ globals: phoneGlobals })
+export const EmptyFlowPhone = EmptyFlow.extend({ globals: phoneGlobals })
