@@ -52,7 +52,7 @@ export const segmentedVariants = variants({
     {
       variant: "segmented",
       size: "xs",
-      class: { root: "rounded-sm", indicator: "rounded-xs", item: "h-5 rounded-xs" },
+      class: { indicator: "rounded-xs", item: "h-5 rounded-xs" },
     },
   ],
 
