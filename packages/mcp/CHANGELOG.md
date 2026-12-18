@@ -1,5 +1,11 @@
 # @underpin/mcp
 
+## 0.6.0
+
+### Minor Changes
+
+- Breaking: removes `formatOpenApiSnapshot` from `@underpin/mcp/testing`. It only formatted a committed OpenAPI snapshot, and the `openapi-diff.yml` workflow from `@underpin/config` now shows a pull request's API changes without one. To keep a snapshot, set `servers` on the document and write the document with `JSON.stringify(document, null, 2)` and a final newline yourself. ([d79dcb9](https://github.com/underpinhq/underpin/commit/d79dcb9083ffa0d299692c446b742eaac7a62eec))
+
 ## 0.5.0
 
 ### Minor Changes
