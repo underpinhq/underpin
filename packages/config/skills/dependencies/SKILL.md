@@ -16,7 +16,7 @@ Inspect the repo root before running anything:
 - `yarn.lock` → **yarn**
 - `package-lock.json` → **npm**
 
-Also check the `packageManager` field in `package.json`. Use whatever the project actually uses — never switch managers.
+Also check the `packageManager` field in `package.json`. Use whatever the project actually uses. Never switch managers.
 
 ## 2. Detect monorepo layout
 
@@ -26,7 +26,7 @@ Look for any of:
 - `pnpm-workspace.yaml` (pnpm)
 - `turbo.json`, `nx.json`, `lerna.json` as a hint
 
-If it's a monorepo, every workspace `package.json` must be upgraded. Don't skip the root — it usually owns dev tooling.
+If it's a monorepo, every workspace `package.json` must be upgraded. Don't skip the root: it usually owns dev tooling.
 
 ## 3. Check what's outdated
 
@@ -53,7 +53,7 @@ done
 `taze` is package-manager-agnostic, supports monorepos, and respects semver ranges. Prefer it over manager-specific upgrade commands.
 
 ```bash
-bunx taze -r -I        # bun  — recursive, interactive
+bunx taze -r -I        # bun: recursive, interactive
 pnpm dlx taze -r -I    # pnpm
 yarn dlx taze -r -I    # yarn
 npx taze -r -I         # npm
@@ -61,10 +61,10 @@ npx taze -r -I         # npm
 
 Flags:
 
-- `-r` — recurse into all workspaces (monorepo)
-- `-I` — interactive picker
-- `major` — include major bumps (default is minor + patch)
-- `-w` — write to `package.json` without prompting (only when the user wants a non-interactive run)
+- `-r`: recurse into all workspaces (monorepo)
+- `-I`: interactive picker
+- `major`: include major bumps (default is minor + patch)
+- `-w`: write to `package.json` without prompting (only when the user wants a non-interactive run)
 
 For a non-interactive "everything to latest, including majors" pass:
 
@@ -81,7 +81,7 @@ yarn install       # yarn
 npm install        # npm
 ```
 
-If install fails on peer-dep conflicts, surface the conflict to the user — do not silently add `--legacy-peer-deps` or overrides.
+If install fails on peer-dep conflicts, surface the conflict to the user. Do not silently add `--legacy-peer-deps` or overrides.
 
 ### Duplicate transitive copies
 
@@ -103,7 +103,17 @@ Real case: `@tanstack/react-query` 5.101.2 → 5.101.4 left `@tanstack/query-cor
 
 ## 6. Exact pins
 
-Treat an exact version (no `^`) as a question, not a rule. Find out why before honoring it:
+Treat an exact version (no `^`) as a question, not a rule.
+
+taze skips exact versions without saying so, so a clean taze run says nothing about them. List them and compare each with the registry by hand:
+
+```bash
+git grep -hE '": "[0-9]+\.[0-9]+\.[0-9]+"' -- '**/package.json' package.json | grep -v '"version"' \
+  | sed -E 's/^ *"([^"]+)": "([^"]+)".*/\1 \2/' | sort -u \
+  | while read name version; do echo "$name $version -> $(bun pm view "$name" version | tail -1)"; done
+```
+
+Then find out why each pin exists before honoring it. Check the package's `AGENTS.md` and the decision log too, not only `git log`:
 
 ```bash
 git log -S'"<pkg>": "<version>"' --oneline -- package.json
@@ -117,7 +127,7 @@ After unpinning, verify from `rm -rf node_modules && bun install`, not an increm
 
 ## 7. Verify nothing broke
 
-Run whatever the project provides, in this rough order — stop on the first failure and report it:
+Run whatever the project provides, in this rough order. Stop on the first failure and report it:
 
 ```bash
 # Type check
@@ -136,16 +146,16 @@ bun run test
 bun run build
 ```
 
-Inspect `package.json` `scripts` first — don't invent script names. In a monorepo with turbo/nx, prefer the root-level orchestrated script (`bun run build`, `turbo run build`) over per-package runs.
+Inspect `package.json` `scripts` first. Don't invent script names. In a monorepo with turbo/nx, prefer the root-level orchestrated script (`bun run build`, `turbo run build`) over per-package runs.
 
 ## 8. Handle breaking changes
 
 For each major bump, check the package's CHANGELOG or migration guide before assuming the upgrade is clean. Common ones to watch for:
 
-- **TypeScript** — new strictness/type errors; fix in source, don't downgrade.
-- **React / Next.js / Tailwind** — codemods often available (`npx @next/codemod`, `npx @tailwindcss/upgrade`).
-- **Drizzle / Prisma** — may require regenerating the client or migrations.
-- **Vitest / Jest** — config shape can change between majors.
+- **TypeScript:** new strictness/type errors; fix in source, don't downgrade.
+- **React / Next.js / Tailwind:** codemods often available (`npx @next/codemod`, `npx @tailwindcss/upgrade`).
+- **Drizzle / Prisma:** may require regenerating the client or migrations.
+- **Vitest / Jest:** config shape can change between majors.
 
 If a breaking change requires more than a trivial fix, stop and surface it to the user before proceeding.
 
@@ -160,7 +170,7 @@ yarn npm audit
 npm audit
 ```
 
-If the audit flags something the upgrade didn't fix, escalate to the user — don't silently pin transitive deps.
+If the audit flags something the upgrade didn't fix, escalate to the user. Don't silently pin transitive deps.
 
 ## Catalogs (pnpm / bun)
 
