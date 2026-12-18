@@ -359,6 +359,20 @@ function ShadowSample({ token }: { token: ShadowToken }) {
     )
   }
 
+  if (token.name === "shadow/knob") {
+    return (
+      <div className="flex h-24 items-center justify-center rounded-lg border bg-surface">
+        <div className="flex h-5 w-9 justify-end rounded-full bg-brand/80 p-0.5">
+          <div
+            data-specimen={token.name}
+            className="size-4 rounded-full bg-knob-on"
+            style={shadow}
+          />
+        </div>
+      </div>
+    )
+  }
+
   if (token.name === "shadow/drawer") {
     return (
       <div className="flex h-24 justify-end overflow-hidden rounded-lg border bg-canvas">
@@ -391,10 +405,10 @@ function ShadowExamples({ tokens }: { tokens: ShadowToken[] }) {
 }
 
 function isSpecialShadow(token: ShadowToken) {
-  return token.name === "shadow/well" || token.name === "shadow/drawer"
+  return ["shadow/well", "shadow/knob", "shadow/drawer"].includes(token.name)
 }
 
-/** Compare the three levels on the same surface, then see the two shapes that need their own shadow. */
+/** Compare the three levels on the same surface, then see the shapes that need their own shadow. */
 export function Shadows() {
   return (
     <div className="flex flex-col gap-8">
@@ -403,8 +417,8 @@ export function Shadows() {
           <ShadowExamples tokens={TOKENS.shadows.filter(token => !isSpecialShadow(token))} />
         </div>
       </Section>
-      <Section title="Tracks and side panels">
-        <div className="grid gap-6 sm:grid-cols-2">
+      <Section title="Switches and side panels">
+        <div className="grid gap-6 sm:grid-cols-3">
           <ShadowExamples tokens={TOKENS.shadows.filter(isSpecialShadow)} />
         </div>
       </Section>

@@ -15,6 +15,7 @@ export const MERGE_CONFIG = {
         "raised",
         "overlay",
         "well",
+        "knob",
         "drawer",
         "control",
         "card",

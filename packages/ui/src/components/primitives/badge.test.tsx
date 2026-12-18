@@ -21,6 +21,7 @@ describe("Badge", () => {
 
     const dot = getDot()
     expect(dot.className).toContain("text-success")
+    expect(document.querySelector("[data-badge]")?.className).toContain("border-edge")
     expect(dot.className).toContain("size-1.5")
     expect(dot.getAttribute("aria-hidden")).toBe("true")
     expect(document.body.textContent).toBe("Published")

@@ -241,7 +241,7 @@
 
   /* Buttons, checkboxes and cards at rest. */
   --shadow-resting: 0 1px 2px var(--color-drop);
-  /* Clickable cards on hover and tooltips. */
+  /* Clickable cards on hover and rich tooltips. */
   --shadow-raised: 0 1px 2px var(--color-drop), 0 3px 6px -3px var(--color-drop-strong);
   /* Menus, popovers, toasts, dialogs and bottom sheets. */
   --shadow-overlay:
@@ -250,6 +250,8 @@
 
   /* Switches cast a shadow inside the track. */
   --shadow-well: inset 0 1px 2px var(--color-drop-soft);
+  /* Switch knobs. As strong in dark as in light, so a knob on the brand track draws no dark rim. */
+  --shadow-knob: 0 1px 2px rgb(0 0 0 / 7%);
   /* Full-height side panels use a centred shadow so either edge can face the page. */
   --shadow-drawer: 0 0 2px var(--color-drop), 0 0 48px -12px var(--color-drop-ambient);
 

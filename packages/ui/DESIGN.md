@@ -104,8 +104,11 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
   Each control (a field, a button, a switch knob, a checkbox) takes the strong edge and
   darkens to the solid edge under the pointer, except a member of a button group, whose edges its
   neighbours share, so it answers with its fill; a card, a dialog and a divider take the plain
-  edge; a menu, a popover, a tooltip and a toast take the float edge, plain in light and strong
-  in dark, where a shadow barely shows. A selected row or radio card is a grey fill. The chosen
+  edge; a menu, a popover, a rich tooltip and a toast take the float edge, plain in light and
+  strong in dark, where a shadow barely shows. A label tooltip takes the other theme, dark on a
+  light page and light on a dark one, so a hint never reads as a menu. A checked checkbox, radio
+  or switch track is one flat brand tone, its fill reaching the edge. A selected row is a grey
+  fill. A chosen radio card takes the brand edge and the brand's subtle tint. The chosen
   segment is a key inset 2px in its track, with corners one step smaller than the track's, the
   plain edge and the overlay fill, so in dark it sits a step above the card. A switch's knob is a
   raised key inset 2px in its track. Both tracks are the well, a tone below the card in dark, so
@@ -139,9 +142,12 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
   control, a row, a menu row and a button group's member do not move. On a touch screen the
   hover look shows while the element is held, through the package's `hover` variant.
 - Use `shadow-resting` for buttons, checkboxes and cards. A clickable card moves to
-  `shadow-raised` on hover. Tooltips use the same level. Menus, popovers, toasts, dialogs,
-  bottom sheets and dragged rows use `shadow-overlay` to separate them from the page.
-  Two shapes need their own shadows. `shadow-well` falls inside a switch track.
+  `shadow-raised` on hover. Rich tooltips use the same level, and a label tooltip has none.
+  Menus, popovers, toasts, dialogs, bottom sheets and dragged rows use `shadow-overlay` to
+  separate them from the page.
+  Three shapes need their own shadows. `shadow-well` falls inside an unchecked switch track.
+  `shadow-knob` lifts a switch knob at the same strength in both themes, since a knob sits on
+  the brand or the well, never on a dark card.
   `shadow-drawer` spreads evenly along the edge of a full-height side panel.
 - A disabled button fades its label and icons to half strength and keeps its fill and edge, so a
   disabled member of a button group still draws its seams; on its own it also goes flat. A
@@ -442,10 +448,11 @@ a table where the frame has prose), and only as part of design work on that scre
 - `Ping` draws a 6, 8 or 10px dot at `sm`, `md` or `lg`. With `pulse`, the translucent ring
   takes 12, 16 or 20px. The expanding pulse extends beyond the ring without moving nearby text.
 - **A record's status** (Published, Scheduled, Draft, Failed) is an outline `Badge` with `dot`:
-  a 6px dot in the badge's tone before the label, at every badge size. On a `NavLink`, pass
-  the tone to `dot` because the link has no tone of its own. Add `pulse` to either component
-  when the status shows live activity. The brand tone is for a state the product owns
-  (Featured, the current plan), never for success. A dot alone, with no label, is a `Ping`.
+  a 6px dot in the badge's tone before the label, at every badge size. The badge itself stays
+  neutral, so a column of statuses reads from the dots; only a solid badge keeps its tone. On a
+  `NavLink`, pass the tone to `dot` because the link has no tone of its own. Add `pulse` to
+  either component when the status shows live activity. The brand tone is for a state the
+  product owns (Featured, the current plan), never for success. A dot alone, with no label, is a `Ping`.
 - **A change against a compared period** is a `Trend`: an arrow and the unsigned figure,
   green when the move is good and red when it is bad, an "about equal" glyph in the full ink
   for none. It sits at the end of a stat's label row, in a table cell, or beside any figure.

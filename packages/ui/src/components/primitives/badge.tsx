@@ -126,7 +126,7 @@ type BadgeLead =
   | {
       prefix?: never
 
-      /** Replaces `prefix` with a 6px status dot. */
+      /** Replaces `prefix` with a 6px status dot. Only the dot takes the tone unless the badge is solid. */
       dot: true
 
       /** Reserves 12px for the dot and its pulsing ring. */
@@ -165,9 +165,12 @@ function Badge({
     slot(prefix, { className: cn("-ms-0.5 shrink-0", iconSize) })
   )
 
+  // A status reads from its dot, so a soft or outline badge with one keeps a neutral shell.
+  const shellTone = dot && variant !== "solid" ? "neutral" : tone
+
   const props = mergeProps<"span">(
     {
-      className: badgeVariants({ tone, variant, size, className }),
+      className: badgeVariants({ tone: shellTone, variant, size, className }),
       children: (
         <>
           {lead}

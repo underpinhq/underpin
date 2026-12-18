@@ -73,7 +73,7 @@
     "./character-counter": "./src/components/primitives/character-counter.tsx",
     "./chart": "./src/components/primitives/chart.tsx",
     "./checkbox": "./src/components/primitives/checkbox.tsx",
-    "./code-block": "./src/components/primitives/code-block.tsx",
+    "./code-block": "./src/components/composites/code-block.tsx",
     "./collapse": "./src/components/primitives/collapse.tsx",
     "./combobox": "./src/components/primitives/combobox.tsx",
     "./command-menu": "./src/components/composites/command-menu.tsx",
