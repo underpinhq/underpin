@@ -326,7 +326,7 @@ trackEvent("page_view")
 
 ## 14. Empty Catch
 
-Let an error propagate. Catch it only where the product defines a degraded mode for that failure: an empty `catch {}` returns the mode's default, and a comment above it names the mode.
+Let an error propagate. Catch it only where the product defines a degraded mode for that failure: an empty `catch {}` returns the mode's default, and a comment above the `try` names the mode.
 
 ```typescript
 export function readSavedDraft(json: string): unknown {
