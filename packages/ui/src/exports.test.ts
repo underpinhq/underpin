@@ -9,16 +9,10 @@ test("every component has its own export, at its name", () => {
     encoding: "utf8",
   }).filter(file => /^\w+\/[\w-]+\.tsx$/.test(file))
   const expected = Object.fromEntries(
-    files.map(file => {
-      const target = `./src/components/${file}`
-      return [`./${basename(file, ".tsx")}`, { types: target, default: target }]
-    }),
+    files.map(file => [`./${basename(file, ".tsx")}`, `./src/components/${file}`]),
   )
   const actual = Object.fromEntries(
-    Object.entries(manifest.exports).filter(
-      ([, conditions]) =>
-        typeof conditions === "object" && conditions.default.startsWith("./src/components/"),
-    ),
+    Object.entries(manifest.exports).filter(([, target]) => target.startsWith("./src/components/")),
   )
 
   // Two tiers holding the same file name would collapse into one key.

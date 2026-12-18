@@ -296,7 +296,7 @@
         "@types/react": "^19.3.3",
         "@types/react-dom": "^19.3.0",
         "@typescript/native": "npm:typescript@^7.0.2",
-        "@underpin/config": "2.0.0",
+        "@underpin/config": "workspace:*",
         "@vitest/browser-playwright": "^5.1.2",
         "axe-core": "^4.14.1",
         "mockdate": "^3.0.5",
@@ -1818,8 +1818,6 @@
     "@underpin/mcp/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 
     "@underpin/notifications/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
-
-    "@underpin/ui/@underpin/config": ["@underpin/config@2.0.0", "", { "peerDependencies": { "@commitlint/cli": ">=21", "@commitlint/config-conventional": ">=21", "conventional-changelog-conventionalcommits": ">=10", "eslint-plugin-better-tailwindcss": ">=4", "knip": ">=6", "lefthook": ">=2", "oxfmt": ">=0.58", "oxlint": ">=1.73", "semantic-release": ">=25", "typescript": ">=5" }, "optionalPeers": ["@commitlint/cli", "@commitlint/config-conventional", "conventional-changelog-conventionalcommits", "eslint-plugin-better-tailwindcss", "knip", "lefthook", "oxfmt", "oxlint", "semantic-release", "typescript"], "bin": { "kodeks": "bin/underpin.js", "underpin": "bin/underpin.js" } }, "sha512-NlfKBVeghS72AS5Qu98dnRwnFjj0GE/vU8+jsl3h4P3JGrXr74Fb/ukklv5rvTFjh8Mez3qFz5R7GC9Kkhyzgg=="],
 
     "@underpin/ui/@underpin/utils": ["@underpin/utils@3.8.2", "", { "dependencies": { "@sindresorhus/slugify": "^3.0.1" } }, "sha512-/x/rnwHslDSWIFv0KY9sn2S6FQlCkx/G1cb+HgriGB3ihMD74+4m0HHIQH9dlnDLIGwQ22hfIYJEqGncS9c0EA=="],
 
