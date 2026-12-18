@@ -48,7 +48,7 @@ One logical change per commit. If the description requires "and", consider split
 
 When a small change belongs to the logical change you just committed (a missed cleanup, removing something that commit made unused), fold it in with `git commit --amend` instead of adding a `fix: typo` commit. Fold only into the same logical change.
 
-Amend only a commit that no open pull request contains yet, and push an amended branch with `git push --force-with-lease`. Once a PR contains it, add a new commit and follow the history rule in the `polish` skill's "Commit and push" step.
+Amend only a commit that no open pull request contains yet, and push an amended branch with `git push --force-with-lease`. Once a PR contains it, never amend, rebase, squash or force-push unless the task asks for a history shape, and then use `--force-with-lease`.
 
 ## Breaking Changes
 

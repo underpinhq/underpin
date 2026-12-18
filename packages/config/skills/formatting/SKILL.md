@@ -326,10 +326,11 @@ trackEvent("page_view")
 
 ## 14. Empty Catch
 
-Use an empty `catch {}` block for expected or ignorable failures, and return a safe default.
+Let an error propagate. Catch it only where the product defines a degraded mode for that failure: an empty `catch {}` returns the mode's default, and a comment above it names the mode.
 
 ```typescript
-export function safeParseJson(json: string): unknown {
+export function readSavedDraft(json: string): unknown {
+  // A corrupt saved draft opens the editor empty.
   try {
     return JSON.parse(json)
   } catch {}
