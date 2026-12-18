@@ -216,6 +216,16 @@ describe("createSesTransport", () => {
       expect(requests).toHaveLength(0)
     })
 
+    it("refuses a scheduled email before any request, so it never goes out early", async () => {
+      const result = await createTransport().send({ ...message, scheduledAt: new Date() })
+
+      expect(result).toEqual({
+        status: "rejected",
+        error: { code: "invalid-message", message: "Amazon SES cannot schedule an email." },
+      })
+      expect(requests).toHaveLength(0)
+    })
+
     it("reports missing credentials without including the provider error", async () => {
       const transport = createSesTransport({
         region: "eu-central-1",

@@ -190,6 +190,18 @@ describe("createReactMailer", () => {
         },
       ])
     })
+
+    it("logs the scheduled time of a dry run", async () => {
+      const scheduledAt = new Date("2026-12-25T09:00:00.000Z")
+      await createTestMailer({ dryRun: true }).send({
+        to: "reader@example.net",
+        subject: "Welcome",
+        react: createElement(Greeting, { name: "Reader" }),
+        scheduledAt,
+      })
+
+      expect(logs[0]?.details).toMatchObject({ scheduledAt })
+    })
   })
 
   describe("sad paths", () => {

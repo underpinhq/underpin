@@ -70,6 +70,8 @@ export interface EmailEnvelope<Recipient> {
   dedupeKey?: string
   // Chute checks subscriptions and adds one-click unsubscribe headers. SES and Mailpit ignore it.
   topic?: string
+  // Chute holds the email until this time. SES and Mailpit cannot hold one and refuse it.
+  scheduledAt?: Date
 }
 
 export interface HtmlEmail<Recipient> extends EmailEnvelope<Recipient> {
@@ -214,6 +216,13 @@ export function createSesTransport({
       message = formatMessage(input)
     } catch {
       return getInvalidAddressFailure()
+    }
+
+    if (message.scheduledAt !== undefined) {
+      return {
+        status: "rejected",
+        error: { code: "invalid-message", message: "Amazon SES cannot schedule an email." },
+      }
     }
 
     const { from } = message

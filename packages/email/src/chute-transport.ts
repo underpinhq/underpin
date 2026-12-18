@@ -141,6 +141,10 @@ function findUnsupportedPart(message: EmailMessage): string | undefined {
     return "a topic key, if any"
   }
 
+  if (message.scheduledAt !== undefined && Number.isNaN(message.scheduledAt.getTime())) {
+    return "a valid scheduledAt, if any"
+  }
+
   return
 }
 
@@ -158,6 +162,7 @@ function toChutePayload(message: EmailMessage, dedupeKey: string): Record<string
     ...(message.text !== undefined && { text: message.text }),
     dedupeKey,
     ...(message.topic !== undefined && { topic: message.topic }),
+    ...(message.scheduledAt !== undefined && { scheduledAt: message.scheduledAt.toISOString() }),
   }
 }
 

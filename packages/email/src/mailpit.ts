@@ -76,6 +76,13 @@ export function createMailpitTransport({
   const endpoint = new URL("api/v1/send", url.endsWith("/") ? url : `${url}/`)
 
   async function send(message: EmailMessage): Promise<EmailSendResult> {
+    if (message.scheduledAt !== undefined) {
+      return {
+        status: "rejected",
+        error: { code: "invalid-message", message: "Mailpit cannot schedule an email." },
+      }
+    }
+
     let response: Response
 
     try {

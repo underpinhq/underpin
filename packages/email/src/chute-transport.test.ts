@@ -413,6 +413,26 @@ describe("createChuteTransport", () => {
     expect(requests).toHaveLength(0)
   })
 
+  it("sends the scheduled time as an ISO 8601 string", async () => {
+    const scheduledAt = new Date("2026-12-25T09:00:00.000Z")
+    await createTransport().send({ ...message, scheduledAt })
+
+    expect(requests[0]?.body).toMatchObject({ scheduledAt: "2026-12-25T09:00:00.000Z" })
+  })
+
+  it("refuses an invalid scheduled time before any request", async () => {
+    const result = await createTransport().send({ ...message, scheduledAt: new Date("soon") })
+
+    expect(result).toEqual({
+      status: "rejected",
+      error: {
+        code: "invalid-message",
+        message: "Chute sends emails with a valid scheduledAt, if any.",
+      },
+    })
+    expect(requests).toHaveLength(0)
+  })
+
   it("passes a topic from the mailer to Chute", async () => {
     const mailer = createReactMailer({
       transport: createTransport(),

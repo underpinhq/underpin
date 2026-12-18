@@ -66,7 +66,7 @@ if (!isSent(result)) {
 
 `isAccepted` returns `true` only when the transport accepted the email and will send it. A dry run returns `false`, and so does an email Chute takes but skips, such as one to an unsubscribed recipient. Use it where the email must really go out, such as a job that reports how many people it notified.
 
-Each recipient field (`to`, `cc`, `bcc`, and `replyTo`) accepts one address or an array. Supply `html`, `text`, or both. Use `tags` for SES message tags and `headers` for custom headers with string values. A message can set its own `replyTo` to override the default. `dedupeKey` names one email for a transport that stores emails, such as [Chute](#chute), and `topic` names the subscription topic Chute checks. The SES and Mailpit transports ignore both.
+Each recipient field (`to`, `cc`, `bcc`, and `replyTo`) accepts one address or an array. Supply `html`, `text`, or both. Use `tags` for SES message tags and `headers` for custom headers with string values. A message can set its own `replyTo` to override the default. `dedupeKey` names one email for a transport that stores emails, such as [Chute](#chute), and `topic` names the subscription topic Chute checks. The SES and Mailpit transports ignore both. `scheduledAt` takes a `Date` and asks Chute to hold the email until then (see [Scheduling](#scheduling)). SES and Mailpit cannot hold an email, so they refuse one with `scheduledAt` with the `invalid-message` code rather than send it early.
 
 ## Addresses
 
@@ -457,6 +457,24 @@ An email a reader can turn off names its topic in `topic`, such as `reports`. Ch
 
 Chute's send takes one To recipient, at most one reply-to, and no Cc, Bcc or custom headers. The transport refuses any other email with `invalid-message` before it makes a request. The one exception is a topic email's `List-Unsubscribe` and `List-Unsubscribe-Post` headers, such as `@underpin/notifications` adds: the transport leaves them out, since Chute writes its own. Tags have no field in Chute and are left out.
 
+### Scheduling
+
+Pass `scheduledAt` to have Chute send the email later, such as a follow-up a week after a purchase:
+
+```tsx
+await mailer.send({
+  to: customer.email,
+  subject: "How is it going?",
+  react: <FollowUpEmail />,
+  dedupeKey: `follow-up-${order.id}`,
+  scheduledAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+})
+```
+
+The transport sends the time as an ISO 8601 string. Chute stores the email at once, so the result is `accepted` with its `messageId`, and sends it at that time. A time in the past, or now, sends at once. Chute answers `400` for a time more than 30 days ahead, and an invalid `Date` is refused before any request. Both resolve `rejected` with `invalid-message`.
+
+A Chute server older than scheduling refuses the field with `400` too, so deploy Chute first. A dry run logs `scheduledAt` with the rest of the message.
+
 ### Topic choices
 
 The client reads and writes a reader's topic choices, so an app's settings page keeps its toggles while Chute stores them:
@@ -515,7 +533,7 @@ Both other errors extend `ChuteError`. No message quotes Chute's own, which may 
 
 ## Transport
 
-`createSesTransport().send` is the low-level primitive the mailer builds on. It takes a full message, including `from`, and resolves an `accepted`, `rejected` or `ambiguous` result without throwing. Use it directly only when an app needs no React, sender defaults or dry runs.
+`createSesTransport().send` is the low-level primitive the mailer builds on. It takes a full message, including `from`, and resolves an `accepted`, `rejected` or `ambiguous` result without throwing. Use it directly only when an app needs no React, sender defaults or dry runs. A custom `EmailTransport` receives `scheduledAt` too, and must refuse the email unless it can hold it.
 
 [SES SendEmail API](https://docs.aws.amazon.com/ses/latest/APIReference-V2/API_SendEmail.html)
 
