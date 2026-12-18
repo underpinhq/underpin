@@ -1,13 +1,9 @@
 import { expect, test } from "bun:test"
-import { readdirSync, readFileSync } from "node:fs"
+import { readdirSync } from "node:fs"
 import { basename, join } from "node:path"
-
-const PACKAGE_DIR = join(import.meta.dir, "..")
+import manifest from "../package.json"
 
 test("every component has its own export, at its name", () => {
-  const manifest = JSON.parse(readFileSync(join(PACKAGE_DIR, "package.json"), "utf8")) as {
-    exports: Record<string, unknown>
-  }
   const files = readdirSync(join(import.meta.dir, "components"), {
     recursive: true,
     encoding: "utf8",
@@ -19,11 +15,13 @@ test("every component has its own export, at its name", () => {
     }),
   )
   const actual = Object.fromEntries(
-    Object.entries(manifest.exports).filter(([, conditions]) =>
-      JSON.stringify(conditions).includes("./src/components/"),
+    Object.entries(manifest.exports).filter(
+      ([, conditions]) =>
+        typeof conditions === "object" && conditions.default.startsWith("./src/components/"),
     ),
   )
 
+  // Two tiers holding the same file name would collapse into one key.
   expect(Object.keys(expected)).toHaveLength(files.length)
   expect(actual).toEqual(expected)
 })

@@ -10,11 +10,24 @@ const UI_STANDALONE = {
 
 // A component imports from its own tier and the tiers below it: primitives, then composites,
 // then patterns (`packages/ui/AGENTS.md`). A type import is erased, so it may reach any tier.
-function tierAbove(tier: string, folders: string[]) {
+function getTierOverride(tier: string, tiersAbove: string[]) {
   return {
-    group: folders.map(folder => `../${folder}/*`),
-    allowTypeImports: true,
-    message: `A ${tier} imports only from its own tier and the tiers below it`,
+    files: [`packages/ui/src/components/${tier}/*.tsx`],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            UI_STANDALONE,
+            {
+              group: tiersAbove.map(above => `../${above}/*`),
+              allowTypeImports: true,
+              message: `A component in ${tier} imports only from its own tier and the tiers below it`,
+            },
+          ],
+        },
+      ],
+    },
   }
 }
 
@@ -94,24 +107,8 @@ export default defineConfig({
       files: ["packages/ui/src/**", "packages/ui/scripts/**"],
       rules: { "no-restricted-imports": ["error", { patterns: [UI_STANDALONE] }] },
     },
-    {
-      files: ["packages/ui/src/components/primitives/*.tsx"],
-      rules: {
-        "no-restricted-imports": [
-          "error",
-          { patterns: [UI_STANDALONE, tierAbove("primitive", ["composites", "patterns"])] },
-        ],
-      },
-    },
-    {
-      files: ["packages/ui/src/components/composites/*.tsx"],
-      rules: {
-        "no-restricted-imports": [
-          "error",
-          { patterns: [UI_STANDALONE, tierAbove("composite", ["patterns"])] },
-        ],
-      },
-    },
+    getTierOverride("primitives", ["composites", "patterns"]),
+    getTierOverride("composites", ["patterns"]),
     {
       // A story or a test ships nothing, so it composes components from any tier.
       files: ["packages/ui/src/**/*.stories.tsx", "packages/ui/src/**/*.test.{ts,tsx}"],

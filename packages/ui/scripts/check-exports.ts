@@ -5,11 +5,11 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 
 /**
  * Checks the built package. Every subpath resolves to a built file. Every built module that came
- * from a source file opening with "use client" still opens with it. The import graph reaches only the package's own dependencies and peers,
- * never a devDependency a consumer would not have. Every entry loads in Node through `import`
- * and through `require`. The stylesheet sits at the root of `dist`, where its `@source "./"`
- * scans the built components, and every file it reaches by a relative `@import` or `url()`,
- * such as the fonts, is there too. Run after `build`.
+ * from a source file opening with "use client" still opens with it. The import graph reaches only
+ * the package's own dependencies and peers, never a devDependency a consumer would not have.
+ * Every entry loads in Node through `import` and through `require`. The stylesheet sits at the
+ * root of `dist`, where its `@source "./"` scans the built components, and every file it reaches
+ * by a relative `@import` or `url()`, such as the fonts, is there too. Run after `build`.
  */
 
 interface PackageManifest {

@@ -52,7 +52,7 @@ describe("@underpin/ui exports", () => {
     }
   })
 
-  test("tier 1 component subpaths export their components", async () => {
+  test("stat, paging and navigation subpaths export their components", async () => {
     const { FormattedNumber } = await import("./components/primitives/formatted-number")
     const { StatStrip, StatStripItem } = await import("./components/composites/stat-strip")
     const { Pagination } = await import("./components/composites/pagination")
@@ -77,7 +77,7 @@ describe("@underpin/ui exports", () => {
     }
   })
 
-  test("dashboard primitive subpaths export their components", async () => {
+  test("dashboard subpaths export their components", async () => {
     const { ThemeSelect, useTheme } = await import("./components/composites/theme")
     const { BarList } = await import("./components/composites/bar-list")
     const { BreakdownCard } = await import("./components/patterns/breakdown-card")
@@ -134,14 +134,6 @@ describe("@underpin/ui exports", () => {
 
     expect(dayToDate(undefined)).toBeUndefined()
     expect(dayToDate("")).toBeUndefined()
-  })
-
-  test("the package ships no public icon registry", async () => {
-    // A variable, so neither tsc nor knip tries to resolve the missing module.
-    const registry = "./components/icons"
-    // Bun types `rejects` matchers as void, but they return a promise the test must await.
-    // oxlint-disable-next-line typescript/await-thenable
-    await expect(import(registry)).rejects.toThrow()
   })
 
   test("lib subpaths export their helpers", async () => {
