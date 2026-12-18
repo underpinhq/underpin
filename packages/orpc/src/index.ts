@@ -218,11 +218,11 @@ function suggestOperationId(
   qualifiers: Set<string>,
   singleton: boolean,
 ) {
+  if (resource === REPORTS_ROUTER) {
+    return toCamel([...splitWords(leaf), ...toNounWords(resource)])
+  }
   const [verb = "", ...rest] = splitWords(leaf)
   const noun = toNounWords(verb === "list" || singleton ? resource : toSingular(resource))
-  if (resource === REPORTS_ROUTER) {
-    return toCamel([...splitWords(leaf), ...noun])
-  }
   const qualifier = rest[0] && qualifiers.has(rest[0]) ? [rest[0]] : []
   return toCamel([verb, ...qualifier, ...noun, ...rest.slice(qualifier.length)])
 }

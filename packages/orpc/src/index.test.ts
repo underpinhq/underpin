@@ -126,13 +126,20 @@ describe("expectRouterNaming", () => {
       ])
     })
 
-    it("fails an operationId that names another resource", () => {
-      const appRouter = { links: { list: procedure({ operationId: "listUrls" }) } }
+    it.each([
+      ["links", "list", "listUrls", "listLinks"],
+      ["tools", "listOwn", "listOwnItems", "listOwnTools"],
+      ["stats", "getLink", "getLinkReport", "getLinkStats"],
+    ])(
+      "fails %s.%s with operationId %s, which names another resource",
+      (resource, leaf, operationId, expected) => {
+        const appRouter = { [resource]: { [leaf]: procedure({ operationId }) } }
 
-      expect(findings({ appRouter })).toEqual([
-        "links.list: rename the operationId to listLinks, or move the procedure to the router its noun names (the operationId names the router's resource)",
-      ])
-    })
+        expect(findings({ appRouter })).toEqual([
+          `${resource}.${leaf}: rename the operationId to ${expected}, or move the procedure to the router its noun names (the operationId names the router's resource)`,
+        ])
+      },
+    )
 
     it("fails a qualifier the lists lack, until the product adds it", () => {
       const appRouter = { tools: { listPublic: procedure({ operationId: "listPublicTools" }) } }
