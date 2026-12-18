@@ -106,6 +106,11 @@ const VIEWS = {
   counts: { all: 1204, staff: 2, archived: 0 },
 } as const
 
+const QUEUE_VIEWS = {
+  ...VIEWS,
+  options: [VIEWS.options[0], { ...VIEWS.options[2], hideEmpty: true }],
+}
+
 describe("PagedDataTable", () => {
   test("offers the search's page sizes in its footer, and a new size goes back to page 1", async () => {
     const { createDataTableSearch } = await import("../lib/data-table-search")
@@ -265,6 +270,33 @@ describe("PagedDataTable", () => {
     expect(getTab("All").textContent).toBe("All#1204")
     await click(getTab("Staff"))
     expect(onSearchChange.mock.calls[0]?.[0]).toMatchObject({ page: undefined, status: "staff" })
+  })
+
+  test.each([
+    { counts: { archived: 3 }, shown: true },
+    { counts: { archived: 0 }, shown: false },
+    { counts: {}, shown: false },
+    { counts: undefined, shown: false },
+  ])(
+    "draws a view that hides when empty only with a count above 0: $counts",
+    async ({ counts, shown }) => {
+      await renderExample({
+        views: { ...QUEUE_VIEWS, counts },
+      })
+
+      const names = [...document.querySelectorAll('[role="tab"]')].map(tab => tab.textContent)
+      expect(names.some(name => name?.startsWith("Archived"))).toBe(shown)
+    },
+  )
+
+  test("keeps a view that hides when empty while it is selected", async () => {
+    await renderExample({
+      search: { status: "archived" },
+      query: createQuery({ data: { items: [], total: 0 } }),
+      views: { ...QUEUE_VIEWS, counts: { all: 4, archived: 0 } },
+    })
+
+    expect(getTab("Archived").getAttribute("aria-selected")).toBe("true")
   })
 
   test("reads an unknown view as the first", async () => {

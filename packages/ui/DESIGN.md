@@ -578,8 +578,10 @@ description naming its code part.
   view. A view that does not narrow is a list of its own ("Churned" beside "Active"): its empty list
   shows the `empty` message, with the view's own `empty` parts over the table's, and "Clear filters"
   clears the search and filters but keeps the view. Left out, `narrows` is true for a view with no
-  `empty` of its own. `DataTableViews` is the tabs alone. On TanStack Router, `RouterPagedDataTable`
-  from `@underpin/ui/router` fills in `onSearchChange` and opens rows through `RouterRowLink`:
+  `empty` of its own. A view with `hideEmpty` leaves its tab out while its count is 0 or loading,
+  unless it is the selected view, for a queue such as "Reported" that is usually empty. The counts
+  follow the search and filters, so a search can hide the tab. `DataTableViews` is the tabs alone.
+  On TanStack Router, `RouterPagedDataTable` from `@underpin/ui/router` fills in `onSearchChange` and opens rows through `RouterRowLink`:
 
   ```tsx
   <RouterPagedDataTable
