@@ -47,7 +47,7 @@ export interface OpenApiTool extends McpTool {
 interface Operation {
   path: string
   method: string
-  operation: OpenAPI.OperationObject & { "x-action"?: unknown }
+  operation: OpenAPI.OperationObject<{ "x-action"?: unknown }>
 }
 
 interface Schema {
@@ -143,10 +143,11 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
 
   const actions = listOperations(document).flatMap(entry => {
     const { operationId = "", tags = [], summary, description = summary ?? "" } = entry.operation
+    const [tag, ...others] = tags
     const leaf = entry.operation["x-action"]
     const readOnly = entry.method === "get"
     if (exposure[operationId] !== "tool" || (options.readOnly && !readOnly)) return []
-    if (tags.length !== 1 || typeof leaf !== "string") {
+    if (!tag || others.length > 0 || typeof leaf !== "string") {
       throw new Error(`${operationId} needs one tag and an x-action to become an MCP action`)
     }
     const route = getRoute(entry)
@@ -155,8 +156,8 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
       description,
     )
     return {
-      namespace: tags[0] ?? "",
-      leaf,
+      namespace: toSnakeCase(tag),
+      action: toSnakeCase(leaf),
       readOnly,
       description: cut.replaceAll(/\s+/g, " ").trim(),
       ...getInput(entry),
@@ -169,9 +170,7 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
   return groupActions(actions).map(tool => ({
     ...tool,
     findRoute: args =>
-      actions.find(
-        action => toolName(action) === tool.name && toSnakeCase(action.leaf) === args.action,
-      )?.route,
+      actions.find(entry => toolName(entry) === tool.name && entry.action === args.action)?.route,
   }))
 
   async function callRoute(
@@ -182,10 +181,9 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
   ): Promise<CallToolResult> {
     const { fetchApi, baseUrl, token, deadlineMs = DEADLINE_MS } = options
     const pathArgs = { ...pathDefaults, ...args }
-    const missing = route.pathParams.filter(
-      name => pathArgs[name] === undefined || pathArgs[name] === "",
-    )
-    if (missing.length > 0) return formatToolError("BAD_REQUEST", `Missing ${missing.join(", ")}.`)
+    // An empty segment would reach another route, such as the list at `/sites/`.
+    const empty = route.pathParams.filter(name => pathArgs[name] === "")
+    if (empty.length > 0) return formatToolError("BAD_REQUEST", `${empty.join(", ")} is empty.`)
 
     const deadline = AbortSignal.timeout(deadlineMs)
     const callSignal = AbortSignal.any([signal, deadline])

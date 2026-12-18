@@ -3,7 +3,6 @@ import type { OpenAPI } from "@orpc/openapi"
 import { OpenAPIHandler } from "@orpc/openapi/fetch"
 import { os, traverseContractProcedures } from "@orpc/server"
 import { z } from "zod"
-import { toSnakeCase } from "~/actions"
 import { createMcpEndpoint, type McpTool } from "~/index"
 import { createOpenApiTools, listOperations } from "~/openapi"
 import { collectOrpcTools, createOrpcTools, type OrpcToolMeta } from "~/orpc"
@@ -126,15 +125,6 @@ async function invoke(
   return JSON.parse(body).result as { isError?: boolean; content: { text: string }[] }
 }
 
-it("turns `getSetup` and `Share links` into snake_case", () => {
-  expect(["getSetup", "Share links", "apiKeys", "list"].map(toSnakeCase)).toEqual([
-    "get_setup",
-    "share_links",
-    "api_keys",
-    "list",
-  ])
-})
-
 it("lists the same grouped tools through both adapters", async () => {
   const [[openapi], [orpc]] = await Promise.all([
     measureToolsList(endpoints.openapi, null),
@@ -145,7 +135,8 @@ it("lists the same grouped tools through both adapters", async () => {
     {
       name: "links_read",
       title: "Read links",
-      description: "- `list`: Lists links.\n- `get`: Gets a link. Requires `linkId`.",
+      description:
+        "- `list` requires no fields. Lists links.\n- `get` requires `linkId`. Gets a link.",
       annotations: { readOnlyHint: true, destructiveHint: false },
       inputSchema: {
         type: "object",
@@ -163,37 +154,35 @@ it("lists the same grouped tools through both adapters", async () => {
       inputSchema: { properties: { action: { enum: ["create", "delete"] } } },
     },
     { name: "tags_read" },
-    { name: "tags_write", description: "- `create`: Creates a tag. Requires `name`." },
+    { name: "tags_write", description: "- `create` requires `name`. Creates a tag." },
   ])
 })
 
-for (const adapter of ["openapi", "orpc"] as const) {
-  it(`calls the operation the action picks through ${adapter}`, async () => {
-    const created = await invoke(adapter, "links_write", {
-      action: "create",
-      url: "https://a.test",
-    })
-    expect(JSON.parse(created.content[0]?.text ?? "")).toEqual({ url: "https://a.test" })
-    const got = await invoke(adapter, "links_read", { action: "get", linkId: "l1" })
-    expect(JSON.parse(got.content[0]?.text ?? "")).toEqual({ linkId: "l1" })
-  })
+it("names the action's required fields when it refuses a call", async () => {
+  const [unknown, read, missing, extra] = await Promise.all([
+    invoke("orpc", "links_write", { action: "archive" }),
+    invoke("orpc", "links_write", { action: "list" }),
+    invoke("orpc", "links_write", { action: "create", title: "A" }),
+    invoke("orpc", "links_write", { action: "delete", linkId: "l1", url: "x" }),
+  ])
+  const pick =
+    "BAD_REQUEST: Pick an action:\n- `create` requires `url`.\n- `delete` requires `linkId`."
+  expect([unknown, read].map(result => result.content[0]?.text)).toEqual([pick, pick])
+  expect(missing.content[0]?.text).toBe("BAD_REQUEST: Missing `url`. `create` requires `url`.")
+  expect(extra.content[0]?.text).toBe(
+    "BAD_REQUEST: `delete` takes no `url`. `delete` requires `linkId`.",
+  )
+})
 
-  it(`names the action's required fields on a bad call through ${adapter}`, async () => {
-    const [unknown, read, missing, extra, invalid] = await Promise.all([
-      invoke(adapter, "links_write", { action: "archive" }),
-      invoke(adapter, "links_write", { action: "list" }),
-      invoke(adapter, "links_write", { action: "create", title: "A" }),
-      invoke(adapter, "links_write", { action: "delete", linkId: "l1", url: "x" }),
+for (const adapter of ["openapi", "orpc"] as const) {
+  it(`calls the action's operation, which validates its own schema, through ${adapter}`, async () => {
+    const [created, got, invalid] = await Promise.all([
+      invoke(adapter, "links_write", { action: "create", url: "https://a.test" }),
+      invoke(adapter, "links_read", { action: "get", linkId: "l1" }),
       invoke(adapter, "links_write", { action: "create", url: 5 }),
     ])
-    const pick =
-      "BAD_REQUEST: Pick an action:\n- `create` requires `url`.\n- `delete` requires `linkId`."
-    expect([unknown, read].map(result => result.content[0]?.text)).toEqual([pick, pick])
-    expect(missing.content[0]?.text).toBe("BAD_REQUEST: Missing `url`. `create` requires `url`.")
-    expect(extra.content[0]?.text).toBe(
-      "BAD_REQUEST: `delete` takes no `url`. `delete` requires `linkId`.",
-    )
-    expect(invalid.isError).toBe(true)
+    expect(JSON.parse(created.content[0]?.text ?? "")).toEqual({ url: "https://a.test" })
+    expect(JSON.parse(got.content[0]?.text ?? "")).toEqual({ linkId: "l1" })
     expect(invalid.content[0]?.text).toMatch(/^BAD_REQUEST: [^]*\n`create` requires `url`\.$/)
   })
 }

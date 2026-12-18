@@ -79,7 +79,7 @@ Both adapters build at most two tools per router namespace: `<namespace>_read` h
 
 The input schema is one flat object. `action` is a required enum, and every field of every action is optional, because Claude's API refuses `anyOf`, `oneOf` and `allOf` at the top of a tool's input. A write tool drops `default` from its fields, since a create's default would read as the value an update writes.
 
-The description has one line per action with the fields it requires. Before calling the operation, the tool refuses an unknown action, a missing required field and a field the action does not take, and names the action's required fields. A `BAD_REQUEST` from the operation itself gets the same line.
+The description has one line per action: the fields it requires, then its description. Before calling the operation, the tool refuses an unknown action, a missing required field and a field the action does not take, and names the action's required fields. A `BAD_REQUEST` from the operation itself gets the same line.
 
 A `_read` tool is read-only and idempotent. A `_write` tool is destructive and idempotent. Both state all four hints, with `openWorldHint: false`.
 
@@ -87,7 +87,7 @@ A `_read` tool is read-only and idempotent. A `_write` tool is destructive and i
 
 `createOpenApiTools` turns the document's operations into grouped tools. Each action keeps its operation's description (or summary) and input, so the tool and the API cannot drift. A call is a request to the route with the caller's own bearer token, so the API's access rules, rate limits and error codes apply as they do over HTTP.
 
-Each exposed operation needs one tag, which names its router namespace (`links`, `apiKeys` or `API keys`), and an `x-action` extension holding its router leaf. A document generated from an oRPC router gets them after generation:
+Each exposed operation needs one tag, which names its router namespace (`links`, `apiKeys` or `API keys`), and an `x-action` extension holding its router leaf. Names become snake_case as `@underpin/orpc`'s check derives them. A document generated from an oRPC router gets them after generation:
 
 ```ts
 import { traverseContractProcedures } from "@orpc/server"
@@ -98,7 +98,7 @@ const operations = listOperations(document).map(entry => entry.operation)
 traverseContractProcedures({ router, path: [] }, ({ contract, path }) => {
   const id = contract["~orpc"].route.operationId ?? path.join(".")
   const operation = operations.find(entry => entry.operationId === id)
-  if (operation) Object.assign(operation, { tags: [path.at(-2)], "x-action": path.at(-1) })
+  if (operation) Object.assign(operation, { tags: [path.slice(0, -1).join(".")], "x-action": path.at(-1) })
 })
 ```
 
@@ -141,7 +141,7 @@ If two identical creates should both succeed during the retry window, require an
 
 ## Tools from an oRPC router
 
-Install the optional peers with `bun add @orpc/server zod`. Give each procedure you want to expose a `meta.mcp` of type `OrpcToolMeta`, with the line its tool's description shows for it. The router path names the tool and the action: `links.create` is `links_write` with `action: "create"`, and `admin.links.list` is `links_read` with `action: "list"`. A procedure with `.route({ method: "GET" })` reads. Every other procedure writes.
+Install the optional peers with `bun add @orpc/server zod`. Give each procedure you want to expose a `meta.mcp` of type `OrpcToolMeta`, with the line its tool's description shows for it. The router path names the tool and the action: `links.create` is `links_write` with `action: "create"`, and `admin.links.list` is `admin_links_read` with `action: "list"`. A procedure with `.route({ method: "GET" })` reads, and one without a method reads when its verb is `list` or `get`. Every other procedure writes.
 
 ```ts
 import { createMcpEndpoint } from "@underpin/mcp"
@@ -163,7 +163,7 @@ const endpoint = createMcpEndpoint<Session>({
 })
 ```
 
-Collect the router once. Each collected entry is one procedure, with its tool's `name`, its `action` and its router `path`. Two procedures can share a tool and an action if the filter selects at most one per request. The endpoint registers only the tools whose actions the filter selected, so the same filter governs discovery and direct calls. Keep authorization checks in the procedure too.
+Collect the router once. Each collected entry is one procedure, with its `namespace`, `action`, `readOnly` and router `path`. Two roots, one per audience, can mount the same action: collect each and join the lists, as long as the filter selects at most one per request. The endpoint registers only the tools whose actions the filter selected, so the same filter governs discovery and direct calls. Keep authorization checks in the procedure too.
 
 Use a Zod object for input. The adapter lists dates as ISO date-time strings. Use `z.coerce.date()` to parse them. The procedure validates each call and receives the request's abort signal.
 

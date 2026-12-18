@@ -7,41 +7,40 @@ import { callMcp, measureToolsList } from "~/testing"
 
 const base = os.$meta<{ mcp?: OrpcToolMeta }>({})
 const read = base.route({ method: "GET" })
-const tools = collectOrpcTools({
+// Two root routers, one per audience, can mount the same action.
+const guestTools = collectOrpcTools({
   hidden: base.handler(() => "hidden"),
-  guest: {
-    items: { get: read.meta({ mcp: { description: "Get an item." } }).handler(() => "guest") },
-  },
-  member: {
-    items: {
-      get: read.meta({ mcp: { description: "Get a private item." } }).handler(() => "member"),
-      list: base
-        .$context<{ version: string; signal: AbortSignal }>()
-        .route({ method: "GET" })
-        .meta({
-          mcp: {
-            description: "List items.",
-            defaults: { limit: 5, notify: false, owner: (user: { id: string }) => user.id },
-            omit: ["body"],
-          },
-        })
-        .input(
-          z.object({
-            id: z.string(),
-            limit: z.number(),
-            owner: z.string().optional(),
-            notify: z.boolean().default(true),
-            date: z.coerce.date(),
-          }),
-        )
-        .handler(({ input, context, signal }) => ({
-          ...input,
-          version: context.version,
-          cancellable: signal === context.signal,
-          body: "private",
-          rows: [{ body: "private", url: "/item" }],
-        })),
-    },
+  items: { get: read.meta({ mcp: { description: "Get an item." } }).handler(() => "guest") },
+})
+const memberTools = collectOrpcTools({
+  items: {
+    get: read.meta({ mcp: { description: "Get a private item." } }).handler(() => "member"),
+    list: base
+      .$context<{ version: string; signal: AbortSignal }>()
+      .route({ method: "GET" })
+      .meta({
+        mcp: {
+          description: "List items.",
+          defaults: { limit: 5, notify: false, owner: (user: { id: string }) => user.id },
+          omit: ["body"],
+        },
+      })
+      .input(
+        z.object({
+          id: z.string(),
+          limit: z.number(),
+          owner: z.string().optional(),
+          notify: z.boolean().default(true),
+          date: z.coerce.date(),
+        }),
+      )
+      .handler(({ input, context, signal }) => ({
+        ...input,
+        version: context.version,
+        cancellable: signal === context.signal,
+        body: "private",
+        rows: [{ body: "private", url: "/item" }],
+      })),
     fail: base
       .meta({ mcp: { description: "Fail." } })
       .input(z.object({ known: z.boolean() }))
@@ -51,6 +50,7 @@ const tools = collectOrpcTools({
       }),
   },
 })
+const tools = [...guestTools, ...memberTools]
 const errors: Error[] = []
 const endpoint = createMcpEndpoint<{ member: boolean; user: { id: string } | null }>({
   info: { name: "Test", version: "1" },
@@ -59,7 +59,7 @@ const endpoint = createMcpEndpoint<{ member: boolean; user: { id: string } | nul
     createOrpcTools({
       tools,
       user,
-      filter: tool => tool.path[0] === (member ? "member" : "guest"),
+      filter: tool => (member ? memberTools : guestTools).includes(tool),
       context: server => ({
         signal: server.mcpReq.signal,
         version: server.http?.req?.headers.get("mcp-protocol-version"),
@@ -72,12 +72,14 @@ const endpoint = createMcpEndpoint<{ member: boolean; user: { id: string } | nul
 const member = { member: true, user: { id: "ada" } }
 const guest = { member: false, user: null }
 
-it("keeps paths, router order and same-name registrations across audiences", () => {
-  expect(tools.map(tool => [tool.path.join("."), tool.name, tool.action])).toEqual([
-    ["guest.items.get", "items_read", "get"],
-    ["member.items.get", "items_read", "get"],
-    ["member.items.list", "items_read", "list"],
-    ["member.fail", "member_write", "fail"],
+it("names each procedure's tool and action by its router path, in router order", () => {
+  expect(
+    tools.map(tool => [tool.path.join("."), tool.namespace, tool.action, tool.readOnly]),
+  ).toEqual([
+    ["items.get", "items", "get", true],
+    ["items.get", "items", "get", true],
+    ["items.list", "items", "list", true],
+    ["items.fail", "items", "fail", false],
   ])
   expect(tools[0]?.inputSchema).toEqual({})
   const schema = tools[2]?.inputSchema
@@ -98,8 +100,8 @@ it("lists only the caller's registrations on both protocols", async () => {
         title: "Read items",
         annotations: { readOnlyHint: true },
         description: session.member
-          ? "- `get`: Get a private item.\n- `list`: List items. Requires `id`, `date`."
-          : "- `get`: Get an item.",
+          ? "- `get` requires no fields. Get a private item.\n- `list` requires `id`, `date`. List items."
+          : "- `get` requires no fields. Get an item.",
       })
     }
   }
@@ -152,9 +154,9 @@ for (const version of ["2025-11-25", "2026-07-28"]) {
     const invalid = await invoke(member, "items_read", { action: "list", id: 1, date: "2026" })
     expect(invalid.result.isError).toBe(true)
     expect(invalid.result.content[0].text).toMatch(/^BAD_REQUEST: .*\n- id: [^]*`list` requires/)
-    const known = await invoke(member, "member_write", { action: "fail", known: true })
+    const known = await invoke(member, "items_write", { action: "fail", known: true })
     expect(known.result.content[0].text).toBe("NOT_FOUND: Missing item.")
-    const failed = await invoke(member, "member_write", { action: "fail", known: false })
+    const failed = await invoke(member, "items_write", { action: "fail", known: false })
     expect(failed.result.content[0].text).toBe(
       "INTERNAL_SERVER_ERROR: The tool failed. Try again later.",
     )
@@ -176,9 +178,9 @@ it("keeps required inputs for guests when only users get a default", () => {
     return createOrpcTools({ tools: withOwner, user, filter: () => true, context: () => ({}) })[0]
       ?.description
   }
-  expect(describe(null)).toBe("- `get`: Get. Requires `owner`.")
-  expect(describe(member.user)).toBe("- `get`: Get.")
-  expect(describe(null)).toBe("- `get`: Get. Requires `owner`.")
+  expect(describe(null)).toBe("- `get` requires `owner`. Get.")
+  expect(describe(member.user)).toBe("- `get` requires no fields. Get.")
+  expect(describe(null)).toBe("- `get` requires `owner`. Get.")
 })
 it("removes omitted fields before a transform can serialize the root", async () => {
   const endpoint = createMcpEndpoint({

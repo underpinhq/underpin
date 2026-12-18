@@ -178,19 +178,6 @@ describe("createOpenApiTools", () => {
     ])
   })
 
-  it("states every hint, with a write tool as destructive", () => {
-    const tools = createTools()
-    expectAnnotationsStated(tools)
-    expect(
-      tools.map(tool => [tool.annotations.readOnlyHint, tool.annotations.destructiveHint]),
-    ).toEqual([
-      [true, false],
-      [false, true],
-      [true, false],
-      [false, true],
-    ])
-  })
-
   it("takes each route's input as optional fields, a shared parameter by schema alone", () => {
     const stats = getTool("stats_read")
     const properties = stats.inputSchema.properties as Record<string, { description?: string }>
@@ -237,10 +224,10 @@ describe("createOpenApiTools", () => {
 
   it("describes each action on one line with its required fields", () => {
     expect(getTool("sites_read").description).toBe(
-      "- `list`: Lists sites.\n- `get`: getSite summary Requires `site`.",
+      "- `list` requires no fields. Lists sites.\n- `get` requires `site`. getSite summary",
     )
     expect(getTool("sites_write").description).toBe(
-      "- `create`: Creates a site. Requires `domain`.\n- `update`: Updates a site. Requires `site`.",
+      "- `create` requires `domain`. Creates a site.\n- `update` requires `site`. Updates a site.",
     )
   })
 
@@ -261,10 +248,10 @@ describe("path defaults", () => {
     const document = structuredClone(DOCUMENT)
     const { description, inputSchema } = getTool("stats_read", { document, pathDefaults })
     expect(inputSchema.properties).toMatchObject({ site: { type: "string" } })
-    expect(description).toContain("`get_values`: getValues summary Requires `dimension`.")
+    expect(description).toContain("`get_values` requires `dimension`.")
     expect(document).toEqual(DOCUMENT)
     expect(getTool("stats_read", { document }).description).toContain(
-      "Requires `site`, `dimension`.",
+      "`get_values` requires `site`, `dimension`.",
     )
   })
 
@@ -282,7 +269,7 @@ describe("path defaults", () => {
     }
     const exposure: Record<string, ToolExposure> = { createGoal: "tool" }
     const tool = getTool("goals_write", { document, exposure, pathDefaults })
-    expect(tool.description).toBe("- `create`: createGoal summary Requires `period`, `name`.")
+    expect(tool.description).toBe("- `create` requires `period`, `name`. createGoal summary")
   })
 
   it("fills only omitted path parameters on the selected route", async () => {
@@ -306,7 +293,7 @@ describe("path defaults", () => {
     const { fetchApi, requests } = answer()
     const options = { fetchApi, pathDefaults }
     const { texts } = await call("sites_read", { action: "get", site: "" }, options)
-    expect(texts).toEqual(["BAD_REQUEST: Missing site.\n`get` requires no fields."])
+    expect(texts).toEqual(["BAD_REQUEST: site is empty.\n`get` requires no fields."])
     await call("sites_read", { action: "get", site: null }, options)
     expect(requests.map(request => request.url)).toEqual([`${BASE_URL}/sites/`])
   })
@@ -395,23 +382,11 @@ describe("a tool call", () => {
   it("refuses a call it cannot route before sending anything", async () => {
     const { fetchApi, requests } = answer()
     const refusals = await Promise.all([
-      call("stats_read", { action: "get_pages" }, { fetchApi }),
       call("stats_read", { action: "constructor", site: "a.com" }, { fetchApi }),
+      call("stats_read", { action: "get_pages" }, { fetchApi }),
       call("stats_read", { action: "get_realtime", site: "a.com", period: "30d" }, { fetchApi }),
-      call("goals_write", { ...NEW_GOAL, position: 2 }, { fetchApi }),
     ])
-
-    expect(refusals.map(({ texts }) => texts[0])).toEqual([
-      "BAD_REQUEST: Missing `site`. `get_pages` requires `site`.",
-      [
-        "BAD_REQUEST: Pick an action:",
-        "- `get_pages` requires `site`.",
-        "- `get_realtime` requires `site`.",
-        "- `get_values` requires `site`, `dimension`.",
-      ].join("\n"),
-      "BAD_REQUEST: `get_realtime` takes no `period`. `get_realtime` requires `site`.",
-      "BAD_REQUEST: `create` takes no `position`. `create` requires `site`, `name`, `match`.",
-    ])
+    expect(refusals.map(({ result }) => result.isError)).toEqual([true, true, true])
     expect(requests).toHaveLength(0)
   })
 

@@ -1,7 +1,7 @@
 import type { CallToolResult, ServerContext } from "@modelcontextprotocol/server"
 import { type AnyProcedure, call, isProcedure, ORPCError, ValidationError } from "@orpc/server"
 import { z } from "zod"
-import { groupActions, toolName, toSnakeCase } from "./actions"
+import { groupActions, toSnakeCase } from "./actions"
 import { formatToolError, type McpTool } from "./index"
 
 /** Declare this on a procedure's `meta.mcp` to make it an action of its namespace's tool. */
@@ -15,10 +15,11 @@ export interface OrpcToolMeta {
 }
 
 export interface OrpcTool extends OrpcToolMeta {
-  /** The tool this procedure is an action of, such as `links_write`. */
-  name: string
+  /** The router namespace in snake_case, such as `links` or `admin_links`. */
+  namespace: string
   /** The router leaf in snake_case, such as `create`. */
   action: string
+  readOnly: boolean
   path: string[]
   procedure: AnyProcedure
   inputSchema: { properties?: Record<string, unknown>; required?: string[] }
@@ -35,9 +36,11 @@ export interface OrpcToolOptions {
   onError?: (error: Error) => void
 }
 
-// The MCP tool reads what the REST route would serve with GET.
-function isRead(procedure: AnyProcedure) {
-  return procedure["~orpc"].route.method === "GET"
+// As `@underpin/orpc` reads it: a procedure without a method reads when its verb is list or get.
+function isRead(procedure: AnyProcedure, leaf: string) {
+  const { method, operationId } = procedure["~orpc"].route
+  if (method) return method === "GET"
+  return /^(list|get)_/.test(`${toSnakeCase(operationId ?? leaf)}_`)
 }
 
 function inputSchema(
@@ -72,7 +75,7 @@ function inputSchema(
   return { properties: json.properties, required }
 }
 
-/** Collect once in router order. Keep same-path procedures for different audiences. */
+/** Collect once in router order. Keep procedures that share an action for different audiences. */
 export function collectOrpcTools(router: object): OrpcTool[] {
   const tools: OrpcTool[] = []
   function visit(node: object, path: string[]) {
@@ -81,13 +84,15 @@ export function collectOrpcTools(router: object): OrpcTool[] {
         const definition = value["~orpc"]
         // oRPC erases application metadata on AnyProcedure.
         const { mcp } = definition.meta as { mcp?: OrpcToolMeta }
-        const namespace = path.at(-1)
         if (mcp) {
-          if (!namespace) throw new Error(`${key} needs a router namespace to become an MCP action`)
+          if (path.length === 0) {
+            throw new Error(`${key} needs a router namespace to become an MCP action`)
+          }
           tools.push({
             ...mcp,
-            name: toolName({ namespace, readOnly: isRead(value) }),
+            namespace: toSnakeCase(path.join(".")),
             action: toSnakeCase(key),
+            readOnly: isRead(value, key),
             path: [...path, key],
             procedure: value,
             inputSchema: inputSchema(definition.inputSchema, mcp.defaults),
@@ -119,16 +124,16 @@ export function createOrpcTools(options: OrpcToolOptions): McpTool[] {
   const { tools, filter, user, context, transformResult, onError } = options
   return groupActions(
     tools.filter(filter).map(tool => {
-      const { description, defaults, procedure, path } = tool
+      const { namespace, action, readOnly, description, defaults, procedure } = tool
       const omit = new Set(tool.omit)
       const { properties = {}, required = [] } =
         !user && defaults && Object.values(defaults).some(value => typeof value === "function")
           ? inputSchema(procedure["~orpc"].inputSchema, defaults, true)
           : tool.inputSchema
       return {
-        namespace: path.at(-2) ?? "",
-        leaf: path.at(-1) ?? "",
-        readOnly: isRead(procedure),
+        namespace,
+        action,
+        readOnly,
         description,
         properties,
         required,
