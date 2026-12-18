@@ -100,6 +100,15 @@ describe("expectRouterNaming", () => {
         { getById: procedure() },
         "links.getById: rename to links.get (getById is replaced by get, which looks up by id)",
       ],
+      [{ byId: procedure() }, "links.byId: rename to links.get (byId is replaced by get)"],
+      [
+        { delete: procedure({ operationId: "revokeLink" }) },
+        "links.delete: rename the operationId to deleteLink (revoke is replaced by delete)",
+      ],
+      [
+        { get: procedure({ operationId: "getLinkById" }) },
+        "links.get: rename the operationId to getLink (getById is replaced by get, which looks up by id)",
+      ],
       [
         { personal: procedure() },
         "links.personal: start the name with a listed verb, or add personal to verbs with a reason (personal is not a listed verb)",
@@ -235,30 +244,37 @@ describe("expectRouterNaming", () => {
   describe("paths", () => {
     it.each([
       [
+        "list",
         { method: "GET", path: "/apiKeys", operationId: "listApiKeys" },
         "apiKeys.list: rename /apiKeys to /api-keys (path segments are kebab-case)",
       ],
       [
+        "get",
         { method: "GET", path: "/api-keys/{id}", operationId: "getApiKey" },
         "apiKeys.get: rename {id} to {apiKeyId}, or {apiKey} if it also takes a natural key (ids are named after their resource)",
       ],
       [
+        "update",
         { method: "PUT", path: "/api-keys/{apiKeyId}", operationId: "updateApiKey" },
         "apiKeys.update: use PATCH instead of PUT (update maps to PATCH)",
       ],
       [
+        "rotate",
         { method: "POST", path: "/api-keys/{apiKeyId}", operationId: "rotateApiKey" },
         "apiKeys.rotate: end the path with /rotate (an action is POST /<resources>/{<resource>Id}/<verb> or POST /<resources>/<verb>)",
       ],
       [
+        "getOverview",
         { method: "GET", path: "/api-keys/overview", operationId: "getApiKeyOverview" },
         "apiKeys.getOverview: replace /api-keys/overview with a query parameter or an {id} below /api-keys (only a POST set action may put a static segment beside an {id})",
       ],
       [
+        "list",
         { method: "GET", path: "/keys", operationId: "listApiKeys" },
         "apiKeys.list: put the path under /api-keys, or move the procedure to the router its path names (the path names the router's resource)",
       ],
       [
+        "list",
         {
           method: "GET",
           path: "/workspaces/{workspaceId}/projects/{projectId}/sites/{siteId}/api-keys",
@@ -266,8 +282,7 @@ describe("expectRouterNaming", () => {
         },
         "apiKeys.list: shorten /workspaces/{workspaceId}/projects/{projectId}/sites/{siteId}/api-keys to two resources (paths go at most two resources deep below a tenant prefix)",
       ],
-    ] as const)("fails %o", (route, finding) => {
-      const leaf = finding.slice("apiKeys.".length, finding.indexOf(":"))
+    ] as const)("fails apiKeys.%s with %o", (leaf, route, finding) => {
       const appRouter = { apiKeys: { [leaf]: procedure(route) } }
 
       expect(findings({ appRouter })).toEqual([finding])

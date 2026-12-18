@@ -150,7 +150,7 @@ function toSingular(word: string) {
   return isPlural(word) ? word.slice(0, -1) : word
 }
 
-/** Every singular a plural router name could come from, so `aliases` finds `Alias` and `Aliase`. */
+/** Every singular a plural router name could come from, so `aliases` matches `Alias`. */
 function toSingulars(word: string) {
   if (!isPlural(word)) {
     return []
@@ -263,7 +263,7 @@ export function expectRouterNaming(
     const idReplaced = operationId ? replaceVerb(operationId) : undefined
     const replaced = leafReplaced ?? idReplaced
     if (replaced) {
-      const fixes = []
+      const fixes: string[] = []
       if (leafReplaced) {
         fixes.push(
           `rename to ${leafReplaced.names.map(name => [...namespace, name].join(".")).join(" or ")}`,
@@ -428,7 +428,6 @@ export function expectRouterNaming(
   const byKey = new Map<string, Mount>()
   const byProcedure = new Map<Procedure, string>()
   const byTool = new Map<string, string>()
-  const checked = new Map<string, Set<Procedure>>()
   const namespaces = new Set<string>()
 
   for (const path of lazyPaths) {
@@ -464,12 +463,6 @@ export function expectRouterNaming(
       )
     }
     byProcedure.set(mount.procedure, otherKey ?? key)
-
-    const checkedAtKey = checked.get(key) ?? new Set()
-    if (checkedAtKey.has(mount.procedure)) {
-      continue
-    }
-    checked.set(key, checkedAtKey.add(mount.procedure))
 
     if (namespace.length === 0) {
       add(

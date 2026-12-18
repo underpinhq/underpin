@@ -50,7 +50,7 @@ These verbs are replaced:
 
 Use a plural noun for `list` and for operations on a set (`importContacts`, `upsertContacts`). Use a singular noun otherwise.
 
-Write acronyms as words: `getDnsRecords`, `listApiKeys`, `getUrl`. `getURL` and `getUrl` would both become the action `get_u_r_l`, so the tool could not map back to one operationId.
+Write acronyms as words: `getDnsRecords`, `listApiKeys`, `getUrl`. `getURL` and `getUrl` would both become the action `get_url`, so the action could not map back to one router key.
 
 A singleton (an account, billing, an instance) gets a singular router: `account.get`, `billing.getUsage`.
 
@@ -81,7 +81,7 @@ Paths use plural kebab-case nouns, and the HTTP method carries the verb:
 | `update` | `PATCH` |
 | `delete` | `DELETE` |
 | `upsert` | `PUT /<resources>/{<key>}`, by natural key |
-| `search` | `GET`, or `POST` when it needs a body |
+| `search` | `GET /<resources>/search`, or `POST` when it needs a body |
 | any other action | `POST /<resources>/{<resource>Id}/<verb>` on an item, `POST /<resources>/<verb>` on a set |
 
 A tenant prefix (`/workspaces/{workspaceId}`) appears only when one credential spans several tenants. Paths go at most two resources deep below it. Only a `POST` set action may put a static segment beside an `{id}` sibling. A read uses a query parameter instead: `/sites?view=overview`, not `/sites/overview`.
@@ -133,11 +133,13 @@ The check reads each procedure's router path and its `route`. It checks that:
 - The router key is the operationId with its noun moved to the router, and the operationId names the router's resource.
 - Words before the noun are a listed qualifier, except in the `stats` router.
 - `list` takes a plural noun, and acronyms are written as words.
-- Each path follows the path rules above.
+- Each path is kebab-case, contains the router's resource, and names each id after the resource before it.
+- Each path uses its verb's method, and an action's path ends with the verb.
+- Below a plural collection, only an `{id}` or a set action's verb follows. A path goes at most two resources deep below a leading `/<resources>/{<resource>Id}` pair, which the check reads as the tenant prefix.
 - A key points to one procedure in every root, and a procedure is mounted under one key.
 - Each MCP tool and action map back to one router key.
 
-A procedure without an operationId is checked by its router key alone.
+A procedure without an operationId is checked by its router key alone. The check can't read a lazy router until it loads, so pass a root that uses one through `unlazyRouter` from `@orpc/server` first.
 
 `exceptions` pins a finding by router path, with the reason. A pinned path skips every finding at that path. An exception that matches no finding fails, so a fixed name drops its exception.
 
