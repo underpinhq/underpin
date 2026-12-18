@@ -1,0 +1,107 @@
+"use client"
+
+import type { ComponentProps, ReactNode } from "react"
+import { buttonIconSizes } from "../../lib/button-icon"
+import { type ClipboardOptions, type CopyStatus, useClipboard } from "../../lib/clipboard"
+import { CancelIcon, CheckIcon, CopyIcon } from "../../lib/icons"
+import { cn } from "../../lib/variants"
+import { Button } from "../primitives/button"
+import { IconSwap } from "../primitives/icon-swap"
+import { Tooltip } from "../primitives/tooltip"
+
+const COPY_STATUSES: CopyStatus[] = ["idle", "copied", "failed"]
+
+const copyLayer =
+  "col-start-1 row-start-1 inline-flex items-center gap-[inherit] transition-opacity duration-150 ease-out"
+
+interface CopyLabelProps {
+  status: CopyStatus
+  icons: Record<CopyStatus, ReactNode>
+  labels: Record<CopyStatus, ReactNode>
+}
+
+// Stack the labels so the widest one sets the button width in every state.
+function CopyLabel({ status, icons, labels }: CopyLabelProps) {
+  return (
+    <span className="grid justify-items-center gap-[inherit]">
+      {COPY_STATUSES.map(key => (
+        <span
+          key={key}
+          aria-hidden={key !== status}
+          className={cn(copyLayer, key === status ? "opacity-100" : "opacity-0")}
+        >
+          <span className="shrink-0">{icons[key]}</span>
+          {labels[key]}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+interface CopyButtonProps
+  extends
+    Omit<ComponentProps<typeof Button>, "prefix" | "onClick" | "onCopy" | "children">,
+    Pick<ClipboardOptions, "onCopy" | "onCopyError"> {
+  value: string
+  /** Omit for an icon button with a tooltip. */
+  label?: ReactNode
+  /** Defaults to “Copied”. */
+  copiedLabel?: ReactNode
+  /** Defaults to “Copy failed”. */
+  failedLabel?: ReactNode
+  tooltip?: ReactNode
+}
+
+/** Copies text to the clipboard and shows the result for two seconds. */
+export function CopyButton({
+  value,
+  size = "sm",
+  label,
+  copiedLabel = "Copied",
+  failedLabel = "Copy failed",
+  tooltip = label ? undefined : "Copy to clipboard",
+  onCopy,
+  onCopyError,
+  className,
+  ...props
+}: CopyButtonProps) {
+  const clipboard = useClipboard({ onCopy, onCopyError })
+  const outcomes = { copied: copiedLabel, failed: failedLabel }
+  const outcome = clipboard.status === "idle" ? undefined : outcomes[clipboard.status]
+  const iconSize = buttonIconSizes[size]
+  const icons = {
+    idle: <CopyIcon className={iconSize} />,
+    copied: <CheckIcon className={cn(iconSize, "text-success-ink")} />,
+    failed: <CancelIcon className={cn(iconSize, "text-danger-ink")} />,
+  }
+
+  return (
+    <>
+      <Tooltip tooltip={tooltip && (outcome ?? tooltip)}>
+        <Button
+          type="button"
+          variant="secondary"
+          size={size}
+          aria-label={label ? undefined : "Copy to clipboard"}
+          prefix={!label && <IconSwap value={clipboard.status} marks={icons} />}
+          onClick={() => {
+            void clipboard.copy(value)
+          }}
+          className={cn(!label && "pointer-coarse:size-10", className)}
+          {...props}
+        >
+          {label && (
+            <CopyLabel
+              status={clipboard.status}
+              icons={icons}
+              labels={{ idle: label, ...outcomes }}
+            />
+          )}
+        </Button>
+      </Tooltip>
+
+      {/* Announce the outcome even if the tooltip has closed. */}
+      <output className="sr-only">{outcome}</output>
+    </>
+  )
+}

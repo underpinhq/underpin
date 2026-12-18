@@ -9,7 +9,7 @@ import {
 import { type ComponentProps, createContext, type ReactNode, use, useState } from "react"
 import { definePreviewAddon } from "storybook/internal/csf"
 import { waitForAnimations } from "storybook/preview-api"
-import { TooltipProvider } from "../src/components/tooltip"
+import { TooltipProvider } from "../src/components/primitives/tooltip"
 
 type DecoratorArgs = Parameters<Decorator>
 type RenderStory = () => ReactNode

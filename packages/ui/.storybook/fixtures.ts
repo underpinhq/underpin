@@ -1,5 +1,5 @@
 import { DAY_MS } from "@underpin/utils"
-import type { TimeSeriesPoint } from "../src/components/time-series-chart"
+import type { TimeSeriesPoint } from "../src/components/composites/time-series-chart"
 import { dateFormat, numberFormat } from "../src/lib/intl"
 
 /**

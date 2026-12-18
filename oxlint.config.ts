@@ -8,6 +8,29 @@ const UI_STANDALONE = {
   message: "@underpin/ui imports its own modules with a relative path",
 }
 
+// A component imports from its own tier and the tiers below it: primitives, then composites,
+// then patterns (`packages/ui/AGENTS.md`). A type import is erased, so it may reach any tier.
+function getTierOverride(tier: string, tiersAbove: string[]) {
+  return {
+    files: [`packages/ui/src/components/${tier}/*.tsx`],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            UI_STANDALONE,
+            {
+              group: tiersAbove.map(above => `../${above}/*`),
+              allowTypeImports: true,
+              message: `A component in ${tier} imports only from its own tier and the tiers below it`,
+            },
+          ],
+        },
+      ],
+    },
+  }
+}
+
 // A media query goes through `lib/media.ts`, which shares one listener per query.
 const MATCH_MEDIA = "Read a media query through lib/media.ts"
 
@@ -84,10 +107,17 @@ export default defineConfig({
       files: ["packages/ui/src/**", "packages/ui/scripts/**"],
       rules: { "no-restricted-imports": ["error", { patterns: [UI_STANDALONE] }] },
     },
+    getTierOverride("primitives", ["composites", "patterns"]),
+    getTierOverride("composites", ["patterns"]),
+    {
+      // A story or a test ships nothing, so it composes components from any tier.
+      files: ["packages/ui/src/**/*.stories.tsx", "packages/ui/src/**/*.test.{ts,tsx}"],
+      rules: { "no-restricted-imports": ["error", { patterns: [UI_STANDALONE] }] },
+    },
     {
       // The owners of a media query listener: `lib/media.ts`, and the theme store, which keeps
       // its own listener on the OS colour scheme beside its storage key.
-      files: ["packages/ui/src/lib/media.ts", "packages/ui/src/components/theme.tsx"],
+      files: ["packages/ui/src/lib/media.ts", "packages/ui/src/components/composites/theme.tsx"],
       rules: { "no-restricted-globals": "off", "no-restricted-properties": "off" },
     },
     {

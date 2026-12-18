@@ -1,16 +1,15 @@
 import { spawnSync } from "node:child_process"
-import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
 /**
- * Checks the built package. Every subpath resolves to a built file, and the `./*` wildcard to
- * each component. Every built module that came from a source file opening with "use client"
- * still opens with it. The import graph reaches only the package's own dependencies and peers,
- * never a devDependency a consumer would not have. Every entry loads in Node through `import`
- * and through `require`. The stylesheet sits at the root of `dist`, where its `@source "./"`
- * scans the built components, and every file it reaches by a relative `@import` or `url()`,
- * such as the fonts, is there too. Run after `build`.
+ * Checks the built package. Every subpath resolves to a built file. Every built module that came
+ * from a source file opening with "use client" still opens with it. The import graph reaches only
+ * the package's own dependencies and peers, never a devDependency a consumer would not have.
+ * Every entry loads in Node through `import` and through `require`. The stylesheet sits at the
+ * root of `dist`, where its `@source "./"` scans the built components, and every file it reaches
+ * by a relative `@import` or `url()`, such as the fonts, is there too. Run after `build`.
  */
 
 interface PackageManifest {
@@ -35,17 +34,6 @@ const SOURCE = path.join(PACKAGE_ROOT, "src")
 function getPackageName(specifier: string): string {
   const parts = specifier.split("/")
   return specifier.startsWith("@") ? parts.slice(0, 2).join("/") : (parts[0] ?? specifier)
-}
-
-// Every built JavaScript file a subpath points at, with the wildcard expanded.
-function getEntryFiles(subpath: string, target: string): string[] {
-  if (!subpath.includes("*")) return [path.join(DIST, target)]
-
-  const [prefix = "", suffix = ""] = target.split("*")
-  const directory = path.join(DIST, prefix)
-  return readdirSync(directory)
-    .filter(name => name.endsWith(suffix) && !name.endsWith(".map"))
-    .map(name => path.join(directory, name))
 }
 
 // The source file a built module came from, if one exists: `.ts` or `.tsx` at the same path.
@@ -95,13 +83,9 @@ for (const [subpath, conditions] of Object.entries(manifest.exports)) {
     continue
   }
 
-  const files = getEntryFiles(subpath, conditions.default)
-  if (files.length === 0) failures.push(`${subpath}: matches no built file`)
-
-  for (const file of files) {
-    if (!existsSync(file)) failures.push(`${subpath}: ${path.relative(DIST, file)} missing`)
-    else entries.push(file)
-  }
+  const file = path.join(DIST, conditions.default)
+  if (!existsSync(file)) failures.push(`${subpath}: ${conditions.default} missing`)
+  else entries.push(file)
 }
 
 const STYLESHEETS = ["styles.css", "tokens.css"]

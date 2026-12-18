@@ -4,10 +4,12 @@ import { expect, screen, waitFor } from "storybook/test"
 import { API_KEYS, type ApiKey, FIXED_DATE } from "../../.storybook/fixtures"
 import { enterText, expectOpen } from "../../.storybook/play"
 import preview from "../../.storybook/preview"
-import { Button } from "../components/button"
-import { ConfirmDialog } from "../components/confirm-dialog"
-import { CopySecret } from "../components/copy-secret"
-import { DataTable } from "../components/data-table"
+import { ConfirmDialog } from "../components/composites/confirm-dialog"
+import { DataTable } from "../components/composites/data-table"
+import { RelativeTime } from "../components/composites/relative-time"
+import { TableCell, TableIdentityCell, TableMessage } from "../components/composites/table"
+import { CopySecret } from "../components/patterns/copy-secret"
+import { Button } from "../components/primitives/button"
 import {
   Dialog,
   DialogBody,
@@ -16,12 +18,10 @@ import {
   DialogTrigger,
   FormDialogBody,
   useDialogValue,
-} from "../components/dialog"
-import { Input } from "../components/input"
-import { Label } from "../components/label"
-import { RelativeTime } from "../components/relative-time"
-import { SectionHeader } from "../components/section-header"
-import { TableCell, TableIdentityCell, TableMessage } from "../components/table"
+} from "../components/primitives/dialog"
+import { Input } from "../components/primitives/input"
+import { Label } from "../components/primitives/label"
+import { SectionHeader } from "../components/primitives/section-header"
 import { iconTileClasses } from "../lib/classes"
 import { createDataTableColumnHelper } from "../lib/data-table-state"
 import { icon } from "../lib/icon"

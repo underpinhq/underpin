@@ -1,7 +1,7 @@
 "use client"
 
 import { type ComponentType, createContext, type ReactNode } from "react"
-import type { TableRowProps } from "../components/table"
+import type { TableRowProps } from "../components/composites/table"
 
 // A wrapper lets sortable tables add drag behaviour without loading it in every table.
 

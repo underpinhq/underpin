@@ -3,7 +3,7 @@ import type { UserConfig } from "tsdown"
 
 const config: UserConfig = defineConfig({
   entry: [
-    "src/components/*.tsx",
+    "src/components/*/*.tsx",
     "src/lib/*.{ts,tsx}",
     "src/tokens.ts",
     "!src/**/*.test.{ts,tsx}",
@@ -16,7 +16,7 @@ const config: UserConfig = defineConfig({
   dts: true,
   // One built file per source module, at the same path under `dist`. Each component keeps the
   // "use client" it opens with, and a shared chunk would move a client component into a file
-  // without one. The `./*` export maps a subpath to `components/<name>.js` by that path.
+  // without one. Each component's export maps its subpath to `components/<tier>/<name>.js`.
   unbundle: true,
   hash: false,
   sourcemap: true,

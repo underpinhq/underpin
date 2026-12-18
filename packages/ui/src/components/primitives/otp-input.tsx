@@ -1,0 +1,328 @@
+"use client"
+
+import { sum } from "@underpin/utils"
+import {
+  type ChangeEvent,
+  type ClipboardEvent,
+  type ComponentProps,
+  type FocusEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  type SyntheticEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react"
+import { getOtpGroups, getOtpSlotRange, normalizeOtp, type OtpCharacters } from "../../lib/otp"
+import { variants, type VariantProps } from "../../lib/variants"
+
+const otpInputVariants = variants({
+  slots: {
+    root: "group/otp relative w-full min-w-0",
+    // 16px text prevents iOS zoom. The long transition hides Chrome's autofill tint between slots.
+    input:
+      "absolute inset-0 size-full min-w-0 cursor-text appearance-none border-0 bg-transparent p-0 text-base text-transparent caret-transparent outline-none transition-[background-color] duration-[9999s] selection:bg-transparent disabled:cursor-default read-only:cursor-default",
+    slots: "pointer-events-none relative flex items-center",
+    separator: "mx-0.5 h-0.5 shrink-0 rounded-full bg-edge-strong",
+    slot: [
+      "relative flex min-w-0 flex-1 items-center justify-center border border-edge-strong bg-field font-mono text-ink tabular-nums transition-[color,background-color,border-color] duration-75 ease-out",
+      "group-data-invalid/otp:border-danger",
+      "group-data-disabled/otp:bg-fill-subtle group-data-disabled/otp:text-ink-secondary",
+      "group-data-pending/otp:text-ink-muted",
+      "data-active:outline-2 data-active:-outline-offset-1 data-active:outline-focus group-data-invalid/otp:data-active:outline-danger",
+      "data-selected:bg-fill",
+    ],
+    caret:
+      "pointer-events-none h-[1.15em] w-px animate-caret-blink bg-ink motion-reduce:animate-none",
+  },
+
+  variants: {
+    size: {
+      sm: {
+        slots: "gap-1",
+        separator: "w-1.5",
+        slot: "h-8 rounded-md text-sm",
+      },
+      md: {
+        slots: "gap-1.5",
+        separator: "w-2",
+        slot: "h-10 rounded-md text-base",
+      },
+      lg: {
+        slots: "gap-2",
+        separator: "w-2.5",
+        slot: "h-12 rounded-lg text-lg",
+      },
+    },
+  },
+
+  defaultVariants: {
+    size: "md",
+  },
+})
+
+export interface OtpInputProps
+  extends
+    Omit<
+      ComponentProps<"input">,
+      | "value"
+      | "defaultValue"
+      | "onChange"
+      | "size"
+      | "type"
+      | "maxLength"
+      | "pattern"
+      | "inputMode"
+      | "children"
+    >,
+    VariantProps<typeof otpInputVariants> {
+  /** How many characters the code has. Defaults to 6. */
+  length?: number
+  /** Digits only, or letters and digits for a backup code. Defaults to `"numeric"`. */
+  characters?: OtpCharacters
+  /** Group sizes must add up to `length`. Even lengths of six or more split in half by default. */
+  groups?: number[]
+  value?: string
+  defaultValue?: string
+  /** Receives the code without separators or invalid characters. */
+  onValueChange?: (value: string) => void
+  /** Called once the last slot fills, by typing, a paste or autofill. */
+  onComplete?: (value: string) => void
+  /** Submits the form the field belongs to once the last slot fills. */
+  submitOnComplete?: boolean
+  /** Prevents edits during verification. */
+  isPending?: boolean
+}
+
+/**
+ * Accepts a one-time code by typing, pasting or autofill in a single input. Typing over a complete
+ * code starts a new one. The boxes share the available width. Use `className="max-w-72"` to cap it.
+ */
+function OtpInput({
+  length = 6,
+  characters = "numeric",
+  groups,
+  value: valueProp,
+  defaultValue = "",
+  onValueChange,
+  onComplete,
+  submitOnComplete,
+  isPending,
+  size,
+  className,
+  disabled,
+  readOnly,
+  onFocus,
+  onBlur,
+  onSelect,
+  onKeyDown,
+  onPaste,
+  onClick,
+  ...props
+}: OtpInputProps) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const slotRefs = useRef<(HTMLDivElement | null)[]>([])
+  const [ownValue, setOwnValue] = useState(
+    () => normalizeOtp(defaultValue, characters, length).value,
+  )
+  const value =
+    valueProp === undefined ? ownValue : normalizeOtp(valueProp, characters, length).value
+  const [focused, setFocused] = useState(false)
+  const [selection, setSelection] = useState<[number, number]>([value.length, value.length])
+  const [restore, setRestore] = useState<{ range: [number, number]; submit: boolean }>()
+  const locked = disabled === true || readOnly === true || isPending === true
+  const invalid = props["aria-invalid"] === true || props["aria-invalid"] === "true"
+  const classes = otpInputVariants({ size })
+
+  useLayoutEffect(() => {
+    const input = inputRef.current
+    if (!restore || !input) return
+    if (document.activeElement === input) select(input, restore.range)
+    if (restore.submit) input.form?.requestSubmit()
+  }, [restore])
+
+  function select(input: HTMLInputElement, range: [number, number]) {
+    input.setSelectionRange(range[0], range[1])
+    setSelection(range)
+  }
+
+  function commit(next: string, caret: number) {
+    const changed = next !== value
+    const complete = changed && next.length === length
+    if (changed) {
+      if (valueProp === undefined) setOwnValue(next)
+      onValueChange?.(next)
+      if (complete) onComplete?.(next)
+    }
+    setRestore({
+      range: getOtpSlotRange(caret, next),
+      submit: submitOnComplete === true && complete,
+    })
+  }
+
+  function handleChange(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget
+    let text = input.value
+    let caret = input.selectionStart ?? text.length
+    // Start a fresh code after a rejected attempt.
+    if (value.length === length && text.length > length && text.startsWith(value)) {
+      text = text.slice(length)
+      caret = text.length
+    }
+    const next = normalizeOtp(text, characters, length, caret)
+    commit(next.value, next.caret)
+  }
+
+  function handlePaste(event: ClipboardEvent<HTMLInputElement>) {
+    onPaste?.(event)
+    if (event.defaultPrevented) return
+    // Strip separators before the browser truncates the paste to the input length.
+    event.preventDefault()
+    if (locked) return
+    const pasted = normalizeOtp(event.clipboardData.getData("text"), characters, length).value
+    if (!pasted) return
+    // A full code replaces the value. Insert a partial code at the caret.
+    if (pasted.length === length) return commit(pasted, length)
+    const input = event.currentTarget
+    const start = input.selectionStart ?? value.length
+    const end = input.selectionEnd ?? start
+    const next = (value.slice(0, start) + pasted + value.slice(end)).slice(0, length)
+    commit(next, Math.min(start + pasted.length, next.length))
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    onKeyDown?.(event)
+    const input = event.currentTarget
+    if (
+      event.defaultPrevented ||
+      event.shiftKey ||
+      event.altKey ||
+      event.metaKey ||
+      event.ctrlKey
+    ) {
+      return
+    }
+    // Native arrow handling would collapse the selection onto the same slot.
+    const start = input.selectionStart ?? value.length
+    const end = input.selectionEnd ?? start
+    let index: number | undefined
+    if (event.key === "ArrowLeft") index = Math.max(0, start - 1)
+    if (event.key === "ArrowRight") index = start === end ? start + 1 : end
+    if (event.key === "Home" || event.key === "ArrowUp") index = 0
+    if (event.key === "End" || event.key === "ArrowDown") index = value.length
+    if (index === undefined) return
+    event.preventDefault()
+    select(input, getOtpSlotRange(index, value))
+  }
+
+  function handleSelect(event: SyntheticEvent<HTMLInputElement>) {
+    onSelect?.(event)
+    const input = event.currentTarget
+    const start = input.selectionStart ?? 0
+    const end = input.selectionEnd ?? start
+    // Select the character under the caret so typing replaces it.
+    if (start === end && start < input.value.length) return select(input, [start, start + 1])
+    setSelection([start, end])
+  }
+
+  function handleFocus(event: FocusEvent<HTMLInputElement>) {
+    onFocus?.(event)
+    setFocused(true)
+    // Select a complete code for replacement or continue from the last character.
+    const input = event.currentTarget
+    select(input, value.length === length ? [0, length] : [value.length, value.length])
+  }
+
+  function handleBlur(event: FocusEvent<HTMLInputElement>) {
+    onBlur?.(event)
+    setFocused(false)
+  }
+
+  function handleClick(event: MouseEvent<HTMLInputElement>) {
+    onClick?.(event)
+    const input = event.currentTarget
+    if (locked) return
+    const index = slotRefs.current.findIndex(
+      slot => slot !== null && event.clientX < slot.getBoundingClientRect().right,
+    )
+    select(input, getOtpSlotRange(index === -1 ? value.length : index, value))
+  }
+
+  const [start, end] = selection
+  const active = focused && !locked
+  const runs = groups ?? getOtpGroups(length)
+
+  function renderSlot(index: number) {
+    const isCaret = active && start === end && start === index
+    // Keep the last slot highlighted when the caret moves past a complete code.
+    const isActive =
+      active &&
+      (isCaret ||
+        (end - start === 1 && start === index) ||
+        (start === end && start === length && index === length - 1))
+    const isSelected = active && end - start > 1 && index >= start && index < end
+
+    return (
+      <div
+        key={index}
+        ref={slot => {
+          slotRefs.current[index] = slot
+        }}
+        data-active={isActive || undefined}
+        data-selected={isSelected || undefined}
+        data-filled={index < value.length || undefined}
+        className={classes.slot()}
+      >
+        {value[index]}
+        {isCaret && <span className={classes.caret()} />}
+      </div>
+    )
+  }
+
+  return (
+    <div
+      data-slot="otp-input"
+      data-disabled={disabled === true || undefined}
+      data-invalid={invalid || undefined}
+      data-pending={isPending === true || undefined}
+      data-complete={value.length === length || undefined}
+      className={classes.root({ className })}
+    >
+      <input
+        ref={inputRef}
+        type="text"
+        value={value}
+        inputMode={characters === "numeric" ? "numeric" : "text"}
+        autoComplete="one-time-code"
+        autoCapitalize="off"
+        autoCorrect="off"
+        spellCheck={false}
+        pattern={characters === "numeric" ? "[0-9]*" : "[0-9A-Za-z]*"}
+        disabled={disabled}
+        readOnly={readOnly === true || isPending === true}
+        aria-busy={isPending === true || undefined}
+        className={classes.input()}
+        onChange={handleChange}
+        onPaste={handlePaste}
+        onKeyDown={handleKeyDown}
+        onSelect={handleSelect}
+        onFocus={handleFocus}
+        onClick={handleClick}
+        onBlur={handleBlur}
+        {...props}
+      />
+      <div aria-hidden className={classes.slots()}>
+        {runs.map((count, groupIndex) => {
+          const first = sum(runs.slice(0, groupIndex))
+
+          return [
+            groupIndex > 0 && <span key={`separator-${first}`} className={classes.separator()} />,
+            Array.from({ length: count }, (_, step) => renderSlot(first + step)),
+          ]
+        })}
+      </div>
+    </div>
+  )
+}
+
+export { OtpInput, otpInputVariants }
