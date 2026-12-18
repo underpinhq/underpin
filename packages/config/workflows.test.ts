@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test"
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -252,6 +252,118 @@ describe("docker-image.yml", () => {
       expect(result.output).toBe(
         `write=${gha},scope=api-pr,mode=max\nread<<EOF\n${gha},scope=api\n${gha},scope=api-pr\nEOF\n`,
       )
+    })
+  })
+})
+
+describe("openapi-diff.yml", () => {
+  describe("Record the base result", () => {
+    it("should record a base that could not generate a spec as missing", async () => {
+      const result = await runStep("openapi-diff.yml", "Record the base result", {
+        OUTCOME: "failure",
+      })
+
+      expect(result.exitCode).toBe(0)
+      expect(result.output).toBe("result=missing\n")
+      expect(result.stdout).toContain("::warning::")
+    })
+  })
+
+  describe("Comment and check", () => {
+    const table =
+      "| Level | Endpoint | Change |\n| --- | --- | --- |\n| Breaking | `GET /key` | removed |"
+
+    // Answers each `gh api` call the step makes and records the comment it sends.
+    const gh = `#!/bin/bash
+echo "$*" >> "$GH_LOG"
+case "$*" in
+  *"/labels"*) printf '%s\\n' $GH_LABELS ;;
+  *"/comments --jq"*) [ -z "$GH_COMMENT_ID" ] || echo "$GH_COMMENT_ID" ;;
+  *"/pulls/"*) echo "$GH_HEAD" ;;
+  *) jq -r .body > "$GH_BODY" ;;
+esac
+`
+
+    async function runReport(env: Record<string, string>) {
+      await mkdir(join(directory, "bin"))
+      await writeFile(join(directory, "bin/gh"), gh, { mode: 0o755 })
+      const result = await runStep("openapi-diff.yml", "Comment and check", {
+        PATH: `${join(directory, "bin")}:${Bun.env.PATH}`,
+        GH_LOG: join(directory, "gh.log"),
+        GH_BODY: join(directory, "body.md"),
+        GH_HEAD: "bbbbbbbbbb",
+        GITHUB_SERVER_URL: "https://github.com",
+        GITHUB_REPOSITORY: "owner/repo",
+        GITHUB_RUN_ID: "9",
+        RESULT: "success",
+        BASE: "generated",
+        LABEL: "api-breaking",
+        PR: "5",
+        BASE_SHA: "aaaaaaaaaa",
+        HEAD_SHA: "bbbbbbbbbb",
+        ...env,
+      })
+      const [calls, body] = await Promise.all(
+        ["gh.log", "body.md"].map(path => readFile(join(directory, path), "utf8").catch(() => "")),
+      )
+
+      return { ...result, calls, body }
+    }
+
+    it("should post the changes and fail on a breaking change without the label", async () => {
+      const result = await runReport({ CHANGES: "2", BREAKING: "1", TABLE: table })
+
+      expect(result.exitCode).toBe(1)
+      expect(result.calls).toContain("api repos/owner/repo/issues/5/comments --input -")
+      expect(result.body).toStartWith("<!-- underpin-openapi-diff -->\n### OpenAPI changes\n")
+      expect(result.body).toContain(
+        "2 changes, 1 breaking. The check fails until the pull request has the `api-breaking` label.",
+      )
+      expect(result.body).toContain(table)
+      expect(result.body).toContain("Base `aaaaaaa`, pull request `bbbbbbb`.")
+    })
+
+    it("should update the comment and pass when the label accepts the breaking change", async () => {
+      const result = await runReport({
+        CHANGES: "1",
+        BREAKING: "1",
+        TABLE: table,
+        GH_LABELS: "docs api-breaking",
+        GH_COMMENT_ID: "7",
+      })
+
+      expect(result.exitCode).toBe(0)
+      expect(result.calls).toContain("api -X PATCH repos/owner/repo/issues/comments/7 --input -")
+      expect(result.body).toContain("1 change, 1 breaking, accepted with the `api-breaking` label.")
+    })
+
+    it("should post nothing when no comment exists and nothing changed", async () => {
+      const result = await runReport({ CHANGES: "0", BREAKING: "0", TABLE: "" })
+
+      expect(result.exitCode).toBe(0)
+      expect(result.calls).not.toContain("--input")
+      expect(result.summary).toBe("No changes to the public API.\n")
+    })
+
+    it("should say so and pass when the base could not generate a spec", async () => {
+      const result = await runReport({ BASE: "missing", TABLE: "" })
+
+      expect(result.exitCode).toBe(0)
+      expect(result.body).toContain("The base commit could not generate a spec")
+    })
+
+    it("should leave the comment alone when the pull request has a newer commit", async () => {
+      const result = await runReport({
+        CHANGES: "2",
+        BREAKING: "0",
+        TABLE: table,
+        GH_COMMENT_ID: "7",
+        GH_HEAD: "cccccccccc",
+      })
+
+      expect(result.exitCode).toBe(0)
+      expect(result.calls).not.toContain("--input")
+      expect(result.stdout).toContain("newer commit")
     })
   })
 })
