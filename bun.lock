@@ -261,6 +261,21 @@
         "@prisma/client",
       ],
     },
+    "packages/orpc": {
+      "name": "@underpin/orpc",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@arethetypeswrong/core": "^0.18.5",
+        "@orpc/server": "^1.17.2",
+        "@types/bun": "^1.2.21",
+        "publint": "^0.3.25",
+        "tsdown": "^0.23.0",
+        "typescript": "^5.9.3",
+      },
+      "peerDependencies": {
+        "@orpc/server": "^1.17.2",
+      },
+    },
     "packages/ui": {
       "name": "@underpin/ui",
       "version": "3.13.1",
@@ -1081,6 +1096,8 @@
 
     "@underpin/notifications": ["@underpin/notifications@workspace:packages/notifications"],
 
+    "@underpin/orpc": ["@underpin/orpc@workspace:packages/orpc"],
+
     "@underpin/ui": ["@underpin/ui@workspace:packages/ui"],
 
     "@underpin/utils": ["@underpin/utils@workspace:packages/utils"],
@@ -1818,6 +1835,8 @@
     "@underpin/mcp/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 
     "@underpin/notifications/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
+
+    "@underpin/orpc/typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 
     "@underpin/ui/@underpin/utils": ["@underpin/utils@3.8.2", "", { "dependencies": { "@sindresorhus/slugify": "^3.0.1" } }, "sha512-/x/rnwHslDSWIFv0KY9sn2S6FQlCkx/G1cb+HgriGB3ihMD74+4m0HHIQH9dlnDLIGwQ22hfIYJEqGncS9c0EA=="],
 
