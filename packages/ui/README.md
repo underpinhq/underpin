@@ -29,16 +29,22 @@ When a query keeps the previous rows while loading, replace `table.getCountLabel
 ```tsx
 import { useDataTableCountLabel } from "@underpin/ui/paged-data-table"
 
-const count = useDataTableCountLabel({ table, search, query, scope: ["sites", workspaceId] })
+const count = useDataTableCountLabel({
+  table,
+  search,
+  query,
+  scope: [Route.id, workspaceId],
+  getCount: data => data.counts.all,
+})
 ```
 
-Start `scope` with the table name. Include the workspace and every other input that changes the overall count outside the search and filters that `table.read` returns. Leave out the view, page and sort.
+`getCount` returns the count across all views, or `undefined` to hide the label. A table with view tabs returns `data.counts.all`. A table without tabs returns `data.total`. If a separate query loads the tab counts, pass that result as `query` with `getCount: data => data.all`.
 
-The hook keeps `counts.all` visible across those changes, including zero. Changing or clearing a search or filter hides the count until the new result arrives. The same applies when the scope changes. If the server omits `counts.all`, the hook shows the selected view’s `total` only when the query has real data. The original `getCountLabel` still hides all placeholders.
+Start `scope` with the route id. Include the workspace and every other input that changes the overall count outside the search and filters that `table.read` returns. Leave out the view, page and sort.
 
-If the row query’s `total` covers all matches across views, pass `getCount: data => data.total`. If a separate query loads tab counts, pass that result as `query` with `getCount: data => data.all`. The selected count follows the same rules as `counts.all`. Return `undefined` to hide the label.
+The hook keeps the count visible across those changes, including zero. Changing or clearing a search or filter hides the count until the new result arrives. The same applies when the scope changes.
 
-Pass the full TanStack Query result or forward `dataUpdatedAt` alongside `data` and `isPlaceholderData`. The hook uses this optional timestamp to keep the newest overall count when you return to an older cached page, view or sort. Without it, the hook accepts each result that isn’t a placeholder.
+Pass the full TanStack Query result or forward `dataUpdatedAt` alongside `data` and `isPlaceholderData`. The hook uses this optional timestamp to keep the newest overall count when you return to an older cached page, view or sort. Without it, the hook accepts each result that isn't a placeholder.
 
 ## Local keyboard shortcuts
 
