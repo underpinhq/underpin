@@ -38,6 +38,7 @@ jobs:
       utils: ${{ steps.paths.outputs.utils }}
       quality: ${{ steps.paths.outputs.quality }}
       docker: ${{ steps.paths.outputs.docker }}
+      openapi: ${{ steps.paths.outputs.openapi }}
       workflows: ${{ steps.paths.outputs.workflows }}
       shipped: ${{ steps.paths.outputs.shipped }}
     steps:
@@ -73,6 +74,7 @@ jobs:
           changed utils "${setup[@]}" tsconfig.base.json packages/utils
           changed quality "${install[@]}" .github/workflows/quality.yml packages/idempotency
           changed docker "$ci" .github/workflows/docker-image.yml .github/fixtures/docker-image
+          changed openapi "$ci" .github/workflows/openapi-diff.yml .github/fixtures/openapi-diff
           changed workflows .github/workflows .github/actions
           changed shipped packages \
             ':(exclude,glob)**/*.md' ':(exclude,glob)**/*.test.ts' ':(exclude,glob)**/*.test.tsx' \
@@ -110,6 +112,17 @@ jobs:
       target: check
       cache-scope: fixture
       build-args: GREETING=hello
+
+  # Compares the fixture's spec on the pull request and on its base, and comments the changes.
+  openapi-diff:
+    needs: changes
+    if: needs.changes.outputs.openapi == 'true'
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/openapi-diff.yml
+    with:
+      generate: cp .github/fixtures/openapi-diff/openapi.json "$OPENAPI_SPEC"
 
   actionlint:
     needs: changes

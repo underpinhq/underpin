@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test"
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -253,5 +253,44 @@ describe("docker-image.yml", () => {
         `write=${gha},scope=api-pr,mode=max\nread<<EOF\n${gha},scope=api\n${gha},scope=api-pr\nEOF\n`,
       )
     })
+  })
+})
+
+describe("openapi-diff.yml", () => {
+  // Answers the step's `gh api` calls: the labels in GH_LABELS, the head commit, no comment yet.
+  const gh = `#!/bin/bash
+case "$*" in
+  *"/labels"*) echo "$GH_LABELS" ;;
+  *"/pulls/"*) echo head ;;
+esac
+`
+
+  async function runReport(labels: string) {
+    await mkdir(join(directory, "bin"))
+    await writeFile(join(directory, "bin/gh"), gh, { mode: 0o755 })
+
+    return runStep("openapi-diff.yml", "Comment and check", {
+      PATH: `${join(directory, "bin")}:${Bun.env.PATH}`,
+      GH_LABELS: labels,
+      RESULT: "success",
+      BASE: "success",
+      CHANGES: "1",
+      BREAKING: "1",
+      HEAD_SHA: "head",
+    })
+  }
+
+  it("should fail on a breaking change without the api-breaking label", async () => {
+    const result = await runReport("docs")
+
+    expect(result.exitCode).toBe(1)
+    expect(result.summary).toStartWith("Breaking changes. The check fails")
+  })
+
+  it("should pass on a breaking change with the api-breaking label", async () => {
+    const result = await runReport("api-breaking")
+
+    expect(result.exitCode).toBe(0)
+    expect(result.summary).toStartWith("Breaking changes, accepted")
   })
 })
