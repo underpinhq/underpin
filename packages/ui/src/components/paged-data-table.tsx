@@ -22,6 +22,8 @@ export interface DataTableView<Value extends string = string> {
   label: ReactNode
   /** Highlights nonzero counts. */
   tone?: "warning" | "danger"
+  /** Hides the tab while its count is 0 or loading, unless the view is selected. */
+  hideEmpty?: boolean
 }
 
 export interface DataTableViewsProps<Value extends string> {
@@ -49,6 +51,7 @@ export function DataTableViews<Value extends string>({
       <TabsList variant="underline" aria-label={label}>
         {views.map(view => {
           const count = counts?.[view.value]
+          if (view.hideEmpty && !count && view.value !== value) return null
 
           return (
             <TabsTrigger key={view.value} value={view.value}>

@@ -225,6 +225,18 @@ export const Views = meta.story({
   },
 })
 
+/** A view with `hideEmpty` leaves its tab out while its count is 0, unless it is selected. */
+export const HiddenEmptyView = meta.story({
+  args: {
+    views: {
+      ...VIEWS,
+      options: VIEWS.options.map(view =>
+        view.value === "churned" ? { ...view, hideEmpty: true } : view,
+      ),
+    },
+  },
+})
+
 /** The header uses `counts.all` across tabs. Pagination uses the selected tab’s `total`. */
 export const HeaderTabs = meta.story({
   args: { views: VIEWS, tabs: "header" },
