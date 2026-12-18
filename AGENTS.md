@@ -24,6 +24,15 @@ A Vite product needs `resolve.dedupe` for React and the package's other runtime 
 
 To stop, run `bun unlink` in `packages/ui/dist`, then `bun install` in the product to go back to the npm release.
 
+## Extracting code into a package
+
+Moving product code into a package here, new or existing, must make the products smaller. A move that fails one of these rules stays in the product.
+
+- **An extraction moves behavior that already works, unchanged.** It gets its own pull request here and its own pull request in each adopter. New features, bug fixes and their tests go in separate pull requests, before or after the move.
+- **The pull request description counts handwritten runtime lines before and after**, for the package and for each adopter. Tests, generated files, migrations, docs and config are counted in a separate table.
+- **Each adopter's handwritten runtime lines go down.** Glue code that stays in an adopter is listed with the reason it belongs there, such as a permission check or a schema the package cannot know.
+- **Package code counts once across all adopters.** The package plus all adopters must shrink in total, and the pull request states how many lines the next adopter would write.
+
 ## Checks
 
 Every pull request requires the `polish` skill. Run it before opening the pull request and report the commit range and final commit. Before merging, check that the report covers the current head. Rerun `polish` on any later commits, including review fixes and merges from the base branch. After a rebase, rerun it on the whole branch.
