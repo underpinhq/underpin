@@ -1,5 +1,11 @@
 # @underpin/config
 
+## 2.1.1
+
+### Patch Changes
+
+- `underpin prepare-package` turns an export written as one path, such as `"./button": "./src/button.tsx"`, into `{ types, default }` instead of `{ types, import }`, so `require` reaches it too. ([290fa65](https://github.com/underpinhq/underpin/commit/290fa658920c4ab7979cd7520390f855c938bb7f))
+
 ## 2.1.0
 
 ### Minor Changes
