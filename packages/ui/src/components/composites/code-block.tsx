@@ -44,7 +44,7 @@ export function CodeBlock({ wrap, copyValue, className, ...props }: CodeBlockPro
   if (copyValue === undefined) return block
 
   return (
-    <div className="relative">
+    <div className="relative min-w-0">
       {block}
       <CopyButton value={copyValue} className="absolute end-2 top-2" />
     </div>
