@@ -1,6 +1,6 @@
 ---
 name: formatting
-description: Use when writing or modifying TypeScript or React code. Covers declarations, exports, types, JSX, naming, imports, helper reuse and cleanup of comments, JSDoc, interface copy and repeated test setup.
+description: Use when writing or modifying TypeScript or React code. Covers declarations, exports, types, JSX, naming, imports, helper reuse, and cleanup of comments, JSDoc, interface copy and repeated test setup.
 ---
 
 # Code Formatting Rules

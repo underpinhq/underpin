@@ -105,12 +105,10 @@ Real case: `@tanstack/react-query` 5.101.2 → 5.101.4 left `@tanstack/query-cor
 
 Treat an exact version (no `^`) as a question, not a rule.
 
-taze skips exact versions without saying so, so a clean taze run says nothing about them. List them and compare each with the registry by hand:
+taze skips exact versions unless you pass `-l` (`--include-locked`), so a plain taze run says nothing about them. List them with their latest versions:
 
 ```bash
-git grep -hE '": "[0-9]+\.[0-9]+\.[0-9]+"' -- '**/package.json' package.json | grep -v '"version"' \
-  | sed -E 's/^ *"([^"]+)": "([^"]+)".*/\1 \2/' | sort -u \
-  | while read name version; do echo "$name $version -> $(bun pm view "$name" version | tail -1)"; done
+bunx taze -r -l
 ```
 
 Then find out why each pin exists before honoring it. Check the package's `AGENTS.md` and the decision log too, not only `git log`:

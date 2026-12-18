@@ -83,7 +83,6 @@ Before adding a test, read the module's existing tests. Extend one that covers t
 - **Hard-code expected values:** never compute them with string concat, loops, or conditionals in test code.
 - **Use realistic data:** not "foo"/"bar". Include only data relevant to the specific test.
 - **One behavior per test:** no piggyback assertions testing unrelated things.
-- **Convert production bugs to regression tests:** every bug gets a test before fixing.
 
 For detailed guidance on mocking, isolation, data patterns, and common anti-patterns, see [references/best-practices.md](references/best-practices.md).
 
