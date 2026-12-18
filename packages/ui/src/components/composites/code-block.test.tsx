@@ -20,4 +20,19 @@ describe("CodeBlock", () => {
 
     await view.unmount()
   })
+
+  test("shows a copy button only when given the text to copy", async () => {
+    const { CodeBlock } = await import("./code-block")
+
+    const view = await render(
+      <>
+        <CodeBlock>plain</CodeBlock>
+        <CodeBlock copyValue="npm i">npm i</CodeBlock>
+      </>,
+    )
+
+    expect(document.querySelectorAll("button")).toHaveLength(1)
+
+    await view.unmount()
+  })
 })

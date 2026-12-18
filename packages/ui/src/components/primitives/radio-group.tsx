@@ -28,7 +28,7 @@ function Radio({ className, ...props }: RadioPrimitive.Root.Props) {
         className,
         interactiveVariants({ interactive: false }),
         "inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-edge-strong bg-surface shadow-resting",
-        "data-checked:border-brand data-checked:bg-brand/80",
+        "data-checked:border-transparent data-checked:bg-brand/80",
         "hover:not-data-disabled:not-data-checked:border-edge-solid",
         "not-data-disabled:cursor-pointer data-disabled:opacity-50",
       )}
@@ -68,7 +68,7 @@ function RadioCard({
   const cardClassName = mergeClassName(
     className,
     "flex cursor-pointer items-start gap-2.5 rounded-lg border bg-surface px-3.5 py-3 transition-colors duration-75",
-    "has-data-checked:bg-fill",
+    "has-data-checked:border-brand has-data-checked:bg-brand-subtle",
     "has-data-disabled:pointer-events-none has-data-disabled:opacity-50",
     disabledReason ? "cursor-not-allowed opacity-50" : "hover:not-has-data-checked:bg-fill-subtle",
   )

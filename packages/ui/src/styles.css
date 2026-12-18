@@ -214,6 +214,26 @@
 }
 
 /*
+ * A label tooltip takes the other theme, so it reads dark on a light page and light on a dark
+ * one.
+ */
+@layer components {
+  .tooltip-inverse {
+    color-scheme: dark;
+  }
+
+  [data-theme="dark"] .tooltip-inverse {
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .tooltip-inverse {
+      color-scheme: light;
+    }
+  }
+}
+
+/*
  * `AvatarGroup`: each avatar overlaps the one before it, and each but the last has a notch cut
  * where the next one sits, so the gap shows the page through it on any background.
  *

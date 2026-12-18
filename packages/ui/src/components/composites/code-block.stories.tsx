@@ -19,3 +19,5 @@ const meta = preview.meta({
 export const Default = meta.story({})
 
 export const Wrapped = meta.story({ args: { wrap: true } })
+
+export const Copyable = meta.story({ args: { copyValue: SNIPPET } })

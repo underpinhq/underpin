@@ -51,8 +51,8 @@ type TooltipVariant = "default" | "rich"
 
 const tooltipVariantClasses: Record<TooltipVariant, string> = {
   default:
-    "max-w-[min(32rem,calc(100vw-2rem))] inline-flex items-center gap-2 px-3 py-1.5 text-start",
-  rich: "pointer-events-none block min-w-44 max-w-72 px-3 py-2 text-start",
+    "tooltip-inverse max-w-[min(32rem,calc(100vw-2rem))] inline-flex items-center gap-2 rounded-sm px-2 py-0.75 text-start",
+  rich: "pointer-events-none block min-w-44 max-w-72 rounded-md px-3 py-2 text-start shadow-raised",
 }
 
 function tooltipPanelClasses(variant: TooltipVariant) {
