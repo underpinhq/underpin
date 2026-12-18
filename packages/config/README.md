@@ -274,7 +274,7 @@ Each public package publishes from its built `dist` directory. Run `underpin pre
 }
 ```
 
-`underpin prepare-package [dir]` rewrites the entry points from `./src/*.ts` to `./*.js` and `./*.d.ts`, including nested conditions such as `react-server`. It points `main`, `module` and `types` at the root export's built files, and drops them when the package has no root export. It also replaces `workspace:` ranges with the sibling package versions, removes `files`, `scripts`, `devDependencies` and `publishConfig.directory`, and copies the package's own `README.md` and `LICENSE` into `dist`.
+`underpin prepare-package [dir]` rewrites the entry points from `./src/*.ts` to `./*.js` and `./*.d.ts`, including nested conditions such as `react-server`. An entry written as one path, such as `"./button": "./src/button.tsx"`, becomes `{ types, default }`, so both `import` and `require` reach it. It points `main`, `module` and `types` at the root export's built files, and drops them when the package has no root export. It also replaces `workspace:` ranges with the sibling package versions, removes `files`, `scripts`, `devDependencies` and `publishConfig.directory`, and copies the package's own `README.md` and `LICENSE` into `dist`.
 
 Create a `underpin.release.json` in the repository root. The commands read their defaults from this file, and command-line flags override them:
 
