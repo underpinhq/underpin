@@ -113,8 +113,7 @@ jobs:
       cache-scope: fixture
       build-args: GREETING=hello
 
-  # Runs the fixture's generator on the pull request and on its base, and comments with the
-  # changes to its spec. The fixture fails unless `env` reaches the generator.
+  # Compares the fixture's spec on the pull request and on its base, and comments the changes.
   openapi-diff:
     needs: changes
     if: needs.changes.outputs.openapi == 'true'
@@ -123,9 +122,7 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/openapi-diff.yml
     with:
-      generate: bun .github/fixtures/openapi-diff/generate.ts
-      ignore-file: .github/fixtures/openapi-diff/oasdiff-ignore.txt
-      env: GREETING=hello
+      generate: cp .github/fixtures/openapi-diff/openapi.json "$OPENAPI_SPEC"
 
   actionlint:
     needs: changes

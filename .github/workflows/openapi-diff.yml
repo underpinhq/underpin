@@ -1,61 +1,23 @@
 # Reusable workflow that shows a pull request's changes to a public OpenAPI spec, so the
-# repository does not have to commit the generated spec. It generates the spec on the pull
-# request's merge commit and on its base commit, compares the two with oasdiff, and keeps one
-# comment on the pull request with the changes. A breaking change fails the run until the pull
-# request has the `breaking-label` label.
+# repository does not have to commit the generated spec. It runs `generate` on the pull request's
+# merge commit and on its base, compares the two specs with oasdiff, and keeps one comment on the
+# pull request with oasdiff's changelog. A breaking change fails the run until the pull request
+# has the `api-breaking` label. When the base cannot generate a spec, such as in the pull request
+# that adds the generator, the comment says so and the run passes.
 #
-# `generate` runs from the root of each checkout and writes the spec, as JSON or YAML, to the
-# path in `$OPENAPI_SPEC`. When the base commit cannot generate one, such as in the pull request
-# that adds the script, the comment says so and the run passes.
-#
-# Call it from a `pull_request` trigger, and add `labeled` and `unlabeled` to its types, so
-# adding or removing the label runs the check again:
-#
-#   on:
-#     pull_request:
-#       types: [opened, synchronize, reopened, labeled, unlabeled]
-#
-# Re-running a failed run after adding the label also works, because the run reads the labels
-# when it ends. On any other event the workflow does nothing.
-#
-# The calling job needs `contents: read` and `pull-requests: write`. Only the job that comments
-# gets the write permission: the job that installs and runs the pull request's code reads only.
-# On a pull request from a fork the token cannot comment, so the result is in the run's summary
-# only. The workflow takes no secrets: `env` is for plain values, because an input is printed in
-# the log and never masked.
+# Call it from a `pull_request` trigger with the types `opened, synchronize, reopened, labeled,
+# unlabeled`, so adding or removing the label runs the check again. On any other event the
+# workflow does nothing. The calling job needs `contents: read` and `pull-requests: write`. Only
+# the `report` job gets the write permission, and it runs none of the pull request's code.
 name: OpenAPI diff
 
 on:
   workflow_call:
     inputs:
       generate:
-        description: Command that writes the spec to `$OPENAPI_SPEC`, run with bash from the root of each checkout.
+        description: Command that writes the spec, as JSON or YAML, to the absolute path in `$OPENAPI_SPEC`. Runs with bash from the root of each checkout, after `bun install --frozen-lockfile`.
         type: string
         required: true
-      ignore-file:
-        description: oasdiff file of breaking changes to accept, one per line, such as `GET /key api path removed without deprecation`. A path in the pull request's checkout. Empty ignores none.
-        type: string
-        default: ""
-      breaking-label:
-        description: Pull request label that accepts breaking changes.
-        type: string
-        default: api-breaking
-      bun-version:
-        description: Bun version. Empty reads `packageManager` from package.json.
-        type: string
-        default: ""
-      bun-version-file:
-        description: File that holds the Bun version, such as `.bun-version`. Read only when `bun-version` is empty.
-        type: string
-        default: ""
-      install-command:
-        description: Command that installs the dependencies in each checkout.
-        type: string
-        default: bun install --frozen-lockfile
-      env:
-        description: Environment variables for the install and `generate` commands, one `NAME=value` per line. Never put a secret here.
-        type: string
-        default: ""
       runs-on:
         description: Runner label, such as `ubicloud-standard-2`.
         type: string
@@ -73,13 +35,11 @@ jobs:
     permissions:
       contents: read
     outputs:
-      base: ${{ steps.base.outputs.result }}
-      base-sha: ${{ steps.base-commit.outputs.sha }}
+      base: ${{ steps.base-spec.outcome }}
       changes: ${{ steps.compare.outputs.changes }}
       breaking: ${{ steps.compare.outputs.breaking }}
-      table: ${{ steps.compare.outputs.table }}
+      changelog: ${{ steps.compare.outputs.changelog }}
     steps:
-      # The merge commit holds exactly what the pull request would land on its base.
       - name: Checkout the pull request
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -92,8 +52,7 @@ jobs:
       # the merge commit's first parent, not with the event.
       - name: Read the base commit
         id: base-commit
-        run: |
-          echo "sha=$(git -C head rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
+        run: echo "sha=$(git -C head rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
 
       - name: Checkout the base
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -105,56 +64,22 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: ${{ inputs.bun-version }}
-          bun-version-file: ${{ inputs.bun-version == '' && format('head/{0}', inputs.bun-version-file || 'package.json') || '' }}
+          bun-version-file: head/package.json
           no-cache: true
-
-      - name: Set environment
-        env:
-          VARIABLES: ${{ inputs.env }}
-        run: |
-          while IFS= read -r line || [ -n "$line" ]; do
-            case "$line" in "" | "#"*) continue ;; esac
-            if ! [[ "$line" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]; then
-              echo "::error::env line is not NAME=value: $line"
-              exit 1
-            fi
-            echo "$line" >> "$GITHUB_ENV"
-          done <<< "$VARIABLES"
-          echo "SPECS=$RUNNER_TEMP/openapi-diff" >> "$GITHUB_ENV"
-          mkdir -p "$RUNNER_TEMP/openapi-diff/head" "$RUNNER_TEMP/openapi-diff/base"
-
-      # The registry occasionally fails mid-download, so the install gets three attempts.
-      - name: Install the pull request's dependencies
-        working-directory: head
-        env:
-          INSTALL_COMMAND: ${{ inputs.install-command }}
-        run: &install |
-          for attempt in 1 2 3; do
-            bash -eo pipefail -c "$INSTALL_COMMAND" && exit 0
-            echo "Install failed (attempt $attempt), retrying in 5s..."
-            sleep 5
-          done
-          exit 1
 
       - name: Generate the pull request's spec
         working-directory: head
         env:
           GENERATE: ${{ inputs.generate }}
-          OPENAPI_SPEC: ${{ runner.temp }}/openapi-diff/head/openapi.json
-        run: &generate |
-          bash -eo pipefail -c "$GENERATE" < /dev/null
-          if [ ! -s "$OPENAPI_SPEC" ]; then
-            echo "::error::generate wrote nothing to \$OPENAPI_SPEC"
-            exit 1
-          fi
+          OPENAPI_SPEC: ${{ runner.temp }}/head.json
+        run: |
+          bun install --frozen-lockfile
+          bash -eo pipefail -c "$GENERATE"
 
       # A failed install fails the run, so a registry outage never passes as a missing spec.
       - name: Install the base's dependencies
         working-directory: base
-        env:
-          INSTALL_COMMAND: ${{ inputs.install-command }}
-        run: *install
+        run: bun install --frozen-lockfile
 
       # The pull request that adds the generator has a base that cannot run it.
       - name: Generate the base spec
@@ -163,74 +88,34 @@ jobs:
         working-directory: base
         env:
           GENERATE: ${{ inputs.generate }}
-          OPENAPI_SPEC: ${{ runner.temp }}/openapi-diff/base/openapi.json
-        run: *generate
+          OPENAPI_SPEC: ${{ runner.temp }}/base.json
+        run: bash -eo pipefail -c "$GENERATE"
 
-      - name: Record the base result
-        id: base
-        env:
-          OUTCOME: ${{ steps.base-spec.outcome }}
-        run: |
-          if [ "$OUTCOME" = success ]; then
-            echo "result=generated" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::The base commit could not generate a spec, so there is nothing to compare."
-            echo "result=missing" >> "$GITHUB_OUTPUT"
-          fi
-
-      # The oasdiff image is pinned by digest. The comparison loads no external `$ref`, so a pull
-      # request's spec cannot make the runner fetch a URL. Nothing is uploaded to oasdiff.com.
+      # The image is pinned by digest. A spec may not load an external `$ref`, so a pull request
+      # cannot make the runner fetch a URL. Nothing is uploaded to oasdiff.com.
       - name: Compare the specs
         id: compare
-        if: steps.base.outputs.result == 'generated'
+        if: steps.base-spec.outcome == 'success'
         env:
-          IGNORE_FILE: ${{ inputs.ignore-file }}
           OASDIFF_IMAGE: tufin/oasdiff:v1.42.0@sha256:e40b7fc48900e9d25da18a3dfe0d81b6df2ffa15f3e118b93ee75292ce3b7f6e
         run: |
-          mounts=(-v "$SPECS:/specs:ro")
-          args=(changelog /specs/base/openapi.json /specs/head/openapi.json --format json --allow-external-refs=false)
-          if [ -n "$IGNORE_FILE" ]; then
-            if [ ! -f "head/$IGNORE_FILE" ]; then
-              echo "::error::ignore-file does not exist: $IGNORE_FILE"
-              exit 1
-            fi
-            mounts+=(-v "$PWD/head/$IGNORE_FILE:/ignore.txt:ro")
-            args+=(--err-ignore /ignore.txt)
-          fi
-          docker run --rm "${mounts[@]}" "$OASDIFF_IMAGE" "${args[@]}" > "$SPECS/changes.json"
-
-          # oasdiff levels: 1 info, 2 warning, 3 breaking.
-          jq -r '
-            def cell: tostring | gsub("\\|"; "\\|") | gsub("\n"; " ");
-            "| Level | Endpoint | Change |",
-            "| --- | --- | --- |",
-            (sort_by(-.level, .path // "", .operation // "")[]
-              | "| \(["", "Info", "Warning", "Breaking"][.level]) | \(if .path then "`\(.operation) \(.path | cell)`" else (.section // "" | cell) end) | \(.text | cell) |")
-          ' "$SPECS/changes.json" > "$SPECS/table.md"
-          changes=$(jq length "$SPECS/changes.json")
-          breaking=$(jq '[.[] | select(.level == 3)] | length' "$SPECS/changes.json")
-
-          # A comment holds at most 65,536 characters, so it lists the first 100 changes.
-          rows=100
+          oasdiff() {
+            docker run --rm -v "$RUNNER_TEMP:/specs:ro" "$OASDIFF_IMAGE" changelog \
+              /specs/base.json /specs/head.json --allow-external-refs=false "$@"
+          }
+          oasdiff --format json > "$RUNNER_TEMP/changes.json"
+          oasdiff --format markdown > "$RUNNER_TEMP/changelog.md"
           delimiter="EOF_$(openssl rand -hex 16)"
           {
-            echo "changes=$changes"
-            echo "breaking=$breaking"
-            echo "table<<$delimiter"
-            if [ "$changes" -gt 0 ]; then
-              head -n $((rows + 2)) "$SPECS/table.md"
-              if [ "$changes" -gt "$rows" ]; then
-                echo
-                echo "$((changes - rows)) more changes are in the run's summary."
-              fi
-            fi
+            echo "changes=$(jq length "$RUNNER_TEMP/changes.json")"
+            echo "breaking=$(jq '[.[] | select(.level == 3)] | length' "$RUNNER_TEMP/changes.json")"
+            echo "changelog<<$delimiter"
+            # A comment holds at most 65,536 characters.
+            head -c 65000 "$RUNNER_TEMP/changelog.md"
+            echo
             echo "$delimiter"
           } >> "$GITHUB_OUTPUT"
-          if [ "$changes" -gt 0 ]; then
-            cat "$SPECS/table.md" >> "$GITHUB_STEP_SUMMARY"
-          fi
 
-  # Runs none of the pull request's code, so it alone gets the token that can comment.
   report:
     needs: diff
     if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.diff.result != 'cancelled' }}
@@ -246,72 +131,44 @@ jobs:
           BASE: ${{ needs.diff.outputs.base }}
           CHANGES: ${{ needs.diff.outputs.changes }}
           BREAKING: ${{ needs.diff.outputs.breaking }}
-          TABLE: ${{ needs.diff.outputs.table }}
-          LABEL: ${{ inputs.breaking-label }}
+          CHANGELOG: ${{ needs.diff.outputs.changelog }}
           PR: ${{ github.event.pull_request.number }}
-          BASE_SHA: ${{ needs.diff.outputs.base-sha || github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          marker="<!-- underpin-openapi-diff -->"
-          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          plural() { if [ "$1" = 1 ]; then echo "1 $2"; else echo "$1 $2s"; fi; }
-
-          # A comment that says nothing changed is posted only over an earlier one.
-          create=true
+          repo="repos/$GITHUB_REPOSITORY"
           failed=false
           if [ "$RESULT" != success ]; then
-            status="The pull request's spec could not be generated or compared. [The run]($run_url) shows why."
-          elif [ "$BASE" = missing ]; then
-            status="The base commit could not generate a spec, so there is nothing to compare. [The run]($run_url) shows why."
-          elif [ "$CHANGES" = 0 ]; then
-            status="No changes to the public API."
-            create=false
+            body="The OpenAPI spec could not be generated or compared. [The run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) shows why."
+          elif [ "$BASE" != success ]; then
+            body="The base commit could not generate an OpenAPI spec, so there is nothing to compare."
           elif [ "$BREAKING" = 0 ]; then
-            status="$(plural "$CHANGES" change), none breaking."
+            body=$CHANGELOG
+          # The labels are read now, not from the event, so re-running the job after adding the
+          # label passes.
+          elif grep -qx api-breaking <<< "$(gh api --paginate "$repo/issues/$PR/labels" --jq '.[].name')"; then
+            body="Breaking changes, accepted with the \`api-breaking\` label."$'\n\n'"$CHANGELOG"
           else
-            # Read the labels now, not from the event, so re-running the job after adding the
-            # label passes.
-            labels=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '.[].name')
-            if grep -qxF "$LABEL" <<< "$labels"; then
-              status="$(plural "$CHANGES" change), $BREAKING breaking, accepted with the \`$LABEL\` label."
-            else
-              status="$(plural "$CHANGES" change), $BREAKING breaking. The check fails until the pull request has the \`$LABEL\` label."
-              failed=true
-            fi
+            body="Breaking changes. The check fails until the pull request has the \`api-breaking\` label."$'\n\n'"$CHANGELOG"
+            failed=true
           fi
+          echo "$body" >> "$GITHUB_STEP_SUMMARY"
 
-          body=$(mktemp)
-          {
-            echo "$marker"
-            echo "### OpenAPI changes"
-            echo
-            echo "$status"
-            if [ -n "$TABLE" ]; then
-              echo
-              echo "$TABLE"
-            fi
-            echo
-            echo "<sub>Base \`${BASE_SHA:0:7}\`, pull request \`${HEAD_SHA:0:7}\`.</sub>"
-          } > "$body"
-          echo "$status" >> "$GITHUB_STEP_SUMMARY"
-
-          # A run for an older commit, such as a slow one or a re-run, leaves the comment to the
-          # run for the newest commit.
-          current=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .head.sha)
-          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+          # A run for an older commit leaves the comment to the run for the newest one. A comment
+          # that says nothing changed only replaces an earlier one. A pull request from a fork
+          # gets a token that cannot comment, so its result is only in the summary.
+          marker="<!-- underpin-openapi-diff -->"
+          id=$(gh api --paginate "$repo/issues/$PR/comments" \
             --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1)
-          payload=$(jq -n --rawfile body "$body" '{ body: $body }')
-          if [ "$current" != "$HEAD_SHA" ]; then
+          payload=$(jq -n --arg body "$marker"$'\n'"$body" '{ body: $body }')
+          if [ "$(gh api "$repo/pulls/$PR" --jq .head.sha)" != "$HEAD_SHA" ]; then
             echo "::notice::The pull request has a newer commit, so this run leaves the comment alone."
           elif [ -n "$id" ]; then
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" --input - <<< "$payload" > /dev/null ||
-              echo "::warning::Could not update the comment. A pull request from a fork gets a token that cannot comment."
-          elif [ "$create" = true ]; then
-            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --input - <<< "$payload" > /dev/null ||
-              echo "::warning::Could not post the comment. A pull request from a fork gets a token that cannot comment."
+            gh api -X PATCH "$repo/issues/comments/$id" --input - <<< "$payload" > /dev/null || echo "::warning::Could not comment on the pull request."
+          elif [ "$CHANGES" != 0 ]; then
+            gh api "$repo/issues/$PR/comments" --input - <<< "$payload" > /dev/null || echo "::warning::Could not comment on the pull request."
           fi
 
           if [ "$failed" = true ]; then
-            echo "::error::$status"
+            echo "::error::Breaking changes need the api-breaking label."
             exit 1
           fi
