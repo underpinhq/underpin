@@ -26,10 +26,10 @@ To stop, run `bun unlink` in `packages/ui/dist`, then `bun install` in the produ
 
 ## Extracting code into a package
 
-Moving product code into a package here, new or existing, must make the products smaller. A move that fails one of these rules stays in the product.
+Moving product code into a package here, new or existing, must make the products smaller. A move that does not shrink them stays in the products.
 
-- **An extraction moves behavior that already works, unchanged.** It gets its own pull request here and its own pull request in each adopter. New features, bug fixes and their tests go in separate pull requests, before or after the move.
-- **The pull request description counts handwritten runtime lines before and after**, for the package and for each adopter. Tests, generated files, migrations, docs and config are counted in a separate table.
+- **An extraction moves behavior that already works, unchanged.** It gets its own pull request here and its own pull request in each adopter. New features, bug fixes and their tests go in separate pull requests, before or after the move. When adopters behave differently, the package takes one adopter's behavior, and switching the others to it is a separate pull request.
+- **The pull request here counts handwritten runtime lines before and after**, for the package and for each adopter, measured from adopter switches built against the packed package. Each adopter's pull request repeats its own row. Count non-blank lines that are not comments. Tests, generated files, migrations, docs and config go in a second table, so they cannot hide a runtime change.
 - **Each adopter's handwritten runtime lines go down.** Glue code that stays in an adopter is listed with the reason it belongs there, such as a permission check or a schema the package cannot know.
 - **Package code counts once across all adopters.** The package plus all adopters must shrink in total, and the pull request states how many lines the next adopter would write.
 
