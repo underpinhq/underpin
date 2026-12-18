@@ -58,7 +58,7 @@ function rewriteFilePath(value: string, extension: string): string {
 }
 
 // Paths outside `./src` already point to published files.
-// Without a shared `types` condition, each source condition gets its own `types` and `import` pair.
+// Without a shared `types` condition, each source condition gets its own `types` and `default` pair.
 function rewriteConditions(conditions: Record<string, unknown>): Record<string, unknown> {
   const hasTypes = typeof conditions.types === "string"
 
@@ -90,7 +90,7 @@ export function rewriteExport(value: unknown): unknown {
 
   return {
     types: withExtension(normalized, "d.ts"),
-    import: withExtension(normalized, "js"),
+    default: withExtension(normalized, "js"),
   }
 }
 

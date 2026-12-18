@@ -27,31 +27,31 @@ const sdkManifest = {
 }
 
 describe("rewriteExport", () => {
-  it("should point a TypeScript entry at the built JavaScript and declarations", () => {
+  it("should point a TypeScript entry at the built JavaScript and declarations for import and require", () => {
     expect(rewriteExport("./src/index.ts")).toEqual({
       types: "./index.d.ts",
-      import: "./index.js",
+      default: "./index.js",
     })
   })
 
   it("should rewrite a TSX entry the same way", () => {
     expect(rewriteExport("./src/index.tsx")).toEqual({
       types: "./index.d.ts",
-      import: "./index.js",
+      default: "./index.js",
     })
   })
 
   it("should append extensions to a directory wildcard", () => {
     expect(rewriteExport("./src/components/*")).toEqual({
       types: "./components/*.d.ts",
-      import: "./components/*.js",
+      default: "./components/*.js",
     })
   })
 
   it("should replace the extension of a file wildcard", () => {
     expect(rewriteExport("./src/icons/*.tsx")).toEqual({
       types: "./icons/*.d.ts",
-      import: "./icons/*.js",
+      default: "./icons/*.js",
     })
   })
 
@@ -64,12 +64,12 @@ describe("rewriteExport", () => {
     expect(rewriteExport(conditional)).toEqual(conditional)
   })
 
-  it("should rewrite each source condition to its own types and import pair", () => {
+  it("should rewrite each source condition to its own types and default pair", () => {
     expect(
       rewriteExport({ "react-server": "./src/next/server.ts", default: "./src/next/index.ts" }),
     ).toEqual({
-      "react-server": { types: "./next/server.d.ts", import: "./next/server.js" },
-      default: { types: "./next/index.d.ts", import: "./next/index.js" },
+      "react-server": { types: "./next/server.d.ts", default: "./next/server.js" },
+      default: { types: "./next/index.d.ts", default: "./next/index.js" },
     })
   })
 
@@ -82,7 +82,7 @@ describe("rewriteExport", () => {
 
   it("should rewrite nested conditions", () => {
     expect(rewriteExport({ node: { "react-server": "./src/server.tsx" } })).toEqual({
-      node: { "react-server": { types: "./server.d.ts", import: "./server.js" } },
+      node: { "react-server": { types: "./server.d.ts", default: "./server.js" } },
     })
   })
 })
@@ -116,7 +116,7 @@ describe("generateDistManifest", () => {
       main: "./index.js",
       module: "./index.js",
       types: "./index.d.ts",
-      exports: { ".": { types: "./index.d.ts", import: "./index.js" } },
+      exports: { ".": { types: "./index.d.ts", default: "./index.js" } },
       publishConfig: { access: "public" },
       dependencies: {},
     })
