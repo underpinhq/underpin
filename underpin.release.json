@@ -11,7 +11,8 @@
     "notifications",
     "checks",
     "idempotency",
-    "mcp"
+    "mcp",
+    "orpc"
   ],
   "releaseTag": "package"
 }
