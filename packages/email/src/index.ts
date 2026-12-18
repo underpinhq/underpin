@@ -124,6 +124,7 @@ export type EmailSendResult =
   | { status: "accepted"; messageId: string; skipReason?: EmailSkipReason }
   | { status: "rejected" | "ambiguous"; error: EmailErrorDetails }
 
+// A transport that cannot hold an email must refuse a message with `scheduledAt`, never send it early.
 export interface EmailTransport {
   send(message: EmailMessage): Promise<EmailSendResult>
 }
