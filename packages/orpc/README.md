@@ -139,7 +139,7 @@ The check reads each procedure's router path and its `route`. It checks that:
 - A key points to one procedure in every root, and a procedure is mounted under one key.
 - Each MCP tool and action map back to one router key.
 
-A procedure without an operationId is checked by its router key alone. The check can't read a lazy router until it loads, so pass a root that uses one through `unlazyRouter` from `@orpc/server` first.
+A procedure without an operationId has its name checked by its router key alone. The check can't read a lazy router until it loads, so pass a root that uses one through `unlazyRouter` from `@orpc/server` first.
 
 `exceptions` pins a finding by router path, with the reason. A pinned path skips every finding at that path. An exception that matches no finding fails, so a fixed name drops its exception.
 

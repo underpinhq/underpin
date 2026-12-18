@@ -35,40 +35,11 @@ interface Mount {
   procedure: Procedure
 }
 
-const SHARED_VERBS = new Set([
-  "list",
-  "get",
-  "create",
-  "update",
-  "delete",
-  "verify",
-  "send",
-  "schedule",
-  "cancel",
-  "pause",
-  "resume",
-  "approve",
-  "reject",
-  "accept",
-  "subscribe",
-  "unsubscribe",
-  "import",
-  "export",
-  "preview",
-  "search",
-  "upsert",
-  "duplicate",
-  "reorder",
-  "archive",
-  "unarchive",
-  "restore",
-  "retry",
-  "rotate",
-  "move",
-  "leave",
-  "submit",
-  "resolve",
-])
+const SHARED_VERBS = new Set(
+  `list get create update delete verify send schedule cancel pause resume approve reject accept
+  subscribe unsubscribe import export preview search upsert duplicate reorder archive unarchive
+  restore retry rotate move leave submit resolve`.split(/\s+/),
+)
 
 const REPLACED_VERBS: Record<string, string[]> = {
   remove: ["delete"],
@@ -113,16 +84,10 @@ function toCamel(words: string[]) {
   return `${first.toLowerCase()}${rest.map(toPascal).join("")}`
 }
 
-function toSnake(name: string) {
+function joinWords(name: string, separator: "_" | "-") {
   return splitWords(name)
     .map(word => word.toLowerCase())
-    .join("_")
-}
-
-function toKebab(name: string) {
-  return splitWords(name)
-    .map(word => word.toLowerCase())
-    .join("-")
+    .join(separator)
 }
 
 function toNounWords(noun: string) {
@@ -169,23 +134,6 @@ function findSequence(words: string[], sequence: string[], from: number) {
     }
   }
   return -1
-}
-
-function formatFinding({ path, fix, rule }: NamingFinding) {
-  return `${path}: ${fix} (${rule})`
-}
-
-/** Collects every procedure, and the paths of lazy routers, which load only when called. */
-function collectMounts(roots: Record<string, AnyRouter>) {
-  const mounts: Mount[] = []
-  const lazyPaths: string[] = []
-  for (const [root, router] of Object.entries(roots)) {
-    const lazy = traverseContractProcedures({ router, path: [] }, ({ contract, path }) => {
-      mounts.push({ root, path, procedure: contract })
-    })
-    lazyPaths.push(...lazy.map(({ path }) => path.join(".") || root))
-  }
-  return { mounts, lazyPaths }
 }
 
 /** The name with a replaced verb swapped, one per replacement, and the rule that replaces it. */
@@ -239,7 +187,6 @@ export function expectRouterNaming(
   const qualifiers = new Set([...SHARED_QUALIFIERS, ...(options.qualifiers ?? [])])
   const singletons = new Set(options.singletons)
   const findings: NamingFinding[] = []
-  const { mounts, lazyPaths } = collectMounts(roots)
 
   function add(path: string, fix: string, rule: string) {
     findings.push({ path, fix, rule })
@@ -322,7 +269,7 @@ export function expectRouterNaming(
       }
     }
 
-    if (verb === "list" && !singleton && match.noun !== resource) {
+    if (verb === "list" && match.noun !== resource) {
       const expected = toCamel([...words.slice(0, match.index), ...toNounWords(resource), ...after])
       add(key, `rename the operationId to ${expected}`, "list takes a plural noun")
       return
@@ -344,7 +291,11 @@ export function expectRouterNaming(
 
     for (const segment of statics) {
       if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(segment)) {
-        add(key, `rename /${segment} to /${toKebab(segment)}`, "path segments are kebab-case")
+        add(
+          key,
+          `rename /${segment} to /${joinWords(segment, "-")}`,
+          "path segments are kebab-case",
+        )
       }
     }
 
@@ -365,10 +316,10 @@ export function expectRouterNaming(
       }
     }
 
-    if (!statics.map(toKebab).includes(toKebab(resource))) {
+    if (!statics.map(segment => joinWords(segment, "-")).includes(joinWords(resource, "-"))) {
       add(
         key,
-        `put the path under /${toKebab(resource)}, or move the procedure to the router its path names`,
+        `put the path under /${joinWords(resource, "-")}, or move the procedure to the router its path names`,
         "the path names the router's resource",
       )
     }
@@ -386,7 +337,7 @@ export function expectRouterNaming(
       )
     }
 
-    const action = toKebab(verb)
+    const action = joinWords(verb, "-")
     const isAction = !HTTP_METHODS[verb] || verb === "search"
     if (isAction && segments.at(-1) !== action) {
       add(
@@ -430,12 +381,18 @@ export function expectRouterNaming(
   const byTool = new Map<string, string>()
   const namespaces = new Set<string>()
 
-  for (const path of lazyPaths) {
-    add(
-      path,
-      "pass the root through unlazyRouter from @orpc/server first",
-      "the check reads a lazy router only once it is loaded",
-    )
+  const mounts: Mount[] = []
+  for (const [root, router] of Object.entries(roots)) {
+    const lazyRouters = traverseContractProcedures({ router, path: [] }, ({ contract, path }) => {
+      mounts.push({ root, path, procedure: contract })
+    })
+    for (const { path } of lazyRouters) {
+      add(
+        path.join(".") || root,
+        "pass the root through unlazyRouter from @orpc/server first",
+        "the check reads a lazy router only once it is loaded",
+      )
+    }
   }
 
   for (const mount of mounts) {
@@ -493,8 +450,8 @@ export function expectRouterNaming(
     }
 
     const isRead = route.method ? route.method === "GET" : verb === "list" || verb === "get"
-    const tool = `${namespace.map(toSnake).join("_")}_${isRead ? "read" : "write"}`
-    const action = toSnake(leaf)
+    const tool = `${joinWords(namespace.join("."), "_")}_${isRead ? "read" : "write"}`
+    const action = joinWords(leaf, "_")
     const sameTool = byTool.get(`${tool} ${action}`)
     if (sameTool && sameTool !== key) {
       add(
@@ -519,7 +476,9 @@ export function expectRouterNaming(
     }
   }
 
-  const unique = new Map(results.map(finding => [formatFinding(finding), finding]))
+  const unique = new Map(
+    results.map(finding => [`${finding.path}: ${finding.fix} (${finding.rule})`, finding]),
+  )
   const lines = [...unique.keys()]
   const noun = lines.length === 1 ? "finding" : "findings"
   const message = `${lines.length} API naming ${noun}:\n${lines.join("\n")}`
