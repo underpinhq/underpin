@@ -19,7 +19,7 @@ describe("onModEnter", () => {
     "only the inner field handles the platform shortcut on $platform",
     async ({ platform, ctrlKey, metaKey }) => {
       Object.defineProperty(navigator, "userAgent", { configurable: true, value: platform })
-      const { Popover, PopoverContent } = await import("../components/popover")
+      const { Popover, PopoverContent } = await import("../components/primitives/popover")
       const submit = mock(() => {})
       const outer = mock(() => {})
       const view = await render(

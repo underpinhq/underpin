@@ -32,7 +32,7 @@ import {
   useState,
 } from "react"
 import { flushSync } from "react-dom"
-import { type ChartTooltipItem, ChartTooltipContent } from "../components/chart"
+import { type ChartTooltipItem, ChartTooltipContent } from "../components/primitives/chart"
 import { CHART_TRANSITION } from "./animation"
 import { splitCurve } from "./chart-curve"
 import { tooltipLabelClasses, tooltipRuleClasses } from "./classes"

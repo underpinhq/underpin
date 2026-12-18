@@ -1,7 +1,10 @@
 import type { ReactNode } from "react"
-import { Badge } from "../../src/components/badge"
-import { CopyButton } from "../../src/components/copy-button"
-import { SegmentedControl, SegmentedControlItem } from "../../src/components/segmented-control"
+import { CopyButton } from "../../src/components/composites/copy-button"
+import { Badge } from "../../src/components/primitives/badge"
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "../../src/components/primitives/segmented-control"
 import { THEMES, type Theme } from "../../src/lib/color"
 import { cn } from "../../src/lib/variants"
 import { formatPercent } from "../fixtures"

@@ -10,7 +10,7 @@ import {
   tableFeatures,
 } from "@tanstack/react-table"
 import { clamp, getPageCount as countPages } from "@underpin/utils"
-import type { TableColumnPriority } from "../components/table"
+import type { TableColumnPriority } from "../components/composites/table"
 import type { DataTableSort, DataTableState } from "./data-table-types"
 
 export type { DataTableSort, DataTableState } from "./data-table-types"

@@ -121,9 +121,397 @@
       "types": "./src/tokens.ts",
       "default": "./src/tokens.ts"
     },
-    "./*": {
-      "types": "./src/components/*.tsx",
-      "default": "./src/components/*.tsx"
+    "./app-form": {
+      "types": "./src/components/composites/app-form.tsx",
+      "default": "./src/components/composites/app-form.tsx"
+    },
+    "./auth-card": {
+      "types": "./src/components/patterns/auth-card.tsx",
+      "default": "./src/components/patterns/auth-card.tsx"
+    },
+    "./auth-form": {
+      "types": "./src/components/patterns/auth-form.tsx",
+      "default": "./src/components/patterns/auth-form.tsx"
+    },
+    "./autocomplete": {
+      "types": "./src/components/primitives/autocomplete.tsx",
+      "default": "./src/components/primitives/autocomplete.tsx"
+    },
+    "./avatar": {
+      "types": "./src/components/primitives/avatar.tsx",
+      "default": "./src/components/primitives/avatar.tsx"
+    },
+    "./badge": {
+      "types": "./src/components/primitives/badge.tsx",
+      "default": "./src/components/primitives/badge.tsx"
+    },
+    "./bar-list": {
+      "types": "./src/components/composites/bar-list.tsx",
+      "default": "./src/components/composites/bar-list.tsx"
+    },
+    "./breakdown-card": {
+      "types": "./src/components/patterns/breakdown-card.tsx",
+      "default": "./src/components/patterns/breakdown-card.tsx"
+    },
+    "./breakdown-card-tabs": {
+      "types": "./src/components/patterns/breakdown-card-tabs.tsx",
+      "default": "./src/components/patterns/breakdown-card-tabs.tsx"
+    },
+    "./bulk-action-bar": {
+      "types": "./src/components/composites/bulk-action-bar.tsx",
+      "default": "./src/components/composites/bulk-action-bar.tsx"
+    },
+    "./button": {
+      "types": "./src/components/primitives/button.tsx",
+      "default": "./src/components/primitives/button.tsx"
+    },
+    "./button-group": {
+      "types": "./src/components/primitives/button-group.tsx",
+      "default": "./src/components/primitives/button-group.tsx"
+    },
+    "./calendar": {
+      "types": "./src/components/primitives/calendar.tsx",
+      "default": "./src/components/primitives/calendar.tsx"
+    },
+    "./callout": {
+      "types": "./src/components/primitives/callout.tsx",
+      "default": "./src/components/primitives/callout.tsx"
+    },
+    "./card": {
+      "types": "./src/components/primitives/card.tsx",
+      "default": "./src/components/primitives/card.tsx"
+    },
+    "./character-counter": {
+      "types": "./src/components/primitives/character-counter.tsx",
+      "default": "./src/components/primitives/character-counter.tsx"
+    },
+    "./chart": {
+      "types": "./src/components/primitives/chart.tsx",
+      "default": "./src/components/primitives/chart.tsx"
+    },
+    "./checkbox": {
+      "types": "./src/components/primitives/checkbox.tsx",
+      "default": "./src/components/primitives/checkbox.tsx"
+    },
+    "./code-block": {
+      "types": "./src/components/primitives/code-block.tsx",
+      "default": "./src/components/primitives/code-block.tsx"
+    },
+    "./collapse": {
+      "types": "./src/components/primitives/collapse.tsx",
+      "default": "./src/components/primitives/collapse.tsx"
+    },
+    "./combobox": {
+      "types": "./src/components/primitives/combobox.tsx",
+      "default": "./src/components/primitives/combobox.tsx"
+    },
+    "./command-menu": {
+      "types": "./src/components/composites/command-menu.tsx",
+      "default": "./src/components/composites/command-menu.tsx"
+    },
+    "./confirm-dialog": {
+      "types": "./src/components/composites/confirm-dialog.tsx",
+      "default": "./src/components/composites/confirm-dialog.tsx"
+    },
+    "./copy-button": {
+      "types": "./src/components/composites/copy-button.tsx",
+      "default": "./src/components/composites/copy-button.tsx"
+    },
+    "./copy-input": {
+      "types": "./src/components/composites/copy-input.tsx",
+      "default": "./src/components/composites/copy-input.tsx"
+    },
+    "./copy-secret": {
+      "types": "./src/components/patterns/copy-secret.tsx",
+      "default": "./src/components/patterns/copy-secret.tsx"
+    },
+    "./cover-image-field": {
+      "types": "./src/components/patterns/cover-image-field.tsx",
+      "default": "./src/components/patterns/cover-image-field.tsx"
+    },
+    "./danger-row": {
+      "types": "./src/components/patterns/danger-row.tsx",
+      "default": "./src/components/patterns/danger-row.tsx"
+    },
+    "./danger-zone-card": {
+      "types": "./src/components/patterns/danger-zone-card.tsx",
+      "default": "./src/components/patterns/danger-zone-card.tsx"
+    },
+    "./data-table": {
+      "types": "./src/components/composites/data-table.tsx",
+      "default": "./src/components/composites/data-table.tsx"
+    },
+    "./date-picker": {
+      "types": "./src/components/composites/date-picker.tsx",
+      "default": "./src/components/composites/date-picker.tsx"
+    },
+    "./date-picker-trigger": {
+      "types": "./src/components/primitives/date-picker-trigger.tsx",
+      "default": "./src/components/primitives/date-picker-trigger.tsx"
+    },
+    "./detail-layout": {
+      "types": "./src/components/primitives/detail-layout.tsx",
+      "default": "./src/components/primitives/detail-layout.tsx"
+    },
+    "./detail-row": {
+      "types": "./src/components/primitives/detail-row.tsx",
+      "default": "./src/components/primitives/detail-row.tsx"
+    },
+    "./dialog": {
+      "types": "./src/components/primitives/dialog.tsx",
+      "default": "./src/components/primitives/dialog.tsx"
+    },
+    "./disabled-reason": {
+      "types": "./src/components/primitives/disabled-reason.tsx",
+      "default": "./src/components/primitives/disabled-reason.tsx"
+    },
+    "./empty-state": {
+      "types": "./src/components/primitives/empty-state.tsx",
+      "default": "./src/components/primitives/empty-state.tsx"
+    },
+    "./error-state": {
+      "types": "./src/components/composites/error-state.tsx",
+      "default": "./src/components/composites/error-state.tsx"
+    },
+    "./facts-card": {
+      "types": "./src/components/patterns/facts-card.tsx",
+      "default": "./src/components/patterns/facts-card.tsx"
+    },
+    "./favicon": {
+      "types": "./src/components/primitives/favicon.tsx",
+      "default": "./src/components/primitives/favicon.tsx"
+    },
+    "./form": {
+      "types": "./src/components/composites/form.tsx",
+      "default": "./src/components/composites/form.tsx"
+    },
+    "./form-section": {
+      "types": "./src/components/composites/form-section.tsx",
+      "default": "./src/components/composites/form-section.tsx"
+    },
+    "./formatted-number": {
+      "types": "./src/components/primitives/formatted-number.tsx",
+      "default": "./src/components/primitives/formatted-number.tsx"
+    },
+    "./heading": {
+      "types": "./src/components/primitives/heading.tsx",
+      "default": "./src/components/primitives/heading.tsx"
+    },
+    "./icon-swap": {
+      "types": "./src/components/primitives/icon-swap.tsx",
+      "default": "./src/components/primitives/icon-swap.tsx"
+    },
+    "./inline-action": {
+      "types": "./src/components/primitives/inline-action.tsx",
+      "default": "./src/components/primitives/inline-action.tsx"
+    },
+    "./input": {
+      "types": "./src/components/primitives/input.tsx",
+      "default": "./src/components/primitives/input.tsx"
+    },
+    "./kbd": {
+      "types": "./src/components/primitives/kbd.tsx",
+      "default": "./src/components/primitives/kbd.tsx"
+    },
+    "./label": {
+      "types": "./src/components/primitives/label.tsx",
+      "default": "./src/components/primitives/label.tsx"
+    },
+    "./media-tile": {
+      "types": "./src/components/patterns/media-tile.tsx",
+      "default": "./src/components/patterns/media-tile.tsx"
+    },
+    "./menu": {
+      "types": "./src/components/primitives/menu.tsx",
+      "default": "./src/components/primitives/menu.tsx"
+    },
+    "./nav": {
+      "types": "./src/components/composites/nav.tsx",
+      "default": "./src/components/composites/nav.tsx"
+    },
+    "./nav-button": {
+      "types": "./src/components/patterns/nav-button.tsx",
+      "default": "./src/components/patterns/nav-button.tsx"
+    },
+    "./not-found": {
+      "types": "./src/components/patterns/not-found.tsx",
+      "default": "./src/components/patterns/not-found.tsx"
+    },
+    "./number-input": {
+      "types": "./src/components/primitives/number-input.tsx",
+      "default": "./src/components/primitives/number-input.tsx"
+    },
+    "./otp-input": {
+      "types": "./src/components/primitives/otp-input.tsx",
+      "default": "./src/components/primitives/otp-input.tsx"
+    },
+    "./page": {
+      "types": "./src/components/primitives/page.tsx",
+      "default": "./src/components/primitives/page.tsx"
+    },
+    "./paged-data-table": {
+      "types": "./src/components/composites/paged-data-table.tsx",
+      "default": "./src/components/composites/paged-data-table.tsx"
+    },
+    "./pagination": {
+      "types": "./src/components/composites/pagination.tsx",
+      "default": "./src/components/composites/pagination.tsx"
+    },
+    "./performance-card": {
+      "types": "./src/components/patterns/performance-card.tsx",
+      "default": "./src/components/patterns/performance-card.tsx"
+    },
+    "./ping": {
+      "types": "./src/components/primitives/ping.tsx",
+      "default": "./src/components/primitives/ping.tsx"
+    },
+    "./popover": {
+      "types": "./src/components/primitives/popover.tsx",
+      "default": "./src/components/primitives/popover.tsx"
+    },
+    "./radio-group": {
+      "types": "./src/components/primitives/radio-group.tsx",
+      "default": "./src/components/primitives/radio-group.tsx"
+    },
+    "./range-picker": {
+      "types": "./src/components/composites/range-picker.tsx",
+      "default": "./src/components/composites/range-picker.tsx"
+    },
+    "./relative-time": {
+      "types": "./src/components/composites/relative-time.tsx",
+      "default": "./src/components/composites/relative-time.tsx"
+    },
+    "./router": {
+      "types": "./src/components/composites/router.tsx",
+      "default": "./src/components/composites/router.tsx"
+    },
+    "./row-action": {
+      "types": "./src/components/composites/row-action.tsx",
+      "default": "./src/components/composites/row-action.tsx"
+    },
+    "./saved-mark": {
+      "types": "./src/components/primitives/saved-mark.tsx",
+      "default": "./src/components/primitives/saved-mark.tsx"
+    },
+    "./search-input": {
+      "types": "./src/components/primitives/search-input.tsx",
+      "default": "./src/components/primitives/search-input.tsx"
+    },
+    "./search-preview": {
+      "types": "./src/components/patterns/search-preview.tsx",
+      "default": "./src/components/patterns/search-preview.tsx"
+    },
+    "./section-header": {
+      "types": "./src/components/primitives/section-header.tsx",
+      "default": "./src/components/primitives/section-header.tsx"
+    },
+    "./segmented-control": {
+      "types": "./src/components/primitives/segmented-control.tsx",
+      "default": "./src/components/primitives/segmented-control.tsx"
+    },
+    "./select": {
+      "types": "./src/components/primitives/select.tsx",
+      "default": "./src/components/primitives/select.tsx"
+    },
+    "./settings-list": {
+      "types": "./src/components/patterns/settings-list.tsx",
+      "default": "./src/components/patterns/settings-list.tsx"
+    },
+    "./shell": {
+      "types": "./src/components/patterns/shell.tsx",
+      "default": "./src/components/patterns/shell.tsx"
+    },
+    "./shortcut-keys": {
+      "types": "./src/components/primitives/shortcut-keys.tsx",
+      "default": "./src/components/primitives/shortcut-keys.tsx"
+    },
+    "./shortcuts-dialog": {
+      "types": "./src/components/patterns/shortcuts-dialog.tsx",
+      "default": "./src/components/patterns/shortcuts-dialog.tsx"
+    },
+    "./skeleton": {
+      "types": "./src/components/primitives/skeleton.tsx",
+      "default": "./src/components/primitives/skeleton.tsx"
+    },
+    "./sortable": {
+      "types": "./src/components/primitives/sortable.tsx",
+      "default": "./src/components/primitives/sortable.tsx"
+    },
+    "./sortable-data-table": {
+      "types": "./src/components/composites/sortable-data-table.tsx",
+      "default": "./src/components/composites/sortable-data-table.tsx"
+    },
+    "./sparkline": {
+      "types": "./src/components/primitives/sparkline.tsx",
+      "default": "./src/components/primitives/sparkline.tsx"
+    },
+    "./stack": {
+      "types": "./src/components/primitives/stack.tsx",
+      "default": "./src/components/primitives/stack.tsx"
+    },
+    "./stat-strip": {
+      "types": "./src/components/composites/stat-strip.tsx",
+      "default": "./src/components/composites/stat-strip.tsx"
+    },
+    "./steps": {
+      "types": "./src/components/primitives/steps.tsx",
+      "default": "./src/components/primitives/steps.tsx"
+    },
+    "./switch": {
+      "types": "./src/components/primitives/switch.tsx",
+      "default": "./src/components/primitives/switch.tsx"
+    },
+    "./table": {
+      "types": "./src/components/composites/table.tsx",
+      "default": "./src/components/composites/table.tsx"
+    },
+    "./table-toolbar": {
+      "types": "./src/components/composites/table-toolbar.tsx",
+      "default": "./src/components/composites/table-toolbar.tsx"
+    },
+    "./tabs": {
+      "types": "./src/components/primitives/tabs.tsx",
+      "default": "./src/components/primitives/tabs.tsx"
+    },
+    "./text-link": {
+      "types": "./src/components/primitives/text-link.tsx",
+      "default": "./src/components/primitives/text-link.tsx"
+    },
+    "./textarea": {
+      "types": "./src/components/primitives/textarea.tsx",
+      "default": "./src/components/primitives/textarea.tsx"
+    },
+    "./theme": {
+      "types": "./src/components/composites/theme.tsx",
+      "default": "./src/components/composites/theme.tsx"
+    },
+    "./time-series-chart": {
+      "types": "./src/components/composites/time-series-chart.tsx",
+      "default": "./src/components/composites/time-series-chart.tsx"
+    },
+    "./toaster": {
+      "types": "./src/components/primitives/toaster.tsx",
+      "default": "./src/components/primitives/toaster.tsx"
+    },
+    "./tooltip": {
+      "types": "./src/components/primitives/tooltip.tsx",
+      "default": "./src/components/primitives/tooltip.tsx"
+    },
+    "./trend": {
+      "types": "./src/components/primitives/trend.tsx",
+      "default": "./src/components/primitives/trend.tsx"
+    },
+    "./unsaved-changes": {
+      "types": "./src/components/composites/unsaved-changes.tsx",
+      "default": "./src/components/composites/unsaved-changes.tsx"
+    },
+    "./view-picker": {
+      "types": "./src/components/composites/view-picker.tsx",
+      "default": "./src/components/composites/view-picker.tsx"
+    },
+    "./zoned-time": {
+      "types": "./src/components/composites/zoned-time.tsx",
+      "default": "./src/components/composites/zoned-time.tsx"
     }
   },
   "publishConfig": {
