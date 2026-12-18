@@ -211,8 +211,13 @@
   :is(.tooltip-positioner, .tooltip-arrow)[data-instant] {
     transition: none;
   }
+}
 
-  /* A label tooltip takes the other theme, so it reads dark on a light page and light on a dark one. */
+/*
+ * A label tooltip takes the other theme, so it reads dark on a light page and light on a dark
+ * one.
+ */
+@layer components {
   .tooltip-inverse {
     color-scheme: dark;
   }

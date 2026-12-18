@@ -111,8 +111,8 @@ Dev Mode and the `use_figma` tool both read them. Page `16 · Onboarding` is the
   fill. A chosen radio card takes the brand edge and the brand's subtle tint. The chosen
   segment is a key inset 2px in its track, with corners one step smaller than the track's, the
   plain edge and the overlay fill, so in dark it sits a step above the card. A switch's knob is a
-  raised key inset 2px in its track. Both tracks are the well, a tone below the card in dark, so
-  the key is the lighter part.
+  raised key inset 2px in its track. The segmented track and an unchecked switch track are the
+  well, a tone below the card in dark, so the key is the lighter part.
   The chosen stat in a strip carries a 2px underline in the first series colour.
 - A control that holds a value someone types or picks is a field: an input, a textarea, a
   select, a combobox, a date picker, a search or copy input. Every field takes the field ground,

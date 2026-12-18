@@ -8,7 +8,7 @@
 
 `RadioCard` marks the chosen card with the brand edge and the brand's subtle tint instead of a grey fill.
 
-`Tooltip` renders a label tooltip in the other theme, dark on a light page and light on a dark one, with tighter padding and no shadow. Rich tooltips and `TooltipPanel` keep the page's own surface.
+`Tooltip` renders a label tooltip in the other theme, dark on a light page and light on a dark one, with tighter padding and no shadow. Rich tooltips, including `TooltipPanel variant="rich"`, keep the page's own surface.
 
 `Badge` with `dot` keeps a neutral shell in the soft and outline variants, so only the dot carries the tone. A solid badge keeps its tone.
 

@@ -10,7 +10,7 @@ function getDot() {
 }
 
 describe("Badge", () => {
-  test("leads with a dot in its tone, hidden from screen readers", async () => {
+  test("leads with a dot in its tone on a neutral shell, hidden from screen readers", async () => {
     const { Badge } = await import("./badge")
 
     const view = await render(
@@ -54,6 +54,7 @@ describe("Badge", () => {
       </Badge>,
     )
 
+    expect(document.querySelector("[data-badge]")?.className).toContain("bg-danger")
     expect(getDot().className).toContain("text-current")
     expect(getDot().className).not.toContain("text-danger")
 

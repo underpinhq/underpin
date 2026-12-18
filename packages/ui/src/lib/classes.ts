@@ -32,8 +32,7 @@ export const chevronTurnClasses =
 
 export const POPUP_SIDE_OFFSET = 6
 
-export const tooltipSurfaceClasses =
-  "rounded-md border border-edge-float bg-overlay text-ink shadow-raised text-xs"
+export const tooltipSurfaceClasses = "border border-edge-float bg-overlay text-ink text-xs"
 export const tooltipLabelClasses = "text-ink-muted"
 export const tooltipRuleClasses = "border-edge"
 
