@@ -459,12 +459,13 @@ Run `underpin <command> --help` for details. Run `underpin publish --dry-run` to
 
 ## CI workflows
 
-Two reusable workflows run a Bun repository's pull request checks, so each repository keeps only its own commands and Dockerfiles.
+Three reusable workflows run a Bun repository's pull request checks, so each repository keeps only its own commands, Dockerfiles and spec generator.
 
 - `quality.yml` checks out the repository, installs Bun (and Node.js when asked) and the dependencies, then runs each line of `commands` with `bash`. Every command runs even after one fails, the job fails when any did, and the run's summary page lists each command's result. A command is one line: a trailing `\` does not join it to the next. Put a longer command in a `package.json` script.
 
   A command that starts with `bun-canary` runs on a pinned Bun canary, installed next to the stable Bun that runs the install and every other command. The canary has `bun lint`, which runs your `oxlint.config.ts` faster than oxlint. Run it as `bun-canary lint --no-script --max-warnings=0 .`: `--no-script` skips a `lint` script in `package.json`, and `--max-warnings=0` fails on a warning, as `oxlint --deny-warnings` does. Compare its findings with oxlint's once before you switch: it also runs some React Compiler rules that oxlint does not. With a type-aware config, the pinned canary is slow at exactly 4 threads: on a 4-vCPU runner, pass `--threads=2`. `bun test --parallel` needs no canary.
 - `docker-image.yml` builds a Dockerfile without pushing the image. Its layers go to the GitHub Actions cache: a pull request reads the default branch's scope and its own `<scope>-pr`, and writes nothing unless `pull-request-cache` is `write`, which writes only `<scope>-pr`. So a pull request never writes a layer the deploy reads. A push to the default branch reads and writes only `<scope>`. Exporting the layers a change rebuilt took 85–93 s of a 126–135 s build in two monorepos, which is why a pull request skips it by default. A check that must run against the image's own install, such as `underpin-checks imports` from `@underpin/checks`, stays in the Dockerfile as a `RUN` step, where it fails this build.
+- `openapi-diff.yml` shows a pull request's changes to a public OpenAPI spec without a generated spec in Git. It runs `generate` on the pull request's merge commit and on its base commit, compares the two specs with [oasdiff](https://github.com/oasdiff/oasdiff), and keeps one comment on the pull request with a table of the changes. A breaking change fails the run until the pull request has the `api-breaking` label. When the base commit cannot generate a spec, as in the pull request that adds the generator, the comment says so and the run passes. A pull request with no changes gets no comment, but an earlier comment is updated to say so. Nothing is uploaded to oasdiff.com.
 
 ### Pinning and permissions
 
@@ -482,7 +483,7 @@ Expect no automated update of the pin. Dependabot and Renovate both read reusabl
 git ls-remote https://github.com/underpinhq/underpin "refs/tags/@underpin/config@<version>"
 ```
 
-Both workflows need `contents: read` and nothing else: the Actions cache uses the runner's own token. A called workflow can never get more permissions than the calling job grants. Neither workflow takes secrets, so never pass `secrets: inherit`. A private repository must allow reusable workflows from `underpinhq/underpin` under *Settings*, then *Actions*, then *General*.
+`quality.yml` and `docker-image.yml` need `contents: read` and nothing else: the Actions cache uses the runner's own token. `openapi-diff.yml` also needs `pull-requests: write` to comment. Only its last job gets that permission, and that job runs none of the pull request's code. A called workflow can never get more permissions than the calling job grants. No workflow takes secrets, so never pass `secrets: inherit`. A private repository must allow reusable workflows from `underpinhq/underpin` under *Settings*, then *Actions*, then *General*.
 
 ### Inputs
 
@@ -512,6 +513,18 @@ Both workflows need `contents: read` and nothing else: the Actions cache uses th
 | `cache-mode` | `max` | `max` also caches the build stages, `min` only the final image's layers |
 | `pull-request-cache` | `read` | `write` lets a pull request write its layers to `<scope>-pr`, so its next run reuses them, at the cost of the export on every run |
 | `runs-on`, `timeout-minutes` | `ubuntu-latest`, `15` | The runner and its limit |
+
+`openapi-diff.yml`:
+
+| Input | Default | Use |
+| --- | --- | --- |
+| `generate` | required | Writes the spec, as JSON or YAML, to the absolute path in `$OPENAPI_SPEC`. Runs with `bash` from the root of each checkout |
+| `ignore-file` | none | An oasdiff file of breaking changes to accept, such as `GET /key api path removed without deprecation`, read from the pull request's checkout |
+| `breaking-label` | `api-breaking` | The pull request label that accepts breaking changes |
+| `bun-version`, `bun-version-file` | `packageManager` in `package.json` | The Bun version, read from the pull request's checkout |
+| `install-command` | `bun install --frozen-lockfile` | Runs in each checkout. Retried three times |
+| `env` | none | `NAME=value` lines for the install and `generate`. Plain values only |
+| `runs-on`, `timeout-minutes` | `ubuntu-latest`, `15` | The runner and the limit of each job |
 
 ### Callers
 
@@ -604,7 +617,35 @@ jobs:
 
 Each repository keeps its own scripts, so a check the shared tools do not cover stays a line of its own. `lint:checks` above is a script that runs `underpin-checks all`, with `@underpin/checks` in `devDependencies`. Call a tool through `bun run` or a package it installs. A bare `bunx <name>` of a tool the repository does not install downloads the npm package with that exact name, which may not be the tool's.
 
-A job that calls a reusable workflow cannot add steps of its own. A step that needs an action, such as an API contract check, stays in a job of the caller's.
+A job that calls a reusable workflow cannot add steps of its own. A step that needs an action stays in a job of the caller's.
+
+An API contract check in its own file, so adding or removing the label runs only this check again:
+
+```yaml
+# .github/workflows/api-contract.yml
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-contract-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  openapi:
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: underpinhq/underpin/.github/workflows/openapi-diff.yml@<release commit SHA> # @underpin/config@<version>
+    with:
+      generate: bun run --cwd apps/api openapi:write "$OPENAPI_SPEC"
+      ignore-file: apps/api/oasdiff-ignore.txt
+```
+
+Re-running a failed run after adding the label also passes, because the run reads the labels when it ends.
 
 ## Agentic Coding
 
