@@ -387,7 +387,7 @@ export function expectRouterNaming(
     }
 
     const action = toKebab(verb)
-    const isAction = !HTTP_METHODS[verb]
+    const isAction = !HTTP_METHODS[verb] || verb === "search"
     if (isAction && segments.at(-1) !== action) {
       add(
         key,
@@ -398,8 +398,7 @@ export function expectRouterNaming(
 
     for (const [index, segment] of segments.entries()) {
       const previous = segments[index - 1]
-      const isSetAction =
-        isAction && method === "POST" && index === segments.length - 1 && segment === action
+      const isSetAction = isAction && index === segments.length - 1 && segment === action
       if (!previous || isParam(segment) || isParam(previous) || isSetAction) {
         continue
       }

@@ -272,6 +272,14 @@ describe("expectRouterNaming", () => {
 
       expect(findings({ appRouter })).toEqual([finding])
     })
+
+    it.each(["GET", "POST"] as const)("passes a %s search on a set", method => {
+      const appRouter = {
+        links: { search: procedure({ method, path: "/links/search", operationId: "searchLinks" }) },
+      }
+
+      expect(findings({ appRouter })).toEqual([])
+    })
   })
 
   describe("exceptions", () => {
