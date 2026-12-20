@@ -1,5 +1,11 @@
 # @underpin/ui
 
+## 3.14.1
+
+### Patch Changes
+
+- `DialogFooter` buttons keep their width when you tap them in Safari on iPhone. ([83198e0](https://github.com/underpinhq/underpin/commit/83198e0cd2fddecc28f2f2d569e0bd1229c4ab6f))
+
 ## 3.14.0
 
 ### Minor Changes
