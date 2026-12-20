@@ -199,7 +199,7 @@
     },
     "packages/mcp": {
       "name": "@underpin/mcp",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "dependencies": {
         "@underpin/idempotency": "workspace:^",
         "tiny-lru": "^13.1.1",
