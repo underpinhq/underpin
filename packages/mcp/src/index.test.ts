@@ -79,20 +79,29 @@ describe("createMcpEndpoint", () => {
     expect(JSON.parse(body).result.content[0].text).toBe('{"value":5}')
   })
 
-  it("refuses a body over 64 KiB", async () => {
-    const request = new Request("http://localhost/mcp", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        accept: "application/json, text/event-stream",
-      },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: 1,
-        method: "ping",
-        params: { pad: "x".repeat(70_000) },
-      }),
+  it("refuses a body over 64 KiB unless the product allows more", async () => {
+    function request() {
+      return new Request("http://localhost/mcp", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "ping",
+          params: { pad: "x".repeat(70_000) },
+        }),
+      })
+    }
+    const larger = createMcpEndpoint<{ user: string }>({
+      info: { name: "Test", version: "2.0.0" },
+      instructions: () => "",
+      tools: () => [],
+      maxRequestBodySize: 1024 * 1024,
     })
-    expect((await endpoint(request, { user: "ada" })).status).toBe(413)
+    expect((await endpoint(request(), { user: "ada" })).status).toBe(413)
+    expect((await larger(request(), { user: "ada" })).status).toBe(200)
   })
 })

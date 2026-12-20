@@ -1,5 +1,8 @@
 import { describe, expect, it } from "bun:test"
 import type { OpenAPI } from "@orpc/openapi"
+import { OpenAPIHandler } from "@orpc/openapi/fetch"
+import { os } from "@orpc/server"
+import { z } from "zod"
 import { createMcpEndpoint } from "~/index"
 import {
   createOpenApiTools,
@@ -37,6 +40,7 @@ function operation(operationId: string, extra: Record<string, unknown> = {}) {
 
 const ROUTER_KEYS: Record<string, string> = {
   getCredential: "credential.get",
+  listContacts: "contacts.list",
   listSites: "sites.list",
   createSite: "sites.create",
   getSite: "sites.get",
@@ -297,17 +301,35 @@ describe("path defaults", () => {
     expect(await requests[3]?.json()).toEqual({ domain: "a.com" })
   })
 
-  it("leaves explicit invalid values to the usual checks", async () => {
+  it("refuses an explicit empty value instead of the default", async () => {
     const { fetchApi, requests } = answer()
     const options = { fetchApi, pathDefaults }
-    const { texts } = await call("sites_read", { action: "get", site: "" }, options)
-    expect(texts).toEqual(["BAD_REQUEST: site is empty.\n`get` requires no fields."])
-    await call("sites_read", { action: "get", site: null }, options)
-    expect(requests.map(request => request.url)).toEqual([`${BASE_URL}/sites/`])
+    const refusals = await Promise.all(
+      ["", null, true].map(site => call("sites_read", { action: "get", site }, options)),
+    )
+    expect(refusals.map(({ texts }) => texts[0])).toEqual(
+      Array(3).fill(
+        "BAD_REQUEST: site must be a string or a number, not empty, `.` or `..`.\n`get` requires no fields.",
+      ),
+    )
+    expect(requests).toHaveLength(0)
   })
 })
 
 describe("a tool call", () => {
+  it("refuses a . or .. path value, which would reach a shorter path", async () => {
+    const { fetchApi, requests } = answer()
+    const refusals = await Promise.all([
+      call("goals_write", { action: "update", site: "a.com", id: "..", name: "A" }, { fetchApi }),
+      call("goals_write", { action: "delete", site: ".", id: "g" }, { fetchApi }),
+    ])
+    expect(refusals.map(({ texts }) => texts[0]?.split("\n")[0])).toEqual([
+      "BAD_REQUEST: id must be a string or a number, not empty, `.` or `..`.",
+      "BAD_REQUEST: site must be a string or a number, not empty, `.` or `..`.",
+    ])
+    expect(requests).toHaveLength(0)
+  })
+
   it("escapes a path value and leaves out an argument sent as null", async () => {
     const { fetchApi, requests } = answer()
     const args = { action: "get_values", site: "a/b", dimension: "os", period: null, limit: 5 }
@@ -578,6 +600,47 @@ describe("a tool call", () => {
   })
 })
 
+describe("an oRPC route behind the tools", () => {
+  const where = z.array(z.object({ field: z.enum(["email", "tag"]), value: z.array(z.string()) }))
+  const router = {
+    contacts: {
+      list: os
+        .route({ method: "GET", path: "/contacts" })
+        .input(z.object({ where }))
+        .handler(({ input }) => input.where),
+    },
+  }
+  const handler = new OpenAPIHandler(router)
+  async function fetchApi(request: Request) {
+    const { response } = await handler.handle(request, { prefix: "/v1" })
+    return response ?? new Response(null, { status: 404 })
+  }
+  const options = {
+    document: {
+      ...DOCUMENT,
+      paths: { "/contacts": { get: operation("listContacts", { parameters: [query("where")] }) } },
+    } as unknown as OpenAPI.Document,
+    exposure: { listContacts: "tool" } as const,
+    fetchApi,
+  }
+
+  it("gets an array of objects in a query as oRPC's bracket form", async () => {
+    const filter = [
+      { field: "email", value: ["a@b.c", "d@e.f"] },
+      { field: "tag", value: ["x"] },
+    ]
+    const { texts } = await call("contacts_read", { action: "list", where: filter }, options)
+    expect(JSON.parse(texts[0] ?? "")).toEqual(filter)
+  })
+
+  it("lists each validation issue the route answers", async () => {
+    const filter = [{ field: "name", value: ["x"] }]
+    const { texts } = await call("contacts_read", { action: "list", where: filter }, options)
+    // Zod writes the message, so only the path is fixed.
+    expect(texts[0]).toMatch(/^BAD_REQUEST: Input validation failed\n- where\.0\.field: .+\n`list`/)
+  })
+})
+
 describe("the tools behind an endpoint", () => {
   interface Session {
     access: "read" | "write"
@@ -628,14 +691,14 @@ describe("the tools behind an endpoint", () => {
     )
     const params = {
       name: "stats_read",
-      arguments: { action: "get_values", site: 5, dimension: ["x"] },
+      arguments: { action: "get_values", site: 5, dimension: "x", limit: "many" },
     }
     const body = await callMcp(
       endpoint,
       { access: "read", fetchApi: caller.fetchApi },
       { version: "2026-07-28", method: "tools/call", params },
     )
-    expect(caller.requests[0]?.url).toBe(`${BASE_URL}/sites/5/values/`)
+    expect(caller.requests[0]?.url).toBe(`${BASE_URL}/sites/5/values/x?limit=many`)
     expect(JSON.parse(body).result.content[0].text).toBe(
       "BAD_REQUEST: Bad\n`get_values` requires `site`, `dimension`.",
     )
