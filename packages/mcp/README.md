@@ -114,7 +114,7 @@ Pass `pathDefaults: { workspaceId: session.workspaceId }` to let callers omit `w
 
 `sharedParameters` names path and query parameters whose description the instructions give once. `descriptionCuts` removes repeated text from each action's line.
 
-A path argument that is empty, `.` or `..` is refused before any request, because the URL would resolve it to a shorter path, such as an operation the exposure table hides. A query argument holding an object or an array of objects goes in oRPC's bracket form (`where[0][field]=email`). An array of plain values repeats its key.
+A path argument that is not a string or a number, or is empty, `.` or `..`, is refused before any request, because the URL would resolve it to a shorter path, such as an operation the exposure table hides. A query argument holding an object or an array of objects goes in oRPC's bracket form (`where[0][field]=email`). An array of plain values repeats its key.
 
 When a request fails, the tool reads `code` and `message` from the response's `error` object or from the top level, as in oRPC. It lists each validation issue's path and message from `issues` or from oRPC's `data.issues`.
 

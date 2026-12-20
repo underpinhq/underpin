@@ -636,13 +636,8 @@ describe("an oRPC route behind the tools", () => {
   it("lists each validation issue the route answers", async () => {
     const filter = [{ field: "name", value: ["x"] }]
     const { texts } = await call("contacts_read", { action: "list", where: filter }, options)
-    expect(texts[0]).toBe(
-      [
-        "BAD_REQUEST: Input validation failed",
-        '- where.0.field: Invalid option: expected one of "email"|"tag"',
-        "`list` requires no fields.",
-      ].join("\n"),
-    )
+    // Zod writes the message, so only the path is fixed.
+    expect(texts[0]).toMatch(/^BAD_REQUEST: Input validation failed\n- where\.0\.field: .+\n`list`/)
   })
 })
 

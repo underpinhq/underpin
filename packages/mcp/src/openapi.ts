@@ -55,8 +55,12 @@ interface Schema {
   required: string[]
 }
 
-interface ApiResponse extends Record<string, unknown> {
-  error?: Record<string, unknown>
+interface ApiError extends Record<string, unknown> {
+  data?: { issues?: unknown }
+}
+
+interface ApiResponse extends ApiError {
+  error?: ApiError
 }
 
 const DEADLINE_MS = 30_000
@@ -74,8 +78,9 @@ export function listOperations(document: OpenAPI.Document): Operation[] {
   )
 }
 
-// oRPC reads brackets as object keys and array indexes, and a repeated key as an array. A nested
-// array is indexed, because oRPC reads a lone repeated key as a string.
+// oRPC reads brackets as object keys and array indexes, and a repeated key as an array. A
+// top-level array keeps repeated keys, so existing queries and POST retry keys stay the same. A
+// nested array is indexed, because oRPC reads a lone repeated key as a string.
 function appendQuery(query: URLSearchParams, name: string, value: unknown, nested = false): void {
   if (Array.isArray(value)) {
     value.forEach((item, index) => {
@@ -242,8 +247,9 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
         const { code, message, data, ...details } = failure?.error ?? failure ?? {}
         const retryAfter = response.headers.get("retry-after")
         // oRPC puts validation issues under `data`.
+        const issues = details.issues ?? data?.issues
         return typeof code === "string" && typeof message === "string"
-          ? formatToolError(code, message, { ...(data as object), ...details, retryAfter })
+          ? formatToolError(code, message, { ...details, issues, retryAfter })
           : formatToolError("INTERNAL_SERVER_ERROR", response.statusText, { retryAfter })
       }
       const notice = isReplayed(response.headers)

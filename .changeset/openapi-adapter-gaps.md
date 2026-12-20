@@ -2,7 +2,7 @@
 "@underpin/mcp": minor
 ---
 
-The OpenAPI adapter refuses a path argument of `.` or `..` before sending a request. `new URL` resolved such a segment to a shorter path, so a call could reach an operation the exposure table hides, such as `PATCH /workspaces/{workspace}/` through an update with `id: ".."`.
+The OpenAPI adapter refuses a path argument of `.` or `..`, or one that is not a string or a number, before sending a request. `new URL` resolved `.` and `..` to a shorter path, and any other value became an empty segment, so a call could reach an operation the exposure table hides, such as `PATCH /workspaces/{workspace}/` through an update with `id: ".."`.
 
 A query argument holding an object or an array of objects now goes in oRPC's bracket form (`where[0][field]=email`) instead of `[object Object]`.
 
