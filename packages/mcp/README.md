@@ -79,9 +79,11 @@ Both adapters build at most two tools per router namespace: `<namespace>_read` h
 
 The input schema is one flat object. `action` is a required enum, and every field of every action is optional, because Claude's API refuses `anyOf`, `oneOf` and `allOf` at the top of a tool's input. A write tool drops `default` from its fields, since a create's default would read as the value an update writes.
 
-The description has one line per action: the fields it requires, then its description. Before calling the operation, the tool refuses an unknown action, a missing required field and a field the action does not take, and names the action's required fields. A `BAD_REQUEST` from the operation itself gets the same line.
+The description has one line per action: the fields it requires, then its description, if any. Before calling the operation, the tool refuses an unknown action, a missing required field and a field the action does not take, and names the action's required fields. A `BAD_REQUEST` from the operation itself gets the same line.
 
-A `_read` tool is read-only and idempotent. A `_write` tool is destructive and idempotent. Both state all four hints, with `openWorldHint: false`.
+A `_read` tool is read-only, and a `_write` tool is destructive. A tool is idempotent only when every one of its actions is, because a client may repeat an idempotent call without asking. A tool is open-world when any of its actions reaches outside the product, such as by fetching a URL. Every tool states all four hints.
+
+A `GET`, `PUT`, `PATCH` or `DELETE` action is idempotent. A `POST` action is idempotent only when the API deduplicates it: through `idempotency` in the OpenAPI adapter, or `idempotentHint: true` in an oRPC procedure's `meta.mcp`. Only an oRPC procedure can declare `openWorldHint: true`.
 
 ## Tools from an OpenAPI document
 
@@ -119,7 +121,7 @@ Each call stops after 30 seconds (`deadlineMs`), and the deadline is the request
 
 ### Retry a create
 
-Pass `idempotency: {}` to `createOpenApiTools` once the API can handle concurrent retries. Omit the option to send requests without a key.
+Pass `idempotency: {}` to `createOpenApiTools` once the API can handle concurrent retries. Omit the option to send requests without a key. Without it, a `_write` tool with a `POST` action is not idempotent, and a timed-out `POST` tells the agent to read the row before it repeats the call.
 
 ```ts
 const tools = createOpenApiTools({
@@ -167,7 +169,7 @@ Collect the router once. Each collected entry is one procedure, with its `namesp
 
 Use a Zod object for input. The adapter lists dates as ISO date-time strings. Use `z.coerce.date()` to parse them. The procedure validates each call and receives the request's abort signal.
 
-Set `defaults` in `meta.mcp` to fill missing arguments. Static values appear in the schema. Function values receive the current user and run only when `user` is non-null. Callers can override defaults, so enforce ownership in the procedure. List keys in `omit` to drop them at every depth before `transformResult` processes the remaining values during JSON serialization.
+Set `defaults` in `meta.mcp` to fill missing arguments. Static values appear in the schema. Function values receive the current user and run only when `user` is non-null. Callers can override defaults, so enforce ownership in the procedure. List keys in `omit` to drop them at every depth before `transformResult` processes the remaining values during JSON serialization. Set `idempotentHint: true` on a `POST` procedure that deduplicates repeats, and `openWorldHint: true` on one that reaches outside the product.
 
 Clients see oRPC error codes, messages and validation issues. Unexpected errors and internal server errors go to `onError`. The client gets a generic failure message.
 

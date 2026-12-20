@@ -3,6 +3,7 @@ import type { OpenAPI } from "@orpc/openapi"
 import { OpenAPIHandler } from "@orpc/openapi/fetch"
 import { os, traverseContractProcedures } from "@orpc/server"
 import { z } from "zod"
+import { groupActions, type ToolAction } from "~/actions"
 import { createMcpEndpoint, type McpTool } from "~/index"
 import { createOpenApiTools, listOperations } from "~/openapi"
 import { collectOrpcTools, createOrpcTools, type OrpcToolMeta } from "~/orpc"
@@ -137,7 +138,12 @@ it("lists the same grouped tools through both adapters", async () => {
       title: "Read links",
       description:
         "- `list` requires no fields. Lists links.\n- `get` requires `linkId`. Gets a link.",
-      annotations: { readOnlyHint: true, destructiveHint: false },
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
       inputSchema: {
         type: "object",
         properties: {
@@ -150,12 +156,37 @@ it("lists the same grouped tools through both adapters", async () => {
     },
     {
       name: "links_write",
-      annotations: { readOnlyHint: false, destructiveHint: true },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
       inputSchema: { properties: { action: { enum: ["create", "delete"] } } },
     },
     { name: "tags_read" },
     { name: "tags_write", description: "- `create` requires `name`. Creates a tag." },
   ])
+})
+
+it("declares a tool idempotent when every action is, and open-world when any is", () => {
+  function action(name: string, idempotentHint: boolean, extra: Partial<ToolAction> = {}) {
+    async function call() {
+      return { content: [] }
+    }
+    const fields = { namespace: "media", readOnly: false, description: "", properties: {} }
+    return { ...fields, action: name, idempotentHint, required: [], call, ...extra }
+  }
+  const [mixed, fetching] = groupActions([
+    action("update", true, { description: "Updates." }),
+    action("create_upload", false),
+    action("import", true, { namespace: "urls", openWorldHint: true }),
+  ])
+  expect(mixed?.annotations).toMatchObject({ idempotentHint: false, openWorldHint: false })
+  expect(fetching?.annotations).toMatchObject({ idempotentHint: true, openWorldHint: true })
+  expect(mixed?.description).toBe(
+    "- `update` requires no fields. Updates.\n- `create_upload` requires no fields.",
+  )
 })
 
 it("names the action's required fields when it refuses a call", async () => {

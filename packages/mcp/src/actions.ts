@@ -1,4 +1,4 @@
-import { formatToolError, type McpTool, type ToolAnnotations } from "./index"
+import { formatToolError, type McpTool } from "./index"
 
 /** One operation, before it joins its namespace's `_read` or `_write` tool. */
 export interface ToolAction {
@@ -7,20 +7,20 @@ export interface ToolAction {
   /** The router leaf in snake_case, such as `get_setup`. */
   action: string
   readOnly: boolean
+  /** Whether repeating the call has no further effect. */
+  idempotentHint: boolean
+  /** Whether the call reaches outside the product, such as by fetching a URL. */
+  openWorldHint?: boolean
   description: string
   properties: Record<string, unknown>
   required: string[]
   call: McpTool["call"]
 }
 
-// Reads and writes assume retries have no extra effect and tools stay within the API.
-const READ: ToolAnnotations = {
-  readOnlyHint: true,
-  destructiveHint: false,
-  idempotentHint: true,
-  openWorldHint: false,
+/** HTTP defines these methods as idempotent. A `POST` is idempotent only when the API deduplicates it. */
+export function isIdempotentMethod(method = ""): boolean {
+  return ["GET", "PUT", "PATCH", "DELETE"].includes(method.toUpperCase())
 }
-const WRITE: ToolAnnotations = { ...READ, readOnlyHint: false, destructiveHint: true }
 
 /** Splits words as `@underpin/orpc`'s naming check does: `getDNSRecords` gives `get_dns_records`. */
 export function toSnakeCase(name: string): string {
@@ -67,8 +67,16 @@ function createTool(namespace: string, readOnly: boolean, actions: ToolAction[])
   return {
     name,
     title: `${readOnly ? "Read" : "Change"} ${namespace.replaceAll("_", " ")}`,
-    description: actions.map(entry => `- ${requirement(entry)} ${entry.description}`).join("\n"),
-    annotations: readOnly ? READ : WRITE,
+    description: actions
+      .map(entry => `- ${[requirement(entry), entry.description].filter(Boolean).join(" ")}`)
+      .join("\n"),
+    annotations: {
+      readOnlyHint: readOnly,
+      destructiveHint: !readOnly,
+      // A client may repeat an idempotent call without asking, so one exception covers the tool.
+      idempotentHint: actions.every(entry => entry.idempotentHint),
+      openWorldHint: actions.some(entry => entry.openWorldHint),
+    },
     // Claude rejects a union at the top of a tool's input, so each action's fields are optional.
     inputSchema: {
       type: "object",

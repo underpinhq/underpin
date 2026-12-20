@@ -90,6 +90,30 @@ it("names each procedure's tool and action by its router path, in router order",
   })
 })
 
+it("takes a write's idempotency from its method or its meta, and an open world from its meta", () => {
+  function write(method: "POST" | "PUT", mcp: Partial<OrpcToolMeta> = {}) {
+    return base
+      .route({ method })
+      .meta({ mcp: { description: "Write.", ...mcp } })
+      .handler(() => null)
+  }
+  const annotations = createOrpcTools({
+    tools: collectOrpcTools({
+      created: { create: write("POST"), set: write("PUT") },
+      resolved: { resolve: write("POST", { idempotentHint: true }) },
+      fetched: { refresh: write("PUT", { openWorldHint: true }) },
+    }),
+    filter: () => true,
+    user: null,
+    context: () => ({}),
+  }).map(tool => [tool.name, tool.annotations.idempotentHint, tool.annotations.openWorldHint])
+  expect(annotations).toEqual([
+    ["created_write", false, false],
+    ["resolved_write", true, false],
+    ["fetched_write", true, true],
+  ])
+})
+
 it("lists only the caller's registrations on both protocols", async () => {
   for (const session of [member, guest]) {
     for (const { tools, count, bytes } of await measureToolsList(endpoint, session)) {

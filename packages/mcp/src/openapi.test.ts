@@ -231,6 +231,24 @@ describe("createOpenApiTools", () => {
     )
   })
 
+  it("declares a write tool idempotent when its creates send a retry key", () => {
+    function hints(tools: OpenApiTool[]) {
+      return tools.map(({ name, annotations }) => [name, annotations.idempotentHint])
+    }
+    expect(hints(createTools())).toEqual([
+      ["sites_read", true],
+      ["sites_write", true],
+      ["stats_read", true],
+      ["goals_write", true],
+    ])
+    expect(hints(createTools({ idempotency: undefined }))).toEqual([
+      ["sites_read", true],
+      ["sites_write", false],
+      ["stats_read", true],
+      ["goals_write", false],
+    ])
+  })
+
   it("refuses an exposed operation without one tag and an x-action", () => {
     const document = structuredClone(DOCUMENT)
     const listSites = document.paths?.["/sites"]?.get as Record<string, unknown>
@@ -545,6 +563,16 @@ describe("a tool call", () => {
       return Response.json({})
     }
     const write = await call("goals_write", NEW_GOAL, { fetchApi: hang, deadlineMs: 10 })
+    const unkeyed = await call("goals_write", NEW_GOAL, {
+      fetchApi: hang,
+      deadlineMs: 10,
+      idempotency: undefined,
+    })
+    const update = await call(
+      "goals_write",
+      { action: "update", site: "a.com", id: "g1", name: "B" },
+      { fetchApi: hang, deadlineMs: 10, idempotency: undefined },
+    )
     const read = await call(
       "sites_read",
       { action: "get", site: "a.com" },
@@ -554,6 +582,8 @@ describe("a tool call", () => {
     expect(write.texts[0]).toMatch(
       /^WRITE_TIMEOUT: This call ran past 0.01s.*Repeating the call is safe\.$/,
     )
+    expect(update.texts[0]).toMatch(/Repeating the call is safe\.$/)
+    expect(unkeyed.texts[0]).toMatch(/Read the row .* before you repeat the call\.$/)
     expect(read.texts[0]).toMatch(/^QUERY_TIMEOUT: This call ran past 0.01s and was stopped/)
   })
 })
