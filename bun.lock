@@ -125,7 +125,7 @@
     },
     "packages/email": {
       "name": "@underpin/email",
-      "version": "0.18.0",
+      "version": "0.19.0",
       "dependencies": {
         "@aws-sdk/client-sesv2": "^3.1177.0",
         "@react-email/render": "^2.3.1",
