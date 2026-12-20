@@ -208,6 +208,31 @@ export const Phone = Default.extend({
   },
 })
 
+export const PhoneActionRow = Phone.extend({
+  render: args => (
+    <Dialog {...args}>
+      <DialogContent>
+        <DialogBody>
+          <DialogHeader title="Export report" />
+        </DialogBody>
+        <DialogFooter className="flex-row flex-wrap">
+          <DialogClose>Cancel</DialogClose>
+          <Button variant="secondary">Copy link</Button>
+          <Button>Download report</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  ),
+  play: async () => {
+    await expectOpen("dialog", "Export report")
+    const cancel = screen.getByRole("button", { name: "Cancel" })
+    const copy = screen.getByRole("button", { name: "Copy link" })
+    const download = screen.getByRole("button", { name: "Download report" })
+    await expect(copy.offsetTop).toBe(cancel.offsetTop)
+    await expect(download.offsetTop).toBeGreaterThan(copy.offsetTop)
+  },
+})
+
 export const Centered = meta.story({
   render: args => (
     <Dialog {...args}>

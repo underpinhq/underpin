@@ -388,7 +388,8 @@ function DialogFooter({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "flex flex-col flex-wrap gap-2 border-t bg-canvas px-6 py-4 max-sm:flex-nowrap sm:flex-row sm:justify-end",
+        // `:where()` lets a caller's `flex-nowrap` override the desktop default.
+        "flex flex-col gap-2 border-t bg-canvas px-6 py-4 sm:flex-row sm:[:where(&)]:flex-wrap sm:justify-end",
         !sheet && "sticky bottom-0 z-10",
         "text-control",
         sheet && sheetFooterInset,
