@@ -137,7 +137,12 @@ it("lists the same grouped tools through both adapters", async () => {
       title: "Read links",
       description:
         "- `list` requires no fields. Lists links.\n- `get` requires `linkId`. Gets a link.",
-      annotations: { readOnlyHint: true, destructiveHint: false },
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
       inputSchema: {
         type: "object",
         properties: {
@@ -150,7 +155,12 @@ it("lists the same grouped tools through both adapters", async () => {
     },
     {
       name: "links_write",
-      annotations: { readOnlyHint: false, destructiveHint: true },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
       inputSchema: { properties: { action: { enum: ["create", "delete"] } } },
     },
     { name: "tags_read" },

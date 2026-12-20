@@ -229,6 +229,14 @@ describe("createOpenApiTools", () => {
     expect(getTool("sites_write").description).toBe(
       "- `create` requires `domain`. Creates a site.\n- `update` requires `site`. Updates a site.",
     )
+    const cut = getTool("sites_read", { descriptionCuts: ["getSite summary"] })
+    expect(cut.description).toEndWith("- `get` requires `site`.")
+  })
+
+  it("declares a write tool idempotent when its creates send a retry key", () => {
+    expect(getTool("goals_write").annotations.idempotentHint).toBe(true)
+    const unkeyed = getTool("goals_write", { idempotency: undefined })
+    expect(unkeyed.annotations.idempotentHint).toBe(false)
   })
 
   it("refuses an exposed operation without one tag and an x-action", () => {
@@ -545,6 +553,16 @@ describe("a tool call", () => {
       return Response.json({})
     }
     const write = await call("goals_write", NEW_GOAL, { fetchApi: hang, deadlineMs: 10 })
+    const unkeyed = await call("goals_write", NEW_GOAL, {
+      fetchApi: hang,
+      deadlineMs: 10,
+      idempotency: undefined,
+    })
+    const update = await call(
+      "goals_write",
+      { action: "update", site: "a.com", id: "g1", name: "B" },
+      { fetchApi: hang, deadlineMs: 10, idempotency: undefined },
+    )
     const read = await call(
       "sites_read",
       { action: "get", site: "a.com" },
@@ -554,6 +572,8 @@ describe("a tool call", () => {
     expect(write.texts[0]).toMatch(
       /^WRITE_TIMEOUT: This call ran past 0.01s.*Repeating the call is safe\.$/,
     )
+    expect(update.texts[0]).toMatch(/Repeating the call is safe\.$/)
+    expect(unkeyed.texts[0]).toMatch(/Read the row .* before you repeat the call\.$/)
     expect(read.texts[0]).toMatch(/^QUERY_TIMEOUT: This call ran past 0.01s and was stopped/)
   })
 })

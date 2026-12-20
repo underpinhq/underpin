@@ -2,7 +2,7 @@ import type { CallToolResult } from "@modelcontextprotocol/server"
 import type { OpenAPI } from "@orpc/openapi"
 import { stableJson } from "@underpin/idempotency"
 import { IDEMPOTENCY_KEY, isReplayed, type RequestHash, retryKey } from "@underpin/idempotency/http"
-import { groupActions, omit, toolName, toSnakeCase } from "./actions"
+import { groupActions, isIdempotentMethod, omit, toolName, toSnakeCase } from "./actions"
 import { formatToolError, type McpTool } from "./index"
 
 export type ToolExposure = "tool" | { hidden: string }
@@ -151,6 +151,7 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
       throw new Error(`${operationId} needs one tag and an x-action to become an MCP action`)
     }
     const route = getRoute(entry)
+    const idempotentHint = isIdempotentMethod(route.method) || idempotency !== undefined
     const cut = descriptionCuts.reduce<string>(
       (text, pattern) => text.replace(pattern, ""),
       description,
@@ -159,11 +160,12 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
       namespace: toSnakeCase(tag),
       action: toSnakeCase(leaf),
       readOnly,
+      idempotentHint,
       description: cut.replaceAll(/\s+/g, " ").trim(),
       ...getInput(entry),
       route,
       call: (args: Record<string, unknown>, signal: AbortSignal) =>
-        callRoute(route, readOnly, args, signal),
+        callRoute(route, idempotentHint, args, signal),
     }
   })
 
@@ -175,7 +177,7 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
 
   async function callRoute(
     route: ToolRoute,
-    readOnly: boolean,
+    idempotent: boolean,
     args: Record<string, unknown>,
     signal: AbortSignal,
   ): Promise<CallToolResult> {
@@ -226,10 +228,12 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
     } catch (error) {
       if (!deadline.aborted) throw error
       const ran = `This call ran past ${deadlineMs / 1000}s`
-      if (readOnly) {
+      if (route.method === "GET") {
         return formatToolError("QUERY_TIMEOUT", `${ran} and was stopped. Try a shorter date range.`)
       }
-      const lost = "Read the row to see whether it took effect. Repeating the call is safe."
+      const lost = idempotent
+        ? "Read the row to see whether it took effect. Repeating the call is safe."
+        : "Read the row to see whether it took effect before you repeat the call."
       return formatToolError("WRITE_TIMEOUT", `${ran}, so its answer was lost. ${lost}`)
     }
   }

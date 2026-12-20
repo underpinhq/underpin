@@ -1,7 +1,7 @@
 import type { CallToolResult, ServerContext } from "@modelcontextprotocol/server"
 import { type AnyProcedure, call, isProcedure, ORPCError, ValidationError } from "@orpc/server"
 import { z } from "zod"
-import { groupActions, toSnakeCase } from "./actions"
+import { groupActions, isIdempotentMethod, toSnakeCase } from "./actions"
 import { formatToolError, type McpTool } from "./index"
 
 /** Declare this on a procedure's `meta.mcp` to make it an action of its namespace's tool. */
@@ -12,6 +12,8 @@ export interface OrpcToolMeta {
   defaults?: Record<string, unknown>
   /** Remove these keys at every depth before transforming result values. */
   omit?: readonly string[]
+  /** Set when the procedure reaches outside the product, such as by fetching a URL. */
+  openWorldHint?: boolean
 }
 
 export interface OrpcTool extends OrpcToolMeta {
@@ -124,7 +126,7 @@ export function createOrpcTools(options: OrpcToolOptions): McpTool[] {
   const { tools, filter, user, context, transformResult, onError } = options
   return groupActions(
     tools.filter(filter).map(tool => {
-      const { namespace, action, readOnly, description, defaults, procedure } = tool
+      const { namespace, action, readOnly, description, defaults, procedure, openWorldHint } = tool
       const omit = new Set(tool.omit)
       const { properties = {}, required = [] } =
         !user && defaults && Object.values(defaults).some(value => typeof value === "function")
@@ -134,6 +136,8 @@ export function createOrpcTools(options: OrpcToolOptions): McpTool[] {
         namespace,
         action,
         readOnly,
+        idempotentHint: readOnly || isIdempotentMethod(procedure["~orpc"].route.method),
+        openWorldHint,
         description,
         properties,
         required,
