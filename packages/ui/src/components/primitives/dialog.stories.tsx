@@ -200,6 +200,37 @@ export const SidePanel = meta.story({
 /** Below `sm`, dialogs open as bottom sheets. */
 export const Phone = Default.extend({
   globals: { viewport: { value: "mobile1", isRotated: false } },
+  play: async () => {
+    await expectOpen("dialog", "Edit site")
+    const cancel = screen.getByRole("button", { name: "Cancel" })
+    // WebKit can shrink a pressed button to its label in a wrapping column.
+    await expect(cancel.parentElement).toHaveStyle({ flexWrap: "nowrap" })
+  },
+})
+
+export const PhoneActionRow = Phone.extend({
+  render: args => (
+    <Dialog {...args}>
+      <DialogContent>
+        <DialogBody>
+          <DialogHeader title="Export report" />
+        </DialogBody>
+        <DialogFooter className="flex-row flex-wrap">
+          <DialogClose>Cancel</DialogClose>
+          <Button variant="secondary">Copy link</Button>
+          <Button>Download report</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  ),
+  play: async () => {
+    await expectOpen("dialog", "Export report")
+    const cancel = screen.getByRole("button", { name: "Cancel" })
+    const copy = screen.getByRole("button", { name: "Copy link" })
+    const download = screen.getByRole("button", { name: "Download report" })
+    await expect(copy.offsetTop).toBe(cancel.offsetTop)
+    await expect(download.offsetTop).toBeGreaterThan(copy.offsetTop)
+  },
 })
 
 export const Centered = meta.story({
