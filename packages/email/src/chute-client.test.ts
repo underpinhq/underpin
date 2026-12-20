@@ -623,7 +623,7 @@ describe("createChuteClient", () => {
       expect(result).toEqual({ status: "accepted", messageId: "msg_1" })
       expect(preferences).toEqual({ "weekly-report": true, "product-updates": false })
       expect(requests.map(request => [request.method, request.path])).toEqual([
-        ["POST", "/v1/workspaces/open%20alternative/emails"],
+        ["POST", "/v1/workspaces/open%20alternative/emails/send"],
         ["GET", `${contactPath}/subscriptions`],
       ])
     })

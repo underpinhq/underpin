@@ -438,7 +438,7 @@ The key needs the `send` scope for the transport and the `contacts` scope for th
 
 ### Sending
 
-The transport hands each email to Chute's send route (`POST /v1/workspaces/{workspace}/emails`).
+The transport hands each email to Chute's send route (`POST /v1/workspaces/{workspace}/emails/send`).
 
 Chute answers before SES sees the email, so `accepted` means Chute stored it and `messageId` is Chute's message id. An email Chute skips is `accepted` too, as a send to an address on SES's own suppression list is, and its `skipReason` says why: `suppressed`, `unsubscribed` from the topic, or `unknown` for a reason Chute did not name or this package does not know. `createEmailDelivery` records it as a `skipped` row with that reason, and the [job queue](#job-queue) does not run `onSent` for it. Chute's own retries, bounces and complaints show in Chute, not in the result.
 

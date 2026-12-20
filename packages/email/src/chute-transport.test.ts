@@ -85,7 +85,7 @@ describe("createChuteTransport", () => {
     expect(requests).toEqual([
       {
         method: "POST",
-        path: "/v1/workspaces/open%20alternative/emails",
+        path: "/v1/workspaces/open%20alternative/emails/send",
         authorization: "Bearer chute_test_key",
         body: {
           to: "reader@example.net",
@@ -103,7 +103,7 @@ describe("createChuteTransport", () => {
   it("keeps a path in the base URL", async () => {
     await createTransport({ url: `${url}/chute/` }).send(message)
 
-    expect(requests[0]?.path).toBe("/chute/v1/workspaces/open%20alternative/emails")
+    expect(requests[0]?.path).toBe("/chute/v1/workspaces/open%20alternative/emails/send")
   })
 
   it("makes a dedupe key for each send without one", async () => {

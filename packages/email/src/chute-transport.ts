@@ -266,7 +266,7 @@ export function createChuteTransport({
   const request = createChuteRequest(options)
 
   async function attempt(payload: Record<string, unknown>): Promise<EmailSendResult> {
-    const response = await request("POST", "emails", payload)
+    const response = await request("POST", "emails/send", payload)
 
     if (!response) return getUnconfirmed()
     if (response.ok) return await readSuccessResponse(response)
