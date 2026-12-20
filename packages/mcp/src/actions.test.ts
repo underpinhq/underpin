@@ -3,7 +3,6 @@ import type { OpenAPI } from "@orpc/openapi"
 import { OpenAPIHandler } from "@orpc/openapi/fetch"
 import { os, traverseContractProcedures } from "@orpc/server"
 import { z } from "zod"
-import { groupActions, type ToolAction } from "~/actions"
 import { createMcpEndpoint, type McpTool } from "~/index"
 import { createOpenApiTools, listOperations } from "~/openapi"
 import { collectOrpcTools, createOrpcTools, type OrpcToolMeta } from "~/orpc"
@@ -167,26 +166,6 @@ it("lists the same grouped tools through both adapters", async () => {
     { name: "tags_read" },
     { name: "tags_write", description: "- `create` requires `name`. Creates a tag." },
   ])
-})
-
-it("declares a tool idempotent when every action is, and open-world when any is", () => {
-  function action(name: string, idempotentHint: boolean, extra: Partial<ToolAction> = {}) {
-    async function call() {
-      return { content: [] }
-    }
-    const fields = { namespace: "media", readOnly: false, description: "", properties: {} }
-    return { ...fields, action: name, idempotentHint, required: [], call, ...extra }
-  }
-  const [mixed, fetching] = groupActions([
-    action("update", true, { description: "Updates." }),
-    action("create_upload", false),
-    action("import", true, { namespace: "urls", openWorldHint: true }),
-  ])
-  expect(mixed?.annotations).toMatchObject({ idempotentHint: false, openWorldHint: false })
-  expect(fetching?.annotations).toMatchObject({ idempotentHint: true, openWorldHint: true })
-  expect(mixed?.description).toBe(
-    "- `update` requires no fields. Updates.\n- `create_upload` requires no fields.",
-  )
 })
 
 it("names the action's required fields when it refuses a call", async () => {

@@ -90,18 +90,20 @@ it("names each procedure's tool and action by its router path, in router order",
   })
 })
 
-it("takes a write's idempotency from its method or its meta, and an open world from its meta", () => {
-  function write(method: "POST" | "PUT", mcp: Partial<OrpcToolMeta> = {}) {
+it("takes a write's idempotency from its method, and an open world from any action's meta", () => {
+  function write(route: { method?: "PUT" }, mcp: Partial<OrpcToolMeta> = {}) {
     return base
-      .route({ method })
+      .route(route)
       .meta({ mcp: { description: "Write.", ...mcp } })
       .handler(() => null)
   }
   const annotations = createOrpcTools({
     tools: collectOrpcTools({
-      created: { create: write("POST"), set: write("PUT") },
-      resolved: { resolve: write("POST", { idempotentHint: true }) },
-      fetched: { refresh: write("PUT", { openWorldHint: true }) },
+      created: { create: write({}), set: write({ method: "PUT" }) },
+      fetched: {
+        refresh: write({ method: "PUT" }, { openWorldHint: true }),
+        set: write({ method: "PUT" }),
+      },
     }),
     filter: () => true,
     user: null,
@@ -109,7 +111,6 @@ it("takes a write's idempotency from its method or its meta, and an open world f
   }).map(tool => [tool.name, tool.annotations.idempotentHint, tool.annotations.openWorldHint])
   expect(annotations).toEqual([
     ["created_write", false, false],
-    ["resolved_write", true, false],
     ["fetched_write", true, true],
   ])
 })

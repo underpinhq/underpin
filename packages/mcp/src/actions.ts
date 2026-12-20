@@ -17,9 +17,9 @@ export interface ToolAction {
   call: McpTool["call"]
 }
 
-/** HTTP defines these methods as idempotent. A `POST` is idempotent only when the API deduplicates it. */
+/** HTTP defines `GET`, `PUT` and `DELETE` as idempotent. A `PATCH` here sets fields, so it counts too. */
 export function isIdempotentMethod(method = ""): boolean {
-  return ["GET", "PUT", "PATCH", "DELETE"].includes(method.toUpperCase())
+  return ["GET", "PUT", "PATCH", "DELETE"].includes(method)
 }
 
 /** Splits words as `@underpin/orpc`'s naming check does: `getDNSRecords` gives `get_dns_records`. */

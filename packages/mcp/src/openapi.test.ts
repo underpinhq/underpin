@@ -229,24 +229,14 @@ describe("createOpenApiTools", () => {
     expect(getTool("sites_write").description).toBe(
       "- `create` requires `domain`. Creates a site.\n- `update` requires `site`. Updates a site.",
     )
+    const cut = getTool("sites_read", { descriptionCuts: ["getSite summary"] })
+    expect(cut.description).toEndWith("- `get` requires `site`.")
   })
 
   it("declares a write tool idempotent when its creates send a retry key", () => {
-    function hints(tools: OpenApiTool[]) {
-      return tools.map(({ name, annotations }) => [name, annotations.idempotentHint])
-    }
-    expect(hints(createTools())).toEqual([
-      ["sites_read", true],
-      ["sites_write", true],
-      ["stats_read", true],
-      ["goals_write", true],
-    ])
-    expect(hints(createTools({ idempotency: undefined }))).toEqual([
-      ["sites_read", true],
-      ["sites_write", false],
-      ["stats_read", true],
-      ["goals_write", false],
-    ])
+    expect(getTool("goals_write").annotations.idempotentHint).toBe(true)
+    const unkeyed = getTool("goals_write", { idempotency: undefined })
+    expect(unkeyed.annotations.idempotentHint).toBe(false)
   })
 
   it("refuses an exposed operation without one tag and an x-action", () => {

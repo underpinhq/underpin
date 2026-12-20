@@ -12,8 +12,6 @@ export interface OrpcToolMeta {
   defaults?: Record<string, unknown>
   /** Remove these keys at every depth before transforming result values. */
   omit?: readonly string[]
-  /** Whether repeating the call has no further effect. Reads and GET, PUT, PATCH and DELETE routes default to true. */
-  idempotentHint?: boolean
   /** Set when the procedure reaches outside the product, such as by fetching a URL. */
   openWorldHint?: boolean
 }
@@ -138,8 +136,7 @@ export function createOrpcTools(options: OrpcToolOptions): McpTool[] {
         namespace,
         action,
         readOnly,
-        idempotentHint:
-          tool.idempotentHint ?? (readOnly || isIdempotentMethod(procedure["~orpc"].route.method)),
+        idempotentHint: readOnly || isIdempotentMethod(procedure["~orpc"].route.method),
         openWorldHint,
         description,
         properties,

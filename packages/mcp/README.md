@@ -83,7 +83,7 @@ The description has one line per action: the fields it requires, then its descri
 
 A `_read` tool is read-only, and a `_write` tool is destructive. A tool is idempotent only when every one of its actions is, because a client may repeat an idempotent call without asking. A tool is open-world when any of its actions reaches outside the product, such as by fetching a URL. Every tool states all four hints.
 
-A `GET`, `PUT`, `PATCH` or `DELETE` action is idempotent. A `POST` action is idempotent only when the API deduplicates it: through `idempotency` in the OpenAPI adapter, or `idempotentHint: true` in an oRPC procedure's `meta.mcp`. Only an oRPC procedure can declare `openWorldHint: true`.
+A `GET`, `PUT` or `DELETE` action is idempotent, as HTTP defines them. A `PATCH` action counts too, because a `PATCH` here sets fields. A `POST` action is idempotent only when the OpenAPI adapter sends it with a retry key (`idempotency`). An oRPC procedure without a method counts as a `POST`. Only an oRPC procedure can declare `openWorldHint: true`.
 
 ## Tools from an OpenAPI document
 
@@ -169,7 +169,7 @@ Collect the router once. Each collected entry is one procedure, with its `namesp
 
 Use a Zod object for input. The adapter lists dates as ISO date-time strings. Use `z.coerce.date()` to parse them. The procedure validates each call and receives the request's abort signal.
 
-Set `defaults` in `meta.mcp` to fill missing arguments. Static values appear in the schema. Function values receive the current user and run only when `user` is non-null. Callers can override defaults, so enforce ownership in the procedure. List keys in `omit` to drop them at every depth before `transformResult` processes the remaining values during JSON serialization. Set `idempotentHint: true` on a `POST` procedure that deduplicates repeats, and `openWorldHint: true` on one that reaches outside the product.
+Set `defaults` in `meta.mcp` to fill missing arguments. Static values appear in the schema. Function values receive the current user and run only when `user` is non-null. Callers can override defaults, so enforce ownership in the procedure. List keys in `omit` to drop them at every depth before `transformResult` processes the remaining values during JSON serialization. Set `openWorldHint: true` on a procedure that reaches outside the product, such as by fetching a URL.
 
 Clients see oRPC error codes, messages and validation issues. Unexpected errors and internal server errors go to `onError`. The client gets a generic failure message.
 
