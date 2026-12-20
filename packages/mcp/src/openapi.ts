@@ -91,6 +91,10 @@ function appendQuery(query: URLSearchParams, name: string, value: unknown, neste
   }
 }
 
+function formatSegment(value: unknown) {
+  return typeof value === "string" || typeof value === "number" ? String(value) : ""
+}
+
 function formatToolPath(
   route: ToolRoute,
   pathArgs: Record<string, unknown>,
@@ -98,11 +102,11 @@ function formatToolPath(
 ) {
   const query = new URLSearchParams()
   for (const name of route.queryParams) appendQuery(query, name, queryArgs[name])
-  const path = route.pathParams.reduce((template, name) => {
-    const value = pathArgs[name]
-    const text = typeof value === "string" || typeof value === "number" ? String(value) : ""
-    return template.replace(`{${name}}`, encodeURIComponent(text))
-  }, route.path)
+  const path = route.pathParams.reduce(
+    (template, name) =>
+      template.replace(`{${name}}`, encodeURIComponent(formatSegment(pathArgs[name]))),
+    route.path,
+  )
   return query.size > 0 ? `${path}?${query}` : path
 }
 
@@ -198,12 +202,12 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
     const pathArgs = { ...pathDefaults, ...args }
     // `new URL` resolves these segments, so they would reach another route, such as `/sites/`.
     const invalid = route.pathParams.filter(name =>
-      ["", ".", ".."].includes(pathArgs[name] as string),
+      ["", ".", ".."].includes(formatSegment(pathArgs[name])),
     )
     if (invalid.length > 0) {
       return formatToolError(
         "BAD_REQUEST",
-        `${invalid.join(", ")} cannot be empty, \`.\` or \`..\`.`,
+        `${invalid.join(", ")} must be a string or a number, not empty, \`.\` or \`..\`.`,
       )
     }
 

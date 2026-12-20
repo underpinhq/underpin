@@ -301,15 +301,18 @@ describe("path defaults", () => {
     expect(await requests[3]?.json()).toEqual({ domain: "a.com" })
   })
 
-  it("leaves explicit invalid values to the usual checks", async () => {
+  it("refuses an explicit empty value instead of the default", async () => {
     const { fetchApi, requests } = answer()
     const options = { fetchApi, pathDefaults }
-    const { texts } = await call("sites_read", { action: "get", site: "" }, options)
-    expect(texts).toEqual([
-      "BAD_REQUEST: site cannot be empty, `.` or `..`.\n`get` requires no fields.",
-    ])
-    await call("sites_read", { action: "get", site: null }, options)
-    expect(requests.map(request => request.url)).toEqual([`${BASE_URL}/sites/`])
+    const refusals = await Promise.all(
+      ["", null, true].map(site => call("sites_read", { action: "get", site }, options)),
+    )
+    expect(refusals.map(({ texts }) => texts[0])).toEqual(
+      Array(3).fill(
+        "BAD_REQUEST: site must be a string or a number, not empty, `.` or `..`.\n`get` requires no fields.",
+      ),
+    )
+    expect(requests).toHaveLength(0)
   })
 })
 
@@ -321,8 +324,8 @@ describe("a tool call", () => {
       call("goals_write", { action: "delete", site: ".", id: "g" }, { fetchApi }),
     ])
     expect(refusals.map(({ texts }) => texts[0]?.split("\n")[0])).toEqual([
-      "BAD_REQUEST: id cannot be empty, `.` or `..`.",
-      "BAD_REQUEST: site cannot be empty, `.` or `..`.",
+      "BAD_REQUEST: id must be a string or a number, not empty, `.` or `..`.",
+      "BAD_REQUEST: site must be a string or a number, not empty, `.` or `..`.",
     ])
     expect(requests).toHaveLength(0)
   })
@@ -693,14 +696,14 @@ describe("the tools behind an endpoint", () => {
     )
     const params = {
       name: "stats_read",
-      arguments: { action: "get_values", site: 5, dimension: ["x"] },
+      arguments: { action: "get_values", site: 5, dimension: "x", limit: "many" },
     }
     const body = await callMcp(
       endpoint,
       { access: "read", fetchApi: caller.fetchApi },
       { version: "2026-07-28", method: "tools/call", params },
     )
-    expect(caller.requests[0]?.url).toBe(`${BASE_URL}/sites/5/values/`)
+    expect(caller.requests[0]?.url).toBe(`${BASE_URL}/sites/5/values/x?limit=many`)
     expect(JSON.parse(body).result.content[0].text).toBe(
       "BAD_REQUEST: Bad\n`get_values` requires `site`, `dimension`.",
     )
