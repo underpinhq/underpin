@@ -36,6 +36,8 @@ export interface McpEndpointOptions<Session> {
   /** Attach call tracking here before the server registers tools. */
   onServer?: (server: McpServer, session: Session) => void | Promise<void>
   onError?: (error: Error) => void
+  /** Larger bodies get a 413. Defaults to 64 KB. */
+  maxRequestBodySize?: number
 }
 
 /** Authenticate the caller before passing the session. */
@@ -68,7 +70,7 @@ export function refuse(message: string, init: ResponseInit = {}): Response {
 export function createMcpEndpoint<Session>(
   options: McpEndpointOptions<Session>,
 ): McpEndpoint<Session> {
-  const { info, instructions, tools, onServer, onError } = options
+  const { info, instructions, tools, onServer, onError, maxRequestBodySize = 64 * 1024 } = options
 
   const passThrough = {
     getValidator: () => (data: unknown) => ({ valid: true, data, errorMessage: undefined }),
@@ -90,7 +92,7 @@ export function createMcpEndpoint<Session>(
       }
       return server
     },
-    { legacy: "stateless", maxRequestBodySize: 64 * 1024, onerror: onError },
+    { legacy: "stateless", maxRequestBodySize, onerror: onError },
   )
 
   return (request, session) =>

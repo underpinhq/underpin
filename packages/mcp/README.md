@@ -35,6 +35,8 @@ app.all("/mcp", async context => {
 })
 ```
 
+The endpoint answers a body over 64 KB with 413. A product whose tools take more, such as a file import, passes `maxRequestBodySize` in bytes. Its API's own limit still applies to each tool call.
+
 `refuse(message, init)` answers a JSON-RPC error with status 401 unless `init` names another. `formatToolError(code, message, { id, issues, retryAfter })` is the error a tool answers, with the code first.
 
 ## OAuth metadata
@@ -79,6 +81,8 @@ Both adapters build at most two tools per router namespace: `<namespace>_read` h
 
 The input schema is one flat object. `action` is a required enum, and every field of every action is optional, because Claude's API refuses `anyOf`, `oneOf` and `allOf` at the top of a tool's input. A write tool drops `default` from its fields, since a create's default would read as the value an update writes.
 
+An operation cannot take a field named `action`, since the tool's own argument has that name: building the tool throws. To expose the operation, rename the field in the operation itself, such as `type`, so the API and the tool keep one name.
+
 The description has one line per action: the fields it requires, then its description, if any. Before calling the operation, the tool refuses an unknown action, a missing required field and a field the action does not take, and names the action's required fields. A `BAD_REQUEST` from the operation itself gets the same line.
 
 A `_read` tool is read-only, and a `_write` tool is destructive. A tool is idempotent only when every one of its actions is, because a client may repeat an idempotent call without asking. A tool is open-world when any of its actions reaches outside the product, such as by fetching a URL. Every tool states all four hints.
@@ -110,7 +114,9 @@ Pass `pathDefaults: { workspaceId: session.workspaceId }` to let callers omit `w
 
 `sharedParameters` names path and query parameters whose description the instructions give once. `descriptionCuts` removes repeated text from each action's line.
 
-When a request fails, the tool reads `code` and `message` from the response's `error` object or from the top level, as in oRPC.
+A path argument that is empty, `.` or `..` is refused before any request, because the URL would resolve it to a shorter path, such as an operation the exposure table hides. A query argument holding an object or an array of objects goes in oRPC's bracket form (`where[0][field]=email`). An array of plain values repeats its key.
+
+When a request fails, the tool reads `code` and `message` from the response's `error` object or from the top level, as in oRPC. It lists each validation issue's path and message from `issues` or from oRPC's `data.issues`.
 
 The `exposure` table names every operation, by `operationId`:
 

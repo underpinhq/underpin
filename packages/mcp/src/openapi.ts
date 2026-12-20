@@ -74,17 +74,30 @@ export function listOperations(document: OpenAPI.Document): Operation[] {
   )
 }
 
+// oRPC reads brackets as object keys and array indexes, and a repeated key as an array. A nested
+// array is indexed, because oRPC reads a lone repeated key as a string.
+function appendQuery(query: URLSearchParams, name: string, value: unknown, nested = false): void {
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => {
+      const indexed = nested || (typeof item === "object" && item !== null)
+      appendQuery(query, indexed ? `${name}[${index}]` : name, item, indexed)
+    })
+  } else if (typeof value === "object" && value !== null) {
+    for (const [key, item] of Object.entries(value)) {
+      appendQuery(query, `${name}[${key}]`, item, true)
+    }
+  } else if (value !== undefined && value !== null) {
+    query.append(name, String(value))
+  }
+}
+
 function formatToolPath(
   route: ToolRoute,
   pathArgs: Record<string, unknown>,
   queryArgs: Record<string, unknown>,
 ) {
   const query = new URLSearchParams()
-  for (const name of route.queryParams) {
-    for (const value of [queryArgs[name]].flat()) {
-      if (value !== undefined && value !== null) query.append(name, String(value))
-    }
-  }
+  for (const name of route.queryParams) appendQuery(query, name, queryArgs[name])
   const path = route.pathParams.reduce((template, name) => {
     const value = pathArgs[name]
     const text = typeof value === "string" || typeof value === "number" ? String(value) : ""
@@ -183,9 +196,16 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
   ): Promise<CallToolResult> {
     const { fetchApi, baseUrl, token, deadlineMs = DEADLINE_MS } = options
     const pathArgs = { ...pathDefaults, ...args }
-    // An empty segment would reach another route, such as the list at `/sites/`.
-    const empty = route.pathParams.filter(name => pathArgs[name] === "")
-    if (empty.length > 0) return formatToolError("BAD_REQUEST", `${empty.join(", ")} is empty.`)
+    // `new URL` resolves these segments, so they would reach another route, such as `/sites/`.
+    const invalid = route.pathParams.filter(name =>
+      ["", ".", ".."].includes(pathArgs[name] as string),
+    )
+    if (invalid.length > 0) {
+      return formatToolError(
+        "BAD_REQUEST",
+        `${invalid.join(", ")} cannot be empty, \`.\` or \`..\`.`,
+      )
+    }
 
     const deadline = AbortSignal.timeout(deadlineMs)
     const callSignal = AbortSignal.any([signal, deadline])
@@ -215,10 +235,11 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
       if (deadline.aborted) throw deadline.reason
       if (!response.ok) {
         const failure = parseJson(text)
-        const { code, message, ...details } = failure?.error ?? failure ?? {}
+        const { code, message, data, ...details } = failure?.error ?? failure ?? {}
         const retryAfter = response.headers.get("retry-after")
+        // oRPC puts validation issues under `data`.
         return typeof code === "string" && typeof message === "string"
-          ? formatToolError(code, message, { ...details, retryAfter })
+          ? formatToolError(code, message, { ...(data as object), ...details, retryAfter })
           : formatToolError("INTERNAL_SERVER_ERROR", response.statusText, { retryAfter })
       }
       const notice = isReplayed(response.headers)
