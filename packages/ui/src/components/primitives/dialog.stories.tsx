@@ -200,6 +200,12 @@ export const SidePanel = meta.story({
 /** Below `sm`, dialogs open as bottom sheets. */
 export const Phone = Default.extend({
   globals: { viewport: { value: "mobile1", isRotated: false } },
+  play: async () => {
+    await expectOpen("dialog", "Edit site")
+    const cancel = screen.getByRole("button", { name: "Cancel" })
+    // WebKit can shrink a pressed button to its label in a wrapping column.
+    await expect(cancel.parentElement).toHaveStyle({ flexWrap: "nowrap" })
+  },
 })
 
 export const Centered = meta.story({

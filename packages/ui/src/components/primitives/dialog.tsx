@@ -388,7 +388,7 @@ function DialogFooter({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "flex flex-col flex-wrap gap-2 border-t bg-canvas px-6 py-4 sm:flex-row sm:justify-end",
+        "flex flex-col gap-2 border-t bg-canvas px-6 py-4 sm:flex-row sm:flex-wrap sm:justify-end",
         !sheet && "sticky bottom-0 z-10",
         "text-control",
         sheet && sheetFooterInset,
