@@ -10,7 +10,7 @@ export interface RouterNamingOptions {
   verbs?: Record<string, string>
   /** Qualifiers this product keeps, such as `Public`. `Own`, `Editable`, `Related` and `Featured` are shared. */
   qualifiers?: readonly string[]
-  /** Routers named in the singular, because each caller has one: `account`, `billing`, `instance`. `stats` counts as one. */
+  /** Routers named in the singular, because each caller has one: `account`, `billing`, `instance`. */
   singletons?: readonly string[]
   /** Router paths, such as `oauth.decide`, that keep their names, each with the reason. */
   exceptions?: Record<string, string>
@@ -185,7 +185,7 @@ export function expectRouterNaming(
 ): NamingFinding[] {
   const verbs = new Set([...SHARED_VERBS, ...Object.keys(options.verbs ?? {})])
   const qualifiers = new Set([...SHARED_QUALIFIERS, ...(options.qualifiers ?? [])])
-  const singletons = new Set([REPORTS_ROUTER, ...(options.singletons ?? [])])
+  const singletons = new Set(options.singletons)
   const phrases = Object.keys(options.verbs ?? {}).filter(verb => splitWords(verb).length > 1)
   const findings: NamingFinding[] = []
 
@@ -368,7 +368,8 @@ export function expectRouterNaming(
       if (!previous || isParam(segment) || isParam(previous) || isSetAction) {
         continue
       }
-      if (!singletons.has(toCamel(splitWords(previous)))) {
+      // `stats` names a resource's reports, not a collection: `/sites/{site}/stats/pages`.
+      if (previous !== REPORTS_ROUTER && !singletons.has(toCamel(splitWords(previous)))) {
         add(
           key,
           `replace /${previous}/${segment} with a query parameter or an {id} below /${previous}`,
