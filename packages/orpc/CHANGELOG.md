@@ -1,5 +1,12 @@
 # @underpin/orpc
 
+## 0.3.0
+
+### Minor Changes
+
+- New `@underpin/orpc/mcp` export: `toMcpToolName(path, readOnly)` returns the MCP namespace, tool and action of a router path, so `admin.links.list` is `admin_links_read` with `list`. `expectRouterNaming` and `@underpin/mcp` both call it, so the check and the server split and join a router path's words the same way. ([a763c47](https://github.com/underpinhq/underpin/commit/a763c47eeac536b51c9055b5d2a9babf71032f1f))
+- `expectRouterNaming` counts a `stats` path segment as a singleton, so a report path such as `/sites/{site}/stats/pages` passes without `stats` in `singletons`. A product that lists it can remove it. ([6196c54](https://github.com/underpinhq/underpin/commit/6196c547b729e59b3dc91f17e24cef3677699d99))
+
 ## 0.2.0
 
 ### Minor Changes
