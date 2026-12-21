@@ -263,7 +263,7 @@
     },
     "packages/orpc": {
       "name": "@underpin/orpc",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "devDependencies": {
         "@arethetypeswrong/core": "^0.18.5",
         "@orpc/server": "^1.17.2",
