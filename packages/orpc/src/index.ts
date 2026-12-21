@@ -368,7 +368,8 @@ export function expectRouterNaming(
       if (!previous || isParam(segment) || isParam(previous) || isSetAction) {
         continue
       }
-      if (!singletons.has(toCamel(splitWords(previous)))) {
+      // `stats` names a resource's reports, not a collection: `/sites/{site}/stats/pages`.
+      if (previous !== REPORTS_ROUTER && !singletons.has(toCamel(splitWords(previous)))) {
         add(
           key,
           `replace /${previous}/${segment} with a query parameter or an {id} below /${previous}`,

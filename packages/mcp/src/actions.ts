@@ -105,15 +105,7 @@ function createTool(namespace: string, readOnly: boolean, actions: ToolAction[])
         return formatToolError("BAD_REQUEST", `${takes} ${requirement(entry)}`)
       }
 
-      const result = await entry.call(args, signal, server)
-      const [first, ...rest] = result.content
-      if (!result.isError || first?.type !== "text" || !first.text.startsWith("BAD_REQUEST:")) {
-        return result
-      }
-      return {
-        ...result,
-        content: [{ ...first, text: `${first.text}\n${requirement(entry)}` }, ...rest],
-      }
+      return entry.call(args, signal, server)
     },
   }
 }

@@ -193,6 +193,8 @@ for (const adapter of ["openapi", "orpc"] as const) {
     ])
     expect(JSON.parse(created.content[0]?.text ?? "")).toEqual({ url: "https://a.test" })
     expect(JSON.parse(got.content[0]?.text ?? "")).toEqual({ linkId: "l1" })
-    expect(invalid.content[0]?.text).toMatch(/^BAD_REQUEST: [^]*\n`create` requires `url`\.$/)
+    expect(invalid.content[0]?.text).toMatch(
+      /^BAD_REQUEST: Input validation failed\n- url: [^\n]+$/,
+    )
   })
 }

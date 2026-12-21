@@ -46,6 +46,11 @@ describe("expectRouterNaming", () => {
           path: "/links/{linkId}/stats",
           operationId: "getLinkStats",
         }),
+        getPages: procedure({
+          method: "GET",
+          path: "/sites/{site}/stats/pages",
+          operationId: "getPagesStats",
+        }),
       },
       contacts: {
         import: procedure({

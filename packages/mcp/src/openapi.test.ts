@@ -308,9 +308,7 @@ describe("path defaults", () => {
       ["", null, true].map(site => call("sites_read", { action: "get", site }, options)),
     )
     expect(refusals.map(({ texts }) => texts[0])).toEqual(
-      Array(3).fill(
-        "BAD_REQUEST: site must be a string or a number, not empty, `.` or `..`.\n`get` requires no fields.",
-      ),
+      Array(3).fill("BAD_REQUEST: site must be a string or a number, not empty, `.` or `..`."),
     )
     expect(requests).toHaveLength(0)
   })
@@ -637,7 +635,7 @@ describe("an oRPC route behind the tools", () => {
     const filter = [{ field: "name", value: ["x"] }]
     const { texts } = await call("contacts_read", { action: "list", where: filter }, options)
     // Zod writes the message, so only the path is fixed.
-    expect(texts[0]).toMatch(/^BAD_REQUEST: Input validation failed\n- where\.0\.field: .+\n`list`/)
+    expect(texts[0]).toMatch(/^BAD_REQUEST: Input validation failed\n- where\.0\.field: .+$/)
   })
 })
 
@@ -699,9 +697,7 @@ describe("the tools behind an endpoint", () => {
       { version: "2026-07-28", method: "tools/call", params },
     )
     expect(caller.requests[0]?.url).toBe(`${BASE_URL}/sites/5/values/x?limit=many`)
-    expect(JSON.parse(body).result.content[0].text).toBe(
-      "BAD_REQUEST: Bad\n`get_values` requires `site`, `dimension`.",
-    )
+    expect(JSON.parse(body).result.content[0].text).toBe("BAD_REQUEST: Bad")
   })
 
   it("tells each caller its own instructions", async () => {

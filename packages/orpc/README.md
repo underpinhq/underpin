@@ -135,7 +135,7 @@ The check reads each procedure's router path and its `route`. It checks that:
 - `list` takes a plural noun, and acronyms are written as words.
 - Each path is kebab-case, contains the router's resource, and names each id after the resource before it.
 - Each path uses its verb's method, and an action's path ends with the verb, all its words included.
-- Below a plural collection, only an `{id}` or a set action's verb follows. A path goes at most two resources deep below a leading `/<resources>/{<resource>Id}` pair, which the check reads as the tenant prefix.
+- Below a plural collection, only an `{id}` or a set action's verb follows. A `stats` segment names reports, not a collection, so it counts as a singleton in any path: `/sites/{site}/stats/pages` passes. A path goes at most two resources deep below a leading `/<resources>/{<resource>Id}` pair, which the check reads as the tenant prefix.
 - A key points to one procedure in every root, and a procedure is mounted under one key.
 - Each MCP tool and action map back to one router key.
 

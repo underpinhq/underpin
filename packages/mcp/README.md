@@ -83,7 +83,7 @@ The input schema is one flat object. `action` is a required enum, and every fiel
 
 An operation cannot take a field named `action`, since the tool's own argument has that name: building the tool throws. To expose the operation, rename the field in the operation itself, such as `type`, so the API and the tool keep one name.
 
-The description has one line per action: the fields it requires, then its description, if any. Before calling the operation, the tool refuses an unknown action, a missing required field and a field the action does not take, and names the action's required fields. A `BAD_REQUEST` from the operation itself gets the same line.
+The description has one line per action: the fields it requires, then its description, if any. Before calling the operation, the tool refuses an unknown action, a missing required field and a field the action does not take, and names the action's required fields. A `BAD_REQUEST` from the operation itself comes back as the operation wrote it: every required field arrived, so the error is about a value or a rule, not a missing field.
 
 A `_read` tool is read-only, and a `_write` tool is destructive. A tool is idempotent only when every one of its actions is, because a client may repeat an idempotent call without asking. A tool is open-world when any of its actions reaches outside the product, such as by fetching a URL. Every tool states all four hints.
 
