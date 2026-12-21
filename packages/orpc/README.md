@@ -31,7 +31,7 @@ All products are early, so names change without aliases. A published consumer (a
 
 The standard verbs are `list`, `get`, `create`, `update` and `delete`. `list` returns rows. `get` returns one stored row or one computed result. `update` is partial.
 
-The shared action verbs are `verify`, `send`, `schedule`, `cancel`, `pause`, `resume`, `approve`, `reject`, `accept`, `subscribe`, `unsubscribe`, `import`, `export`, `preview`, `search`, `upsert`, `duplicate`, `reorder`, `archive`, `unarchive`, `restore`, `retry`, `rotate`, `move`, `leave`, `submit` and `resolve`. A product adds a verb in its `verbs` option, with a reason.
+The shared action verbs are `verify`, `send`, `schedule`, `cancel`, `pause`, `resume`, `approve`, `reject`, `accept`, `subscribe`, `unsubscribe`, `import`, `export`, `preview`, `search`, `upsert`, `duplicate`, `reorder`, `archive`, `unarchive`, `restore`, `retry`, `rotate`, `move`, `leave`, `submit` and `resolve`. A product adds a verb in its `verbs` option, with a reason. A product verb may hold several words, such as `requestChanges`. Its noun follows the first word, as in every other name: `requestAdChanges` is `ads.requestChanges`, at `POST /ads/{adId}/request-changes`.
 
 These verbs are replaced:
 
@@ -82,7 +82,7 @@ Paths use plural kebab-case nouns, and the HTTP method carries the verb:
 | `delete` | `DELETE` |
 | `upsert` | `PUT /<resources>/{<key>}` by natural key, or `PUT /<resources>` with the key in the body when the key is personal data, such as an email address, so it stays out of URLs and access logs |
 | `search` | `GET /<resources>/search`, or `POST` when it needs a body |
-| any other action | `POST /<resources>/{<resource>Id}/<verb>` on an item, `POST /<resources>/<verb>` on a set |
+| any other action | `POST /<resources>/{<resource>Id}/<verb>` on an item, `POST /<resources>/<verb>` on a set, with the verb in kebab-case (`/request-changes`) |
 
 A tenant prefix (`/workspaces/{workspaceId}`) appears only when one credential spans several tenants. Paths go at most two resources deep below it. Only a `POST` set action may put a static segment beside an `{id}` sibling. A read uses a query parameter instead: `/sites?view=overview`, not `/sites/overview`.
 
@@ -134,7 +134,7 @@ The check reads each procedure's router path and its `route`. It checks that:
 - Words before the noun are a listed qualifier, except in the `stats` router.
 - `list` takes a plural noun, and acronyms are written as words.
 - Each path is kebab-case, contains the router's resource, and names each id after the resource before it.
-- Each path uses its verb's method, and an action's path ends with the verb.
+- Each path uses its verb's method, and an action's path ends with the verb, all its words included.
 - Below a plural collection, only an `{id}` or a set action's verb follows. A path goes at most two resources deep below a leading `/<resources>/{<resource>Id}` pair, which the check reads as the tenant prefix.
 - A key points to one procedure in every root, and a procedure is mounted under one key.
 - Each MCP tool and action map back to one router key.
