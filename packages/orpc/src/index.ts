@@ -186,17 +186,16 @@ export function expectRouterNaming(
   const verbs = new Set([...SHARED_VERBS, ...Object.keys(options.verbs ?? {})])
   const qualifiers = new Set([...SHARED_QUALIFIERS, ...(options.qualifiers ?? [])])
   const singletons = new Set(options.singletons)
-  const phrases = Object.keys(options.verbs ?? {})
-    .map(splitWords)
-    .filter(words => words.length > 1)
-    .sort((a, b) => b.length - a.length)
+  const phrases = Object.keys(options.verbs ?? {}).filter(verb => splitWords(verb).length > 1)
   const findings: NamingFinding[] = []
 
-  /** A product verb can hold several words, such as `requestChanges`, so the key's words decide. */
+  /** The operationId puts the noun inside a verb of several words (`requestAdChanges`), so the key decides. */
   function findVerb(leaf: string, operationId?: string) {
     const words = splitWords(leaf)
-    const phrase = phrases.find(verb => verb.every((word, index) => words[index] === word))
-    return phrase ? toCamel(phrase) : (splitWords(operationId ?? leaf)[0] ?? "")
+    const phrase = phrases.find(verb =>
+      splitWords(verb).every((word, index) => words[index] === word),
+    )
+    return phrase ?? splitWords(operationId ?? leaf)[0] ?? ""
   }
 
   function add(path: string, fix: string, rule: string) {
