@@ -6,7 +6,7 @@ An MCP server for a REST API or an oRPC router. It serves the 2026-07-28 protoco
 bun add @underpin/mcp @modelcontextprotocol/server
 ```
 
-`@orpc/openapi` is an optional peer: `@underpin/mcp/openapi` and `@underpin/mcp/testing` import its types.
+`@orpc/openapi` and `@orpc/server` are optional peers: `@underpin/mcp/openapi` and `@underpin/mcp/testing` import the types of `@orpc/openapi`, and `@underpin/mcp/openapi` and `@underpin/mcp/orpc` import `@orpc/server`.
 
 ## The endpoint
 
@@ -93,22 +93,15 @@ A `GET`, `PUT` or `DELETE` action is idempotent, as HTTP defines them. A `PATCH`
 
 `createOpenApiTools` turns the document's operations into grouped tools. Each action keeps its operation's description (or summary) and input, so the tool and the API cannot drift. A call is a request to the route with the caller's own bearer token, so the API's access rules, rate limits and error codes apply as they do over HTTP.
 
-Each exposed operation needs one tag, which names its router namespace (`links`, `apiKeys` or `API keys`), and an `x-action` extension holding its router leaf. Names become snake_case as `@underpin/orpc`'s check derives them. A document generated from an oRPC router gets them after generation:
+Each exposed operation needs one tag, which names its router namespace (`links`, `apiKeys` or `API keys`), and an `x-action` extension holding its router leaf. `toMcpToolName` from `@underpin/orpc/mcp` turns them into the tool and the action, as `@underpin/orpc`'s check does. `tagOperations` returns a copy of a document generated from an oRPC router with both set, so the API reference can keep its own tags:
 
 ```ts
-import { traverseContractProcedures } from "@orpc/server"
-import { listOperations } from "@underpin/mcp/openapi"
+import { tagOperations } from "@underpin/mcp/openapi"
 
-const document = await generator.generate(router)
-const operations = listOperations(document).map(entry => entry.operation)
-traverseContractProcedures({ router, path: [] }, ({ contract, path }) => {
-  const id = contract["~orpc"].route.operationId ?? path.join(".")
-  const operation = operations.find(entry => entry.operationId === id)
-  if (operation) Object.assign(operation, { tags: [path.slice(0, -1).join(".")], "x-action": path.at(-1) })
-})
+const document = tagOperations(await generator.generate(router), router)
 ```
 
-A product whose tags already name its namespaces sets only `x-action`.
+A nested namespace gets one tag with its segments joined by dots: `admin.links.list` is tagged `admin.links`, so its tool is `admin_links_read`. A product whose tags already name its namespaces sets only `x-action`.
 
 Pass `pathDefaults: { workspaceId: session.workspaceId }` to let callers omit `workspaceId` on routes that use it in the path. The action then no longer requires it. Callers can override it, so check access in the route. Defaults leave query parameters and request bodies unchanged.
 

@@ -94,6 +94,8 @@ The `action` argument picks the operation. Its values are the router leaves in s
 
 The input is a flat object: `action` is required and every other field is optional, because the Claude API rejects `anyOf` and `oneOf` at the top of a tool schema. The server validates the input against the chosen procedure's own schema. Arguments keep the API's camelCase field names. The description lists each action on one line, with its required fields.
 
+`toMcpToolName(path, readOnly)` from `@underpin/orpc/mcp` returns a router path's namespace, tool and action. The check and `@underpin/mcp` both call it, so they cannot disagree about a name.
+
 Group only where the operations' arguments mostly overlap. If a product must allow writes but not deletes, it adds single-operation tools named after the operationId in snake_case (`delete_link`) beside the grouped ones, and renames nothing.
 
 ## Check a product's routers

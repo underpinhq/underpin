@@ -1,11 +1,8 @@
+import type { McpToolName } from "@underpin/orpc/mcp"
 import { formatToolError, type McpTool } from "./index"
 
 /** One operation, before it joins its namespace's `_read` or `_write` tool. */
-export interface ToolAction {
-  /** The router namespace in snake_case, such as `links` or `admin_links`. */
-  namespace: string
-  /** The router leaf in snake_case, such as `get_setup`. */
-  action: string
+export interface ToolAction extends McpToolName {
   readOnly: boolean
   /** Whether repeating the call has no further effect. */
   idempotentHint: boolean
@@ -22,19 +19,6 @@ export function isIdempotentMethod(method = ""): boolean {
   return ["GET", "PUT", "PATCH", "DELETE"].includes(method)
 }
 
-/** Splits words as `@underpin/orpc`'s naming check does: `getDNSRecords` gives `get_dns_records`. */
-export function toSnakeCase(name: string): string {
-  const words = name.match(/[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+/g) ?? []
-  return words.map(word => word.toLowerCase()).join("_")
-}
-
-export function toolName({
-  namespace,
-  readOnly,
-}: Pick<ToolAction, "namespace" | "readOnly">): string {
-  return `${namespace}_${readOnly ? "read" : "write"}`
-}
-
 export function omit(object: unknown, key: string): unknown {
   if (!object || typeof object !== "object") return object
   return Object.fromEntries(Object.entries(object).filter(([name]) => name !== key))
@@ -48,8 +32,8 @@ function requirement({ action, required }: ToolAction) {
   return `\`${action}\` requires ${required.length > 0 ? formatFields(required) : "no fields"}.`
 }
 
-function createTool(namespace: string, readOnly: boolean, actions: ToolAction[]): McpTool {
-  const name = toolName({ namespace, readOnly })
+function createTool(actions: ToolAction[]): McpTool {
+  const [{ tool: name, namespace, readOnly }] = actions as [ToolAction]
   const byName = new Map<string, ToolAction>()
   const properties: Record<string, unknown> = {}
   for (const entry of actions) {
@@ -120,10 +104,10 @@ function createTool(namespace: string, readOnly: boolean, actions: ToolAction[])
 
 /** Joins actions into one `_read` and one `_write` tool per namespace, in order of appearance. */
 export function groupActions(actions: ToolAction[]): McpTool[] {
-  return [...Map.groupBy(actions, entry => entry.namespace)].flatMap(([namespace, list]) =>
+  return [...Map.groupBy(actions, entry => entry.namespace).values()].flatMap(list =>
     [true, false].flatMap(readOnly => {
       const group = list.filter(entry => entry.readOnly === readOnly)
-      return group.length > 0 ? [createTool(namespace, readOnly, group)] : []
+      return group.length > 0 ? [createTool(group)] : []
     }),
   )
 }

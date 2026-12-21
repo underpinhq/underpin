@@ -4,6 +4,7 @@ import {
   type TraverseContractProcedureCallbackOptions,
   traverseContractProcedures,
 } from "@orpc/server"
+import { splitWords, toMcpToolName } from "./mcp"
 
 export interface RouterNamingOptions {
   /** Verbs this product adds to the shared list, each with the reason the shared verbs don't fit. */
@@ -70,11 +71,6 @@ const HTTP_METHODS: Record<string, string[]> = {
   search: ["GET", "POST"],
 }
 
-/** Splits camelCase and keeps an acronym together: `getDNSRecords` gives `get`, `DNS`, `Records`. */
-function splitWords(name: string) {
-  return name.match(/[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+/g) ?? []
-}
-
 function toPascal(word: string) {
   return `${word.charAt(0).toUpperCase()}${word.slice(1).toLowerCase()}`
 }
@@ -84,10 +80,10 @@ function toCamel(words: string[]) {
   return `${first.toLowerCase()}${rest.map(toPascal).join("")}`
 }
 
-function joinWords(name: string, separator: "_" | "-") {
+function toKebabCase(name: string) {
   return splitWords(name)
     .map(word => word.toLowerCase())
-    .join(separator)
+    .join("-")
 }
 
 function toNounWords(noun: string) {
@@ -306,11 +302,7 @@ export function expectRouterNaming(
 
     for (const segment of statics) {
       if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(segment)) {
-        add(
-          key,
-          `rename /${segment} to /${joinWords(segment, "-")}`,
-          "path segments are kebab-case",
-        )
+        add(key, `rename /${segment} to /${toKebabCase(segment)}`, "path segments are kebab-case")
       }
     }
 
@@ -331,10 +323,10 @@ export function expectRouterNaming(
       }
     }
 
-    if (!statics.map(segment => joinWords(segment, "-")).includes(joinWords(resource, "-"))) {
+    if (!statics.map(toKebabCase).includes(toKebabCase(resource))) {
       add(
         key,
-        `put the path under /${joinWords(resource, "-")}, or move the procedure to the router its path names`,
+        `put the path under /${toKebabCase(resource)}, or move the procedure to the router its path names`,
         "the path names the router's resource",
       )
     }
@@ -352,7 +344,7 @@ export function expectRouterNaming(
       )
     }
 
-    const action = joinWords(verb, "-")
+    const action = toKebabCase(verb)
     const isAction = !HTTP_METHODS[verb] || verb === "search"
     if (isAction && segments.at(-1) !== action) {
       add(
@@ -465,8 +457,7 @@ export function expectRouterNaming(
     }
 
     const isRead = route.method ? route.method === "GET" : verb === "list" || verb === "get"
-    const tool = `${joinWords(namespace.join("."), "_")}_${isRead ? "read" : "write"}`
-    const action = joinWords(leaf, "_")
+    const { tool, action } = toMcpToolName(mount.path, isRead)
     const sameTool = byTool.get(`${tool} ${action}`)
     if (sameTool && sameTool !== key) {
       add(
