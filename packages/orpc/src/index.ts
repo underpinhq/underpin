@@ -10,7 +10,7 @@ export interface RouterNamingOptions {
   verbs?: Record<string, string>
   /** Qualifiers this product keeps, such as `Public`. `Own`, `Editable`, `Related` and `Featured` are shared. */
   qualifiers?: readonly string[]
-  /** Routers named in the singular, because each caller has one: `account`, `billing`, `instance`. */
+  /** Routers named in the singular, because each caller has one: `account`, `billing`, `instance`. `stats` counts as one. */
   singletons?: readonly string[]
   /** Router paths, such as `oauth.decide`, that keep their names, each with the reason. */
   exceptions?: Record<string, string>
@@ -185,7 +185,7 @@ export function expectRouterNaming(
 ): NamingFinding[] {
   const verbs = new Set([...SHARED_VERBS, ...Object.keys(options.verbs ?? {})])
   const qualifiers = new Set([...SHARED_QUALIFIERS, ...(options.qualifiers ?? [])])
-  const singletons = new Set(options.singletons)
+  const singletons = new Set([REPORTS_ROUTER, ...(options.singletons ?? [])])
   const phrases = Object.keys(options.verbs ?? {}).filter(verb => splitWords(verb).length > 1)
   const findings: NamingFinding[] = []
 

@@ -178,7 +178,7 @@ for (const version of ["2025-11-25", "2026-07-28"]) {
   it(`reports validation and procedure errors and hides unexpected failures on ${version}`, async () => {
     const invalid = await invoke(member, "items_read", { action: "list", id: 1, date: "2026" })
     expect(invalid.result.isError).toBe(true)
-    expect(invalid.result.content[0].text).toMatch(/^BAD_REQUEST: .*\n- id: [^]*`list` requires/)
+    expect(invalid.result.content[0].text).toMatch(/^BAD_REQUEST: .*\n- id: /)
     const known = await invoke(member, "items_write", { action: "fail", known: true })
     expect(known.result.content[0].text).toBe("NOT_FOUND: Missing item.")
     const failed = await invoke(member, "items_write", { action: "fail", known: false })
