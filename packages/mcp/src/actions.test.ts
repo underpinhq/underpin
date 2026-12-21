@@ -5,8 +5,8 @@ import { os, traverseContractProcedures } from "@orpc/server"
 import { expectRouterNaming } from "@underpin/orpc"
 import { z } from "zod"
 import { createMcpEndpoint, type McpTool } from "~/index"
-import { createOpenApiTools, listOperations, tagOperations } from "~/openapi"
-import { collectOrpcTools, createOrpcTools, type OrpcToolMeta } from "~/orpc"
+import { createOpenApiTools, listOperations } from "~/openapi"
+import { collectOrpcTools, createOrpcTools, type OrpcToolMeta, tagOperations } from "~/orpc"
 import { callMcp, measureToolsList } from "~/testing"
 
 const base = os.$meta<{ mcp?: OrpcToolMeta }>({})

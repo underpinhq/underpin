@@ -1,9 +1,19 @@
 import type { CallToolResult, ServerContext } from "@modelcontextprotocol/server"
-import { type AnyProcedure, call, isProcedure, ORPCError, ValidationError } from "@orpc/server"
+import type { OpenAPI } from "@orpc/openapi"
+import {
+  type AnyProcedure,
+  call,
+  isProcedure,
+  ORPCError,
+  type TraverseContractProceduresOptions,
+  traverseContractProcedures,
+  ValidationError,
+} from "@orpc/server"
 import { type McpToolName, splitWords, toMcpToolName } from "@underpin/orpc/mcp"
 import { z } from "zod"
 import { groupActions, isIdempotentMethod } from "./actions"
 import { formatToolError, type McpTool } from "./index"
+import { listOperations } from "./openapi"
 
 /** Declare this on a procedure's `meta.mcp` to make it an action of its namespace's tool. */
 export interface OrpcToolMeta {
@@ -175,4 +185,25 @@ export function createOrpcTools(options: OrpcToolOptions): McpTool[] {
       }
     }),
   )
+}
+
+/**
+ * A copy of the document with each operation of the router tagged with its router namespace, such
+ * as `admin.links`, and its router leaf as `x-action`, as `createOpenApiTools` needs them.
+ */
+export function tagOperations(
+  document: OpenAPI.Document,
+  router: TraverseContractProceduresOptions["router"],
+): OpenAPI.Document {
+  const copy = structuredClone(document)
+  const operations = new Map(
+    listOperations(copy).map(({ operation }) => [operation.operationId, operation]),
+  )
+  traverseContractProcedures({ router, path: [] }, ({ contract, path }) => {
+    const operation = operations.get(contract["~orpc"].route.operationId ?? path.join("."))
+    if (operation) {
+      Object.assign(operation, { tags: [path.slice(0, -1).join(".")], "x-action": path.at(-1) })
+    }
+  })
+  return copy
 }

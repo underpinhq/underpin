@@ -32,8 +32,10 @@ function requirement({ action, required }: ToolAction) {
   return `\`${action}\` requires ${required.length > 0 ? formatFields(required) : "no fields"}.`
 }
 
-function createTool(actions: ToolAction[]): McpTool {
-  const [{ tool: name, namespace, readOnly }] = actions as [ToolAction]
+function createTool(
+  { tool: name, namespace, readOnly }: ToolAction,
+  actions: ToolAction[],
+): McpTool {
   const byName = new Map<string, ToolAction>()
   const properties: Record<string, unknown> = {}
   for (const entry of actions) {
@@ -107,7 +109,8 @@ export function groupActions(actions: ToolAction[]): McpTool[] {
   return [...Map.groupBy(actions, entry => entry.namespace).values()].flatMap(list =>
     [true, false].flatMap(readOnly => {
       const group = list.filter(entry => entry.readOnly === readOnly)
-      return group.length > 0 ? [createTool(group)] : []
+      const [first] = group
+      return first ? [createTool(first, group)] : []
     }),
   )
 }

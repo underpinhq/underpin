@@ -6,7 +6,7 @@ An MCP server for a REST API or an oRPC router. It serves the 2026-07-28 protoco
 bun add @underpin/mcp @modelcontextprotocol/server
 ```
 
-`@orpc/openapi` and `@orpc/server` are optional peers: `@underpin/mcp/openapi` and `@underpin/mcp/testing` import the types of `@orpc/openapi`, and `@underpin/mcp/openapi` and `@underpin/mcp/orpc` import `@orpc/server`.
+`@orpc/openapi` is an optional peer: `@underpin/mcp/openapi` and `@underpin/mcp/testing` import its types.
 
 ## The endpoint
 
@@ -93,10 +93,10 @@ A `GET`, `PUT` or `DELETE` action is idempotent, as HTTP defines them. A `PATCH`
 
 `createOpenApiTools` turns the document's operations into grouped tools. Each action keeps its operation's description (or summary) and input, so the tool and the API cannot drift. A call is a request to the route with the caller's own bearer token, so the API's access rules, rate limits and error codes apply as they do over HTTP.
 
-Each exposed operation needs one tag, which names its router namespace (`links`, `apiKeys` or `API keys`), and an `x-action` extension holding its router leaf. `toMcpToolName` from `@underpin/orpc/mcp` turns them into the tool and the action, as `@underpin/orpc`'s check does. `tagOperations` returns a copy of a document generated from an oRPC router with both set, so the API reference can keep its own tags:
+Each exposed operation needs one tag, which names its router namespace (`links`, `apiKeys` or `API keys`), and an `x-action` extension holding its router leaf. `toMcpToolName` from `@underpin/orpc/mcp` turns them into the tool and the action, as `@underpin/orpc`'s check does. `tagOperations` from `@underpin/mcp/orpc` returns a copy of a document generated from an oRPC router with both set, so the API reference can keep its own tags:
 
 ```ts
-import { tagOperations } from "@underpin/mcp/openapi"
+import { tagOperations } from "@underpin/mcp/orpc"
 
 const document = tagOperations(await generator.generate(router), router)
 ```
@@ -164,7 +164,7 @@ const endpoint = createMcpEndpoint<Session>({
 })
 ```
 
-Collect the router once. Each collected entry is one procedure, with its `namespace`, `action`, `readOnly` and router `path`. Two roots, one per audience, can mount the same action: collect each and join the lists, as long as the filter selects at most one per request. The endpoint registers only the tools whose actions the filter selected, so the same filter governs discovery and direct calls. Keep authorization checks in the procedure too.
+Collect the router once. Each collected entry is one procedure, with its `namespace`, `tool`, `action`, `readOnly` and router `path`. Two roots, one per audience, can mount the same action: collect each and join the lists, as long as the filter selects at most one per request. The endpoint registers only the tools whose actions the filter selected, so the same filter governs discovery and direct calls. Keep authorization checks in the procedure too.
 
 Use a Zod object for input. The adapter lists dates as ISO date-time strings. Use `z.coerce.date()` to parse them. The procedure validates each call and receives the request's abort signal.
 
