@@ -75,9 +75,11 @@ export function BreakdownCardTabs<T extends string>({
         size="sm"
         className={cn(
           "-me-2 flex-wrap justify-end",
-          // Allow 1px for the focus outline inside the scroll area.
+          // Allow 1px for the focus outline inside the scroll area. On a touch screen a tab's
+          // 40px hit area overhangs it by 6px, so the row pads by that much more: the scroll area
+          // would clip the overhang, and taps on it would be lost.
           scroll &&
-            "max-sm:-my-px max-sm:-ms-px max-sm:-me-[calc(--spacing(2)+1px)] max-sm:max-w-[calc(100%+--spacing(2)+2px)] max-sm:flex-nowrap max-sm:justify-start max-sm:overflow-x-auto max-sm:p-px max-sm:[scrollbar-width:none]",
+            "max-sm:-my-px max-sm:-ms-px max-sm:-me-[calc(--spacing(2)+1px)] max-sm:max-w-[calc(100%+--spacing(2)+2px)] max-sm:flex-nowrap max-sm:justify-start max-sm:overflow-x-auto max-sm:overflow-y-hidden max-sm:p-px max-sm:[scrollbar-width:none] max-sm:pointer-coarse:-my-[calc(--spacing(1.5)+1px)] max-sm:pointer-coarse:py-[calc(--spacing(1.5)+1px)]",
         )}
       >
         {options.map(option => (
