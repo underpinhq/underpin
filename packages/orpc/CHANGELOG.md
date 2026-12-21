@@ -1,5 +1,11 @@
 # @underpin/orpc
 
+## 0.2.0
+
+### Minor Changes
+
+- A product verb in `verbs` may hold several words, such as `requestChanges`. `expectRouterNaming` then reads `ads.requestChanges` with the operationId `requestAdChanges` as that verb and expects its action path to end with `/request-changes`. Before, the check took only the first word, so no option made that path pass and the procedure needed an exception. ([a61e83c](https://github.com/underpinhq/underpin/commit/a61e83c5f03853bc2ae439670d50b26cb7b23c9e))
+
 ## 0.1.0
 
 ### Minor Changes
