@@ -1,5 +1,11 @@
 # @underpin/ui
 
+## 3.14.2
+
+### Patch Changes
+
+- `BreakdownCardTabs` with `scroll` no longer lets the tab row scroll up and down on a touch screen, and each tab keeps its full 40px touch target inside the row. ([257ad40](https://github.com/underpinhq/underpin/commit/257ad40ba09f5484de41e1bfa853cea1fea18b38))
+
 ## 3.14.1
 
 ### Patch Changes
