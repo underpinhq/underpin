@@ -66,6 +66,13 @@ describe("expectRouterNaming", () => {
         getByUrl: procedure({ operationId: "getToolByUrl" }),
       },
       account: { get: procedure({ method: "GET", path: "/account", operationId: "getAccount" }) },
+      ads: {
+        requestChanges: procedure({
+          method: "POST",
+          path: "/workspaces/{workspaceId}/ads/{adId}/request-changes",
+          operationId: "requestAdChanges",
+        }),
+      },
       workspaces: { switch: procedure() },
       oauth: { decide: procedure() },
     }
@@ -74,7 +81,10 @@ describe("expectRouterNaming", () => {
       findings(
         { appRouter, restRouter: { links } },
         {
-          verbs: { switch: "Changes the active workspace" },
+          verbs: {
+            switch: "Changes the active workspace",
+            requestChanges: "Sends an ad back to its author",
+          },
           qualifiers: ["Public"],
           singletons: ["account"],
           exceptions: { oauth: "OAuth is a protocol", "oauth.decide": "Better Auth names it" },

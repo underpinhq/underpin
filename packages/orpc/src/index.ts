@@ -186,13 +186,29 @@ export function expectRouterNaming(
   const verbs = new Set([...SHARED_VERBS, ...Object.keys(options.verbs ?? {})])
   const qualifiers = new Set([...SHARED_QUALIFIERS, ...(options.qualifiers ?? [])])
   const singletons = new Set(options.singletons)
+  const phrases = Object.keys(options.verbs ?? {}).filter(verb => splitWords(verb).length > 1)
   const findings: NamingFinding[] = []
+
+  /** The operationId puts the noun inside a verb of several words (`requestAdChanges`), so the key decides. */
+  function findVerb(leaf: string, operationId?: string) {
+    const words = splitWords(leaf)
+    const phrase = phrases.find(verb =>
+      splitWords(verb).every((word, index) => words[index] === word),
+    )
+    return phrase ?? splitWords(operationId ?? leaf)[0] ?? ""
+  }
 
   function add(path: string, fix: string, rule: string) {
     findings.push({ path, fix, rule })
   }
 
-  function checkName(key: string, namespace: string[], leaf: string, operationId?: string) {
+  function checkName(
+    key: string,
+    namespace: string[],
+    leaf: string,
+    verb: string,
+    operationId?: string,
+  ) {
     const resource = namespace.at(-1) ?? ""
     const singleton = singletons.has(resource)
     const segments = [...namespace, leaf]
@@ -225,7 +241,6 @@ export function expectRouterNaming(
       return
     }
 
-    const verb = splitWords(operationId ?? leaf)[0] ?? ""
     if (!verbs.has(verb)) {
       add(
         key,
@@ -442,9 +457,9 @@ export function expectRouterNaming(
     }
     namespaces.add(namespaceKey)
 
-    checkName(key, namespace, leaf, route.operationId)
+    const verb = findVerb(leaf, route.operationId)
+    checkName(key, namespace, leaf, verb, route.operationId)
 
-    const verb = splitWords(route.operationId ?? leaf)[0] ?? ""
     if (route.path) {
       checkPath(key, resource, verb, route.method ?? "POST", route.path)
     }
