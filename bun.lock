@@ -199,7 +199,7 @@
     },
     "packages/mcp": {
       "name": "@underpin/mcp",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "dependencies": {
         "@underpin/idempotency": "workspace:^",
         "@underpin/orpc": "workspace:^",
@@ -264,7 +264,7 @@
     },
     "packages/orpc": {
       "name": "@underpin/orpc",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "devDependencies": {
         "@arethetypeswrong/core": "^0.18.5",
         "@orpc/server": "^1.17.2",

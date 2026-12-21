@@ -1,5 +1,23 @@
 # @underpin/mcp
 
+## 1.3.0
+
+### Minor Changes
+
+- New `tagOperations(document, router)` in `@underpin/mcp/orpc`. It returns a copy of a document generated from an oRPC router with each operation tagged with its router namespace and its router leaf as `x-action`, which `createOpenApiTools` needs. Replace the `traverseContractProcedures` loop the README used to show with one call: ([a763c47](https://github.com/underpinhq/underpin/commit/a763c47eeac536b51c9055b5d2a9babf71032f1f))
+
+  ```ts
+  const document = tagOperations(await generator.generate(router), router)
+  ```
+
+  A nested namespace gets one tag with its segments joined by dots, so `admin.links.list` is tagged `admin.links` and lands in `admin_links_read`. Tool names now come from `toMcpToolName` in `@underpin/orpc/mcp`, the function the naming check uses. `OrpcTool` gains its `tool` field.
+
+### Patch Changes
+
+- A `BAD_REQUEST` that an operation returns no longer ends with "`<action>` requires `<fields>`." The tool sends the call only after every required field arrived, so that error is about a value or a rule, and the line pointed the model at fields it had already sent. The tool's own refusals for an unknown action, a missing field or an unknown field still name the required fields. ([6196c54](https://github.com/underpinhq/underpin/commit/6196c547b729e59b3dc91f17e24cef3677699d99))
+- Updated dependencies
+  - @underpin/orpc@0.3.0
+
 ## 1.2.0
 
 ### Minor Changes
