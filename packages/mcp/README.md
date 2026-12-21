@@ -93,22 +93,15 @@ A `GET`, `PUT` or `DELETE` action is idempotent, as HTTP defines them. A `PATCH`
 
 `createOpenApiTools` turns the document's operations into grouped tools. Each action keeps its operation's description (or summary) and input, so the tool and the API cannot drift. A call is a request to the route with the caller's own bearer token, so the API's access rules, rate limits and error codes apply as they do over HTTP.
 
-Each exposed operation needs one tag, which names its router namespace (`links`, `apiKeys` or `API keys`), and an `x-action` extension holding its router leaf. Names become snake_case as `@underpin/orpc`'s check derives them. A document generated from an oRPC router gets them after generation:
+Each exposed operation needs one tag, which names its router namespace (`links`, `apiKeys` or `API keys`), and an `x-action` extension holding its router leaf. `toMcpToolName` from `@underpin/orpc/mcp` turns them into the tool and the action, as `@underpin/orpc`'s check does. `tagOperations` from `@underpin/mcp/orpc` returns a copy of a document generated from an oRPC router with both set, so the API reference can keep its own tags:
 
 ```ts
-import { traverseContractProcedures } from "@orpc/server"
-import { listOperations } from "@underpin/mcp/openapi"
+import { tagOperations } from "@underpin/mcp/orpc"
 
-const document = await generator.generate(router)
-const operations = listOperations(document).map(entry => entry.operation)
-traverseContractProcedures({ router, path: [] }, ({ contract, path }) => {
-  const id = contract["~orpc"].route.operationId ?? path.join(".")
-  const operation = operations.find(entry => entry.operationId === id)
-  if (operation) Object.assign(operation, { tags: [path.slice(0, -1).join(".")], "x-action": path.at(-1) })
-})
+const document = tagOperations(await generator.generate(router), router)
 ```
 
-A product whose tags already name its namespaces sets only `x-action`.
+A nested namespace gets one tag with its segments joined by dots: `admin.links.list` is tagged `admin.links`, so its tool is `admin_links_read`. A product whose tags already name its namespaces sets only `x-action`.
 
 Pass `pathDefaults: { workspaceId: session.workspaceId }` to let callers omit `workspaceId` on routes that use it in the path. The action then no longer requires it. Callers can override it, so check access in the route. Defaults leave query parameters and request bodies unchanged.
 
@@ -171,7 +164,7 @@ const endpoint = createMcpEndpoint<Session>({
 })
 ```
 
-Collect the router once. Each collected entry is one procedure, with its `namespace`, `action`, `readOnly` and router `path`. Two roots, one per audience, can mount the same action: collect each and join the lists, as long as the filter selects at most one per request. The endpoint registers only the tools whose actions the filter selected, so the same filter governs discovery and direct calls. Keep authorization checks in the procedure too.
+Collect the router once. Each collected entry is one procedure, with its `namespace`, `tool`, `action`, `readOnly` and router `path`. Two roots, one per audience, can mount the same action: collect each and join the lists, as long as the filter selects at most one per request. The endpoint registers only the tools whose actions the filter selected, so the same filter governs discovery and direct calls. Keep authorization checks in the procedure too.
 
 Use a Zod object for input. The adapter lists dates as ISO date-time strings. Use `z.coerce.date()` to parse them. The procedure validates each call and receives the request's abort signal.
 

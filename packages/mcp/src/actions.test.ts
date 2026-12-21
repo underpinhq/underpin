@@ -2,10 +2,11 @@ import { expect, it } from "bun:test"
 import type { OpenAPI } from "@orpc/openapi"
 import { OpenAPIHandler } from "@orpc/openapi/fetch"
 import { os, traverseContractProcedures } from "@orpc/server"
+import { expectRouterNaming } from "@underpin/orpc"
 import { z } from "zod"
 import { createMcpEndpoint, type McpTool } from "~/index"
 import { createOpenApiTools, listOperations } from "~/openapi"
-import { collectOrpcTools, createOrpcTools, type OrpcToolMeta } from "~/orpc"
+import { collectOrpcTools, createOrpcTools, type OrpcToolMeta, tagOperations } from "~/orpc"
 import { callMcp, measureToolsList } from "~/testing"
 
 const base = os.$meta<{ mcp?: OrpcToolMeta }>({})
@@ -41,42 +42,39 @@ const router = {
   },
 }
 
-// The document a product's spec generator writes for the router: one tag and an `x-action` each.
-const paths: Record<string, Record<string, object>> = {}
-traverseContractProcedures({ router, path: [] }, ({ contract, path: [tag = "", action = ""] }) => {
-  const { route, inputSchema, meta } = contract["~orpc"]
-  const schema = inputSchema && z.toJSONSchema(inputSchema as z.ZodObject, { io: "input" })
-  const params = [...(route.path ?? "").matchAll(/\{(\w+)\}/g)].map(([, name]) => name)
-  const operation = {
-    operationId: `${tag}.${action}`,
-    tags: [tag],
-    "x-action": action,
-    description: (meta as { mcp: OrpcToolMeta }).mcp.description,
-    responses: { 200: { description: "OK" } },
-  }
-  paths[route.path ?? ""] = {
-    ...paths[route.path ?? ""],
-    [route.method?.toLowerCase() ?? ""]: params.length
-      ? {
-          ...operation,
-          parameters: params.map(name => ({
-            name,
-            in: "path",
-            required: true,
-            schema: { type: "string" },
-          })),
-        }
-      : {
-          ...operation,
-          ...(schema && { requestBody: { content: { "application/json": { schema } } } }),
-        },
-  }
-})
-const document = {
-  openapi: "3.1.0",
-  info: { title: "Test", version: "1" },
-  paths,
-} as OpenAPI.Document
+// The document a product's spec generator writes for a router, before `tagOperations`.
+function toDocument(router: Parameters<typeof tagOperations>[1]) {
+  const paths: Record<string, Record<string, object>> = {}
+  traverseContractProcedures({ router, path: [] }, ({ contract, path }) => {
+    const { route, inputSchema, meta } = contract["~orpc"]
+    const schema = inputSchema && z.toJSONSchema(inputSchema as z.ZodObject, { io: "input" })
+    const params = [...(route.path ?? "").matchAll(/\{(\w+)\}/g)].map(([, name]) => name)
+    const operation = {
+      operationId: route.operationId ?? path.join("."),
+      description: (meta as { mcp: OrpcToolMeta }).mcp.description,
+      responses: { 200: { description: "OK" } },
+    }
+    paths[route.path ?? ""] = {
+      ...paths[route.path ?? ""],
+      [route.method?.toLowerCase() ?? ""]: params.length
+        ? {
+            ...operation,
+            parameters: params.map(name => ({
+              name,
+              in: "path",
+              required: true,
+              schema: { type: "string" },
+            })),
+          }
+        : {
+            ...operation,
+            ...(schema && { requestBody: { content: { "application/json": { schema } } } }),
+          },
+    }
+  })
+  return { openapi: "3.1.0", info: { title: "Test", version: "1" }, paths } as OpenAPI.Document
+}
+const document = tagOperations(toDocument(router), router)
 
 const api = new OpenAPIHandler(router)
 const BASE_URL = "https://api.example.test"
@@ -88,27 +86,31 @@ function serve(tools: () => McpTool[]) {
     tools,
   })
 }
+function exposeAll(document: OpenAPI.Document) {
+  return Object.fromEntries(
+    listOperations(document).map(({ operation }) => [operation.operationId, "tool" as const]),
+  )
+}
+function exposeAllProcedures(router: object) {
+  return createOrpcTools({
+    tools: collectOrpcTools(router),
+    filter: () => true,
+    user: null,
+    context: () => ({}),
+  })
+}
 const endpoints = {
   openapi: serve(() =>
     createOpenApiTools({
       document,
-      exposure: Object.fromEntries(
-        listOperations(document).map(({ operation }) => [operation.operationId, "tool" as const]),
-      ),
+      exposure: exposeAll(document),
       baseUrl: BASE_URL,
       token: "token",
       fetchApi: async request =>
         (await api.handle(request, { context: {} })).response ?? Response.error(),
     }),
   ),
-  orpc: serve(() =>
-    createOrpcTools({
-      tools: collectOrpcTools(router),
-      filter: () => true,
-      user: null,
-      context: () => ({}),
-    }),
-  ),
+  orpc: serve(() => exposeAllProcedures(router)),
 }
 
 async function invoke(
@@ -198,3 +200,47 @@ for (const adapter of ["openapi", "orpc"] as const) {
     )
   })
 }
+
+it("names each tool and action as @underpin/orpc's naming check does", () => {
+  function get(path: `/${string}`, operationId: string) {
+    return read(path, "")
+      .route({ operationId })
+      .handler(() => null)
+  }
+  const named = {
+    admin: { links: { list: get("/admin/links", "listLinks") } },
+    apiKeys: { list: get("/api-keys", "listApiKeys") },
+    domains: { getDnsSetup: get("/domains/{domainId}/dns-setup", "getDomainDnsSetup") },
+    stats: { getLink: get("/links/{linkId}/stats", "getLinkStats") },
+  }
+  expectRouterNaming({ named }, { singletons: ["admin"] })
+
+  const untagged = toDocument(named)
+  const tagged = tagOperations(untagged, named)
+  const openapi = createOpenApiTools({
+    document: tagged,
+    exposure: exposeAll(tagged),
+    baseUrl: BASE_URL,
+    token: "token",
+    fetchApi: fetch,
+  })
+  function names(tools: McpTool[]) {
+    return tools.map(({ name, inputSchema }) => {
+      const { action } = inputSchema.properties as { action: { enum: string[] } }
+      return [name, ...action.enum]
+    })
+  }
+  const expected = [
+    ["admin_links_read", "list"],
+    ["api_keys_read", "list"],
+    ["domains_read", "get_dns_setup"],
+    ["stats_read", "get_link"],
+  ]
+  expect(names(openapi)).toEqual(expected)
+  expect(names(exposeAllProcedures(named))).toEqual(expected)
+  expect(tagged.paths?.["/admin/links"]?.get).toMatchObject({
+    tags: ["admin.links"],
+    "x-action": "list",
+  })
+  expect(untagged.paths?.["/admin/links"]?.get?.tags).toBeUndefined()
+})

@@ -1,8 +1,19 @@
 import type { CallToolResult, ServerContext } from "@modelcontextprotocol/server"
-import { type AnyProcedure, call, isProcedure, ORPCError, ValidationError } from "@orpc/server"
+import type { OpenAPI } from "@orpc/openapi"
+import {
+  type AnyProcedure,
+  call,
+  isProcedure,
+  ORPCError,
+  type TraverseContractProceduresOptions,
+  traverseContractProcedures,
+  ValidationError,
+} from "@orpc/server"
+import { type McpToolName, splitWords, toMcpToolName } from "@underpin/orpc/mcp"
 import { z } from "zod"
-import { groupActions, isIdempotentMethod, toSnakeCase } from "./actions"
+import { groupActions, isIdempotentMethod } from "./actions"
 import { formatToolError, type McpTool } from "./index"
+import { listOperations } from "./openapi"
 
 /** Declare this on a procedure's `meta.mcp` to make it an action of its namespace's tool. */
 export interface OrpcToolMeta {
@@ -16,11 +27,7 @@ export interface OrpcToolMeta {
   openWorldHint?: boolean
 }
 
-export interface OrpcTool extends OrpcToolMeta {
-  /** The router namespace in snake_case, such as `links` or `admin_links`. */
-  namespace: string
-  /** The router leaf in snake_case, such as `create`. */
-  action: string
+export interface OrpcTool extends OrpcToolMeta, McpToolName {
   readOnly: boolean
   path: string[]
   procedure: AnyProcedure
@@ -42,7 +49,8 @@ export interface OrpcToolOptions {
 function isRead(procedure: AnyProcedure, leaf: string) {
   const { method, operationId } = procedure["~orpc"].route
   if (method) return method === "GET"
-  return /^(list|get)_/.test(`${toSnakeCase(operationId ?? leaf)}_`)
+  const [verb = ""] = splitWords(operationId ?? leaf)
+  return ["list", "get"].includes(verb.toLowerCase())
 }
 
 function inputSchema(
@@ -90,11 +98,11 @@ export function collectOrpcTools(router: object): OrpcTool[] {
           if (path.length === 0) {
             throw new Error(`${key} needs a router namespace to become an MCP action`)
           }
+          const readOnly = isRead(value, key)
           tools.push({
             ...mcp,
-            namespace: toSnakeCase(path.join(".")),
-            action: toSnakeCase(key),
-            readOnly: isRead(value, key),
+            ...toMcpToolName([...path, key], readOnly),
+            readOnly,
             path: [...path, key],
             procedure: value,
             inputSchema: inputSchema(definition.inputSchema, mcp.defaults),
@@ -134,6 +142,7 @@ export function createOrpcTools(options: OrpcToolOptions): McpTool[] {
           : tool.inputSchema
       return {
         namespace,
+        tool: tool.tool,
         action,
         readOnly,
         idempotentHint: readOnly || isIdempotentMethod(procedure["~orpc"].route.method),
@@ -176,4 +185,25 @@ export function createOrpcTools(options: OrpcToolOptions): McpTool[] {
       }
     }),
   )
+}
+
+/**
+ * A copy of the document with each operation of the router tagged with its router namespace, such
+ * as `admin.links`, and its router leaf as `x-action`, as `createOpenApiTools` needs them.
+ */
+export function tagOperations(
+  document: OpenAPI.Document,
+  router: TraverseContractProceduresOptions["router"],
+): OpenAPI.Document {
+  const copy = structuredClone(document)
+  const operations = new Map(
+    listOperations(copy).map(({ operation }) => [operation.operationId, operation]),
+  )
+  traverseContractProcedures({ router, path: [] }, ({ contract, path }) => {
+    const operation = operations.get(contract["~orpc"].route.operationId ?? path.join("."))
+    if (operation) {
+      Object.assign(operation, { tags: [path.slice(0, -1).join(".")], "x-action": path.at(-1) })
+    }
+  })
+  return copy
 }

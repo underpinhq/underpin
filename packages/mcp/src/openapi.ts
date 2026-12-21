@@ -2,13 +2,17 @@ import type { CallToolResult } from "@modelcontextprotocol/server"
 import type { OpenAPI } from "@orpc/openapi"
 import { stableJson } from "@underpin/idempotency"
 import { IDEMPOTENCY_KEY, isReplayed, type RequestHash, retryKey } from "@underpin/idempotency/http"
-import { groupActions, isIdempotentMethod, omit, toolName, toSnakeCase } from "./actions"
+import { toMcpToolName } from "@underpin/orpc/mcp"
+import { groupActions, isIdempotentMethod, omit } from "./actions"
 import { formatToolError, type McpTool } from "./index"
 
 export type ToolExposure = "tool" | { hidden: string }
 
 export interface OpenApiToolsOptions {
-  /** Each exposed operation needs one tag, its router namespace, and an `x-action`, its router leaf. */
+  /**
+   * Each exposed operation needs one tag, its router namespace, and an `x-action`, its router
+   * leaf. `tagOperations` sets both.
+   */
   document: OpenAPI.Document
   exposure: Record<string, ToolExposure>
   /** Fill omitted path parameters. Callers can override them, so check access in the route. */
@@ -179,8 +183,7 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
       description,
     )
     return {
-      namespace: toSnakeCase(tag),
-      action: toSnakeCase(leaf),
+      ...toMcpToolName([tag, leaf], readOnly),
       readOnly,
       idempotentHint,
       description: cut.replaceAll(/\s+/g, " ").trim(),
@@ -194,7 +197,7 @@ export function createOpenApiTools(options: OpenApiToolsOptions): OpenApiTool[] 
   return groupActions(actions).map(tool => ({
     ...tool,
     findRoute: args =>
-      actions.find(entry => toolName(entry) === tool.name && entry.action === args.action)?.route,
+      actions.find(entry => entry.tool === tool.name && entry.action === args.action)?.route,
   }))
 
   async function callRoute(
