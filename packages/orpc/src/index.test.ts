@@ -83,6 +83,14 @@ describe("expectRouterNaming", () => {
     ).toEqual([])
   })
 
+  it("passes an upsert that keeps its key in the body", () => {
+    const contacts = {
+      upsert: procedure({ method: "PUT", path: "/contacts", operationId: "upsertContact" }),
+    }
+
+    expect(findings({ appRouter: { contacts } })).toEqual([])
+  })
+
   it.each<[string, Record<string, AnyRouter>, string]>([
     [
       "a replaced verb in the key",
