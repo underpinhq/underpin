@@ -80,7 +80,7 @@ Paths use plural kebab-case nouns, and the HTTP method carries the verb:
 | `create` | `POST` |
 | `update` | `PATCH` |
 | `delete` | `DELETE` |
-| `upsert` | `PUT /<resources>/{<key>}`, by natural key |
+| `upsert` | `PUT /<resources>/{<key>}` by natural key, or `PUT /<resources>` with the key in the body when the key is personal data, such as an email address, so it stays out of URLs and access logs |
 | `search` | `GET /<resources>/search`, or `POST` when it needs a body |
 | any other action | `POST /<resources>/{<resource>Id}/<verb>` on an item, `POST /<resources>/<verb>` on a set |
 
