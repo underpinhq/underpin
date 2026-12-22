@@ -212,6 +212,17 @@ describe("getInitials", () => {
   it("should split words on any whitespace", () => {
     expect(getInitials("John\tAdam\n Doe")).toEqual("JAD")
   })
+
+  it("should skip punctuation and math symbols at the start of a word", () => {
+    expect(getInitials("Tangent (tangent.place)")).toEqual("TT")
+    expect(getInitials("Acme & Co")).toEqual("AC")
+    expect(getInitials("Linear | Docs")).toEqual("LD")
+    expect(getInitials(".NET Foundation")).toEqual("NF")
+  })
+
+  it("should not leave an invisible variation selector as an initial", () => {
+    expect(getInitials("↔️ Arrow app")).toEqual("AA")
+  })
 })
 
 describe("joinAsSentence", () => {
