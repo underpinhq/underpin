@@ -1,5 +1,11 @@
 # @underpin/utils
 
+## 3.8.4
+
+### Patch Changes
+
+- `getInitials` skips punctuation and math symbols at the start of a word, so "Tangent (tangent.place)" gives "TT" instead of "T(" and "Acme & Co" gives "AC" instead of "A&". A name of three or more characters with nothing but punctuation now gives an empty string. ([819f6e8](https://github.com/underpinhq/underpin/commit/819f6e89cf068ca274aca17a0266a8e4805e739d))
+
 ## 3.8.3
 
 ### Patch Changes
