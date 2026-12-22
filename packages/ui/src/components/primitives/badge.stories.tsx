@@ -36,7 +36,9 @@ export const Sizes = meta.story({
   ),
 })
 
-export const WithDot = Tones.extend({ args: { variant: "outline", dot: true } })
+export const WithDot = Tones.extend({ args: { dot: true } })
+
+export const OutlineWithDot = Outline.extend({ args: { dot: true } })
 
 export const Pulse = meta.story({
   args: { tone: "success", variant: "outline", dot: true, pulse: true, children: "Live" },

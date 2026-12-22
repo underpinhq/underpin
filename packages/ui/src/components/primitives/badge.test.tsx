@@ -10,7 +10,7 @@ function getDot() {
 }
 
 describe("Badge", () => {
-  test("leads with a dot in its tone on a neutral shell, hidden from screen readers", async () => {
+  test("leads with a dot in its tone on a neutral outline shell, hidden from screen readers", async () => {
     const { Badge } = await import("./badge")
 
     const view = await render(
@@ -30,15 +30,16 @@ describe("Badge", () => {
     await view.unmount()
   })
 
-  test("draws the brand tone, with the same 6px dot on a large badge", async () => {
+  test("tints a soft badge in its tone, with the same 6px dot on a large badge", async () => {
     const { Badge } = await import("./badge")
 
     const view = await render(
-      <Badge data-badge tone="brand" variant="outline" size="lg" dot>
+      <Badge data-badge tone="brand" size="lg" dot>
         Featured
       </Badge>,
     )
 
+    expect(document.querySelector("[data-badge]")?.className).toContain("bg-brand-subtle")
     expect(getDot().className).toContain("text-brand")
     expect(getDot().className).toContain("size-1.5")
 
