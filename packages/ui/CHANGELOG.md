@@ -1,5 +1,11 @@
 # @underpin/ui
 
+## 3.15.0
+
+### Minor Changes
+
+- `Badge` with `dot` takes its tone in the soft variant again, on the fill and the label. Soft is the default variant, so a dotted badge with no `variant` is tinted too. An outline badge with `dot` stays neutral. ([54eff57](https://github.com/underpinhq/underpin/commit/54eff57ade15cf85563ed692a7bfa7027b2e9412))
+
 ## 3.14.2
 
 ### Patch Changes
