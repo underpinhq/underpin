@@ -87,7 +87,8 @@ export function slugify(input: string, { decamelize = false }: SlugifyOptions = 
 }
 
 /**
- * Takes the first Unicode code point of each word and uppercases it.
+ * Takes the first Unicode code point of each word and uppercases it, skipping leading punctuation
+ * and math symbols. A longer value with nothing else returns `""`.
  * Treats one or two code points as initials already. A limit of 0 keeps them all.
  */
 export function getInitials(value?: string | null, limit = 0): string {
@@ -97,7 +98,9 @@ export function getInitials(value?: string | null, limit = 0): string {
   const initials =
     characters.length <= 2
       ? characters.map(character => character.toUpperCase())
-      : compact(trimmed.split(/\s+/)).map(word => Array.from(word)[0]?.toUpperCase() ?? "")
+      : compact(trimmed.split(/(?:^|\s)[\s\p{P}\p{Sm}]*/u)).map(
+          word => Array.from(word)[0]?.toUpperCase() ?? "",
+        )
 
   return (limit > 0 ? initials.slice(0, limit) : initials).join("")
 }
