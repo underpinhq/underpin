@@ -219,6 +219,10 @@ describe("getInitials", () => {
     expect(getInitials("Linear | Docs")).toEqual("LD")
     expect(getInitials(".NET Foundation")).toEqual("NF")
   })
+
+  it("should not leave an invisible variation selector as an initial", () => {
+    expect(getInitials("↔️ Arrow app")).toEqual("AA")
+  })
 })
 
 describe("joinAsSentence", () => {
