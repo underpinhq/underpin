@@ -69,6 +69,11 @@ export const popupItemClasses = cn(
 export const popupGroupLabelClasses = cn("px-2 pt-1.5 pb-1", eyebrowClasses)
 export const popupSeparatorClasses = "-mx-1 my-1 h-px shrink-0 bg-edge"
 
+/** The row that holds a popup’s search icon and field above its list. */
+export const popupSearchRowClasses = "flex shrink-0 items-center gap-2 border-b px-3 text-ink-muted"
+export const popupSearchInputClasses =
+  "h-9 min-w-0 flex-1 bg-transparent text-control text-ink outline-none placeholder:text-ink-muted pointer-coarse:h-10"
+
 export const popupEmptyClasses = cn(
   "px-3 py-2",
   "text-control",

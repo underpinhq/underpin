@@ -1,16 +1,24 @@
 "use client"
 
+import { Menu as MenuPrimitive } from "@base-ui/react/menu"
 import {
   Children,
   type ComponentProps,
   type ReactNode,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react"
-import { CancelIcon, FilterIcon, PlusCircleIcon } from "../../lib/icons"
+import {
+  popupEmptyClasses,
+  popupSearchInputClasses,
+  popupSearchRowClasses,
+} from "../../lib/classes"
+import { CancelIcon, FilterIcon, PlusCircleIcon, SearchIcon } from "../../lib/icons"
 import { interactiveVariants } from "../../lib/interactive"
+import { numberFormat } from "../../lib/intl"
 import { useBelowSm } from "../../lib/media"
 import { cn } from "../../lib/variants"
 import { Button } from "../primitives/button"
@@ -23,6 +31,7 @@ import {
   DialogHeader,
   DialogTrigger,
 } from "../primitives/dialog"
+import { passwordManagerAttributes } from "../primitives/input"
 import {
   Menu,
   MenuCheckboxItem,
@@ -38,7 +47,12 @@ import { showTooltip, Tooltip } from "../primitives/tooltip"
 export interface TableFacetOption {
   value: string
   label: ReactNode
+  /** The text a search matches. Set it when `label` is not a string. Defaults to `value` then. */
+  textValue?: string
 }
+
+/** How many options a facet filter draws at once. A longer list is searched. */
+const FACET_OPTION_LIMIT = 50
 
 const FACET_TRIGGER_CLASSES = cn(
   interactiveVariants(),
@@ -224,8 +238,18 @@ export function TableToolbar({
   )
 }
 
+function readFacetText({ label, textValue, value }: TableFacetOption) {
+  return textValue ?? (typeof label === "string" ? label : value)
+}
+
+function formatLimitedOptions(shown: number, total: number) {
+  const formatter = numberFormat(undefined)
+  return `Showing ${formatter.format(shown)} of ${formatter.format(total)}. Search to find more.`
+}
+
 interface TableFacetFilterProps {
   label: string
+  /** Above 50 options, the menu gets a search field and draws only the first matches. */
   options: TableFacetOption[]
   /** Pass an empty array to clear the filter. */
   value: string[]
@@ -237,6 +261,13 @@ interface TableFacetFilterProps {
   multiple?: boolean
   formatSelected?: (count: number) => string
   clearLabel?: string
+  /** Accessible name of the search field. */
+  searchLabel?: string
+  searchPlaceholder?: string
+  /** Shown when no option matches the search. */
+  emptyLabel?: string
+  /** The note under a list that leaves out some of its matches. */
+  formatLimited?: (shown: number, total: number) => string
 }
 
 /**
@@ -250,13 +281,99 @@ export function TableFacetFilter({
   multiple = true,
   formatSelected = count => `${count} selected`,
   clearLabel = "Clear filter",
+  searchLabel = "Search options",
+  searchPlaceholder = "Search…",
+  emptyLabel = "No options match.",
+  formatLimited = formatLimitedOptions,
 }: TableFacetFilterProps) {
-  const chosen = options.filter(option => value.includes(option.value))
+  // The trigger sits outside the menu, so it stays mounted when the menu gains a search field.
+  const [handle] = useState(() => MenuPrimitive.createHandle())
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState("")
+  const [pinned, setPinned] = useState(value)
+  const [wasLong, setWasLong] = useState(false)
+  const noteId = useId()
+  const filter = MenuPrimitive.useFilter()
+
+  const isLong = options.length > FACET_OPTION_LIMIT
+  if (isLong && !wasLong) setWasLong(true)
+  // Options can empty for a moment while they reload. An open search survives that.
+  const searchable = isLong || (open && wasLong)
+
+  const chosenValues = new Set(value)
+  const chosen = options.filter(option => chosenValues.has(option.value))
   const summary = chosen.length === 1 ? chosen[0]?.label : formatSelected(chosen.length)
 
+  const [pinnedMatches, otherMatches] = useMemo(() => {
+    const term = query.trim()
+    const pinnedValues = new Set(pinned)
+    const matches = options.filter(option => filter.contains(readFacetText(option), term))
+    return [
+      matches.filter(option => pinnedValues.has(option.value)),
+      matches.filter(option => !pinnedValues.has(option.value)),
+    ]
+  }, [options, pinned, query, filter])
+
+  const shown = searchable
+    ? [...pinnedMatches, ...otherMatches.slice(0, FACET_OPTION_LIMIT)]
+    : options
+  const matchCount = pinnedMatches.length + otherMatches.length
+
+  function handleOpenChange(nextOpen: boolean) {
+    setOpen(nextOpen)
+    if (!nextOpen) return
+    setQuery("")
+    setPinned(value)
+    setWasLong(isLong)
+  }
+
+  function toggle(option: TableFacetOption, checked: boolean) {
+    const next = checked
+      ? [...value, option.value]
+      : value.filter(chosenValue => chosenValue !== option.value)
+    // A pick ends the search, and the new choice could be far down the full list.
+    if (query) {
+      setQuery("")
+      setPinned(next)
+    }
+    onValueChange(next)
+  }
+
+  function renderLabel(option: TableFacetOption) {
+    return searchable ? <span className="truncate">{option.label}</span> : option.label
+  }
+
+  const items = multiple ? (
+    shown.map(option => (
+      <MenuCheckboxItem
+        key={option.value}
+        checked={chosenValues.has(option.value)}
+        onCheckedChange={checked => toggle(option, checked)}
+      >
+        {renderLabel(option)}
+      </MenuCheckboxItem>
+    ))
+  ) : (
+    <MenuRadioGroup
+      value={chosen[0]?.value ?? null}
+      onValueChange={(picked: string) => {
+        // A hand-edited URL can supply several values even in single-selection mode.
+        if (value.length === 1 && value[0] === picked) return
+        onValueChange([picked])
+      }}
+    >
+      {shown.map(option => (
+        <MenuRadioItem key={option.value} value={option.value} closeOnClick>
+          {renderLabel(option)}
+        </MenuRadioItem>
+      ))}
+    </MenuRadioGroup>
+  )
+
   return (
-    <Menu>
+    <>
       <MenuTrigger
+        handle={handle}
         data-active={chosen.length > 0 ? "" : undefined}
         className={FACET_TRIGGER_CLASSES}
       >
@@ -269,47 +386,73 @@ export function TableFacetFilter({
           </>
         )}
       </MenuTrigger>
-      <MenuContent label={label} align="start">
-        {multiple ? (
-          options.map(option => (
-            <MenuCheckboxItem
-              key={option.value}
-              checked={value.includes(option.value)}
-              onCheckedChange={checked =>
-                onValueChange(
-                  checked
-                    ? [...value, option.value]
-                    : value.filter(chosenValue => chosenValue !== option.value),
-                )
-              }
-            >
-              {option.label}
-            </MenuCheckboxItem>
-          ))
-        ) : (
-          <MenuRadioGroup
-            value={chosen[0]?.value ?? null}
-            onValueChange={(picked: string) => {
-              // A hand-edited URL can supply several values even in single-selection mode.
-              if (value.length === 1 && value[0] === picked) return
-              onValueChange([picked])
-            }}
-          >
-            {options.map(option => (
-              <MenuRadioItem key={option.value} value={option.value} closeOnClick>
-                {option.label}
-              </MenuRadioItem>
-            ))}
-          </MenuRadioGroup>
-        )}
-        {chosen.length > 0 && (
-          <>
-            <MenuSeparator />
-            <MenuItem onClick={() => onValueChange([])}>{clearLabel}</MenuItem>
-          </>
-        )}
-      </MenuContent>
-    </Menu>
+      {searchable ? (
+        <MenuPrimitive.FilterProvider
+          autoHighlight
+          filter={null}
+          value={query}
+          onValueChange={(next, details) => {
+            // Keep the matches in place while the popup fades out. Opening clears the search.
+            if (details.reason !== "popup-close") setQuery(next)
+          }}
+        >
+          <Menu handle={handle} open={open} onOpenChange={handleOpenChange}>
+            <MenuContent label={label} align="start" className="w-64 overflow-hidden p-0">
+              <div className={popupSearchRowClasses}>
+                <SearchIcon aria-hidden className="size-4 shrink-0" />
+                <MenuPrimitive.Input
+                  aria-label={searchLabel}
+                  aria-describedby={noteId}
+                  placeholder={searchPlaceholder}
+                  className={popupSearchInputClasses}
+                  {...passwordManagerAttributes()}
+                />
+              </div>
+              <MenuPrimitive.Empty className={popupEmptyClasses}>{emptyLabel}</MenuPrimitive.Empty>
+              <MenuPrimitive.List
+                aria-label={label}
+                className="max-h-72 overflow-y-auto overscroll-contain p-1 empty:p-0"
+              >
+                {items}
+              </MenuPrimitive.List>
+              <output
+                id={noteId}
+                className="block border-t px-3 py-2 text-ink-muted text-xs empty:border-0 empty:p-0"
+              >
+                {shown.length < matchCount && formatLimited(shown.length, matchCount)}
+              </output>
+              {chosen.length > 0 && (
+                <div className="border-t p-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full"
+                    onClick={() => {
+                      onValueChange([])
+                      setOpen(false)
+                    }}
+                  >
+                    {clearLabel}
+                  </Button>
+                </div>
+              )}
+            </MenuContent>
+          </Menu>
+        </MenuPrimitive.FilterProvider>
+      ) : (
+        <Menu handle={handle} open={open} onOpenChange={handleOpenChange}>
+          <MenuContent label={label} align="start">
+            {items}
+            {chosen.length > 0 && (
+              <>
+                <MenuSeparator />
+                <MenuItem onClick={() => onValueChange([])}>{clearLabel}</MenuItem>
+              </>
+            )}
+          </MenuContent>
+        </Menu>
+      )}
+    </>
   )
 }
 
