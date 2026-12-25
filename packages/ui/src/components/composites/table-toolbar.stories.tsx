@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { expect, fn, screen, waitFor } from "storybook/test"
-import { expectOpen } from "../../../.storybook/play"
+import { enterText, expectOpen } from "../../../.storybook/play"
 import preview from "../../../.storybook/preview"
 import { Button } from "../primitives/button"
 import { MenuItem } from "../primitives/menu"
@@ -22,6 +22,11 @@ const REGIONS: TableFacetOption[] = [
   { value: "eu", label: "Europe" },
   { value: "us", label: "United States" },
 ]
+
+const OWNERS: TableFacetOption[] = Array.from({ length: 1000 }, (_, index) => ({
+  value: `owner-${index + 1}`,
+  label: `Owner ${index + 1}`,
+}))
 
 function Facet({
   initial = [],
@@ -88,6 +93,49 @@ export const ActiveFilters = meta.story({
         <Facet label="Region" options={REGIONS} multiple={false} initial={["eu"]} />
       </>
     ),
+  },
+})
+
+/** Above 50 options, the menu gets a search field and draws only the first matches. */
+export const SearchableFacet = meta.story({
+  args: { children: <Facet label="Owner" options={OWNERS} initial={["owner-900"]} /> },
+  play: async ({ canvas, userEvent }) => {
+    const owner = canvas.getByRole("button", { name: /^Owner/ })
+    await userEvent.click(owner)
+    await expectOpen("dialog", "Owner")
+    await expect(screen.getAllByRole("menuitemcheckbox")).toHaveLength(51)
+    await expect(screen.getAllByRole("menuitemcheckbox")[0]).toHaveTextContent("Owner 900")
+
+    const search = screen.getByRole("searchbox", { name: "Search options" })
+    await waitFor(() => expect(search).toHaveFocus())
+    await enterText(userEvent, search, "owner 777")
+    await expect(await screen.findByRole("menuitemcheckbox")).toHaveTextContent("Owner 777")
+    await userEvent.keyboard("{Enter}")
+    await waitFor(() => expect(owner).toHaveTextContent("2 selected"))
+    await expect(search).toHaveValue("")
+    await expect(screen.getAllByRole("menuitemcheckbox")[0]).toHaveTextContent("Owner 777")
+
+    await userEvent.tab()
+    await expect(screen.getByRole("button", { name: "Clear filter" })).toHaveFocus()
+    await userEvent.keyboard("{Enter}")
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    await expect(owner).toHaveFocus()
+    await expect(owner).toHaveTextContent(/^Owner$/)
+  },
+})
+
+/** With `multiple={false}`, the rows are radios. */
+export const SearchableSingleFacet = meta.story({
+  args: {
+    children: (
+      <Facet label="Owner" options={OWNERS} multiple={false} searchPlaceholder="Search owners…" />
+    ),
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Owner" }))
+    await expectOpen("dialog", "Owner")
+    await enterText(userEvent, screen.getByRole("searchbox"), "owner 77")
+    await waitFor(() => expect(screen.getAllByRole("menuitemradio")).toHaveLength(11))
   },
 })
 
