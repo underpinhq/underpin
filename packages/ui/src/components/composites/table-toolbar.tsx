@@ -54,10 +54,6 @@ export interface TableFacetOption {
 /** How many options a facet filter draws at once. A longer list is searched. */
 const FACET_OPTION_LIMIT = 50
 
-// Base UI marks the highlighted row of a searched menu as selected, which a checkbox or radio row
-// must not carry: a screen reader would hear it as the choice.
-const FACET_ROW_ARIA = { "aria-selected": undefined }
-
 const FACET_TRIGGER_CLASSES = cn(
   interactiveVariants(),
   "inline-flex h-control items-center gap-1.5 rounded-md border pr-3 pl-2.5 font-medium text-control text-ink",
@@ -308,20 +304,20 @@ export function TableFacetFilter({
   const chosen = options.filter(option => chosenValues.has(option.value))
   const summary = chosen.length === 1 ? chosen[0]?.label : formatSelected(chosen.length)
 
-  const pinnedFirst = useMemo(() => {
-    const pinnedValues = new Set(pinned)
-    return [
-      ...options.filter(option => pinnedValues.has(option.value)),
-      ...options.filter(option => !pinnedValues.has(option.value)),
-    ]
-  }, [options, pinned])
-
-  const matches = useMemo(() => {
+  const [pinnedMatches, otherMatches] = useMemo(() => {
     const term = query.trim()
-    return pinnedFirst.filter(option => filter.contains(readFacetText(option), term))
-  }, [pinnedFirst, query, filter])
+    const pinnedValues = new Set(pinned)
+    const matches = options.filter(option => filter.contains(readFacetText(option), term))
+    return [
+      matches.filter(option => pinnedValues.has(option.value)),
+      matches.filter(option => !pinnedValues.has(option.value)),
+    ]
+  }, [options, pinned, query, filter])
 
-  const shown = searchable ? matches.slice(0, FACET_OPTION_LIMIT + pinned.length) : options
+  const shown = searchable
+    ? [...pinnedMatches, ...otherMatches.slice(0, FACET_OPTION_LIMIT)]
+    : options
+  const matchCount = pinnedMatches.length + otherMatches.length
 
   function handleOpenChange(nextOpen: boolean) {
     setOpen(nextOpen)
@@ -343,15 +339,18 @@ export function TableFacetFilter({
     onValueChange(next)
   }
 
+  function renderLabel(option: TableFacetOption) {
+    return searchable ? <span className="truncate">{option.label}</span> : option.label
+  }
+
   const items = multiple ? (
     shown.map(option => (
       <MenuCheckboxItem
         key={option.value}
-        {...FACET_ROW_ARIA}
         checked={chosenValues.has(option.value)}
         onCheckedChange={checked => toggle(option, checked)}
       >
-        {searchable ? <span className="truncate">{option.label}</span> : option.label}
+        {renderLabel(option)}
       </MenuCheckboxItem>
     ))
   ) : (
@@ -364,8 +363,8 @@ export function TableFacetFilter({
       }}
     >
       {shown.map(option => (
-        <MenuRadioItem key={option.value} value={option.value} closeOnClick {...FACET_ROW_ARIA}>
-          {searchable ? <span className="truncate">{option.label}</span> : option.label}
+        <MenuRadioItem key={option.value} value={option.value} closeOnClick>
+          {renderLabel(option)}
         </MenuRadioItem>
       ))}
     </MenuRadioGroup>
@@ -420,7 +419,7 @@ export function TableFacetFilter({
                 id={noteId}
                 className="block border-t px-3 py-2 text-ink-muted text-xs empty:border-0 empty:p-0"
               >
-                {shown.length < matches.length && formatLimited(shown.length, matches.length)}
+                {shown.length < matchCount && formatLimited(shown.length, matchCount)}
               </output>
               {chosen.length > 0 && (
                 <div className="border-t p-1">

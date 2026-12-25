@@ -518,7 +518,8 @@ description naming its code part.
   `multiple={false}` on its facet, so a pick replaces the value rather than adding one the
   API drops. Above 50 options a facet's menu gains a search field, lists the chosen options
   first and draws only the first 50 others, with a note of how many exist. Give an option whose
-  `label` is not a string a `textValue` to search by. On a phone the filters fold into one Filters button that opens a sheet.
+  `label` is not a string a `textValue` to search by. On a phone the filters fold into one
+  Filters button that opens a sheet.
 - **Views and selection.** Fixed views sit above the toolbar as `Tabs` with
   `variant="underline"`, each with a `TabsCount`. While rows are selected, `BulkActionBar`
   floats at the bottom centre and owns the selection count. Inside a `Shell` it centres on the
