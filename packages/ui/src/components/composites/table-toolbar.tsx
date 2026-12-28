@@ -11,9 +11,19 @@ import {
 } from "react"
 import { CancelIcon, FilterIcon, PlusCircleIcon } from "../../lib/icons"
 import { interactiveVariants } from "../../lib/interactive"
+import { numberFormat } from "../../lib/intl"
 import { useBelowSm } from "../../lib/media"
 import { cn } from "../../lib/variants"
 import { Button } from "../primitives/button"
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxSearch,
+  ComboboxTrigger,
+} from "../primitives/combobox"
 import {
   Dialog,
   DialogBody,
@@ -38,7 +48,12 @@ import { showTooltip, Tooltip } from "../primitives/tooltip"
 export interface TableFacetOption {
   value: string
   label: ReactNode
+  /** The text a search matches. Set it when `label` is not a string. */
+  textValue?: string
 }
+
+/** A facet with more options than this is searched, and draws only this many at once. */
+const FACET_OPTION_LIMIT = 50
 
 const FACET_TRIGGER_CLASSES = cn(
   interactiveVariants(),
@@ -241,6 +256,7 @@ interface TableFacetFilterProps {
 
 /**
  * Filters a column by one or more values. Use `TableFilterChip` for conditions such as “contains”.
+ * Above 50 options, the list gets a search field and draws only the first matches.
  */
 export function TableFacetFilter({
   label,
@@ -251,8 +267,87 @@ export function TableFacetFilter({
   formatSelected = count => `${count} selected`,
   clearLabel = "Clear filter",
 }: TableFacetFilterProps) {
+  const [open, setOpen] = useState(false)
+  const [pinned, setPinned] = useState(value)
   const chosen = options.filter(option => value.includes(option.value))
   const summary = chosen.length === 1 ? chosen[0]?.label : formatSelected(chosen.length)
+
+  if (options.length > FACET_OPTION_LIMIT) {
+    const optionsByValue = new Map(options.map(option => [option.value, option]))
+    const pinnedValues = pinned.filter(id => optionsByValue.has(id))
+
+    return (
+      <Combobox<string, boolean>
+        multiple={multiple}
+        autoHighlight
+        items={[...new Set([...pinnedValues, ...optionsByValue.keys()])]}
+        limit={FACET_OPTION_LIMIT + pinnedValues.length}
+        itemToStringLabel={id => {
+          const option = optionsByValue.get(id)
+          return option?.textValue ?? (typeof option?.label === "string" ? option.label : id)
+        }}
+        value={multiple ? value : (chosen[0]?.value ?? null)}
+        onValueChange={next => {
+          // Base UI picks by typing on a closed single-value trigger. A filter must not.
+          if (!open || (value.length === 1 && value[0] === next)) return
+          onValueChange([next ?? []].flat())
+        }}
+        onInputValueChange={(_text, details) => {
+          // Keep the search after a pick, so several matches can be picked in a row.
+          if (details.reason === "input-clear" && details.isItemPress) details.cancel()
+        }}
+        open={open}
+        onOpenChange={nextOpen => {
+          setOpen(nextOpen)
+          if (nextOpen) setPinned(value)
+        }}
+      >
+        <ComboboxTrigger
+          variant="button"
+          data-active={chosen.length > 0 ? "" : undefined}
+          className={FACET_TRIGGER_CLASSES}
+        >
+          <PlusCircleIcon className="text-ink-secondary" />
+          {label}
+          {chosen.length > 0 && (
+            <>
+              <span aria-hidden className="h-4 w-px bg-edge" />
+              <span className={PILL_CLASSES}>{summary}</span>
+            </>
+          )}
+        </ComboboxTrigger>
+        <ComboboxContent align="start" aria-label={label} className="w-64">
+          <ComboboxSearch
+            aria-label={`Search ${label}`}
+            placeholder={`Search ${numberFormat(undefined).format(options.length)} options…`}
+          />
+          <ComboboxEmpty>No options match.</ComboboxEmpty>
+          <ComboboxList aria-label={label} className="max-h-72">
+            {(id: string) => (
+              <ComboboxItem key={id} value={id}>
+                {optionsByValue.get(id)?.label}
+              </ComboboxItem>
+            )}
+          </ComboboxList>
+          {chosen.length > 0 && (
+            <div className="border-t p-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full"
+                onClick={() => {
+                  onValueChange([])
+                  setOpen(false)
+                }}
+              >
+                {clearLabel}
+              </Button>
+            </div>
+          )}
+        </ComboboxContent>
+      </Combobox>
+    )
+  }
 
   return (
     <Menu>

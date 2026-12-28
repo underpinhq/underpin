@@ -9,6 +9,7 @@ import {
   registerDom,
   render,
   resize,
+  typeInto,
 } from "../../test-dom"
 
 registerDom()
@@ -152,6 +153,70 @@ describe("TableFacetFilter", () => {
     await click(free)
     expect(onValueChange).not.toHaveBeenCalled()
 
+    await view.unmount()
+  })
+})
+
+describe("TableFacetFilter with more than 50 options", () => {
+  const OWNERS = [
+    ...Array.from({ length: 60 }, (_, index) => ({
+      value: `owner-${index + 1}`,
+      label: `Owner ${index + 1}`,
+    })),
+    { value: "a1", label: <b>Ada</b>, textValue: "Lovelace" },
+  ]
+
+  function readRows() {
+    return [...document.querySelectorAll('[role="option"]')].map(row => row.textContent)
+  }
+
+  async function pickFirst() {
+    const { act } = await import("react")
+    await act(async () => document.querySelector<HTMLElement>('[role="option"]')?.click())
+  }
+
+  async function openFacet(value: string[], multiple = true) {
+    const { TableFacetFilter } = await import("./table-toolbar")
+    const onValueChange = mock((_value: string[]) => {})
+    const view = await render(
+      <TableFacetFilter
+        label="Owner"
+        options={OWNERS}
+        value={value}
+        onValueChange={onValueChange}
+        multiple={multiple}
+      />,
+    )
+    await click(getTrigger())
+    return { onValueChange, unmount: view.unmount }
+  }
+
+  test("draws the chosen options first, then 50 more", async () => {
+    const view = await openFacet(["owner-60"])
+    expect(readRows()).toHaveLength(51)
+    expect(readRows().slice(0, 2)).toEqual(["Owner 60", "Owner 1"])
+    expect(await listAxeViolations()).toEqual([])
+    await view.unmount()
+  })
+
+  test("searches the text and replaces the value when it is not multiple", async () => {
+    const view = await openFacet(["owner-1"], false)
+    const search = document.querySelector<HTMLInputElement>("input[aria-label]")
+    if (!search) throw new Error("No search field")
+    await typeInto(search, "lovelace")
+    expect(readRows()).toEqual(["Ada"])
+    await pickFirst()
+    await settle()
+    // Typing on the closed trigger must not pick an option.
+    await press(getTrigger(), "o")
+    expect(view.onValueChange.mock.calls).toEqual([[["a1"]]])
+    await view.unmount()
+  })
+
+  test("keeps a chosen value that has no option", async () => {
+    const view = await openFacet(["deleted-owner"])
+    await pickFirst()
+    expect(view.onValueChange).toHaveBeenCalledWith(["deleted-owner", "owner-1"])
     await view.unmount()
   })
 })
