@@ -288,7 +288,8 @@ export function TableFacetFilter({
         }}
         value={multiple ? value : (chosen[0]?.value ?? null)}
         onValueChange={next => {
-          if (value.length === 1 && value[0] === next) return
+          // Base UI picks by typing on a closed single-value trigger. A filter must not.
+          if (!open || (value.length === 1 && value[0] === next)) return
           onValueChange([next ?? []].flat())
         }}
         onInputValueChange={(_text, details) => {

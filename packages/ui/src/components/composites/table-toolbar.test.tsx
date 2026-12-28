@@ -206,6 +206,9 @@ describe("TableFacetFilter with more than 50 options", () => {
     await typeInto(search, "lovelace")
     expect(readRows()).toEqual(["Ada"])
     await pickFirst()
+    await settle()
+    // Typing on the closed trigger must not pick an option.
+    await press(getTrigger(), "o")
     expect(view.onValueChange.mock.calls).toEqual([[["a1"]]])
     await view.unmount()
   })
