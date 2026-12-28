@@ -1,5 +1,13 @@
 # @underpin/ui
 
+## 3.16.0
+
+### Minor Changes
+
+- `TableFacetFilter` gets a search field above 50 options. It lists the chosen options first and draws only the first 50 others, so a filter with thousands of options opens without freezing the page. Its rows are then listbox options (`role="option"`) in place of menu items. Shorter lists stay as they were. ([ea2e4c9](https://github.com/underpinhq/underpin/commit/ea2e4c9a0621b73e3ef2f8b53e60ec912e39a96d))
+
+  An option takes `textValue`, the text a search matches when its `label` is not a string.
+
 ## 3.15.0
 
 ### Minor Changes
