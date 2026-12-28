@@ -19,8 +19,6 @@ import {
   popupEmptyClasses,
   popupGroupLabelClasses,
   popupItemClasses,
-  popupSearchInputClasses,
-  popupSearchRowClasses,
   popupSeparatorClasses,
   popupSurfaceClasses,
 } from "../../lib/classes"
@@ -243,10 +241,13 @@ interface ComboboxSearchProps
 /** Place above `ComboboxList` when a trigger opens the popup. Escape keeps the selection. */
 function ComboboxSearch({ className, allowPasswordManager, ...props }: ComboboxSearchProps) {
   return (
-    <div className={popupSearchRowClasses}>
+    <div className="flex shrink-0 items-center gap-2 border-b px-3 text-ink-muted">
       <SearchIcon aria-hidden className="size-4 shrink-0" />
       <ComboboxPrimitive.Input
-        className={mergeClassName(className, popupSearchInputClasses)}
+        className={mergeClassName(
+          className,
+          "h-9 min-w-0 flex-1 bg-transparent text-control text-ink outline-none placeholder:text-ink-muted pointer-coarse:h-10",
+        )}
         {...passwordManagerAttributes(allowPasswordManager)}
         {...props}
       />

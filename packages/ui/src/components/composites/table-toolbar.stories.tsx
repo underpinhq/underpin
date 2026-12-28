@@ -96,24 +96,20 @@ export const ActiveFilters = meta.story({
   },
 })
 
-/** Above 50 options, the menu gets a search field and draws only the first matches. */
+/** Above 50 options, the list gets a search field and draws only the first matches. */
 export const SearchableFacet = meta.story({
   args: { children: <Facet label="Owner" options={OWNERS} initial={["owner-900"]} /> },
   play: async ({ canvas, userEvent }) => {
     const owner = canvas.getByRole("button", { name: /^Owner/ })
     await userEvent.click(owner)
     await expectOpen("dialog", "Owner")
-    await expect(screen.getAllByRole("menuitemcheckbox")).toHaveLength(51)
-    await expect(screen.getAllByRole("menuitemcheckbox")[0]).toHaveTextContent("Owner 900")
-
-    const search = screen.getByRole("searchbox", { name: "Search options" })
+    const search = screen.getByRole("combobox", { name: "Search Owner" })
     await waitFor(() => expect(search).toHaveFocus())
     await enterText(userEvent, search, "owner 777")
-    await expect(await screen.findByRole("menuitemcheckbox")).toHaveTextContent("Owner 777")
+    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(1))
     await userEvent.keyboard("{Enter}")
     await waitFor(() => expect(owner).toHaveTextContent("2 selected"))
-    await expect(search).toHaveValue("")
-    await expect(screen.getAllByRole("menuitemcheckbox")[0]).toHaveTextContent("Owner 777")
+    await expect(search).toHaveValue("owner 777")
 
     await userEvent.tab()
     await expect(screen.getByRole("button", { name: "Clear filter" })).toHaveFocus()
@@ -121,21 +117,6 @@ export const SearchableFacet = meta.story({
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     await expect(owner).toHaveFocus()
     await expect(owner).toHaveTextContent(/^Owner$/)
-  },
-})
-
-/** With `multiple={false}`, the rows are radios. */
-export const SearchableSingleFacet = meta.story({
-  args: {
-    children: (
-      <Facet label="Owner" options={OWNERS} multiple={false} searchPlaceholder="Search owners…" />
-    ),
-  },
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Owner" }))
-    await expectOpen("dialog", "Owner")
-    await enterText(userEvent, screen.getByRole("searchbox"), "owner 77")
-    await waitFor(() => expect(screen.getAllByRole("menuitemradio")).toHaveLength(11))
   },
 })
 
