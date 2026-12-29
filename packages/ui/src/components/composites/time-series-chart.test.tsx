@@ -1,8 +1,17 @@
 import { describe, expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
 import { registerDom, render } from "../../test-dom"
+import type {
+  loadTimeSeriesChart as LoadChart,
+  TimeSeriesChart as Chart,
+} from "./time-series-chart"
 
 registerDom()
+
+interface ChartEntry {
+  TimeSeriesChart: typeof Chart
+  loadTimeSeriesChart: typeof LoadChart
+}
 
 const POINTS = [
   { date: new Date("2026-09-01T00:00:00Z"), value: 4 },
@@ -54,6 +63,19 @@ describe("TimeSeriesChart", () => {
     expect(document.querySelector(".animate-pulse")).toBeNull()
 
     await view.unmount()
+  })
+
+  test("draws the chart on its first render once its code has loaded", async () => {
+    // A fresh copy of the entry, whose lazy component no other test has rendered.
+    const freshEntry = "./time-series-chart?preloaded"
+    const { TimeSeriesChart, loadTimeSeriesChart }: ChartEntry = await import(freshEntry)
+    await loadTimeSeriesChart()
+
+    const { renderToString } = await import("react-dom/server")
+    const first = renderToString(<TimeSeriesChart {...PROPS} className="chart-marker" />)
+
+    expect(first).toContain("chart-marker")
+    expect(first).not.toContain("animate-pulse")
   })
 
   test("a chart that fails shows a retry in its place, and the retry draws it again", async () => {
