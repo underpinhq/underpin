@@ -1,5 +1,11 @@
 # @underpin/ui
 
+## 3.16.1
+
+### Patch Changes
+
+- `TimeSeriesChart` draws as soon as its data arrives when its code has already loaded, instead of up to 300 ms later. ([1f06ae8](https://github.com/underpinhq/underpin/commit/1f06ae87693a06ac49f5b71a25d45800f4e2c350))
+
 ## 3.16.0
 
 ### Minor Changes
