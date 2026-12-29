@@ -2,7 +2,7 @@
 
 import { Component, type ReactNode, lazy, Suspense, useEffect, useState } from "react"
 import { plotHeightClass, plotPlaceholderClasses } from "../../lib/time-series-layout"
-import type { TimeSeriesChartProps } from "../../lib/time-series-plot"
+import type { TimeSeriesChartProps, TimeSeriesPlot } from "../../lib/time-series-plot"
 import { cn } from "../../lib/variants"
 import { Skeleton } from "../primitives/skeleton"
 import { ErrorState } from "./error-state"
@@ -15,13 +15,20 @@ function importPlot() {
 }
 
 let chartModule: ReturnType<typeof importPlot> | undefined
+let loadedPlot: typeof TimeSeriesPlot | undefined
 
 /** Preloads the chart code. Concurrent calls share one request. */
 export function loadTimeSeriesChart() {
-  chartModule ??= importPlot().catch((error: unknown) => {
-    chartModule = undefined
-    throw error
-  })
+  chartModule ??= importPlot().then(
+    module => {
+      loadedPlot = module.TimeSeriesPlot
+      return module
+    },
+    (error: unknown) => {
+      chartModule = undefined
+      throw error
+    },
+  )
   return chartModule
 }
 
@@ -77,14 +84,16 @@ class ChartBoundary extends Component<ChartBoundaryProps, ChartBoundaryState> {
 
 /** Plots values over time. The chart loads on demand and offers a retry if loading fails. */
 export function TimeSeriesChart(props: TimeSeriesChartProps) {
-  const [Plot, setPlot] = useState(() => lazyPlot)
+  // A lazy component suspends on its first render even when its module has loaded, and React
+  // then holds the skeleton for up to 300 ms.
+  const [Plot, setPlot] = useState(() => loadedPlot ?? lazyPlot)
 
   return (
     <ChartBoundary
       onRetry={() => {
         // A failed lazy import stays cached, so replace it once for all charts.
         if (lazyPlot === Plot) lazyPlot = createLazyPlot()
-        setPlot(() => lazyPlot)
+        setPlot(() => loadedPlot ?? lazyPlot)
       }}
     >
       <Suspense fallback={<TimeSeriesChartSkeleton />}>
