@@ -1,5 +1,11 @@
 # @underpin/ui
 
+## 3.16.2
+
+### Patch Changes
+
+- The highlight in `SegmentedControl`, `ViewPicker`, `ThemeSelect` and `MenuSegmentedGroup` now matches the chosen option's box exactly. In Firefox, and in browsers older than Chrome 131 or Safari 26, it jumps to a new option instead of gliding. ([83c1f06](https://github.com/underpinhq/underpin/commit/83c1f06ad74aefa886b98420f4f39a651253aa34))
+
 ## 3.16.1
 
 ### Patch Changes
