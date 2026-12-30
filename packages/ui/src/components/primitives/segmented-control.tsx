@@ -2,15 +2,13 @@
 
 import { Radio as RadioPrimitive } from "@base-ui/react/radio"
 import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group"
-import { createContext, isValidElement, type JSX, memo, use, useState } from "react"
+import { createContext, isValidElement, type JSX, memo, use, useRef } from "react"
 import { useChoiceScroll } from "../../lib/choice-scroll"
 import { mergeClassName } from "../../lib/merge-class-name"
 import {
-  SEGMENTED_INDICATOR_BOX,
-  SEGMENTED_UNMEASURED_KEY,
+  SEGMENTED_ANCHORED_INDICATOR,
   type SegmentedStyle,
   segmentedVariants,
-  useSegmentedIndicator,
 } from "../../lib/segmented"
 import type { VariantProps } from "../../lib/variants"
 
@@ -31,38 +29,20 @@ function SegmentedControl<Value>({
   children,
   variant = "segmented",
   size = "md",
-  value,
-  defaultValue,
-  onValueChange,
   ...props
 }: SegmentedControlProps<Value>) {
-  // Track uncontrolled changes so the indicator can measure the new selection.
-  const [uncontrolled, setUncontrolled] = useState(defaultValue)
-  const ref = useSegmentedIndicator(value ?? uncontrolled)
+  const ref = useRef<HTMLDivElement>(null)
   useChoiceScroll(ref)
 
   const slots = segmentedVariants({ variant, size })
 
   return (
     <SegmentedControlContext value={{ variant, size }}>
-      <RadioGroupPrimitive
-        ref={ref}
-        value={value}
-        defaultValue={defaultValue}
-        className={mergeClassName(
-          className,
-          slots.root(),
-          variant === "segmented"
-            ? SEGMENTED_UNMEASURED_KEY
-            : "[&:not([data-measured])_[data-checked]]:bg-fill",
-        )}
-        onValueChange={(next, eventDetails) => {
-          setUncontrolled(next)
-          onValueChange?.(next, eventDetails)
-        }}
-        {...props}
-      >
-        <span aria-hidden className={slots.indicator({ className: SEGMENTED_INDICATOR_BOX })} />
+      <RadioGroupPrimitive ref={ref} className={mergeClassName(className, slots.root())} {...props}>
+        <span
+          aria-hidden
+          className={slots.indicator({ className: SEGMENTED_ANCHORED_INDICATOR })}
+        />
         {children}
       </RadioGroupPrimitive>
     </SegmentedControlContext>

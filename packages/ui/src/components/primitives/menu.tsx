@@ -13,12 +13,7 @@ import {
 } from "../../lib/classes"
 import { CheckIcon, MoreIcon } from "../../lib/icons"
 import { mergeClassName } from "../../lib/merge-class-name"
-import {
-  SEGMENTED_INDICATOR_BOX,
-  SEGMENTED_UNMEASURED_KEY,
-  segmentedVariants,
-  useSegmentedIndicator,
-} from "../../lib/segmented"
+import { SEGMENTED_ANCHORED_INDICATOR, segmentedVariants } from "../../lib/segmented"
 import { findShortcutRow, toHotkey } from "../../lib/shortcuts"
 import { cn } from "../../lib/variants"
 import { Button } from "./button"
@@ -233,15 +228,12 @@ const SEGMENTED = segmentedVariants({ size: "xs" })
 
 /** Groups radio options in one row. Arrow keys move between options with the rest of the menu. */
 function MenuSegmentedGroup({ className, children, ...props }: MenuPrimitive.RadioGroup.Props) {
-  const ref = useSegmentedIndicator(props.value)
-
   return (
-    <MenuPrimitive.RadioGroup
-      ref={ref}
-      className={mergeClassName(className, SEGMENTED.root(), SEGMENTED_UNMEASURED_KEY)}
-      {...props}
-    >
-      <span aria-hidden className={SEGMENTED.indicator({ className: SEGMENTED_INDICATOR_BOX })} />
+    <MenuPrimitive.RadioGroup className={mergeClassName(className, SEGMENTED.root())} {...props}>
+      <span
+        aria-hidden
+        className={SEGMENTED.indicator({ className: SEGMENTED_ANCHORED_INDICATOR })}
+      />
       {children}
     </MenuPrimitive.RadioGroup>
   )
