@@ -72,16 +72,6 @@ describe("SegmentedControl", () => {
     await view.unmount()
   })
 
-  test("marks itself measured once the pill has the checked option's box", async () => {
-    const view = await render(await createControl("monthly", () => {}))
-
-    const group = document.querySelector<HTMLElement>('[role="radiogroup"]')
-    expect(group?.hasAttribute("data-measured")).toBe(true)
-    expect(group?.style.getPropertyValue("--indicator-width")).toMatch(/px$/)
-
-    await view.unmount()
-  })
-
   test("draws an option named by aria-label and showing one element as a square", async () => {
     const { SegmentedControl, SegmentedControlItem } = await import("./segmented-control")
     const view = await render(

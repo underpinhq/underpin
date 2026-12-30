@@ -52,7 +52,7 @@ function applyTheme(theme: Theme) {
 function suspendColorTransitions() {
   const style = document.createElement("style")
   style.textContent =
-    "*,*::before,*::after{transition-property:translate,transform,width,height!important}"
+    "*,*::before,*::after{transition-property:translate,transform,width,height,inset!important}"
   document.head.append(style)
 
   // A media query event can run before the next style pass, so wait two frames.
